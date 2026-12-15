@@ -3,7 +3,7 @@ import AskVStatusIndicator from "@/components/askv-status-indicator";
 import AskVAudioTrace from "@/components/askv-audio-trace";
 import { useAskVVoiceSession } from "@/hooks/use-askv-voice-session";
 
-export default function AskVPaneControls({ closePanel }: { closePanel?: () => void } = {}) {
+export default function AskVPaneControls({ closePanel, conversational = false }: { closePanel?: () => void; conversational?: boolean } = {}) {
   const voice = useAskVVoiceSession();
   const recording = Boolean(voice.recording);
   return <div className="relative flex shrink-0 items-center gap-0 overflow-visible" data-testid="askv-pane-controls">
@@ -15,6 +15,6 @@ export default function AskVPaneControls({ closePanel }: { closePanel?: () => vo
         <span className="askv-logo-vocoder" aria-hidden="true"><AskVAudioTrace active={recording} shape="oval" /></span>
       </button>
     </div>
-    <div className="ml-2"><AskVStatusIndicator placement="top-strip" /></div>
+    <div className="ml-2"><AskVStatusIndicator placement="top-strip" conversational={conversational} /></div>
   </div>;
 }

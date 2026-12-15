@@ -10,7 +10,7 @@ beforeEach(async () => {
   vi.stubGlobal("fetch", vi.fn(async (_url, options) => {
     if (!options?.body) return Response.json({ items: [] });
     const body = JSON.parse(options.body); calls.push(body);
-    return Response.json({ sourceHash: "hash", fileName: body.fileName, rows: [{ row: 2, code: "G1", name: "Gatekeeping", unit: "per_day", outcome: body.mode === "preview" ? "new" : "created", workTypeId: body.mode === "import" ? 101 : undefined }], created: body.mode === "import" ? 1 : 0, duplicates: 0, conflicts: 0, ...(body.mode === "import" ? { importId: 901 } : {}) });
+    return Response.json({ sourceHash: "hash", fileName: body.fileName, rows: [{ row: 2, code: "G1", name: "Gatekeeping", description: "Entry logs only", identifiers: { supplierPartNumber: "00012", purchaseCategory: "BUY-1", itemMaster: "IM.01" }, unit: "per_day", outcome: body.mode === "preview" ? "new" : "created", workTypeId: body.mode === "import" ? 101 : undefined }], created: body.mode === "import" ? 1 : 0, duplicates: 0, conflicts: 0, ...(body.mode === "import" ? { importId: 901 } : {}) });
   }));
 });
 afterEach(() => vi.unstubAllGlobals());
@@ -24,11 +24,30 @@ it("previews original bytes before creating services and offers the preserved so
   await waitFor(() => expect((screen.getByRole("button", { name: "Preview import" }) as HTMLButtonElement).disabled).toBe(false));
   fireEvent.click(screen.getByRole("button", { name: "Preview import" }));
   await screen.findByText("Gatekeeping");
+  expect(screen.getByText("Entry logs only")).toBeTruthy();
+  expect(screen.getByText("00012")).toBeTruthy();
+  expect(screen.getByText("BUY-1")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: /^Fullscreen$/ }));
+  expect(screen.getByRole("region", { name: "Import your service catalog" }).getAttribute("data-fullscreen")).toBe("true");
+  expect(screen.getByText("Entry logs only")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Exit fullscreen" }));
   expect(calls).toHaveLength(1);
   expect(calls[0]).toEqual({ fileName: "original.csv", sourceBase64: btoa(source), mode: "preview" });
   fireEvent.click(screen.getByRole("button", { name: "Preserve original and import new services" }));
   const download = await screen.findByRole("link", { name: "Download preserved original CSV" });
   expect(calls[1]).toMatchObject({ mode: "import", sourceBase64: calls[0].sourceBase64 });
   expect(download.getAttribute("href")).toBe("/api/partners/9/catalog-imports/901/source");
+  client.clear();
+});
+it("routes supplier files and original downloads through the vendor-owned catalog", async () => {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  render(<QueryClientProvider client={client}><PartnerCatalogImport vendorId={3} /></QueryClientProvider>);
+  const file = new File(["name\nMonitoring"], "supplier.csv", { type: "text/csv" });
+  Object.defineProperty(file, "arrayBuffer", { value: async () => new TextEncoder().encode("name\nMonitoring").buffer });
+  fireEvent.change(screen.getByLabelText("Original CSV file"), { target: { files: [file] } });
+  await waitFor(() => expect(screen.getByRole("button", { name: "Preview import" }).hasAttribute("disabled")).toBe(false));
+  fireEvent.click(screen.getByRole("button", { name: "Preview import" }));
+  await screen.findByText("Gatekeeping");
+  expect(fetch).toHaveBeenCalledWith("/api/service-marketplace/vendors/3/catalog-import", expect.objectContaining({ method: "POST" }));
   client.clear();
 });

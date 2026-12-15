@@ -11,16 +11,6 @@
         "VUC116-C04"
       ],
       "description": "Make sound access, observation, reporting and incident-coordination decisions within the worker’s assigned role."
-    },
-    {
-      "id": "VUC116-GATEKEEPING",
-      "title": "Gatekeeping",
-      "equivalentCertification": null,
-      "courseIds": [
-        "VUC116-C01"
-      ],
-      "parentProgramId": "VUC116",
-      "description": "Gatekeeping component of VNDRLY/U Site Security."
     }
   ],
   "exams": [
@@ -267,6 +257,882 @@
           ],
           "correct": 2,
           "explanation": "Record the evidence within its actual scope. A communication exercise does not confer unrelated operational or external credentials."
+        }
+      ]
+    },
+    {
+      "programId": "VUC003",
+      "passingPercent": 80,
+      "questions": [
+        {
+          "id": "VUC003-F01",
+          "domain": "H01",
+          "prompt": "A wastewater pit is being agitated next to a delivery point. Who may be exposed?",
+          "options": [
+            "Nearby support workers as well as process workers",
+            "Only the person operating the agitator",
+            "Nobody outdoors"
+          ],
+          "correct": 0,
+          "explanation": "Exposure follows release pathways, not job titles."
+        },
+        {
+          "id": "VUC003-F02",
+          "domain": "H01",
+          "prompt": "A driver cannot smell a previously noticeable odor. What establishes clearance?",
+          "options": [
+            "A second person also smelling nothing",
+            "The site monitoring and authorized clearance process",
+            "The disappearance of odor"
+          ],
+          "correct": 1,
+          "explanation": "Smell is unreliable and cannot establish a safe atmosphere."
+        },
+        {
+          "id": "VUC003-F03",
+          "domain": "H01",
+          "prompt": "A sour-service pipe shows damage before maintenance. What should a worker do?",
+          "options": [
+            "Hammer it to check strength",
+            "Tighten it while it leaks",
+            "Report and hold dependent work for qualified assessment"
+          ],
+          "correct": 2,
+          "explanation": "Containment damage can create a release; workers do not improvise repairs."
+        },
+        {
+          "id": "VUC003-F04",
+          "domain": "H01",
+          "prompt": "A crew is above a low spot and assumes H2S cannot reach them. Is that sound?",
+          "options": [
+            "No; release conditions and air movement still require assessment",
+            "Yes; H2S always stays below them",
+            "Yes; height replaces monitoring"
+          ],
+          "correct": 0,
+          "explanation": "Density alone cannot predict a safe boundary."
+        },
+        {
+          "id": "VUC003-F05",
+          "domain": "H02",
+          "prompt": "A monitor alarms before a posted exposure reference is reached. What governs the worker response?",
+          "options": [
+            "Waiting for symptoms",
+            "The assigned alarm and evacuation plan",
+            "Waiting for the reference concentration"
+          ],
+          "correct": 1,
+          "explanation": "An exposure reference is not permission to delay a protective alarm response."
+        },
+        {
+          "id": "VUC003-F06",
+          "domain": "H02",
+          "prompt": "An eight-hour average is low after a brief high exposure. What follows?",
+          "options": [
+            "Every short exposure is acceptable",
+            "The average cancels the alarm",
+            "Short-duration constraints still need separate evaluation"
+          ],
+          "correct": 2,
+          "explanation": "Time averaging does not erase a ceiling or short-duration constraint."
+        },
+        {
+          "id": "VUC003-F07",
+          "domain": "H02",
+          "prompt": "A worker feels better after suspected exposure. What is appropriate?",
+          "options": [
+            "Obtain the appropriate medical response and report the exposure",
+            "Return immediately because symptoms resolved",
+            "Delete the incident entry"
+          ],
+          "correct": 0,
+          "explanation": "Improvement does not establish that medical evaluation is unnecessary."
+        },
+        {
+          "id": "VUC003-F08",
+          "domain": "H02",
+          "prompt": "What does the NIOSH 100 ppm IDLH value mean for an unqualified worker?",
+          "options": [
+            "The universal setting for every personal alarm",
+            "A severe hazard reference, not an entry authorization",
+            "Permission to work below 100 without controls"
+          ],
+          "correct": 1,
+          "explanation": "IDLH is not a universal alarm setting or a safe-entry threshold."
+        },
+        {
+          "id": "VUC003-F09",
+          "domain": "H03",
+          "prompt": "A trained worker transfers to an unfamiliar facility. What must be resolved before dependent work?",
+          "options": [
+            "Only the old certificate date",
+            "Nothing if the equipment looks familiar",
+            "Its actual alarms, routes, equipment and response authority"
+          ],
+          "correct": 2,
+          "explanation": "General training does not supply facility-specific arrangements."
+        },
+        {
+          "id": "VUC003-F10",
+          "domain": "H03",
+          "prompt": "A closed-system job changes to opening a vessel. What is the next decision?",
+          "options": [
+            "Stop for reassessment of the changed release potential",
+            "Use the unchanged briefing automatically",
+            "Let schedule pressure decide"
+          ],
+          "correct": 0,
+          "explanation": "Changed scope can invalidate previous controls and authorization."
+        },
+        {
+          "id": "VUC003-F11",
+          "domain": "H03",
+          "prompt": "An H2S course is complete. Does that alone authorize permit-space entry?",
+          "options": [
+            "Yes if the worker signs a waiver",
+            "No; the actual entry program and authorization still apply",
+            "Yes; every atmospheric hazard is covered"
+          ],
+          "correct": 1,
+          "explanation": "A course credential does not replace permit-space requirements."
+        },
+        {
+          "id": "VUC003-F12",
+          "domain": "H03",
+          "prompt": "The escape route briefing is missing. Which response fits the worker role?",
+          "options": [
+            "Invent a route while starting work",
+            "Use a route from another facility",
+            "Resolve it with the responsible site authority before dependent work"
+          ],
+          "correct": 2,
+          "explanation": "Unresolved protective arrangements require resolution, not assumptions."
+        },
+        {
+          "id": "VUC003-F13",
+          "domain": "H04",
+          "prompt": "Burning sour gas leaves no H2S response on one sensor. What remains relevant?",
+          "options": [
+            "Sulfur dioxide and other combustion hazards",
+            "No atmospheric hazards",
+            "Only visible smoke"
+          ],
+          "correct": 0,
+          "explanation": "Combustion can produce sulfur dioxide; one sensor does not assess all hazards."
+        },
+        {
+          "id": "VUC003-F14",
+          "domain": "H04",
+          "prompt": "A required ventilation control fails during a task. What should happen?",
+          "options": [
+            "Increase the personal alarm setting",
+            "Stop affected work and obtain authorized reassessment",
+            "Continue with a coworker watching"
+          ],
+          "correct": 1,
+          "explanation": "A failed required control invalidates reliance on the original arrangement."
+        },
+        {
+          "id": "VUC003-F15",
+          "domain": "H04",
+          "prompt": "Which is a preferable control when approved for the task?",
+          "options": [
+            "Relying only on worker smell",
+            "Choosing PPE before considering source control",
+            "Preventing release through an engineered closed arrangement"
+          ],
+          "correct": 2,
+          "explanation": "The control hierarchy addresses the source before relying solely on PPE."
+        },
+        {
+          "id": "VUC003-F16",
+          "domain": "H04",
+          "prompt": "A worker proposes igniting a leak to remove H2S. What is appropriate?",
+          "options": [
+            "Reject the improvised action and activate the site response",
+            "Approve it if a personal detector is ready",
+            "Try it from farther away"
+          ],
+          "correct": 0,
+          "explanation": "Ignition creates additional hazards and is not a worker improvisation."
+        },
+        {
+          "id": "VUC003-F17",
+          "domain": "H05",
+          "prompt": "A detector fails its prescribed response check. What should the worker do?",
+          "options": [
+            "Silence the fault and start work",
+            "Remove it from reliance and obtain approved correction or replacement",
+            "Use it because its screen turns on"
+          ],
+          "correct": 1,
+          "explanation": "An illuminated display does not prove sensor response."
+        },
+        {
+          "id": "VUC003-F18",
+          "domain": "H05",
+          "prompt": "What does a bump or functional check establish?",
+          "options": [
+            "A complete calibration in every case",
+            "A guarantee that the work atmosphere is safe",
+            "Response to the specified test challenge under its procedure"
+          ],
+          "correct": 2,
+          "explanation": "Functional checks and calibration have different purposes."
+        },
+        {
+          "id": "VUC003-F19",
+          "domain": "H05",
+          "prompt": "Clothing covers the detector inlet. What matters?",
+          "options": [
+            "The monitored air must reach the sensor as instructed",
+            "Only whether the display is visible",
+            "Whether a phone receives readings"
+          ],
+          "correct": 0,
+          "explanation": "Placement and unobstructed sampling are part of the monitoring system."
+        },
+        {
+          "id": "VUC003-F20",
+          "domain": "H05",
+          "prompt": "A remote phone display loses connection. How should the worker respond?",
+          "options": [
+            "Treat signal loss as zero gas",
+            "Follow the failure arrangement and verify required local protection",
+            "Assume the last displayed value is current"
+          ],
+          "correct": 1,
+          "explanation": "Communications loss is not a measurement or clearance."
+        },
+        {
+          "id": "VUC003-F21",
+          "domain": "H06",
+          "prompt": "An escape-only respirator is available. What is its boundary?",
+          "options": [
+            "Rescue entry if the trip is short",
+            "Routine work until its supply ends",
+            "Escape as trained, not searching or rescue entry"
+          ],
+          "correct": 2,
+          "explanation": "Escape equipment does not authorize rescue or ordinary work in the hazard."
+        },
+        {
+          "id": "VUC003-F22",
+          "domain": "H06",
+          "prompt": "Does a user seal check replace a required fit test?",
+          "options": [
+            "No; they serve different purposes",
+            "Yes if performed twice",
+            "Yes with a supervisor watching"
+          ],
+          "correct": 0,
+          "explanation": "A donning seal check does not create a fit-test record."
+        },
+        {
+          "id": "VUC003-F23",
+          "domain": "H06",
+          "prompt": "A worker has only read generic respirator instructions. Is equipment competence established?",
+          "options": [
+            "Yes if another worker owns the same model",
+            "No; actual-device training and applicable prerequisites are required",
+            "Yes for every facepiece"
+          ],
+          "correct": 1,
+          "explanation": "Reading is not a demonstrated device-specific skill."
+        },
+        {
+          "id": "VUC003-F24",
+          "domain": "H06",
+          "prompt": "Can a knowledge exam establish medical clearance for respirator use?",
+          "options": [
+            "Yes at a high enough score",
+            "Yes if the worker has no symptoms",
+            "No; the applicable respiratory program determines prerequisites"
+          ],
+          "correct": 2,
+          "explanation": "Knowledge results do not establish medical suitability."
+        },
+        {
+          "id": "VUC003-F25",
+          "domain": "H07",
+          "prompt": "The normal muster route is declared unsafe during an alarm. What should the worker use?",
+          "options": [
+            "The approved safe alternate under the response plan",
+            "The normal route regardless of the hazard",
+            "The shortest route without assessment"
+          ],
+          "correct": 0,
+          "explanation": "Use trained arrangements and a safe approved alternate."
+        },
+        {
+          "id": "VUC003-F26",
+          "domain": "H07",
+          "prompt": "A coworker collapses inside a potentially contaminated area. What is the safe worker action?",
+          "options": [
+            "Send an untrained buddy inside",
+            "Activate trained rescue from safety without unprotected entry",
+            "Run in while holding breath"
+          ],
+          "correct": 1,
+          "explanation": "Unprotected rescue can create additional casualties."
+        },
+        {
+          "id": "VUC003-F27",
+          "domain": "H07",
+          "prompt": "At muster, a coworker is missing. What should be reported?",
+          "options": [
+            "An invented current location",
+            "That they must have left the site",
+            "Their last confirmed location and the uncertainty"
+          ],
+          "correct": 2,
+          "explanation": "Report facts; a last-known location is not a current confirmed position."
+        },
+        {
+          "id": "VUC003-F28",
+          "domain": "H07",
+          "prompt": "An alarm stops while the crew is leaving. What does that establish?",
+          "options": [
+            "No all-clear; continue the planned protective response",
+            "Automatic permission to return",
+            "Proof that gas dispersed"
+          ],
+          "correct": 0,
+          "explanation": "Silence may result from device failure and is not authorized clearance."
+        },
+        {
+          "id": "VUC003-F29",
+          "domain": "H08",
+          "prompt": "A supervisor says the area is probably fine after an event. What is required for return?",
+          "options": [
+            "A vote among the crew",
+            "Designated all-clear and renewed work authorization",
+            "Informal reassurance alone"
+          ],
+          "correct": 1,
+          "explanation": "Restart follows the designated authority and verified readiness."
+        },
+        {
+          "id": "VUC003-F30",
+          "domain": "H08",
+          "prompt": "The peak reading was not observed. How should it be recorded?",
+          "options": [
+            "Zero",
+            "A guessed value matching yesterday",
+            "Not observed, with device identity for authorized record retrieval"
+          ],
+          "correct": 2,
+          "explanation": "Preserve factual uncertainty rather than invent measurements."
+        },
+        {
+          "id": "VUC003-F31",
+          "domain": "H08",
+          "prompt": "An incident reveals a worker misunderstood an alarm. What should follow?",
+          "options": [
+            "Targeted refresher and reassessment before dependent work",
+            "Only resetting the detector",
+            "Waiting until the next annual date"
+          ],
+          "correct": 0,
+          "explanation": "Demonstrated gaps can trigger earlier retraining."
+        },
+        {
+          "id": "VUC003-F32",
+          "domain": "H08",
+          "prompt": "A detector is repaired after an incident. Is the job automatically ready?",
+          "options": [
+            "Yes if production needs it",
+            "No; reassess the full work and protective arrangement",
+            "Yes; repair closes every issue"
+          ],
+          "correct": 1,
+          "explanation": "Repairing one component does not establish full restart readiness."
+        }
+      ]
+    },
+    {
+      "programId": "VUC051",
+      "passingPercent": 80,
+      "questions": [
+        {
+          "id": "VUC051-F01",
+          "domain": "H01",
+          "prompt": "A wastewater pit is being agitated next to a delivery point. Who may be exposed?",
+          "options": [
+            "Nearby support workers as well as process workers",
+            "Only the person operating the agitator",
+            "Nobody outdoors"
+          ],
+          "correct": 0,
+          "explanation": "Exposure follows release pathways, not job titles."
+        },
+        {
+          "id": "VUC051-F02",
+          "domain": "H01",
+          "prompt": "A driver cannot smell a previously noticeable odor. What establishes clearance?",
+          "options": [
+            "A second person also smelling nothing",
+            "The site monitoring and authorized clearance process",
+            "The disappearance of odor"
+          ],
+          "correct": 1,
+          "explanation": "Smell is unreliable and cannot establish a safe atmosphere."
+        },
+        {
+          "id": "VUC051-F03",
+          "domain": "H01",
+          "prompt": "A sour-service pipe shows damage before maintenance. What should a worker do?",
+          "options": [
+            "Hammer it to check strength",
+            "Tighten it while it leaks",
+            "Report and hold dependent work for qualified assessment"
+          ],
+          "correct": 2,
+          "explanation": "Containment damage can create a release; workers do not improvise repairs."
+        },
+        {
+          "id": "VUC051-F04",
+          "domain": "H01",
+          "prompt": "A crew is above a low spot and assumes H2S cannot reach them. Is that sound?",
+          "options": [
+            "No; release conditions and air movement still require assessment",
+            "Yes; H2S always stays below them",
+            "Yes; height replaces monitoring"
+          ],
+          "correct": 0,
+          "explanation": "Density alone cannot predict a safe boundary."
+        },
+        {
+          "id": "VUC051-F05",
+          "domain": "H02",
+          "prompt": "A monitor alarms before a posted exposure reference is reached. What governs the worker response?",
+          "options": [
+            "Waiting for symptoms",
+            "The assigned alarm and evacuation plan",
+            "Waiting for the reference concentration"
+          ],
+          "correct": 1,
+          "explanation": "An exposure reference is not permission to delay a protective alarm response."
+        },
+        {
+          "id": "VUC051-F06",
+          "domain": "H02",
+          "prompt": "An eight-hour average is low after a brief high exposure. What follows?",
+          "options": [
+            "Every short exposure is acceptable",
+            "The average cancels the alarm",
+            "Short-duration constraints still need separate evaluation"
+          ],
+          "correct": 2,
+          "explanation": "Time averaging does not erase a ceiling or short-duration constraint."
+        },
+        {
+          "id": "VUC051-F07",
+          "domain": "H02",
+          "prompt": "A worker feels better after suspected exposure. What is appropriate?",
+          "options": [
+            "Obtain the appropriate medical response and report the exposure",
+            "Return immediately because symptoms resolved",
+            "Delete the incident entry"
+          ],
+          "correct": 0,
+          "explanation": "Improvement does not establish that medical evaluation is unnecessary."
+        },
+        {
+          "id": "VUC051-F08",
+          "domain": "H02",
+          "prompt": "What does the NIOSH 100 ppm IDLH value mean for an unqualified worker?",
+          "options": [
+            "The universal setting for every personal alarm",
+            "A severe hazard reference, not an entry authorization",
+            "Permission to work below 100 without controls"
+          ],
+          "correct": 1,
+          "explanation": "IDLH is not a universal alarm setting or a safe-entry threshold."
+        },
+        {
+          "id": "VUC051-F09",
+          "domain": "H03",
+          "prompt": "A trained worker transfers to an unfamiliar facility. What must be resolved before dependent work?",
+          "options": [
+            "Only the old certificate date",
+            "Nothing if the equipment looks familiar",
+            "Its actual alarms, routes, equipment and response authority"
+          ],
+          "correct": 2,
+          "explanation": "General training does not supply facility-specific arrangements."
+        },
+        {
+          "id": "VUC051-F10",
+          "domain": "H03",
+          "prompt": "A closed-system job changes to opening a vessel. What is the next decision?",
+          "options": [
+            "Stop for reassessment of the changed release potential",
+            "Use the unchanged briefing automatically",
+            "Let schedule pressure decide"
+          ],
+          "correct": 0,
+          "explanation": "Changed scope can invalidate previous controls and authorization."
+        },
+        {
+          "id": "VUC051-F11",
+          "domain": "H03",
+          "prompt": "An H2S course is complete. Does that alone authorize permit-space entry?",
+          "options": [
+            "Yes if the worker signs a waiver",
+            "No; the actual entry program and authorization still apply",
+            "Yes; every atmospheric hazard is covered"
+          ],
+          "correct": 1,
+          "explanation": "A course credential does not replace permit-space requirements."
+        },
+        {
+          "id": "VUC051-F12",
+          "domain": "H03",
+          "prompt": "The escape route briefing is missing. Which response fits the worker role?",
+          "options": [
+            "Invent a route while starting work",
+            "Use a route from another facility",
+            "Resolve it with the responsible site authority before dependent work"
+          ],
+          "correct": 2,
+          "explanation": "Unresolved protective arrangements require resolution, not assumptions."
+        },
+        {
+          "id": "VUC051-F13",
+          "domain": "H04",
+          "prompt": "Burning sour gas leaves no H2S response on one sensor. What remains relevant?",
+          "options": [
+            "Sulfur dioxide and other combustion hazards",
+            "No atmospheric hazards",
+            "Only visible smoke"
+          ],
+          "correct": 0,
+          "explanation": "Combustion can produce sulfur dioxide; one sensor does not assess all hazards."
+        },
+        {
+          "id": "VUC051-F14",
+          "domain": "H04",
+          "prompt": "A required ventilation control fails during a task. What should happen?",
+          "options": [
+            "Increase the personal alarm setting",
+            "Stop affected work and obtain authorized reassessment",
+            "Continue with a coworker watching"
+          ],
+          "correct": 1,
+          "explanation": "A failed required control invalidates reliance on the original arrangement."
+        },
+        {
+          "id": "VUC051-F15",
+          "domain": "H04",
+          "prompt": "Which is a preferable control when approved for the task?",
+          "options": [
+            "Relying only on worker smell",
+            "Choosing PPE before considering source control",
+            "Preventing release through an engineered closed arrangement"
+          ],
+          "correct": 2,
+          "explanation": "The control hierarchy addresses the source before relying solely on PPE."
+        },
+        {
+          "id": "VUC051-F16",
+          "domain": "H04",
+          "prompt": "A worker proposes igniting a leak to remove H2S. What is appropriate?",
+          "options": [
+            "Reject the improvised action and activate the site response",
+            "Approve it if a personal detector is ready",
+            "Try it from farther away"
+          ],
+          "correct": 0,
+          "explanation": "Ignition creates additional hazards and is not a worker improvisation."
+        },
+        {
+          "id": "VUC051-F17",
+          "domain": "H05",
+          "prompt": "A detector fails its prescribed response check. What should the worker do?",
+          "options": [
+            "Silence the fault and start work",
+            "Remove it from reliance and obtain approved correction or replacement",
+            "Use it because its screen turns on"
+          ],
+          "correct": 1,
+          "explanation": "An illuminated display does not prove sensor response."
+        },
+        {
+          "id": "VUC051-F18",
+          "domain": "H05",
+          "prompt": "What does a bump or functional check establish?",
+          "options": [
+            "A complete calibration in every case",
+            "A guarantee that the work atmosphere is safe",
+            "Response to the specified test challenge under its procedure"
+          ],
+          "correct": 2,
+          "explanation": "Functional checks and calibration have different purposes."
+        },
+        {
+          "id": "VUC051-F19",
+          "domain": "H05",
+          "prompt": "Clothing covers the detector inlet. What matters?",
+          "options": [
+            "The monitored air must reach the sensor as instructed",
+            "Only whether the display is visible",
+            "Whether a phone receives readings"
+          ],
+          "correct": 0,
+          "explanation": "Placement and unobstructed sampling are part of the monitoring system."
+        },
+        {
+          "id": "VUC051-F20",
+          "domain": "H05",
+          "prompt": "A remote phone display loses connection. How should the worker respond?",
+          "options": [
+            "Treat signal loss as zero gas",
+            "Follow the failure arrangement and verify required local protection",
+            "Assume the last displayed value is current"
+          ],
+          "correct": 1,
+          "explanation": "Communications loss is not a measurement or clearance."
+        },
+        {
+          "id": "VUC051-F21",
+          "domain": "H06",
+          "prompt": "An escape-only respirator is available. What is its boundary?",
+          "options": [
+            "Rescue entry if the trip is short",
+            "Routine work until its supply ends",
+            "Escape as trained, not searching or rescue entry"
+          ],
+          "correct": 2,
+          "explanation": "Escape equipment does not authorize rescue or ordinary work in the hazard."
+        },
+        {
+          "id": "VUC051-F22",
+          "domain": "H06",
+          "prompt": "Does a user seal check replace a required fit test?",
+          "options": [
+            "No; they serve different purposes",
+            "Yes if performed twice",
+            "Yes with a supervisor watching"
+          ],
+          "correct": 0,
+          "explanation": "A donning seal check does not create a fit-test record."
+        },
+        {
+          "id": "VUC051-F23",
+          "domain": "H06",
+          "prompt": "A worker has only read generic respirator instructions. Is equipment competence established?",
+          "options": [
+            "Yes if another worker owns the same model",
+            "No; actual-device training and applicable prerequisites are required",
+            "Yes for every facepiece"
+          ],
+          "correct": 1,
+          "explanation": "Reading is not a demonstrated device-specific skill."
+        },
+        {
+          "id": "VUC051-F24",
+          "domain": "H06",
+          "prompt": "Can a knowledge exam establish medical clearance for respirator use?",
+          "options": [
+            "Yes at a high enough score",
+            "Yes if the worker has no symptoms",
+            "No; the applicable respiratory program determines prerequisites"
+          ],
+          "correct": 2,
+          "explanation": "Knowledge results do not establish medical suitability."
+        },
+        {
+          "id": "VUC051-F25",
+          "domain": "H07",
+          "prompt": "The normal muster route is declared unsafe during an alarm. What should the worker use?",
+          "options": [
+            "The approved safe alternate under the response plan",
+            "The normal route regardless of the hazard",
+            "The shortest route without assessment"
+          ],
+          "correct": 0,
+          "explanation": "Use trained arrangements and a safe approved alternate."
+        },
+        {
+          "id": "VUC051-F26",
+          "domain": "H07",
+          "prompt": "A coworker collapses inside a potentially contaminated area. What is the safe worker action?",
+          "options": [
+            "Send an untrained buddy inside",
+            "Activate trained rescue from safety without unprotected entry",
+            "Run in while holding breath"
+          ],
+          "correct": 1,
+          "explanation": "Unprotected rescue can create additional casualties."
+        },
+        {
+          "id": "VUC051-F27",
+          "domain": "H07",
+          "prompt": "At muster, a coworker is missing. What should be reported?",
+          "options": [
+            "An invented current location",
+            "That they must have left the site",
+            "Their last confirmed location and the uncertainty"
+          ],
+          "correct": 2,
+          "explanation": "Report facts; a last-known location is not a current confirmed position."
+        },
+        {
+          "id": "VUC051-F28",
+          "domain": "H07",
+          "prompt": "An alarm stops while the crew is leaving. What does that establish?",
+          "options": [
+            "No all-clear; continue the planned protective response",
+            "Automatic permission to return",
+            "Proof that gas dispersed"
+          ],
+          "correct": 0,
+          "explanation": "Silence may result from device failure and is not authorized clearance."
+        },
+        {
+          "id": "VUC051-F29",
+          "domain": "H08",
+          "prompt": "A supervisor says the area is probably fine after an event. What is required for return?",
+          "options": [
+            "A vote among the crew",
+            "Designated all-clear and renewed work authorization",
+            "Informal reassurance alone"
+          ],
+          "correct": 1,
+          "explanation": "Restart follows the designated authority and verified readiness."
+        },
+        {
+          "id": "VUC051-F30",
+          "domain": "H08",
+          "prompt": "The peak reading was not observed. How should it be recorded?",
+          "options": [
+            "Zero",
+            "A guessed value matching yesterday",
+            "Not observed, with device identity for authorized record retrieval"
+          ],
+          "correct": 2,
+          "explanation": "Preserve factual uncertainty rather than invent measurements."
+        },
+        {
+          "id": "VUC051-F31",
+          "domain": "H08",
+          "prompt": "An incident reveals a worker misunderstood an alarm. What should follow?",
+          "options": [
+            "Targeted refresher and reassessment before dependent work",
+            "Only resetting the detector",
+            "Waiting until the next annual date"
+          ],
+          "correct": 0,
+          "explanation": "Demonstrated gaps can trigger earlier retraining."
+        },
+        {
+          "id": "VUC051-F32",
+          "domain": "H08",
+          "prompt": "A detector is repaired after an incident. Is the job automatically ready?",
+          "options": [
+            "Yes if production needs it",
+            "No; reassess the full work and protective arrangement",
+            "Yes; repair closes every issue"
+          ],
+          "correct": 1,
+          "explanation": "Repairing one component does not establish full restart readiness."
+        },
+        {
+          "id": "VUC051-F33",
+          "domain": "H09",
+          "prompt": "The assigned escape unit is locked away but the detector is ready. Is the arrangement complete?",
+          "options": [
+            "Yes; detection provides breathing protection",
+            "Yes if the cabinet is nearby",
+            "No; resolve access and suitability before dependent work"
+          ],
+          "correct": 2,
+          "explanation": "Detection and breathing protection have different functions."
+        },
+        {
+          "id": "VUC051-F34",
+          "domain": "H09",
+          "prompt": "A worker changes from a facepiece to a hood. What must be verified?",
+          "options": [
+            "Actual model instructions, applicable prerequisites and demonstrated use",
+            "Only the previous facepiece result",
+            "Only the hood color"
+          ],
+          "correct": 0,
+          "explanation": "Device changes require the relevant equipment-specific preparation."
+        },
+        {
+          "id": "VUC051-F35",
+          "domain": "H09",
+          "prompt": "How should nominal escape-device duration be treated?",
+          "options": [
+            "A reason to delay withdrawal",
+            "A device limitation, not guaranteed time to remain in danger",
+            "A safe work allowance"
+          ],
+          "correct": 1,
+          "explanation": "Protection duration depends on the actual equipment and use; withdraw promptly as trained."
+        },
+        {
+          "id": "VUC051-F36",
+          "domain": "H09",
+          "prompt": "A training escape unit has a damaged seal. What is appropriate?",
+          "options": [
+            "Award the endorsement from a description",
+            "Use it because it contains no gas",
+            "Stop the demonstration and obtain suitable training equipment"
+          ],
+          "correct": 2,
+          "explanation": "Never invent a performance result when equipment is unsuitable."
+        },
+        {
+          "id": "VUC051-F37",
+          "domain": "H10",
+          "prompt": "A learner dons correctly but goes to an unsafe route. Is integrated response demonstrated?",
+          "options": [
+            "No; route, protection and accountability must also be demonstrated",
+            "Yes; donning is the only criterion",
+            "Yes if the response is fast"
+          ],
+          "correct": 0,
+          "explanation": "Integrated response includes movement and reporting, not donning alone."
+        },
+        {
+          "id": "VUC051-F38",
+          "domain": "H10",
+          "prompt": "After reaching safety with escape-only equipment, may a worker return to search?",
+          "options": [
+            "Yes with another untrained worker",
+            "No; activate the trained response and remain accountable",
+            "Yes if supply remains"
+          ],
+          "correct": 1,
+          "explanation": "Escape-only equipment does not authorize a rescue search."
+        },
+        {
+          "id": "VUC051-F39",
+          "domain": "H10",
+          "prompt": "When may protection be removed during an actual escape?",
+          "options": [
+            "As soon as the alarm is quiet",
+            "Whenever it feels uncomfortable",
+            "Only according to the trained device and site safe-area instructions"
+          ],
+          "correct": 2,
+          "explanation": "Do not improvise removal while still in the affected area."
+        },
+        {
+          "id": "VUC051-F40",
+          "domain": "H10",
+          "prompt": "What belongs in the post-escape report?",
+          "options": [
+            "Observed warning, location, people unaccounted for and equipment used",
+            "An unsupported declaration that the area is clear",
+            "Only the time the worker went home"
+          ],
+          "correct": 0,
+          "explanation": "Accurate reporting supports accountability and controlled recovery."
         }
       ]
     }

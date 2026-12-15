@@ -304,11 +304,11 @@ function GateChangeOverContent({ history, selectionKey, stationPanel }: { histor
   const stations = { ...discovery, data: discovery.data ? { stations: discovery.data.gates.filter(gate => String(gate.siteId) === siteId) } : undefined };
   const allowedStation = allowedSite && stations.data?.stations.some(station => station.id === selectedStation);
   useEffect(() => {
-    if (history || !discovery.isSuccess || !selectedStation || allowedStation) return;
+    if (stationPanel || history || !discovery.isSuccess || !selectedStation || allowedStation) return;
     setSelectedSite(""); setSelectedStation(""); saveGateSelection(user, 0, "");
-  }, [history, discovery.isSuccess, allowedStation, selectedStation, user?.userId, user?.activeMembershipId]);
+  }, [Boolean(stationPanel), history, discovery.isSuccess, allowedStation, selectedStation, user?.userId, user?.activeMembershipId]);
   const stationId = stationPanel ? stationPanel.stationId : history ? selectedStation || stations.data?.stations[0]?.id || "" : selectedStation;
-  useEffect(()=>{if(!history && selectedSite && selectedStation && siteId && stationId && !sites.isLoading && !stations.isLoading) saveGateSelection(user,Number(siteId),stationId);},[history,siteId,stationId,sites.isLoading,stations.isLoading,user?.userId,user?.activeMembershipId]);
+  useEffect(()=>{if(!stationPanel && !history && selectedSite && selectedStation && siteId && stationId && !sites.isLoading && !stations.isLoading) saveGateSelection(user,Number(siteId),stationId);},[Boolean(stationPanel),history,siteId,stationId,sites.isLoading,stations.isLoading,user?.userId,user?.activeMembershipId]);
   const dashboardScope = user?.userId ? JSON.stringify([...gateScope, user.role, user.vendorRole]) : undefined;
   const trafficScope = dashboardScope && stationId ? `${dashboardScope}:${stationId}` : undefined;
   const gpsSite=sites.data?.sites.find(s=>String(s.id)===siteId),gpsGate=stations.data?.stations.find(s=>s.id===stationId);

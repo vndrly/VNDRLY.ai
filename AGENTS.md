@@ -407,3 +407,16 @@ Vendors connect QuickBooks Online and OpenAccountant from the Reports page. Open
 - **Wouter:** React routing library.
 - **bcryptjs:** Password hashing library.
 - **Anthropic Claude:** AI model.
+
+
+### SITECom FULLSCREEN AND STYLE CONTRACT — John, 2026-12-13
+
+SiteCom Check-ins is the UI source of truth for future product-page edits. Read
+`docs/sitecom-surface-contract.md` when editing these surfaces. Use 8px horizontal
+companion-control gaps, preserve the larger PTT separation, and verify every card,
+modal, search/history/handoff destination and return path in both normal and
+fullscreen modes. Opening another card must preserve fullscreen and drafts. Update
+workflow catalogs and Ask V controls with changed workflows. FastPass/V/Pass is
+parked until John explicitly starts that product; its approval/automatic crossing
+photo-proof mechanic is recorded in that contract. Current SiteCom/Work Hub batch
+stays local until John requests its release stopping point.

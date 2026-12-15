@@ -20,7 +20,7 @@ export const FEATURED_SOLUTIONS = [
     description:
       "Connect gate locations, shifts, arrivals, visitors, handoffs, and history in one operational record.",
     points: [
-      "Schedule authorized gatekeepers and supervisors by location.",
+      "Schedule authorized site security staff and supervisors by location.",
       "Track arrivals, departures, passes, notes, and shift changes.",
       "Give office and field teams a shared view of gate activity.",
     ],

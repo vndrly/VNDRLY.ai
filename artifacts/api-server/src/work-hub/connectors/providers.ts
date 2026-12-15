@@ -12,8 +12,8 @@ export class ConnectorError extends Error {
   }
 }
 export const scopes = {
-  outlook: ["offline_access", "User.Read", "Mail.ReadWrite", "Mail.Send"],
-  gmail: ["https://www.googleapis.com/auth/gmail.modify"],
+  outlook: ["offline_access", "User.Read", "Mail.ReadWrite", "Mail.Send", "Calendars.Read"],
+  gmail: ["https://www.googleapis.com/auth/gmail.modify", "https://www.googleapis.com/auth/calendar.events.readonly"],
   teams: [
     "offline_access",
     "User.Read",

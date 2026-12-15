@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { ClipboardList } from "lucide-react";
+import TicketApprovalDefaults from "./ticket-approval-defaults";
 import { createTicketRoutingController } from "@workspace/gate-booth/ticket-routing-controller";
 import {
   TICKET_ROUTING_FIELDS,
@@ -65,6 +66,7 @@ export default function TicketRoutingCard({ ticketId }: { ticketId: number }) {
   const field = (key: TicketRoutingField, value: string) =>
     controller.change((v) => ({ ...v, fields: { ...v.fields, [key]: value } }));
   const partnerReviewer = user?.role === "partner" || user?.role === "admin";
+  const approvalRolesIncomplete = Object.values(d.profile.approvalRoutes ?? {}).some(route => route && route.stages.some(stage => !stage.label.trim() || !stage.approverUserId));
   return (
     <Card className="ticket-routing-card" data-testid="ticket-routing-card">
       <SiteSecurityCardHeader
@@ -389,16 +391,18 @@ export default function TicketRoutingCard({ ticketId }: { ticketId: number }) {
           </p>
         </details>
         {state.error && <p role="alert">{state.error}</p>}
+        {state.view?.canSavePartnerDefaults && <TicketApprovalDefaults ticketId={ticketId} partnerId={state.view.partnerId} routes={d.profile.approvalRoutes} disabled={locked || !editable}
+          onChange={approvalRoutes => controller.change(value => ({ ...value, profile: { ...value.profile, approvalRoutes } }))} />}
         {state.message && <p role="status">{state.message}</p>}
         <footer>
           <TogglePillButton
             color="blue"
-            disabled={locked}
+            disabled={locked || approvalRolesIncomplete}
             onClick={() => void controller.save()}
           >
             Save routing
           </TogglePillButton>
-          {state.view?.canSavePartnerDefaults && <TogglePillButton color="blue" disabled={locked || !editable} onClick={()=>void controller.save(true)}>Save as partner defaults</TogglePillButton>}
+          {state.view?.canSavePartnerDefaults && <TogglePillButton color="blue" disabled={locked || !editable || approvalRolesIncomplete} onClick={()=>void controller.save(true)}>Save as partner defaults</TogglePillButton>}
           {state.pending && (
             <TogglePillButton
               color="amber"

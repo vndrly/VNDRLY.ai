@@ -854,7 +854,7 @@ export default function Tickets() {
   // filter + effect each time.
   const createEmployees = useServiceEmployees(isVendor ? user.vendorId! : Number(form.vendorId)||undefined,form.workTypeIds,Number(form.siteLocationId)||undefined);
   const serviceEmployees=createEmployees.data??[];
-  const creatingGate=form.workTypeIds.length>0&&form.workTypeIds.every(id=>workTypes?.some(w=>w.id===id&&(w.name.toLowerCase()==='gatekeeping'||w.category?.toLowerCase()==='gate')));
+  const creatingGate=form.workTypeIds.length>0&&form.workTypeIds.every(id=>workTypes?.some(w=>w.id===id&&(['gatekeeping','site security'].includes(w.name.trim().toLowerCase())||['gate','gate operations','site security'].includes(w.category?.trim().toLowerCase()??''))));
   // Task #511: same defensive cleanup for the Create New Job dialog's
   // optional Field Employee picker — sourced from the same eligibleForemen
   // set, so a membership switch / deactivation / soft-delete must null out

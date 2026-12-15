@@ -6,10 +6,11 @@ import { WorkHubAccessError } from "./context-access";
 export async function assertOwnerUsers(
   owner: WorkHubOwner,
   requestedUserIds: readonly number[],
+  executor: typeof db | Parameters<Parameters<typeof db.transaction>[0]>[0] = db,
 ): Promise<void> {
   const userIds = [...new Set(requestedUserIds)];
   if (!userIds.length) return;
-  const rows = await db
+  const rows = await executor
     .select({ userId: userOrgMembershipsTable.userId })
     .from(userOrgMembershipsTable)
     .where(

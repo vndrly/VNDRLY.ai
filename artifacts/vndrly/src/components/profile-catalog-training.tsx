@@ -10,9 +10,11 @@ import {Dialog} from './ui/dialog';
 import EmployeeDialogContent from './employee-dialog-content';
 import {ProfileActionButton,profileRequest} from './gate-profile-chrome';
 import {BrandedInput} from './work-hub/chrome';
+import {VndrlyUWordmark} from './work-hub/vndrly-u-wordmark';
 type Program=CatalogProfile['programs'][number];
 const expirationTextColors={green:'#00db8b',yellow:'#fbbf24',red:'#ef4444',grey:'#a1a1aa'} as const;
 export default function ProfileCatalogTraining({programs=[],extra=[],onChanged}:{programs?:Program[];extra?:CatalogProfile['courses'];onChanged?:()=>void}){
+ const workHubProfile=typeof window!=="undefined" && (window.location.pathname === '/work-hub' || window.location.pathname.startsWith('/work-hub/profile'));
  const [editing,setEditing]=useState<Program|null>(null);
  const [form,setForm]=useState({certNumber:'',awardedAt:'',expiresAt:''});
  const [busy,setBusy]=useState(false),[error,setError]=useState('');
@@ -28,12 +30,14 @@ export default function ProfileCatalogTraining({programs=[],extra=[],onChanged}:
   {programs.filter(p=>!p.profileHidden&&!removed.includes(p.id)).map(p=>{
    const status=p.complete?expirationShield(p.expiresAt,true):p.percent?'yellow':'grey';
    const indicators=p.complete ? <CredentialExpiryIndicator expires={p.expiresAt} /> : <span className="inline-flex shrink-0 items-center gap-2"><ImagePill color={status==='yellow'?'amber':status}>{p.percent}%</ImagePill><StatusShield status={status} label={status==='yellow'&&p.complete?'Expires within 60 days':status==='red'?'Expired':p.complete?'Completed':p.percent?'In progress':'Not started'}/></span>;
-   const metadata=<>{p.certNumber&&<p>Certificate number: {p.certNumber}</p>}{p.score!==null&&<p>Final assessment: {p.score}%</p>}{p.awardedAt&&<p>Completed: {p.awardedAt.slice(0,10)}</p>}{p.expiresAt&&<p style={{color:expirationTextColors[expirationShield(p.expiresAt)]}}>Expires: {p.expiresAt.slice(0,10)}</p>}</>;
+   const dates=<>{p.awardedAt&&<p>Completed: {p.awardedAt.slice(0,10)}</p>}{p.expiresAt&&<p style={{color:expirationTextColors[expirationShield(p.expiresAt)]}}>Expires: {p.expiresAt.slice(0,10)}</p>}</>;
+   const metadata=<>{p.certNumber&&<p>Certificate number: {p.certNumber}</p>}{p.score!==null&&<p>Final assessment: {p.score}%</p>}{workHubProfile ? <div className="profile-training-dates">{dates}</div> : dates}</>;
    if(p.complete)return <article key={p.id} data-card-layout style={{borderRadius:14}} className="profile-credential-record my-3 rounded-xl border-2 border-[var(--brand-primary)] bg-[#242426] p-4 text-sm space-y-2">
-    <div className="profile-credential-record-header"><strong>{catalogTitle(p.title)}</strong>{indicators}</div>
-    <p>VNDRLY/U</p>{metadata}
-    <div className="flex flex-wrap gap-2"><ProfileActionButton disabled={busy} onClick={()=>edit(p)}>Edit</ProfileActionButton><ProfileActionButton disabled={busy} onClick={()=>void remove(p)}>Remove</ProfileActionButton></div>
+    <div className="profile-credential-record-header"><strong>{workHubProfile ? <span className="profile-training-branded-title"><VndrlyUWordmark/><span>{catalogTitle(p.title).replace(/^VNDRLY\s*\/\s*U\s*[-–—:]?\s*/i,'')}</span></span> : catalogTitle(p.title)}</strong>{indicators}</div>
+    {!workHubProfile && <p>VNDRLY/U</p>}{metadata}
+    {!workHubProfile && <div className="flex flex-wrap gap-2"><ProfileActionButton disabled={busy} onClick={()=>edit(p)}>Edit</ProfileActionButton><ProfileActionButton disabled={busy} onClick={()=>void remove(p)}>Remove</ProfileActionButton></div>}
     <details className="border-t border-white/15 pt-2"><summary className="cursor-pointer">Certification details</summary><div className="pt-2"><Link href={'/work-hub/bundle/'+p.id} className="text-[var(--brand-primary)] underline">View Certification</Link>{courses(p.courses)}</div></details>
+    {workHubProfile && <div className="profile-training-actions"><ProfileActionButton disabled={busy} onClick={()=>edit(p)}>Edit</ProfileActionButton><ProfileActionButton disabled={busy} onClick={()=>void remove(p)}>Remove</ProfileActionButton></div>}
    </article>;
    return <details key={p.id} className="border-b border-white/20 py-3"><summary className="cursor-pointer"><span className="inline-flex w-[95%] items-center justify-between gap-3"><span>{catalogTitle(p.title)}</span>{indicators}</span></summary><div className="py-2 pl-4"><Link href={'/work-hub/bundle/'+p.id} className="text-[var(--brand-primary)] underline">View Certification</Link>{metadata}{courses(p.courses)}</div></details>;
   })}

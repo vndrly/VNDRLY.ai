@@ -1,3 +1,4 @@
+import { siteSecurityServiceNames } from "../lib/service-names";
 import { Router, type IRouter } from "express";
 import {
   db,
@@ -227,7 +228,7 @@ router.put("/work-types/onboarding-rates", requireSession, async (req, res): Pro
 
 router.post("/work-types", requireAdmin, async (req, res): Promise<void> => {
   const { vendorIds, partnerId: _ignoredPartnerId, ...rest } = req.body;
-  const body = insertWorkTypeSchema.safeParse(rest);
+  const body = insertWorkTypeSchema.safeParse(siteSecurityServiceNames(rest));
   if (!body.success) {
     sendValidationFailed(res, body.error);
     return;
@@ -268,7 +269,7 @@ router.put("/work-types/:id", requireAdmin, async (req, res): Promise<void> => {
     return;
   }
   const { vendorIds, ...rest } = req.body;
-  const body = insertWorkTypeSchema.partial().safeParse(rest);
+  const body = insertWorkTypeSchema.partial().safeParse(siteSecurityServiceNames(rest));
   if (!body.success) {
     sendValidationFailed(res, body.error);
     return;
@@ -389,12 +390,12 @@ router.post("/work-types/import", requireAdmin, async (req, res): Promise<void> 
         let didCreate = false;
         if (existingId) {
           await tx.update(workTypesTable)
-            .set({ name, category, description, estimatedDuration, estimatedPrice })
+            .set(siteSecurityServiceNames({ name, category, description, estimatedDuration, estimatedPrice }))
             .where(eq(workTypesTable.id, existingId));
           id = existingId;
         } else {
           const [row] = await tx.insert(workTypesTable)
-            .values({ name, category, description, estimatedDuration, estimatedPrice })
+            .values(siteSecurityServiceNames({ name, category, description, estimatedDuration, estimatedPrice }))
             .returning({ id: workTypesTable.id });
           id = row.id;
           didCreate = true;

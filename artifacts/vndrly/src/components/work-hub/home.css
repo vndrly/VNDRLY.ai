@@ -183,3 +183,31 @@ main:has(.work-hub-home), .dark main:has(.work-hub-home) { background: #3a3d42 !
 /* SiteCom uses 12px vertical separation between workspace cards. */
 .work-hub-home > .hub-home-columns { margin:0; }
 .work-hub-dashboard-heading > .hub-new-message-total { justify-self:end; }
+
+/* Task actions share the title row and end at the card's right content margin. */
+.hub-task-overview > .hub-card-heading { flex-wrap: nowrap; }
+.hub-task-overview > .hub-card-heading > .hub-panel-actions { min-width: 0; width: auto; margin-left: auto; flex: 0 0 auto; }
+.hub-my-tasks-heading { display: flex; flex-direction: row; align-items: center; justify-content: space-between; gap: 8px; }
+.hub-my-tasks-heading > button { margin-left: auto; flex-shrink: 0; }
+
+.hub-task-overview { padding:12px 12px 0; }
+.hub-task-overview > .hub-card-heading { display:grid; grid-template-columns:20px minmax(0,1fr) auto; column-gap:8px; row-gap:0; align-items:center; padding-bottom:8px; }
+.hub-task-overview > .hub-card-heading > .hub-card-icon { grid-column:1; grid-row:1; align-self:center; }
+.hub-task-overview > .hub-card-heading > div:not(.hub-panel-actions) { display:contents; }
+.hub-task-overview > .hub-card-heading h2 { grid-column:2; grid-row:1; margin:0; font:700 17px/22px Inter,sans-serif; }
+.hub-task-overview > .hub-card-heading p { grid-column:2 / -1; grid-row:2; margin:0; font:400 12px/16px Inter,sans-serif; }
+.hub-task-overview > .hub-card-heading > .hub-panel-actions { grid-column:3; grid-row:1; align-self:center; justify-self:end; }
+.hub-my-tasks-heading { padding:12px; }
+.hub-my-tasks-heading [data-slot="card-title"] { margin:0; font:700 17px/22px Inter,sans-serif; }
+.hub-my-tasks-heading + [data-slot="card-content"]:empty { display:none; }
+.hub-my-tasks-heading .app-card-heading { font:700 17px/22px Inter,sans-serif; gap:8px; }
+.hub-my-tasks-heading .app-card-heading > svg { width:20px; height:20px; }
+
+[data-slot="card-header"].hub-my-tasks-heading { padding:12px !important; }
+
+.hub-task-overview > .hub-card-heading h2 { align-self:center !important; }
+[data-slot="card-header"].hub-my-tasks-heading > [data-slot="card-title"] { display:flex; align-items:center !important; align-self:center !important; height:32px; min-height:32px; }
+.hub-my-tasks-heading [data-card-heading-title] { display:flex; align-items:center !important; height:22px; line-height:22px; }
+.hub-my-tasks-heading [data-card-heading-title] > svg { align-self:center !important; }
+
+.hub-my-tasks-heading [data-card-heading-title] { align-self:center !important; }

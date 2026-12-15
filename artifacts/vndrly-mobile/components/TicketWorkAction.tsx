@@ -21,6 +21,6 @@ export default function TicketWorkAction({ label, icon, active, disabled, loadin
       backgroundColor: active ? `${brand.primary}28` : "#2b2b2f",
       opacity: disabled ? 0.5 : pressed ? 0.75 : 1 })}>
     {loading ? <ActivityIndicator size="small" color={brand.primary}/> : <Feather name={icon} size={18} color={disabled ? colors.mutedForeground : brand.primary}/>}
-    <Text style={{color:colors.foreground,fontFamily:"Inter_600SemiBold",fontSize:13}}>{label}</Text>
+    <Text style={{color:colors.foreground,fontFamily:"Inter_400Regular",fontSize:12}}>{label}</Text>
   </Pressable>;
 }

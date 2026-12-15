@@ -39,6 +39,7 @@
 //   merged `ticketStatusMeta` export is what every consumer reads.
 
 import { TicketStatus } from "@workspace/api-client-react";
+export { FIELD_WORK_QUEUES, fieldWorkQueue, filterFieldWork, type FieldWorkQueue, type FieldWorkTicket } from "./field-work";
 
 export type TicketStatusBadgeColor =
   | "amber"

@@ -1,0 +1,26 @@
+@import "./sitecom-surface.css";
+.ticket-work-panels { min-width:0;border:2px solid var(--brand-primary);border-radius:14px;background:#242426;color:#ececec; }
+.ticket-work-panels[data-fullscreen=true] { position:fixed;inset:0;z-index:80;border-radius:0;display:flex;flex-direction:column; }
+.ticket-work-panels[data-fullscreen=true] > header { flex:none; }
+.ticket-work-panels[data-fullscreen=true] > .ticket-work-panel-body:not([hidden]) { flex:1;min-height:0;overflow:auto;overscroll-behavior:contain; }
+.ticket-work-panels > header { display:flex;align-items:center;gap:8px;padding:10px 12px;flex-wrap:wrap; }
+.ticket-work-panels > header h2 { display:flex;align-items:center;gap:8px;flex:1;min-width:0;font:700 17px/22px Inter,sans-serif; }
+.ticket-work-panels > header h2 svg { width:20px;height:20px;color:var(--brand-primary); }
+.ticket-work-panel-picker { width:260px;max-width:100%; }
+.ticket-work-panel-picker .gate-dropdown-trigger { display:flex;align-items:center;justify-content:space-between; }
+.ticket-work-panel-picker .gate-dropdown-trigger > span:first-child { flex:1;text-align:left; }
+.ticket-work-panel-picker .gate-dropdown-trigger > svg { margin-left:auto;flex:none; }
+.ticket-work-panel-ptt { margin-left:16px; }
+.ticket-work-panel-body { padding:12px;min-width:0; }
+.ticket-work-panel-body[hidden] { display:none !important; }
+.ticket-work-panel-body > :is(.ticket-card-stack,[data-slot=card]) { margin:0; }
+.ticket-work-panels :is(.vendor-mini-card-button,.ticket-mini-card-button) { height:32px;min-height:32px;font:400 12px Inter,sans-serif; }
+.ticket-work-panels :is(h2,h3,[data-slot=card-title]) { font:700 17px/22px Inter,sans-serif; }
+.ticket-work-panels [data-slot=card-title] > svg { width:20px;height:20px; }
+.ticket-detail-surfaces [data-slot=card] { background:#242426;color:#ececec;border-color:var(--brand-primary); }
+.ticket-work-panels [data-slot=card] { background:#242426;color:#ececec;border-color:var(--brand-primary); }
+.ticket-work-panels :is(input,textarea,[role=combobox]) { background:#303034;color:#ececec; }
+.ticket-detail-surfaces [data-slot=card-title] { font:700 17px/22px Inter,sans-serif; }
+.ticket-detail-surfaces [data-slot=card-title] > svg { width:20px;height:20px; }
+.ticket-detail-surfaces :is(input,textarea,[role=combobox]) { background:#303034;color:#ececec; }
+@media(max-width:600px) { .ticket-work-panel-picker { order:4;width:100%; } }

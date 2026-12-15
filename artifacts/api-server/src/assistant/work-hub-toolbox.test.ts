@@ -12,6 +12,19 @@ const namesFor = (
   toolsForRealtime({ role, membershipRole, path }).map((tool) => tool.name);
 
 describe("Work Hub AskV web/iOS parity", () => {
+  it("makes saved approval roles and assigned sign-offs available in the ticket workspace", () => {
+    const tools = namesFor("/tickets/42", "partner", "admin");
+    expect(tools).toContain("get_ticket_approval_route");
+    expect(tools).toContain("manage_work_hub_approval");
+    expect(tools).toEqual(expect.arrayContaining(["get_ticket_preparation", "save_ticket_preparation", "record_ticket_routing_event"]));
+  });
+  it("keeps preparation saves behind confirmation and preserves the exact reviewed document and version", () => {
+    const input = { ticketId: 42, expectedVersion: 3, operationId: "22222222-2222-4222-8222-222222222222", payload: { fields: { serviceCode: "001", glCode: "6000" }, profile: { approvalRoutes: { partner: { mode: "ordered", stages: [] } } }, allocations: [] } };
+    expect(resolveExecutableWorkHubToolRequest("save_ticket_preparation", input, false)).toMatchObject({ requiresConfirmation: true });
+    expect(resolveExecutableWorkHubToolRequest("save_ticket_preparation", input, true)).toMatchObject({ method: "PUT", path: "/tickets/42/routing", body: { ...input.payload, expectedVersion: 3, operationId: input.operationId } });
+    expect(resolveExecutableWorkHubToolRequest("save_ticket_preparation", { ...input, expectedVersion: undefined }, true)).toHaveProperty("error");
+    expect(resolveExecutableWorkHubToolRequest("record_ticket_routing_event", { ...input, payload: { stage: "received", reference: "Actual portal receipt 001", note: "", amountCents: null } }, true)).toMatchObject({ method: "POST", path: "/tickets/42/routing/events", body: { reference: "Actual portal receipt 001", expectedVersion: 3 } });
+  });
   it("advertises only executable canonical command contexts, including chat", () => {
     for (const entry of ASK_V_TOOL_REGISTRY) {
       const context = (entry.inputSchema.properties as Record<string, any> | undefined)?.context;

@@ -1,0 +1,19 @@
+.ticket-approval-route p,.ticket-approval-route input { font:400 12px/18px Inter,sans-serif; }
+.ticket-approval-route ol { list-style:none;padding:0;margin:8px 0; }
+.ticket-approval-route li { padding:10px 0;border-bottom:1px solid #444; }
+.ticket-approval-route li > div:first-child { display:grid;grid-template-columns:minmax(100px,1fr) minmax(100px,1fr) minmax(80px,.5fr);gap:8px;align-items:center;font:400 12px/18px Inter,sans-serif; }
+.ticket-approval-actions,.ticket-approval-stage { display:flex;align-items:center;gap:8px;margin-top:8px;flex-wrap:wrap; }
+.ticket-approval-actions input { flex:1;min-width:160px; }
+.ticket-approval-stage > input,.ticket-approval-stage > button[role=combobox] { flex:1;min-width:140px; }
+.ticket-approval-route fieldset { margin-top:12px;border:0;padding:0; }
+.ticket-approval-route button:not([role=combobox]) { height:32px !important;min-height:32px !important;font:400 12px/16px Inter,sans-serif !important; }
+.ticket-approval-route h2 { font:700 17px/22px Inter,sans-serif !important; }
+.ticket-approval-route { border:2px solid var(--brand-primary);border-radius:14px;background:#242426;color:#ececec;overflow:hidden; }
+.ticket-approval-route > [data-slot=card-header],.ticket-approval-route > [data-slot=card-content] { padding:8px; }
+.ticket-approval-route .app-card-heading { display:flex;align-items:center;gap:8px; }
+.ticket-approval-route .app-card-heading h2 { margin:0; }
+.ticket-approval-defaults fieldset { border:0;padding:0;display:flex;flex-direction:column;gap:8px; }
+.ticket-approval-defaults button:not([role=combobox]) { height:32px !important;min-height:32px !important;font:400 12px/16px Inter,sans-serif !important; }
+.ticket-approval-defaults button[role=combobox],.ticket-approval-route button[role=combobox] { display:flex !important;align-items:center !important;justify-content:space-between !important;height:36px; }
+.ticket-approval-defaults button[role=combobox] > span:first-child,.ticket-approval-route button[role=combobox] > span:first-child { flex:1;text-align:left; }
+.ticket-approval-defaults button[role=combobox] > svg,.ticket-approval-route button[role=combobox] > svg { margin-left:auto;flex:none; }

@@ -1027,7 +1027,7 @@ html.dark .hub-chat-page .hub-selected-workspace { padding-top: 48px; overflow: 
   inset-block-end: 8px;
 }
 .hub-chat-page .hub-conversation-active > section[aria-label="Channel content"]:has(> h2) {
-  --conversation-margin: 4px;
+  --conversation-margin: 0px;
   box-sizing: border-box;
   width: calc(100% - 2 * var(--conversation-margin));
   height: calc(100% - 2 * var(--conversation-margin));
@@ -1038,7 +1038,9 @@ html.dark .hub-chat-page .hub-selected-workspace { padding-top: 48px; overflow: 
   align-items: center;
   justify-content: center;
   gap: 12px;
-  border: 2px solid var(--brand-primary);
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
   text-align: center;
 }
 .hub-chat-page .hub-conversations-panel[data-fullscreen=true] .hub-conversation-active > section[aria-label="Channel content"]:has(> h2) {
@@ -1374,7 +1376,8 @@ html.dark .hub-chat-page .hub-selected-workspace { padding-top: 48px; overflow: 
   grid-area: auto;
   z-index: 1;
   inset: auto;
-  inset-block-start: calc(var(--conversation-list-top) + var(--conversation-list-padding));
+  inset-block-start: auto;
+  inset-block-end: 0;
   inset-inline-end: var(--conversation-list-padding);
   height: 30px;
   padding: 0;
@@ -1387,7 +1390,7 @@ html.dark .hub-chat-page .hub-selected-workspace { padding-top: 48px; overflow: 
   color: var(--brand-primary);
 }
 .hub-chat-page .hub-conversations-panel[data-fullscreen=true] .hub-selected-workspace[data-chat-split=true] > .hub-list-visibility {
-  inset-inline-end: calc(100% - max(var(--conversation-list-min-width), 28%) + var(--conversation-list-padding));
+  inset-inline-end: calc(100% - clamp(180px, calc(14% + 90px), 360px) + var(--conversation-list-padding));
 }
 @media (max-width: 600px) {
   .hub-chat-page .hub-conversations-panel[data-fullscreen=true] > .hub-selected-workspace {
@@ -1868,3 +1871,193 @@ summary.hub-meeting-overview-row:is(:hover, :focus-visible) {
 .hub-chat-page .hub-conversations-panel[data-fullscreen=true] > .hub-conversation-header::after { content: none; }
 .hub-comms-fullscreen-assistant h2 { align-self: center; align-items: center !important; }
 .hub-chat-page .hub-conversations-panel[data-fullscreen=true] > .hub-comms-fullscreen-assistant { border-radius: 14px 14px 0 0; }
+
+/* Keep channel titles together and use the full list width for metadata. */
+.hub-chat-page .hub-conversations-panel[data-fullscreen="false"] .hub-selected-workspace[data-chat-split=true]:has(> :is([aria-label="Channel list"],[aria-label="Chat list"])) { grid-template-columns:minmax(220px,32%) minmax(0,1fr); gap:8px; }
+.hub-chat-page :is([aria-label="Channel list"],[aria-label="Chat list"]).hub-chat-sidebar { padding:8px 8px 8px 0; }
+.hub-chat-page .hub-chat-sidebar > .hub-channel-list-item { display:grid; grid-template-columns:20px minmax(0,1fr); align-items:start; column-gap:6px; padding:10px 0; }
+.hub-channel-list-item > svg { width:20px; height:20px; }
+.hub-channel-list-item .hub-conversation-list-copy { display:contents; }
+.hub-channel-list-item .hub-conversation-list-title { min-width:0; line-height:20px; }
+.hub-channel-list-meta { grid-column:1 / -1; display:flex; align-items:baseline; justify-content:space-between; gap:8px; min-width:0; margin-top:4px; }
+.hub-channel-list-meta > small { font-size:12px; font-weight:400; color:#b9c6d3; }
+.hub-channel-list-meta > small:first-child { min-width:0; overflow-wrap:anywhere; }
+.hub-channel-list-meta > small:last-child { flex:none; white-space:nowrap; }
+@media(max-width:600px) { .hub-chat-page .hub-conversations-panel[data-fullscreen="false"] .hub-selected-workspace[data-chat-split=true]:has(> :is([aria-label="Channel list"],[aria-label="Chat list"])) { grid-template-columns:minmax(130px,36%) minmax(0,1fr); } }
+.hub-chat-page .hub-conversations-panel[data-fullscreen="false"] .hub-selected-workspace[data-chat-split=true]:has(> .hub-conversation-active > section[aria-label="Channel content"] > h2) { column-gap:0; }
+.portal-layout[data-work-hub=true] .hub-chat-page .hub-conversation-active > section[aria-label="Channel content"]:has(> h2) { border:0 !important; border-radius:0; box-shadow:none !important; }
+.hub-chat-page [aria-label="Chat list"] .hub-chat-sidebar-row { display:grid; grid-template-columns:20px minmax(0,1fr); align-items:start; gap:6px; padding:10px 0; }
+.hub-chat-page [aria-label="Chat list"] .hub-chat-sidebar-row > .hub-overview-conversation-favorite { width:20px; height:20px; min-height:20px; margin:0; padding:0; }
+.hub-chat-page [aria-label="Chat list"] .hub-chat-sidebar-name { display:contents; }
+.hub-chat-page [aria-label="Chat list"] .hub-conversation-list-copy { display:contents; }
+.hub-chat-page [aria-label="Chat list"] .hub-conversation-list-title { min-width:0; line-height:20px; }
+.hub-chat-page [aria-label="Chat list"] .hub-channel-list-meta { grid-column:1 / -1; }
+
+/* Meetings uses SiteCom's 12px body inset and 8px companion-control gap. */
+.portal-layout[data-work-hub=true] .hub-chat-page .hub-meetings-pane { padding:12px; }
+.portal-layout[data-work-hub=true] .hub-chat-page .hub-meeting-panel-content { gap:12px; }
+.portal-layout[data-work-hub=true] .hub-chat-page .hub-meeting-toolbar-history { padding:0; margin:0; scrollbar-gutter:stable; }
+.portal-layout[data-work-hub=true] .hub-chat-page .hub-live-meetings { column-gap:8px; row-gap:4px; margin:0; }
+.portal-layout[data-work-hub=true] .hub-chat-page .hub-meeting-list-header > h2 { margin:0 !important; font:700 17px/22px Inter,sans-serif; }
+.portal-layout[data-work-hub=true] .hub-chat-page .hub-meeting-live-icon { width:20px; height:20px; }
+.portal-layout[data-work-hub=true] .hub-chat-page .hub-live-meetings > .hub-meeting-list-empty { padding-left:28px; font:400 12px/18px Inter,sans-serif; }
+.portal-layout[data-work-hub=true] .hub-chat-page .hub-meeting-actions { gap:8px; }
+.portal-layout[data-work-hub=true] .hub-chat-page .hub-meeting-actions button,
+.hub-meeting-flyout button:not([role=checkbox]):not([role=switch]):not([role=radio]),
+#schedule-meeting button:not([role=checkbox]):not([role=switch]):not([role=radio]) { height:32px; min-height:32px; font:400 12px/16px Inter,sans-serif; padding-block:0; }
+.hub-meeting-flyout[role=dialog] { padding:12px; scroll-padding:12px; background:#242426; color:#ececec; border:2px solid var(--brand-primary); border-radius:14px; font:400 12px/18px Inter,sans-serif; }
+.hub-meeting-flyout .hub-meeting-form,#schedule-meeting.hub-meeting-form { gap:12px; }
+.hub-meeting-flyout .hub-meeting-titlebar,#schedule-meeting > .hub-meeting-titlebar { margin:-12px -12px 0; border-bottom:1px solid #454548; background:transparent; }
+.hub-meeting-titlebar > div:has(> [data-testid="app-modal-header-logo"]) { padding:12px; gap:8px; align-items:flex-start; min-height:0; }
+.hub-meeting-titlebar h3 { margin:0 !important; font:700 17px/22px Inter,sans-serif; }
+.hub-meeting-form :is(.hub-meeting-field,label,legend) { font:400 12px/18px Inter,sans-serif; }
+.hub-meeting-form :is(input:not([type=checkbox]):not([type=radio]),select) { min-height:36px; height:36px; font:400 12px/18px Inter,sans-serif; }
+.hub-meeting-form textarea { font:400 12px/18px Inter,sans-serif; }
+.hub-meeting-form > .hub-meeting-actions { justify-content:flex-end; gap:8px; padding-top:8px; border-top:1px solid #454548; margin:0; }
+.hub-meeting-form :is(fieldset,.hub-meeting-people) { padding:12px; }
+.hub-meeting-form fieldset.hub-meeting-agenda { padding:0; }
+.hub-meeting-form :is(p,fieldset,legend) { margin-block:0; }
+/* Portaled meeting forms retain the same insets as the SiteCom card body. */
+body .hub-meeting-flyout[role=dialog] { padding:12px !important; font-family:Inter,sans-serif; }
+body .hub-meeting-flyout .hub-meeting-titlebar { margin:-12px -12px 0 !important; }
+body .hub-meeting-flyout .hub-meeting-requirements label { display:flex !important; flex-direction:row !important; align-items:center; justify-content:flex-end; gap:8px; font:400 12px/18px Inter,sans-serif; }
+body .hub-meeting-flyout .hub-meeting-titlebar [data-testid="app-modal-header-controls"] { align-self:flex-start; }
+body .hub-meeting-flyout .hub-meeting-form :is(input:not([type=checkbox]):not([type=radio]),select) { height:36px !important; min-height:36px !important; font:400 12px/18px Inter,sans-serif; }
+body .hub-meeting-flyout .hub-meeting-form .hub-meeting-actions { display:flex; justify-content:flex-end; gap:8px; padding-top:8px; margin:0; }
+body .hub-meeting-flyout .hub-meeting-form .hub-meeting-actions button { height:32px !important; min-height:32px !important; font:400 12px/16px Inter,sans-serif !important; }
+body .hub-meeting-flyout .hub-meeting-picker { padding:12px; gap:8px; background:#242426; }
+body .hub-meeting-flyout .hub-meeting-picker-time { gap:8px; }
+body .hub-meeting-flyout .hub-meeting-datetime { font:400 12px/18px Inter,sans-serif; }
+body .hub-meeting-flyout :is(.hub-meeting-person,[aria-label="Choose meeting participants"] label) { gap:8px; padding:6px 8px; font:400 12px/18px Inter,sans-serif; }
+body .hub-meeting-flyout [role=alert] { padding:8px 12px; border:1px solid #a54b4b; border-radius:8px; background:#342326; color:#f1b9b9; }
+@media(max-width:600px) { body .hub-meeting-flyout .hub-meeting-titlebar:has(.hub-meeting-requirements) [data-testid="app-modal-header-controls"] { max-width:55%; } }
+/* Meeting details and their companion popovers use the same SiteCom rhythm. */
+.hub-chat-page .hub-meetings-pane .meeting-workspace { padding:12px; border-radius:14px; background:#242426; font-family:Inter,sans-serif; }
+.hub-chat-page .hub-meetings-pane .meeting-header { gap:12px; }
+.hub-chat-page .hub-meetings-pane .meeting-heading h2 { margin:0 !important; font:700 17px/22px Inter,sans-serif; }
+.hub-chat-page .hub-meetings-pane :is(.meeting-actions,.meeting-composer-heading,.meeting-composer-footer,.meeting-composer-heading > div) { gap:8px; }
+.hub-chat-page .hub-meetings-pane :is(.meeting-composer,.meeting-tools) { padding:12px; margin-top:12px; }
+.hub-chat-page .hub-meetings-pane :is(.meeting-pill,.meeting-icon-button) { height:32px; min-height:32px; font:400 12px/16px Inter,sans-serif; }
+body .meeting-pm-flyout { padding:12px; border:2px solid var(--brand-primary); border-radius:14px; background:#242426; color:#ececec; font:400 12px/18px Inter,sans-serif; }
+body .meeting-pm-flyout :is(button,input,textarea) { font:400 12px/18px Inter,sans-serif; }
+body .meeting-pm-flyout button { min-height:32px; }
+body .meeting-pm-flyout .meeting-roster { gap:8px; }
+
+/* Email shares the fixed list divider and body insets used by Chats/Channels. */
+.hub-chat-page .hub-email-split:not([data-phone-pane]) { grid-template-columns:minmax(180px,28%) minmax(0,1fr); gap:8px; }
+.hub-chat-page .hub-conversations-panel[data-fullscreen="false"] .hub-email-split:not([data-phone-pane]) { grid-template-columns:minmax(220px,32%) minmax(0,1fr); }
+.hub-chat-page .hub-email-split:not([data-phone-pane]) > .hub-email-folder-sidebar { padding:8px 8px 8px 0; margin:0; border-right:1px solid var(--brand-primary); }
+.hub-chat-page .hub-email-split > .hub-email-message-pane { margin:0; padding:0; }
+.hub-chat-page .hub-conversation-active > section.hub-email-interactions { padding-inline:0 !important; margin-inline:0; }
+.hub-chat-page .hub-email-folder-sidebar .hub-email-account-heading { padding-inline:0; margin-inline:0; }
+.hub-chat-page .hub-email-folder-sidebar .hub-email-folder-link { padding-inline:8px 0; }
+@media(max-width:600px) { .hub-chat-page .hub-conversations-panel[data-fullscreen="false"] .hub-email-split:not([data-phone-pane]) { grid-template-columns:minmax(130px,36%) minmax(0,1fr); } }
+
+/* Permanent Comms header: title, then the ordered menu; no collapsing drawer. */
+.portal-layout[data-work-hub=true] .hub-chat-page .hub-conversations-panel > .hub-conversation-header { display:grid; grid-template-columns:minmax(0,1fr) auto auto; grid-template-rows:32px auto; gap:8px; left:12px !important; right:12px !important; top:8px !important; }
+.portal-layout[data-work-hub=true] .hub-chat-page .hub-comms-card-title { display:flex; align-items:center; gap:8px; margin:0 !important; font:700 17px/22px Inter,sans-serif; color:#ececec; }
+.hub-comms-card-title > svg { width:20px; height:20px; flex:none; }
+.hub-chat-page .hub-comms-menu { grid-column:1 / -1; grid-row:2; display:flex !important; overflow:visible; flex-wrap:wrap; gap:8px; width:100%; }
+.hub-chat-page .hub-comms-menu > .hub-conversation-toolbar-group { flex-wrap:wrap; gap:8px; }
+.hub-chat-page .hub-conversation-header > .hub-conversation-fullscreen { grid-column:3; grid-row:1; }
+.hub-chat-page .hub-conversation-header > .hub-conversation-global-search { grid-column:2; grid-row:1; }
+.portal-layout[data-work-hub=true] .hub-chat-page .hub-comms-menu :is(button,svg) { color:#fff !important; }
+.portal-layout[data-work-hub=true] .hub-chat-page .hub-comms-menu button,
+.portal-layout[data-work-hub=true] .hub-chat-page .hub-comms-menu button:is(:hover,:focus,:focus-visible,:active,[aria-pressed=true],[aria-selected=true]) { background:transparent !important; background-image:none !important; border:0 !important; box-shadow:none !important; outline:none !important; }
+.portal-layout[data-work-hub=true] .hub-chat-page .hub-comms-menu button::before,
+.portal-layout[data-work-hub=true] .hub-chat-page .hub-comms-menu button::after { background:none !important; box-shadow:none !important; }
+.portal-layout[data-work-hub=true] .hub-chat-page .hub-comms-menu:is([data-active-panel="Workspace"]) [aria-label="Workspace"] > svg,
+.portal-layout[data-work-hub=true] .hub-chat-page .hub-comms-menu:is([data-active-panel="Channels"]) [aria-label="Channels"] > svg,
+.portal-layout[data-work-hub=true] .hub-chat-page .hub-comms-menu:is([data-active-panel="Chats"]) [aria-label="Chats"] > svg,
+.portal-layout[data-work-hub=true] .hub-chat-page .hub-comms-menu:is([data-active-panel="Calls & Voicemail"]) [aria-label="Calls & Voicemail"] > svg,
+.portal-layout[data-work-hub=true] .hub-chat-page .hub-comms-menu:is([data-active-panel="Meetings"]) [aria-label="Meetings"] > svg,
+.portal-layout[data-work-hub=true] .hub-chat-page .hub-comms-menu:is([data-active-panel="Notifications"]) [aria-label="Notifications"] > svg,
+.portal-layout[data-work-hub=true] .hub-chat-page .hub-comms-menu:is([data-active-panel="Email"]) [aria-label="Email"] > svg { color:var(--brand-primary) !important; }
+.portal-layout[data-work-hub=true] .hub-chat-page .hub-conversations-panel > .hub-selected-workspace { padding-top:88px !important; }
+.portal-layout[data-work-hub=true] .hub-chat-page .hub-conversation-chooser-card,
+.portal-layout[data-work-hub=true] .hub-chat-page .hub-create-panel { top:88px; }
+.portal-layout[data-work-hub=true] .hub-chat-page .hub-conversations-panel[data-fullscreen=true] > .hub-conversation-header { top:72px !important; }
+.portal-layout[data-work-hub=true] .hub-chat-page .hub-conversations-panel[data-fullscreen=true] > .hub-selected-workspace { padding-top:152px !important; }
+.portal-layout[data-work-hub=true] .hub-chat-page .hub-comms-card-title > svg { color:var(--brand-primary); width:20px; height:20px; }
+.portal-layout[data-work-hub=true] .hub-chat-page .hub-conversation-browser-frame[data-work-hub-card] { border:0 !important; box-shadow:none !important; border-radius:0; }
+.portal-layout[data-work-hub=true] .hub-chat-page .hub-comms-menu { border-bottom:1px solid var(--brand-primary); padding-bottom:8px; }
+/* The Home chooser starts inside its pane, below the permanent header only once. */
+.portal-layout[data-work-hub=true] .hub-chat-page .hub-conversation-browser-frame > .hub-conversation-chooser-card { inset:0; max-width:none; }
+.portal-layout[data-work-hub=true] .hub-chat-page .hub-conversations-panel > .hub-conversation-header { row-gap:4px; }
+.portal-layout[data-work-hub=true] .hub-chat-page .hub-comms-menu { padding-bottom:4px; border-bottom:1px solid var(--brand-primary); }
+.portal-layout[data-work-hub=true] .hub-chat-page .hub-conversations-panel > .hub-selected-workspace { padding-top:80px !important; }
+.portal-layout[data-work-hub=true] .hub-chat-page .hub-conversations-panel[data-fullscreen=true] > .hub-selected-workspace { padding-top:144px !important; }
+/* Compact the icon row itself: 20px icons in 28px controls, no vertical padding. */
+.portal-layout[data-work-hub=true] .hub-chat-page .hub-comms-menu { padding-block:0; min-height:28px; }
+.portal-layout[data-work-hub=true] .hub-chat-page .hub-comms-menu :is(.hub-conversation-toolbar-group,#conversation-calls-toolbar,[aria-label="Calls controls"]) { min-height:28px; padding-block:0; align-items:center; }
+.portal-layout[data-work-hub=true] .hub-chat-page .hub-comms-menu button { height:28px !important; min-height:28px !important; padding-block:0 !important; }
+.portal-layout[data-work-hub=true] .hub-chat-page .hub-conversations-panel > .hub-selected-workspace { padding-top:68px !important; }
+.portal-layout[data-work-hub=true] .hub-chat-page .hub-conversations-panel[data-fullscreen=true] > .hub-selected-workspace { padding-top:60px !important; }
+.portal-layout[data-work-hub=true] .hub-chat-page .hub-comms-menu button > svg { position:relative; top:-4px; }
+.portal-layout[data-work-hub=true] .hub-chat-page .hub-notifications-pane [aria-label="Notifications"] > .hub-comms-section-title { font-size:16px !important; line-height:20px; }
+/* Consistent smaller panel headings; the parent Comms card keeps its 17px title. */
+.portal-layout[data-work-hub=true] .hub-chat-page .hub-selected-workspace :is(h2,h3),
+.portal-layout[data-work-hub=true] .hub-chat-page .hub-selected-workspace :is(h2,h3) > .app-card-heading { font-size:16px !important; line-height:20px !important; }
+.portal-layout[data-work-hub=true] .hub-chat-page .hub-email-header > .hub-comms-section-title { gap:8px; margin:0 auto 0 0; font:700 16px/20px Inter,sans-serif; color:#ececec; white-space:nowrap; }
+.portal-layout[data-work-hub=true] .hub-chat-page .hub-email-header > .hub-comms-section-title > span { font:inherit; color:inherit; margin:0; }
+/* Match Notifications' heading origin and following gap in Email's action row. */
+.portal-layout[data-work-hub=true] .hub-chat-page section.hub-email-interactions > .hub-email-header:has(.hub-email-panel-heading) { box-sizing:border-box; padding:10px 12px 0 !important; margin:0 0 6px !important; min-height:38px; }
+/* SiteCom disclosure-row height: 40px compact screens, 32px desktop. */
+.portal-layout[data-work-hub=true] .hub-chat-page .hub-notifications-pane .hub-notification-tree > .hub-notification-category > summary { box-sizing:border-box; height:40px; min-height:40px; padding-block:0; align-items:center; }
+@media(min-width:768px) { .portal-layout[data-work-hub=true] .hub-chat-page .hub-notifications-pane .hub-notification-tree > .hub-notification-category > summary { height:32px; min-height:32px; } }
+.portal-layout[data-work-hub=true] .hub-chat-page .hub-notifications-pane [aria-label="Notifications"] > .hub-comms-section-title { margin-bottom:6px; }
+.portal-layout[data-work-hub=true] .hub-chat-page .hub-notifications-pane [aria-label="Notifications"] > .hub-notification-tree { margin-top:0; }
+/* Bring the folder list halfway toward its header and continue the fixed divider. */
+.hub-chat-page .hub-email-split:not([data-phone-pane]) > .hub-email-folder-sidebar { padding-top:1px !important; border-right:0; }
+.hub-chat-page section.hub-email-interactions:has(> .hub-email-split:not([data-phone-pane])) { position:relative; }
+.hub-chat-page section.hub-email-interactions:has(> .hub-email-split:not([data-phone-pane]))::after { content:""; position:absolute; top:-3px; bottom:0; left:calc(max(180px,28%) - 1px); width:1px; background:var(--brand-primary); pointer-events:none; }
+.hub-chat-page .hub-conversations-panel[data-fullscreen="false"] section.hub-email-interactions:has(> .hub-email-split:not([data-phone-pane]))::after { left:calc(max(220px,32%) - 1px); }
+@media(max-width:600px) { .hub-chat-page .hub-conversations-panel[data-fullscreen="false"] section.hub-email-interactions:has(> .hub-email-split:not([data-phone-pane]))::after { left:calc(max(130px,36%) - 1px); } }
+.hub-chat-page .hub-conversation-active > section.hub-email-interactions:has(> .hub-email-split:not([data-phone-pane])) { overflow:visible; }
+.portal-layout[data-work-hub=true] .hub-chat-page .hub-meetings-pane .hub-meeting-overview-row { box-sizing:border-box; height:40px; min-height:40px; padding-block:0; align-items:center; }
+@media(min-width:768px) { .portal-layout[data-work-hub=true] .hub-chat-page .hub-meetings-pane .hub-meeting-overview-row { height:32px; min-height:32px; } }
+
+/* The copied Notifications heading occupies the same row in Meetings. */
+.portal-layout[data-work-hub=true] .hub-chat-page .hub-meeting-panel-content > .hub-comms-section-title { flex:none; margin:0 16px -6px 8px; font-size:16px !important; line-height:20px !important; }/* Live now shares the Meetings header's icon and title columns. */
+.portal-layout[data-work-hub=true] .hub-chat-page .hub-meeting-panel-content > .hub-comms-section-title + .hub-live-meetings .hub-meeting-list-header > h2 { margin-left:8px !important; gap:8px; }
+.portal-layout[data-work-hub=true] .hub-chat-page .hub-meeting-panel-content > .hub-comms-section-title + .hub-live-meetings .hub-meeting-list-header > h2 > .hub-meeting-live-icon { width:20px; height:20px; flex:0 0 38px; object-fit:contain; }
+.portal-layout[data-work-hub=true] .hub-chat-page .hub-meetings-pane :is(.hub-comms-section-title,.hub-meeting-list-header > h2) > .hub-comms-icon-slot:not(:has(.hub-comms-unread-badge)) { width:20px; flex:0 0 20px; }
+.portal-layout[data-work-hub=true] .hub-chat-page .hub-call-log-row { height:40px; }
+.portal-layout[data-work-hub=true] .hub-chat-page .hub-call-log-row > td { padding-block:0; }
+@media(min-width:768px) { .portal-layout[data-work-hub=true] .hub-chat-page .hub-call-log-row { height:32px; } }
+.portal-layout[data-work-hub=true] .hub-chat-page .hub-call-log-list > table > tbody > .hub-call-log-row { border-block:0 !important; box-shadow:inset 0 -1px #454548 !important; }
+.portal-layout[data-work-hub=true] .hub-chat-page .hub-call-log-header > .hub-comms-section-title { display:flex; align-items:center; gap:8px; margin:0 !important; font:700 16px/20px Inter,sans-serif; }
+.portal-layout[data-work-hub=true] .hub-chat-page .hub-call-log-header > .hub-comms-section-title .hub-comms-icon-slot > svg { width:20px; height:20px; }
+.portal-layout[data-work-hub=true] .hub-chat-page .hub-call-log-header .hub-comms-icon-slot:not(:has(.hub-comms-unread-badge)) { width:20px; flex:0 0 20px; }
+.portal-layout[data-work-hub=true] .hub-chat-page .hub-call-log-header-actions { padding-right:0; gap:8px; }
+/* Match the complete Calls header to the approved panel-heading coordinates. */
+.portal-layout[data-work-hub=true] .hub-chat-page .hub-calls-body:has(.hub-call-log-header) { padding-top:8px; }
+.portal-layout[data-work-hub=true] .hub-chat-page .hub-calls-body > [aria-label="Call history"]:has(.hub-call-log-header) { gap:2px; }
+.portal-layout[data-work-hub=true] .hub-chat-page .hub-call-log-header { min-height:32px; height:32px; margin:0 6px 0 8px !important; flex-wrap:nowrap; column-gap:8px; align-items:center; }
+.portal-layout[data-work-hub=true] .hub-chat-page .hub-call-log-header .hub-call-availability { min-height:32px; height:32px; margin:0; padding:0; gap:8px; }
+.portal-layout[data-work-hub=true] .hub-chat-page .hub-call-log-header-actions { height:32px; align-items:center; padding:0; margin-left:auto; }
+/* Calls reserves no empty badge column; only a rendered badge occupies space. */
+.portal-layout[data-work-hub=true] .hub-chat-page .hub-call-log-header .hub-comms-icon-slot { display:inline-flex; align-items:center; width:auto; flex:0 0 auto; }
+.portal-layout[data-work-hub=true] .hub-chat-page .hub-call-log-header .hub-comms-unread-badge { position:relative; top:-6px; left:auto; margin-left:-10px; flex:none; }
+/* Across Comms, only a visible badge adds width; never reserve an empty column. */
+.hub-chat-page .hub-email-header-select { white-space:nowrap; font:400 12px/18px Inter,sans-serif; margin:0 8px 0 0; min-height:33px; }
+.hub-chat-page .hub-email-header-select > input { margin-inline:0 !important; }
+.hub-chat-page section.hub-email-interactions:has(> .hub-email-split:not([data-phone-pane])) > .hub-email-header { position:relative !important; }
+.hub-chat-page section.hub-email-interactions:has(> .hub-email-split:not([data-phone-pane])) > .hub-email-header > .hub-email-header-select { position:absolute; top:10px; left:calc(max(180px, 28%) + 8px); }
+.hub-chat-page .hub-conversations-panel[data-fullscreen="false"] section.hub-email-interactions:has(> .hub-email-split:not([data-phone-pane])) > .hub-email-header > .hub-email-header-select { left:calc(max(220px, 32%) + 8px); }
+.hub-chat-page .hub-conversations-panel[data-fullscreen="true"] section.hub-email-interactions:has(> .hub-email-split:not([data-phone-pane])) > .hub-email-header > .hub-email-header-select { left:calc(clamp(180px, calc(14% + 90px), 360px) + 8px); }
+@media(max-width:600px) { .hub-chat-page .hub-conversations-panel[data-fullscreen="false"] section.hub-email-interactions:has(> .hub-email-split:not([data-phone-pane])) > .hub-email-header > .hub-email-header-select { left:calc(max(130px, 36%) + 8px); } }
+.hub-chat-page .hub-email-header > .sitecom-mini-button { flex:none; padding:0; border:0; background:transparent; }
+.hub-chat-page .hub-email-split:not([data-phone-pane]) > .hub-email-folder-sidebar { padding-left:12px !important; }
+.hub-chat-page .hub-email-folder-expander > svg { width:16px; height:16px; color:var(--brand-primary); }
+.hub-chat-page .hub-conversations-panel[data-fullscreen="true"] .hub-selected-workspace[data-chat-split="true"],
+.hub-chat-page .hub-conversations-panel[data-fullscreen="true"] .hub-email-split:not([data-phone-pane]) { grid-template-columns:clamp(180px, calc(14% + 90px), 360px) minmax(0,1fr); }
+.hub-chat-page .hub-conversations-panel[data-fullscreen="true"] section.hub-email-interactions:has(> .hub-email-split:not([data-phone-pane]))::after { left:calc(clamp(180px, calc(14% + 90px), 360px) - 1px); }
+.portal-layout[data-work-hub=true] .hub-chat-page .hub-conversation-chooser-card > .hub-home-header { box-sizing:border-box; padding:10px 22px 0 !important; margin:0 !important; height:38px; min-height:38px; }
+.hub-chat-page .hub-home-header + .hub-conversation-chooser-scroll { height:calc(100% - 38px); padding-top:0; }
+.portal-layout[data-work-hub=true] .hub-chat-page .hub-chats-header > .hub-channel-create-button { position:absolute; right:0; top:7.5px; width:33px; min-width:33px; height:33px; min-height:33px; padding:0; margin:0; border:0; border-radius:50%; background:transparent; display:inline-flex; align-items:center; justify-content:center; }
+.portal-layout[data-work-hub=true] .hub-chat-page :is([aria-label="Channel list"],[aria-label="Chat list"]) > .hub-chats-header:has(.hub-channel-create-button) { position:relative !important; flex-wrap:nowrap; }
+.portal-layout[data-work-hub=true] .hub-chat-page :is([aria-label="Chat list"],[aria-label="Channel list"]) > .hub-chats-header { box-sizing:border-box; padding:10px 12px 0 !important; margin:-8px 0 6px !important; height:38px; min-height:38px; }
+.portal-layout[data-work-hub=true] .hub-chat-page .hub-comms-icon-slot { display:inline-flex; align-items:center; width:auto !important; min-width:0; flex:0 0 auto !important; }
+.portal-layout[data-work-hub=true] .hub-chat-page .hub-comms-icon-slot > svg { flex:none; }
+.portal-layout[data-work-hub=true] .hub-chat-page .hub-comms-icon-slot > .hub-comms-unread-badge { position:relative; top:-6px; left:auto; margin-left:-10px; flex:none; }

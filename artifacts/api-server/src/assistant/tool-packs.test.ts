@@ -4,6 +4,13 @@ import { toolsForRealtime, VOICE_WORKFLOWS } from "./tool-packs";
 import { DATA_TOOL_NAMES } from "./tool-names";
 
 describe("AskV realtime tool packs", () => {
+  it("keeps price tools available in the modal on Work Hub and Gate screens", () => {
+    for(const path of ["/work-hub","/work-hub/askv"]) {
+      const names=toolsForRealtime({role:"vendor",path}).map(tool=>tool.name);
+      expect(names).toContain("get_crude_oil_price");
+      expect(names).toContain("get_stock_quote");
+    }
+  });
   it("retains shelved scheduling and away tools on the private stash", () => {
     const names = toolsForRealtime({role:"vendor",membershipRole:"admin",path:"/work-hub/stash"}).map(tool=>tool.name);
     expect(names).toContain("query_work_hub_away_responder");

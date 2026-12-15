@@ -2,11 +2,12 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import express from "express";
 import cookieParser from "cookie-parser";
 import request from "supertest";
+import { PgDialect } from "drizzle-orm/pg-core";
 import { makeTicketRow } from "../test-utils/ticket-row";
 import { buildTestCookie } from "../test-utils/session";
 import { submissionDigest, type TicketSubmission } from "../lib/ticket-submissions";
 
-const state = vi.hoisted(() => ({ row: {} as any, locked: {} as any, writes: [] as any[], transitions: [] as any[], invoice: vi.fn() }));
+const state = vi.hoisted(() => ({ row: {} as any, locked: {} as any, approvals: [] as any[], writes: [] as any[], transitions: [] as any[], invoice: vi.fn() }));
 vi.mock("@workspace/db", async () => {
   const schema = await import("@workspace/db/schema");
   const chain = (): any => {
@@ -16,7 +17,7 @@ vi.mock("@workspace/db", async () => {
   };
   const db: any = {
     select: chain,
-    execute: async () => ({ rows: [state.locked] }),
+    execute: async (query: any) => ({ rows: new PgDialect().sqlToQuery(query).sql.includes("work_hub_approval_requests") ? state.approvals : [state.locked] }),
     transaction: async (fn: any) => fn(db),
     update: () => ({ set: (values: any) => ({ where: () => ({ returning: async () => {
       state.writes.push(values); Object.assign(state.row, values); return [state.row];
@@ -46,13 +47,21 @@ beforeEach(async () => {
   };
   state.locked = { id: 42, role: "admin", status: "submitted", engagement_job_offer_id: 8, submission_revision: 2,
     proof_submissions: [{ ...content, digest: submissionDigest(content) }] };
-  state.writes = []; state.transitions = []; state.invoice.mockClear();
+  state.approvals = []; state.writes = []; state.transitions = []; state.invoice.mockClear();
   const router = (await import("./tickets")).default;
   app = express().use(cookieParser()).use(express.json()).use("/api", router);
   app.use((error: Error, _req: express.Request, res: express.Response, _next: express.NextFunction) => res.status(500).json({ error: error.message }));
 });
 
 describe("submitted proof review boundary", () => {
+  it("does not finalize or invoice until all five internal roles approve the current revision", async () => {
+    state.approvals = [{ subject_version: 2, status: "pending", total: 5, approved: 4 }];
+    const pending = await request(app).post("/api/tickets/42/approve").set("Cookie", partner).set("X-Submission-Revision", "2");
+    expect(pending.status).toBe(409); expect(state.invoice).not.toHaveBeenCalled(); expect(state.writes).toEqual([]);
+    state.approvals[0] = { subject_version: 2, status: "approved", total: 5, approved: 5 };
+    expect((await request(app).post("/api/tickets/42/approve").set("Cookie", partner).set("X-Submission-Revision", "2")).status).toBe(200);
+    expect(state.invoice).toHaveBeenCalledWith(42);
+  });
   it("does not let an AP-only membership approve work", async () => {
     state.locked.role = "ap";
     const response = await request(app).post("/api/tickets/42/approve").set("Cookie", partner).set("X-Submission-Revision", "2");

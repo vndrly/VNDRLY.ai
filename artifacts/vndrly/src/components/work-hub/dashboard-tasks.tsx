@@ -4,9 +4,9 @@ import { useTranslation } from "react-i18next";
 import { Link, useLocation, useSearch } from "wouter";
 import { Bell, CheckCircle2, CheckSquare2, ChevronRight, CirclePause, ClipboardList, ClockAlert, PlayCircle } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
-import { workHubRequest } from "@/lib/work-hub-client";
+import CalendarTaskFlyout from "./calendar-task-flyout";
+import { isWorkHubAdmin, ownerForUser, workHubRequest } from "@/lib/work-hub-client";
 import { dashboardTaskGroup, dashboardTasksForGroup, isStaleDashboardTask, isUnassignedDashboardTask, readDashboardTaskSummary, readDashboardTasks, readDashboardUnassigned, taskElapsed, type DashboardTaskGroup } from "@/lib/dashboard-tasks";
-import DashboardShiftHours from "./dashboard-shift-hours";
 import DashboardTaskAssignment from "./dashboard-task-assignment";
 import DashboardTaskCompletion from "./dashboard-task-completion";
 import { DashboardTaskTicketLink } from "./dashboard-task-ticket-link";
@@ -16,7 +16,7 @@ import { WorkspacePanel, WorkspaceRow } from "./workspace-panel";
 export default function DashboardTasks({ liveScope, taskPath = "/work-hub/tasks", startupRead = workHubRequest, ticketAttribution = false, actions }: {
   actions?: ReactNode;
   liveScope?: string;
-  taskPath?: "/work-hub/tasks" | "/work-hub/managed-crews";
+  taskPath?: "/work-hub/tasks" | "/work-hub/managed-crews" | "/admin/tasks-crews";
   startupRead?: typeof workHubRequest;
   ticketAttribution?: boolean;
 } = {}) {
@@ -69,8 +69,8 @@ export default function DashboardTasks({ liveScope, taskPath = "/work-hub/tasks"
     if (selectedTaskId) navigate(taskHref(), { replace: true });
     setPanel(activePanel === next ? null : next);
   };
-  return <WorkspacePanel title={c("Tasks", "Tareas")} subtitle={c("A task is an unticketed work assignment", "Una tarea es una asignación de trabajo sin ticket")} icon={CheckSquare2} actions={actions}>
-    {rows.map(row => {
+  return <WorkspacePanel title={c("Tasks", "Tareas")} subtitle={c("Work assignments, standalone or linked to an existing ticket", "Asignaciones de trabajo, independientes o vinculadas a un ticket existente")} icon={CheckSquare2} className="hub-task-overview" actions={actions ?? (ownerForUser(user) ? <CalendarTaskFlyout owner={ownerForUser(user)!} canAssign={isWorkHubAdmin(user) || user?.vendorRole === "office" || user?.vendorRole === "both"} triggerLabel={c("Create task", "Crear tarea")} /> : undefined)}>
+    {rows.filter(row => !["unassigned"].includes(row.key)).map(row => {
       const needsHopper = row.key === "unassigned" || row.key === "stale";
       const selfScope = summary.data?.scope === "self" || summary.data === null && tasks.data?.scope === "self";
       const selfHopperPending = selfScope && needsHopper && !hopper.data;
@@ -86,7 +86,7 @@ export default function DashboardTasks({ liveScope, taskPath = "/work-hub/tasks"
       const loading = !saved && !group || selfHopperPending && !hopper.isError;
       const value = failed ? ((typeof window !== "undefined" && /^\/gate(?:\/(?:change-over|map|history|shift-notes))?\/?$/.test(window.location.pathname)) ? "" : ((typeof window !== "undefined" && /^\/work-hub\/?$/.test(window.location.pathname)) ? "" : c("Unavailable", "No disponible"))) : loading || total === undefined ? ((typeof window !== "undefined" && /^\/gate(?:\/(?:change-over|map|history|shift-notes))?\/?$/.test(window.location.pathname)) ? "" : ((typeof window !== "undefined" && /^\/work-hub\/?$/.test(window.location.pathname)) ? "" : c("Loading…", "Cargando…"))) : row.key === "unassigned" ? <span className="hub-task-unassigned-total">{total} {c("total", "total")}</span> : <>
         {company && <><span className="hub-task-mine">{mine} {c("mine", "mías")}</span> | </>}{total}{company || row.key === "stale" ? ` ${c("total", "total")}` : ""}
-        {row.key === "stale" && <> | <span className="hub-task-unassigned-total">{unassigned} {c("unassigned", "sin asignar")}</span></>}</>;
+</>;
       return <div data-gate-native-task-group={row.key} className={`hub-task-group${row.key === "stale" ? " hub-task-group-stale" : ""}`} key={row.key}>
         <WorkspaceRow icon={row.icon} label={row.label} value={value} onClick={() => toggle(row.key)} expanded={activePanel === row.key}
           pulseKey={liveScope ? `${liveScope}:task:${row.key}` : undefined}
@@ -149,6 +149,5 @@ export default function DashboardTasks({ liveScope, taskPath = "/work-hub/tasks"
         </div>}
       </div>;
     })}
-    <div data-gate-native-task-group="hours"><DashboardShiftHours key={JSON.stringify([user?.userId, user?.activeMembershipId, user?.vendorId, user?.partnerId])} expanded={activePanel === "hours"} onToggle={() => toggle("hours")} /></div>
   </WorkspacePanel>;
 }

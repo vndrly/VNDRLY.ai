@@ -13,10 +13,10 @@ it("brightens dark roads and labels, preserves zoom width stops, and leaves othe
   ] }), setPaintProperty };
   applyDarkStreetContrast(map as unknown as Parameters<typeof applyDarkStreetContrast>[0]);
   expect(setPaintProperty).toHaveBeenCalledWith("road-street","line-width",["interpolate",["linear"],["zoom"],10,1.15,18,9.2]);
-  expect(setPaintProperty).toHaveBeenCalledWith("road-primary","line-color","#aebbc7");
-  expect(setPaintProperty).toHaveBeenCalledWith("road-label","text-color","#e3eaf0");
-  expect(setPaintProperty).toHaveBeenCalledWith("building","fill-outline-color","#6a7d8c");
-  expect(setPaintProperty.mock.calls.some(([id])=>id==="water"||id==="vndrly-lines")).toBe(false);
+  expect(setPaintProperty).toHaveBeenCalledWith("road-primary","line-color","#bbbbbb");
+  expect(setPaintProperty).toHaveBeenCalledWith("road-label","text-color","#eaeaea");
+  expect(setPaintProperty).toHaveBeenCalledWith("building","fill-outline-color","#777777");
+  expect(setPaintProperty.mock.calls.some(([id])=>id==="vndrly-lines")).toBe(false);
   setPaintProperty.mockClear();
   applyDarkStreetContrast(map as unknown as Parameters<typeof applyDarkStreetContrast>[0],false);
   expect(setPaintProperty).toHaveBeenCalledWith("road-street","line-width",["interpolate",["linear"],["zoom"],10,1.15,18,9.2]);

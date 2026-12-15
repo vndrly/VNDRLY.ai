@@ -39,6 +39,7 @@ import { campaignActorCurrent } from "./form-campaign-access";
 import {
   requireCampaignPublicationContent,
   campaignDeadline,
+  policyGraceDeadline,
   campaignCanSubmit,
   validateCampaignResponse,
   validateGeneralCampaignValues,
@@ -299,7 +300,7 @@ export async function assignCampaignAudience(
         campaignVersion: camp.record.currentVersion,
         definitionSnapshot: camp.record.definition,
         assigneeUserId: person.userId,
-        dueAt: camp.state.deadline ? new Date(camp.state.deadline) : null,
+        dueAt: camp.config.kind === "acknowledgement" ? policyGraceDeadline(camp.state.publishedAt, now) : camp.state.deadline ? new Date(camp.state.deadline) : null,
       })
       .returning();
     await queueCampaignNotice(tx, {
@@ -612,14 +613,14 @@ export async function archiveCampaign(
 }
 export async function campaignProgress(
   reader: Reader & Pick<typeof db, "selectDistinctOn">,
-  camp: { record: { id: string }; state: Pick<FormCampaignState, "deadline"> },
+  camp: { record: { id: string; currentVersion?:number }; state: Pick<FormCampaignState, "deadline"> & {publishedAt?:string|null}; config?:{kind:string} },
   owner: WorkHubOwner,
   now = new Date(),
 ) {
   const assigned = await reader
     .select()
     .from(instances)
-    .where(eq(instances.templateId, camp.record.id));
+    .where(and(eq(instances.templateId, camp.record.id),camp.record.currentVersion === undefined ? undefined : eq(instances.campaignVersion,camp.record.currentVersion)));
   const [people, raw] = await Promise.all([
     campaignAudience(
       reader,
@@ -644,10 +645,10 @@ export async function campaignProgress(
   const eligible = assigned.filter(i => i.assigneeUserId !== null && eligibleUsers.has(i.assigneeUserId)),
     responded = eligible.filter((i) => latest.has(i.id)),
     pending = eligible.filter((i) => !latest.has(i.id));
-  const overdue =
-    !!camp.state.deadline && now.getTime() >= Date.parse(camp.state.deadline)
-      ? pending.length
-      : 0;
+  const overdue = pending.filter(instance => {
+    const deadline = camp.config?.kind === "acknowledgement" ? policyGraceDeadline(camp.state.publishedAt, instance.createdAt)?.getTime() : camp.state.deadline ? Date.parse(camp.state.deadline) : undefined;
+    return deadline !== undefined && now.getTime() >= deadline;
+  }).length;
   const counts = {
     assigned: assigned.length,
     eligible: eligible.length,
@@ -746,6 +747,7 @@ export async function getCampaign(
     p.people,
     p.latest,
     visible,
+    now,
   );
   return {
     publicationPreview:
@@ -768,15 +770,16 @@ export async function getCampaign(
     receipts,
   };
 }
-export async function listCampaigns(actor: CampaignActor) {
+export async function listCampaigns(actor: CampaignActor, includeArchivedPolicies = false) {
   const owner = campaignOwner(actor);
   const scopedMembership = db.select({ id: memberships.id }).from(memberships)
     .where(campaignMembershipFilter(actor, owner)).limit(1).as("campaign_membership");
   const assignments = db.select({
     templateId: instances.templateId,
+    assignedAt: sql<string>`min(${instances.createdAt})::text`.as("assigned_at"),
     instanceId: sql<string>`(array_agg(${instances.id} order by ${instances.createdAt}, ${instances.id}))[1]`.as("assigned_instance_id"),
     completed: sql<boolean>`bool_or(exists (select 1 from ${submissions} where ${submissions.instanceId} = ${instances.id}))`.as("has_response"),
-  }).from(instances).where(eq(instances.assigneeUserId, actor.userId))
+  }).from(instances).innerJoin(templates, and(eq(templates.id,instances.templateId),eq(templates.currentVersion,instances.campaignVersion))).where(eq(instances.assigneeUserId, actor.userId))
     .groupBy(instances.templateId).as("campaign_assignments");
   const rows = await db
     .select({
@@ -786,6 +789,7 @@ export async function listCampaigns(actor: CampaignActor) {
       template: { id: templates.id, name: templates.name, createdById: templates.createdById, createdAt: templates.createdAt,
         campaignConfig: templates.campaignConfig, campaignState: templates.campaignState },
       instanceId: assignments.instanceId,
+      assignedAt: assignments.assignedAt,
       completed: assignments.completed,
     })
     .from(usersTable)
@@ -801,17 +805,19 @@ export async function listCampaigns(actor: CampaignActor) {
     .orderBy(desc(templates.createdAt));
   const scope = rows[0];
   if (!scope || !campaignActorCurrent(actor, scope.user, scope.member, owner)) throw new WorkHubAccessError("forbidden");
-  return rows.flatMap(({ template, instanceId, completed }) => {
+  return rows.flatMap(({ template, instanceId, completed, assignedAt }) => {
       if (!template) return [];
       const canManage = scope.member.role === "admin" || template.createdById === actor.userId;
       if (!canManage && !instanceId) return [];
       const state = FormCampaignStateSchema.parse(template.campaignState ?? {});
-      if (state.archived) return [];
+      if (state.archived && !(includeArchivedPolicies && FormCampaignConfigSchema.parse(template.campaignConfig).kind === "acknowledgement")) return [];
       const config = FormCampaignConfigSchema.parse(template.campaignConfig);
       return [{
         campaignId: template.id,
+        assignedAt: assignedAt ? new Date(assignedAt).toISOString() : null,
         createdAt: template.createdAt.toISOString(),
         title: template.name,
+        description: config.description,
         kind: config.kind,
         state: publicCampaignState(state),
         canManage,
@@ -838,6 +844,7 @@ export async function getCampaignInstance(
     .limit(1);
   if (!instance?.campaignVersion) throw new WorkHubAccessError("not_found");
   const c = await context(db, actor, instance.templateId);
+  if (instance.campaignVersion !== c.record.currentVersion) throw new WorkHubAccessError("not_found");
   if (c.state.archived) throw new WorkHubAccessError("not_found");
   const [last] = await db
     .select()
@@ -890,7 +897,7 @@ export async function getCampaignInstance(
       resultsTiming,
       timezone,
     },
-    state: publicCampaignState(c.state),
+    state: publicCampaignState(kind === "acknowledgement" ? {...c.state, deadline:policyGraceDeadline(c.state.publishedAt,instance.createdAt)?.toISOString()??c.state.deadline} : c.state),
     attachment: c.state.policyAttachmentSnapshot
       ? {
           fileName: c.state.policyAttachmentSnapshot.fileName,
@@ -949,6 +956,7 @@ export async function respondCampaign(
       .limit(1);
     if (!instance?.campaignVersion) throw new WorkHubAccessError("not_found");
     const c = await context(tx, actor, instance.templateId, true);
+    if (instance.campaignVersion !== c.record.currentVersion) throw new WorkHubAccessError("not_found");
     if (c.state.archived) throw new WorkHubAccessError("not_found");
     return { instance, c };
   };
@@ -999,8 +1007,7 @@ export async function respondCampaign(
         instanceId,
         submissionId: saved.id,
         submittedAt: saved.submittedAt.toISOString(),
-        late:
-          !!c.state.deadline && now.getTime() >= Date.parse(c.state.deadline),
+        late: c.config.kind === "acknowledgement" ? now.getTime() >= (policyGraceDeadline(c.state.publishedAt,instance.createdAt)?.getTime() ?? Infinity) : !!c.state.deadline && now.getTime() >= Date.parse(c.state.deadline),
         version: saved.version,
         policyVersion:
           c.config.kind === "acknowledgement" ? c.config.policyVersion : null,

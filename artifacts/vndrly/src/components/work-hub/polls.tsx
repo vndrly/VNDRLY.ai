@@ -149,13 +149,13 @@ export function NewPoll({ onCreated, onCancel }: { onCreated: (id: string) => vo
   if (!admin) {
     return (
       <p className="hub-poll-form-note">
-        A company administrator can create a poll or policy and choose who is notified.
+        A company administrator can create a poll and choose who is notified.
       </p>
     );
   }
   return (
-    <div className="hub-poll-form" aria-label="New poll or policy controls">
-      {review ? <Dialog open onOpenChange={open => { if (!open && !api.mutation.isPending && !api.uncertain) setReview(null); }}><MiniCardDialogContent className="hub-form-dialog" icon={Vote} label="Review poll or policy" definition="Save for reuse or publish to Communications." iconColor="var(--brand-primary)"><section className="hub-poll-form hub-poll-create-review" aria-label="Poll or policy review">
+    <div className="hub-poll-form" aria-label="New poll controls">
+      {review ? <Dialog open onOpenChange={open => { if (!open && !api.mutation.isPending && !api.uncertain) setReview(null); }}><MiniCardDialogContent className="hub-form-dialog" icon={Vote} label="Review poll" definition="Save for reuse or publish to Communications." iconColor="var(--brand-primary)"><section className="hub-poll-form hub-poll-create-review" aria-label="Poll review">
         <h3 className="hub-poll-detail-title">{review.title}</h3>
         {review.description && <p>{review.description}</p>}
         {review.kind === "poll" ? <><p className="hub-poll-question">{review.question}</p>{review.choices.map((choice) => <p key={choice.id}>○ {choice.label}</p>)}</> : <><p>Version {review.policyVersion}</p><p className="hub-poll-policy-text">{review.policyText}</p></>}
@@ -169,10 +169,6 @@ export function NewPoll({ onCreated, onCancel }: { onCreated: (id: string) => vo
         {api.uncertain && <PollActionButton onClick={() => void retry()}>Retry pending action</PollActionButton>}
         {(validationError || api.mutation.error) && <p role="alert">{validationError || api.mutation.error?.message}</p>}
       </section></MiniCardDialogContent></Dialog> : <>
-      <div className="hub-poll-detail-actions">
-        <PollActionButton color={kind === "poll" ? "brand" : undefined} onClick={() => setKind("poll")}>Poll</PollActionButton>
-        <PollActionButton color={kind === "acknowledgement" ? "brand" : undefined} onClick={() => setKind("acknowledgement")}>Policy</PollActionButton>
-      </div>
       <input
         aria-label={`${kind === "poll" ? "Poll" : "Policy"} title`}
         placeholder={`${kind === "poll" ? "Poll" : "Policy"} title`}
@@ -324,7 +320,7 @@ export function PollWorkspace(props: ({ campaignId: string; poll?: PollSummary }
       {poll && !canManage && !poll.instanceId && (
         <CardHeading as="h3" icon={<Vote aria-hidden="true" />}>{poll.title}</CardHeading>
       )}
-      {editor && <CampaignEditor key={`${campaignId}:${editor.id ?? "reuse"}`} backgroundReads={editor.config.kind === "poll"} initial={editor.config} id={editor.id} version={editor.version} onClose={() => setEditor(null)} onSaved={id => { setEditor(null); onSelect?.(id); void queryClient.invalidateQueries({ queryKey: ["form-campaign"] }); }} />}
+      {editor && <CampaignEditor pollOnly key={`${campaignId}:${editor.id ?? "reuse"}`} backgroundReads={editor.config.kind === "poll"} initial={editor.config} id={editor.id} version={editor.version} onClose={() => setEditor(null)} onSaved={id => { setEditor(null); onSelect?.(id); void queryClient.invalidateQueries({ queryKey: ["form-campaign"] }); }} />}
     </section>
   );
 }

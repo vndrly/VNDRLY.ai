@@ -17,6 +17,35 @@ beforeEach(() => {
   });
 });
 const edit = () => ({ operationId, expectedVersion: 0, fields: emptyTicketRouting().fields, profile: emptyTicketRouting().profile, allocations: [] });
+it("requires company administration and prevents changing the other company's approval roles", async () => {
+  const definition = { mode: "ordered" as const, stages: [{ key: "review", label: "Internal review", approverUserId: 7, stampText: "Reviewed" }] };
+  const input = edit(); input.profile.approvalRoutes = { vendor: definition };
+  await expect(editTicketRouting(actor, 9, input)).rejects.toMatchObject({ status: 403 });
+  row.can_save_partner_defaults = true;
+  const saved = await editTicketRouting(actor, 9, input);
+  expect(saved.profile.approvalRoutes).toEqual({ vendor: definition });
+  vi.clearAllMocks();
+  input.profile.approvalRoutes = { partner: definition };
+  await expect(editTicketRouting(actor, 9, input)).rejects.toMatchObject({ status: 403 });
+  expect(m.query.mock.calls.some(([query]) => query.startsWith("UPDATE tickets"))).toBe(false);
+});
+it("rejects unassigned reusable approval roles before saving", async () => {
+  const input = edit(); input.profile.approvalRoutes = { partner: { mode: "ordered", stages: [{ key: "review", label: "Review", approverUserId: 0 }] } };
+  await expect(editTicketRouting(actor, 9, input)).rejects.toThrow();
+  expect(m.query).not.toHaveBeenCalled();
+});
+it("preserves the other company's newer default roles when saving from an older ticket snapshot", async () => {
+  const older = { mode: "ordered", stages: [{ key: "old", label: "Old partner role", approverUserId: 8 }] };
+  const newer = { mode: "ordered", stages: [{ key: "new", label: "New partner role", approverUserId: 9 }] };
+  const input = edit(); input.profile.approvalRoutes = { partner: older as any, vendor: { mode: "ordered", stages: [{ key: "office", label: "Vendor office", approverUserId: 7 }] } };
+  row.can_save_partner_defaults = true;
+  row.submission_routing = { ...emptyTicketRouting(), profile: { ...emptyTicketRouting().profile, approvalRoutes: { partner: older } } };
+  const previous = m.query.getMockImplementation()!;
+  m.query.mockImplementation(async (query: string, ...args: unknown[]) => query.startsWith("SELECT ticket_routing_profile") ? { rows: [{ ticket_routing_profile: { version: 3, approvalRoutes: { partner: newer } } }] } : previous(query, ...args));
+  await editTicketRouting(actor, 9, { ...input, saveAsPartnerDefault: true, expectedPartnerProfileVersion: 3 });
+  const saved = m.query.mock.calls.find(([query]) => query.startsWith("INSERT INTO vendor_partner_billing_settings"));
+  expect(JSON.parse(saved![1][2]).approvalRoutes).toEqual({ partner: newer, vendor: input.profile.approvalRoutes.vendor });
+});
 it("retains leading zeros and resolves a unique exact partner catalog code, separate from GL", async () => {
   catalog = [{ partnerWorkTypeId: 20, name: "Gatekeeping", canonicalServiceId: 4, mappingVersion: 2, catalogSourceHash: "hash", code: "SEC-001" }];
   const input = edit(); input.fields.partnerTrackingNumber = "0001"; input.fields.serviceCode = "SEC-001"; input.fields.glCode = "6000";

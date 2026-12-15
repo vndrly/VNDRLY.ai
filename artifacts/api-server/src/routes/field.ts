@@ -1,3 +1,4 @@
+import { readFieldTicketCreate, saveFieldTicketCreate, fieldTicketFingerprint, FieldTicketOperationConflict } from "../services/field-ticket-create-receipt";
 import { assertRequiredWorkClear, RequiredWorkError } from "../work-hub/required-work-guard";
 import { Router, type IRouter } from "express";
 import { eq, and, desc, gte, lte, inArray, ne, or, sql, isNull, isNotNull } from "drizzle-orm";
@@ -217,7 +218,7 @@ async function disableVendorPersonPortalLogin(employeeId: number, employee: type
 
 async function requireFieldUser(req: any, res: any) {
   const session = getSession(req);
-  if (!session || session.role !== "field_employee") {
+  if (!session || session.role !== "field_employee" || session.vendorId == null) {
     res.status(401).json({
       code: "field.login_required",
       error: "field_login_required",
@@ -238,7 +239,7 @@ async function requireFieldUser(req: any, res: any) {
     })
     .from(vendorPeopleTable)
     .leftJoin(vendorsTable, eq(vendorPeopleTable.vendorId, vendorsTable.id))
-    .where(eq(vendorPeopleTable.userId, session.userId));
+    .where(and(eq(vendorPeopleTable.userId, session.userId),eq(vendorPeopleTable.vendorId,session.vendorId),isNull(vendorPeopleTable.deletedAt)));
   if (!fe || !fe.isActive) {
     res.status(403).json({ message: "Field account not active", code: "field.account_inactive" });
     return null;
@@ -1303,10 +1304,30 @@ router.get("/field/foremen", async (req, res): Promise<void> => {
 });
 
 // ── POST /api/field/tickets — create ticket + auto check-in ──
+router.get("/field/ticket-operations/:operationId", async (req,res):Promise<void>=>{
+  const ctx=await requireFieldUser(req,res);
+  if(!ctx)return;
+  const operationId=String(req.params.operationId);
+  if(!z.uuid().safeParse(operationId).success){res.status(400).json({code:"field_ticket.operation_invalid"});return;}
+  try {
+    const receipt=await db.transaction(tx=>readFieldTicketCreate<{id:number}>(tx,{userId:ctx.session.userId,role:ctx.session.role,vendorId:ctx.employee.vendorId},operationId));
+    if(!receipt){res.status(404).json({code:"field_ticket.operation_not_found"});return;}
+    res.json({ticketId:receipt.id,status:"applied"});
+  } catch(error) {
+    if(error instanceof FieldTicketOperationConflict){res.status(409).json({code:"field_ticket.operation_conflict"});return;}
+    throw error;
+  }
+});
 router.post("/field/tickets", async (req, res): Promise<void> => {
   try {
   const ctx = await requireFieldUser(req, res);
   if (!ctx) return;
+  const operationId = req.get("X-Field-Operation-Id");
+  if (operationId && !z.uuid().safeParse(operationId).success) {
+    res.status(400).json({code:"field_ticket.operation_invalid",message:"Invalid job operation"}); return;
+  }
+  const actor = {userId:ctx.session.userId,role:ctx.session.role,vendorId:ctx.employee.vendorId};
+  const fingerprint = fieldTicketFingerprint(actor, req.body);
   const {
     siteLocationId,
     fieldEmployeeId: assignedEmployeeId,
@@ -1475,6 +1496,21 @@ router.post("/field/tickets", async (req, res): Promise<void> => {
   // regardless of whether device GPS happens to land inside the polygon
   // at the moment of submission.
   const isAdjacent = adjacent === true || adjacent === "1";
+  if (isAdjacent && !assigning) {
+    const [currentJob] = await db.select({ id: ticketsTable.id }).from(ticketsTable).where(and(
+      eq(ticketsTable.vendorId, ctx.employee.vendorId),
+      eq(ticketsTable.fieldEmployeeId, ctx.employee.id),
+      eq(ticketsTable.siteLocationId, siteLocationId),
+      eq(ticketsTable.status, "in_progress"),
+      eq(ticketsTable.lifecycleState, "on_site"),
+      isNull(ticketsTable.checkOutTime),
+    )).limit(1);
+    if (!currentJob) {
+      res.status(409).json({ code: "field_ticket.adjacent_job_required", error: "adjacent_job_required",
+        message: "Resume an active job at this site before adding adjacent work, or start this job with its own arrival." });
+      return;
+    }
+  }
   const shouldCheckIn =
     !assigning && (isAdjacent || (requestedState === "on_site" && insideGeofence));
   const now = new Date();
@@ -1513,7 +1549,16 @@ router.post("/field/tickets", async (req, res): Promise<void> => {
 
   // Field self-create is always vendor_field_self_service per the lifecycle
   // spec — the office-on-behalf paths land in routes/tickets.ts instead.
-  const ticket = await db.transaction(async (tx) => {
+  const creation = await db.transaction(async (tx) => {
+    if (operationId) {
+      const prior = await readFieldTicketCreate<typeof ticketsTable.$inferSelect>(tx, actor, operationId, fingerprint);
+      if (prior) return {ticket:prior,replayed:true};
+    }
+    const mapping = await tx.execute(sql`select m.canonical_service_id as id
+      from service_mappings m join canonical_services c on c.id=m.canonical_service_id
+      where m.subject_type='partner_work_type' and m.subject_id=${Number(workTypeId)}
+        and m.status='active' and m.superseded_at is null and c.active=true limit 1`);
+    const canonicalServiceId = (mapping.rows[0] as {id:number}|undefined)?.id ?? null;
     if (shouldCheckIn) await assertRequiredWorkClear(tx, ctx.session.userId, {type:"vendor",id:ctx.employee.vendorId});
     const [t] = await tx
       .insert(ticketsTable)
@@ -1522,6 +1567,7 @@ router.post("/field/tickets", async (req, res): Promise<void> => {
         vendorId: ctx.employee.vendorId,
         fieldEmployeeId: targetEmployeeId,
         workTypeId,
+        canonicalServiceId,
         status: initialStatus,
         intakeChannel: "vendor_field_self_service",
         lifecycleState: shouldCheckIn ? "on_site" : "pending_arrival",
@@ -1547,12 +1593,9 @@ router.post("/field/tickets", async (req, res): Promise<void> => {
       actorRole: ctx.session.role,
       reason: shouldCheckIn ? "field self-create with auto-check-in" : "field self-create",
     });
-    return t;
-  });
-
   if (shouldCheckIn && hasCoords) {
-    await db.insert(gpsLogsTable).values({
-      ticketId: ticket.id,
+    await tx.insert(gpsLogsTable).values({
+      ticketId: t.id,
       latitude,
       longitude,
       eventType: "check_in",
@@ -1568,8 +1611,8 @@ router.post("/field/tickets", async (req, res): Promise<void> => {
   // whatever rate vendor_people.hourly_rate is at clock-in so a later
   // people-record edit doesn't retroactively rewrite history.
   if (shouldCheckIn) {
-    await db.insert(ticketCheckInsTable).values({
-      ticketId: ticket.id,
+    await tx.insert(ticketCheckInsTable).values({
+      ticketId: t.id,
       employeeId: ctx.employee.id,
       checkInAt: now,
       checkInLatitude: hasCoords ? latitude : null,
@@ -1579,8 +1622,13 @@ router.post("/field/tickets", async (req, res): Promise<void> => {
     });
   }
 
+    if (operationId) await saveFieldTicketCreate(tx, actor, operationId, fingerprint, t);
+    return {ticket:t,replayed:false};
+  });
+  const ticket = creation.ticket;
+
   // In-app + push via notifyUsers (prefs, badge, bell sound).
-  void notifyFieldEmployee(targetEmployeeId, {
+  if (!creation.replayed) void notifyFieldEmployee(targetEmployeeId, {
     type: "ticket_assigned",
     title: assigning ? "New Ticket Assigned" : "New Tracking Started",
     body: assigning ? `Ticket #${ticket.id} has been assigned to you.` : `Tracking #${String(ticket.id).padStart(4, "0")} is now in progress.`,
@@ -1590,6 +1638,7 @@ router.post("/field/tickets", async (req, res): Promise<void> => {
 
   res.status(201).json(ticket);
   } catch (err) {
+    if (err instanceof FieldTicketOperationConflict) {res.status(409).json({code:"field_ticket.operation_conflict",message:err.message});return;}
     if(err instanceof RequiredWorkError) {res.status(409).json({code:err.code,error:err.message,assignments:err.assignments});return;}
     req.log.error({ err }, "POST /field/tickets failed");
     res.status(500).json({

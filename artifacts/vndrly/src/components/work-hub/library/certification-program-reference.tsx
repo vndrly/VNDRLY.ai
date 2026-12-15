@@ -19,6 +19,6 @@ export default function CertificationProgramReference({program}: {program: Certi
     {!/^VUC/.test(program.id)&&<p className="whitespace-pre-line break-words text-sm leading-6">{program.description}</p>}
     <h3 className="font-bold">{i18n.language.startsWith('es') ? 'Cursos incluidos' : 'Included courses'}</h3>
     <div className="certification-course-list">{program.courses.map(course => /^VUC/.test(course.id)?<CatalogCourseRow key={course.id} {...course}/>:<p key={course.id}>{course.title}</p>)}</div>
-    {program.id==='VUC116'&&<OnlineCertificationExam id={program.id}/>}
+    {['VUC116','VUC003','VUC051'].includes(program.id)&&<OnlineCertificationExam id={program.id}/>}
   </article>;
 }

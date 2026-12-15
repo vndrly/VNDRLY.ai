@@ -57,11 +57,11 @@ import GateCalendarStaffingWatch from "@/components/gate-calendar-staffing-watch
 import { canAdministerCalendar } from "@/lib/calendar-action-permissions";
 import DayAgendaDialog from "@/components/work-hub/day-agenda-dialog";
 import "@/components/current-theme-page.css";
-import { AssistantPanel } from "@/components/assistant-panel";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, Redirect, useLocation, useSearch } from "wouter";
 import {
   CalendarDays,
+  Eye,
   CheckSquare2,
   FileText,
   Link2,
@@ -99,10 +99,8 @@ import {
   isWorkHubAdmin,
   isWorkHubScheduler,
   ownerForUser,
-  normalizeWorkHubSearchResponse,
   workHubModulePath,
   workHubRequest,
-  type WorkHubSearchResponse,
 } from "@/lib/work-hub-client";
 import {
   BrandedInput,
@@ -607,7 +605,7 @@ function PrivateStash() {
   return <CalendarModule stash />;
 }
 
-function CalendarModule({stash=false}:{stash?:boolean}={}) {
+export function CalendarModule({stash=false,dashboard=false}:{stash?:boolean;dashboard?:boolean}={}) {
   const { user } = useAuth();
   const search = useSearch(), employeeLink = calendarWorkerFromSearch(search), employeeView = employeeLink.requested;
   const canManage = canAdministerCalendar(user) && !employeeView;
@@ -645,6 +643,7 @@ function CalendarModule({stash=false}:{stash?:boolean}={}) {
       ),
   });
   const operations = useOperationalCalendar(start.toISOString(), end.toISOString(), !employeeView && !personalGatekeeper);
+  const filterPeople = useQuery<Row[]>({queryKey:["work-hub","calendar-filter-people",...context],queryFn:()=>workHubRequest("/people"),enabled:!employeeView && !personalGatekeeper,retry:false});
   const recordedHours = useQuery({
     queryKey: ["work-hub", "calendar-recorded-shifts", ...context, clockWorkerId, start.toISOString(), end.toISOString()],
     queryFn: ({ signal }) => readDashboardShiftHours({ userId: clockWorkerId!, owner: clockOwner!, start: start.toISOString(), end: end.toISOString() }, path => workHubRequest(path, { signal, cache: "no-store" })),
@@ -680,6 +679,7 @@ function CalendarModule({stash=false}:{stash?:boolean}={}) {
   });
   const [calendarFilters, setCalendarFilters] = useState({
     search: "",
+    employee: "all",
     site: "all",
     kind: "all",
     status: "all",
@@ -687,7 +687,7 @@ function CalendarModule({stash=false}:{stash?:boolean}={}) {
   const items = useMemo(
     () =>
       [
-        ...(calendarReady ? recordedHours.data?.shifts ?? [] : []).map(shift => ({ id: `workday-${shift.id}`, workdayId: shift.id, ...(employeeView ? { workerUserId: clockWorkerId } : {}), recordedShift: true, title: employeeView ? `${employeeContext.data?.employee.name} — recorded shift` : "My recorded shift", kind: "Shift", startsAt: shift.startedAt, endsAt: shift.endedAt, timezone: shift.timezone, status: shift.state, recordedMilliseconds: shift.milliseconds })),
+        ...(calendarReady ? recordedHours.data?.shifts ?? [] : []).map(shift => ({ id: `workday-${shift.id}`, workdayId: shift.id, workerUserId: clockWorkerId, employeeName: employeeView ? employeeContext.data?.employee.name : user?.displayName, recordedShift: true, title: employeeView ? `${employeeContext.data?.employee.name} — recorded shift` : "My recorded shift", kind: "Shift", startsAt: shift.startedAt, endsAt: shift.endedAt, timezone: shift.timezone, status: shift.state, recordedMilliseconds: shift.milliseconds })),
         ...(!employeeView && !personalGatekeeper ? operations.data?.items ?? [] : []).map(item => ({ ...item, kind: item.kind === "field_ticket" ? "Field Ticket" : "Fleet Run" })),
         ...(calendarReady ? calendar.data?.shifts ?? [] : []).map((x: Row) => ({
           ...x.item,
@@ -706,13 +706,13 @@ function CalendarModule({stash=false}:{stash?:boolean}={}) {
           kind: "Meeting",
         })),
       ].sort((a, b) => String(a.startsAt).localeCompare(String(b.startsAt))),
-    [calendar.data, operations.data, recordedHours.data, calendarReady, employeeView, personalGatekeeper, clockWorkerId, employeeContext.data],
+    [calendar.data, operations.data, recordedHours.data, calendarReady, employeeView, personalGatekeeper, clockWorkerId, employeeContext.data, user?.displayName],
   );
   const filteredItems = useMemo(() => {
     const needle = calendarFilters.search.trim().toLowerCase();
     return items.filter((item) => {
       const site = String(item.siteName ?? item.locationName ?? "");
-      const status = String(item.milestoneStatus ?? item.status ?? "");
+      const status = String(item.scheduleStatus ?? item.status ?? item.milestoneStatus ?? "");
       const searchable = [
         item.title,
         item.projectName,
@@ -722,13 +722,15 @@ function CalendarModule({stash=false}:{stash?:boolean}={}) {
         site,
       ].filter(Boolean).join(" ").toLowerCase();
       return (!needle || searchable.includes(needle))
+        && (calendarFilters.employee === "all" || item.assigneeUserIds?.includes(Number(calendarFilters.employee)) || item.assigneeUserId === Number(calendarFilters.employee) || item.workerUserId === Number(calendarFilters.employee))
         && (calendarFilters.site === "all" || site === calendarFilters.site)
         && (calendarFilters.kind === "all" || item.kind === calendarFilters.kind)
-        && (calendarFilters.status === "all" || status === calendarFilters.status);
+        && (calendarFilters.status === "all" || status === calendarFilters.status || item.assignmentStatuses?.includes(calendarFilters.status));
     });
   }, [calendarFilters, items]);
   const calendarSites = Array.from(new Set(items.map((item) => String(item.siteName ?? item.locationName ?? "")).filter(Boolean))).sort();
-  const calendarStatuses = Array.from(new Set(items.map((item) => String(item.milestoneStatus ?? item.status ?? "")).filter(Boolean))).sort();
+  const calendarEmployees = [...new Map([...(filterPeople.data ?? []).map((person:Row)=>({userId:person.id,name:person.displayName ?? person.name ?? person.email})),...items.flatMap(item => item.assignees ?? (item.assigneeUserId && item.employeeName ? [{userId:item.assigneeUserId,name:item.employeeName}] : []))].filter((person:Row)=>person.userId && person.name).map((person: Row)=>[String(person.userId),person])).values()].sort((a:Row,b:Row)=>String(a.name).localeCompare(String(b.name))) as Row[];
+  const calendarStatuses = Array.from(new Set(items.flatMap((item) => [String(item.scheduleStatus ?? item.status ?? item.milestoneStatus ?? ""), ...(item.assignmentStatuses ?? [])]).filter(Boolean))).sort();
   const dateKey = (value: unknown) => value ? localDateKey(new Date(String(value))) : "";
   const selectedItems = filteredItems.filter((item) => dateKey(item.startsAt) === selectedDay);
   const nativeAway = embeddedIosGatePage && new URLSearchParams(search).get("gateNativeAway") === "1";
@@ -739,21 +741,18 @@ function CalendarModule({stash=false}:{stash?:boolean}={}) {
       identity={`${user.userId}:${user.role}:${user.activeMembershipId}:${user.vendorId}:${user.partnerId}`}
       actorId={user.userId} owner={clockOwner} />
   ) : null;
-  return (
-    <Shell module="calendar" titleOverride={stash ? "John’s Stash" : undefined}>
+  const content = (
       <WorkHubFullscreenProvider><div className="hub-calendar-page" data-testid="work-hub-calendar-layout">
         {!stash && <>
-        {!employeeView && <WorkdayControls />}
-        {!employeeView && <GateCalendarStaffingWatch search={search} />}
-        {user?.vendorId && <CoverageAcknowledgments owner={{type:"vendor",id:user.vendorId}} userId={user.userId} />}
+        {!dashboard && !employeeView && <WorkdayControls />}
+        {!dashboard && !employeeView && <GateCalendarStaffingWatch search={search} />}
+        {!dashboard && user?.vendorId && <CoverageAcknowledgments owner={{type:"vendor",id:user.vendorId}} userId={user.userId} />}
         {employeeView && <p role={employeeContext.isError || !employeeLink.userId ? "alert" : "status"}>{employeeContext.isError || !employeeLink.userId ? "Employee calendar is unavailable or your access has changed." : employeeContext.data ? `${employeeContext.data.employee.name} — employee calendar` : "Loading employee calendar…"}</p>}
-        {!employeeView && <div className="hub-calendar-overview">
-          <CalendarSummaryCards scheduleUnavailable={calendar.isError || calendar.isPending} channelsUnavailable={channelSummary.isError || channelSummary.isPending} shifts={filteredItems.filter((item) => item.kind === "Shift")} meetings={filteredItems.filter((item) => item.kind === "Meeting")} tasks={filteredItems.filter((item) => item.kind === "Task")} channels={channelSummary.data ?? []} />
-        </div>}
-        <WorkCalendar month={month} selectedDay={selectedDay} items={filteredItems}
+        {dashboard && <WorkCalendar month={month} selectedDay={selectedDay} items={filteredItems}
+          beforeFilters={!employeeView && <CalendarSummaryCards scheduleUnavailable={calendar.isError || calendar.isPending} shifts={filteredItems.filter(item=>item.kind==="Shift")} meetings={filteredItems.filter(item=>item.kind==="Meeting")}/>}
           afterCalendar={embeddedIosGatePage ? awayReplies : undefined}
           showInlineDay={employeeView || personalGatekeeper || Boolean(linkedDay)}
-          scheduleControl={!employeeView && clockOwner ? <><GateCalendarScheduling key={`${user?.userId}:${clockOwner.type}:${clockOwner.id}`} owner={clockOwner} canDefine={canDefineGateShifts} selectedDay={selectedDay} />{!gateCompany && canManage && <SiteComMiniButton icon={<CalendarDays aria-hidden="true" />} aria-label="Add/Edit Shifts" title="Add/Edit Shifts" aria-expanded={scheduling} onClick={() => setScheduling(current => !current)} />}</> : undefined}
+          scheduleControl={!employeeView && clockOwner ? <><GateCalendarScheduling key={`${user?.userId}:${clockOwner.type}:${clockOwner.id}`} owner={clockOwner} canDefine={canDefineGateShifts} selectedDay={selectedDay} />{!gateCompany && canManage && <SiteComMiniButton icon={<Eye aria-hidden="true" />} aria-label="Shift scheduler" title="Shift scheduler" aria-expanded={scheduling} onClick={() => setScheduling(current => !current)} />}</> : undefined}
           taskControl={!employeeView && clockOwner && canManage ? <CalendarTaskFlyout key={`${user?.userId}:${clockOwner.type}:${clockOwner.id}`} owner={clockOwner} canAssign iconOnly /> : undefined}
           personalShifts={personalGatekeeper && !employeeView && user?.vendorId ? <RequestShiftCoverage key={`${user.userId}:${selectedDay}`} userId={user.userId} owner={{type:"vendor",id:user.vendorId}} day={selectedDay} /> : undefined}
           onSelectDay={day => { setSelectedDay(day); const date = new Date(`${day}T12:00:00`); setMonth(new Date(date.getFullYear(), date.getMonth(), 1)); }}
@@ -766,6 +765,10 @@ function CalendarModule({stash=false}:{stash?:boolean}={}) {
         <ContentCardHeader title="Filter schedules" spanish="Filtrar horarios" />
         <CardContent className="grid gap-3 p-4 sm:grid-cols-2 xl:grid-cols-4">
           <BrandedInput aria-label="Filter employees, crews, or subcontractors" placeholder="Employee, crew, or subcontractor" value={calendarFilters.search} onChange={(event) => setCalendarFilters({ ...calendarFilters, search: event.target.value })} />
+          <SiteComSelect aria-label="Filter by employee" value={calendarFilters.employee} onChange={event=>setCalendarFilters({...calendarFilters,employee:event.target.value})}>
+            <option value="all">All employees</option>
+            {calendarEmployees.map(person=><option key={person.userId} value={person.userId}>{person.name}</option>)}
+          </SiteComSelect>
           <SiteComSelect aria-label="Filter by site" value={calendarFilters.site} onChange={(event) => setCalendarFilters({ ...calendarFilters, site: event.target.value })}>
             <option value="all">All sites</option>
             {calendarSites.map((site) => <option key={site} value={site}>{site}</option>)}
@@ -783,9 +786,9 @@ function CalendarModule({stash=false}:{stash?:boolean}={}) {
         </CardContent>
       </Card>
           </>}
-        />
-        {!employeeView && <SiteShiftAdministration gateDefinitions={companyOperations.data?.categories.includes("gate")===true} />}
+        />}
         </>}
+        {stash && !employeeView && <SiteShiftAdministration gateDefinitions={companyOperations.data?.categories.includes("gate")===true} />}
         <div className="hub-calendar-create-cards grid gap-4">
           {scheduling && form.calendarType === "project" && canManage && (
             <Card id="create-shift-card" className="border-2 border-[color:var(--brand-primary)] bg-white">
@@ -1004,15 +1007,23 @@ function CalendarModule({stash=false}:{stash?:boolean}={}) {
             setForm(current => ({ ...current, calendarType: "project" }));
             requestAnimationFrame(() => document.getElementById("create-shift-card")?.scrollIntoView({ behavior: "smooth", block: "start" }));
           }} />)}
-        {!stash && !employeeView && <div className="hub-calendar-extras">
+        {!dashboard && !stash && !employeeView && <div className="hub-calendar-extras">
           <WorkHubAvailability />
         </div>}
       </div></WorkHubFullscreenProvider>
-    </Shell>
   );
+  return dashboard ? <WorkHubSurface>{content}</WorkHubSurface> : <Shell module="calendar" titleOverride={stash ? "John’s Stash" : undefined}>{content}</Shell>;
 }
 
-function TasksModule({ management = false, assignmentsOnly = false }: { management?: boolean; assignmentsOnly?: boolean }) {
+export function AdminTasksCrewsPage() {
+  const { user } = useAuth();
+  if (!canUseOfficeNavigation(user)) return <Redirect to="/work-hub" replace />;
+  return <WorkHubSurface legacyTheme><ManagedCrews personalTasks={<TasksModule assignmentsOnly />} /></WorkHubSurface>;
+}
+
+export function MyTasksCard() { return <TasksModule assignmentsOnly tasksCardOnly />; }
+
+function TasksModule({ management = false, assignmentsOnly = false, tasksCardOnly = false }: { management?: boolean; assignmentsOnly?: boolean; tasksCardOnly?: boolean }) {
   const [showCompleted,setShowCompleted]=useState(false);
   const brand = useBrand();
   const taskSearch = useSearch(), linkedTask = new URLSearchParams(taskSearch).get("task");
@@ -1065,7 +1076,7 @@ function TasksModule({ management = false, assignmentsOnly = false }: { manageme
     Record<string, Record<string, string>>
   >({});
   const respond = useMutation({
-    mutationFn: ({ kind, instance, values, decision }: Row) =>
+    mutationFn: ({ kind, instance, values, decision, stepId }: Row) =>
       workHubRequest(
         kind === "approval"
           ? `/admin/approvals/${instance.id}/decide`
@@ -1074,7 +1085,7 @@ function TasksModule({ management = false, assignmentsOnly = false }: { manageme
           method: "POST",
           body: JSON.stringify(
             kind === "approval"
-              ? commandEnvelope(owner!, { decision })
+              ? commandEnvelope(owner!, { decision, stepId, ...(formValues[`approval:${stepId}`]?.comment ? { comment: formValues[`approval:${stepId}`].comment } : {}) })
               : commandEnvelope(
                   owner!,
                   kind === "form"
@@ -1130,7 +1141,7 @@ function TasksModule({ management = false, assignmentsOnly = false }: { manageme
   const workTypes = [...companyWorkTypes.values()].sort((a, b) => a.name.localeCompare(b.name));
   const workTypesById = new Map(workTypes.map(workType => [workType.id, workType]));
   const assignmentsCard = (<Card>
-          <CardHeader>
+          <CardHeader className={assignmentsOnly ? "hub-my-tasks-heading" : undefined}>
             <CardTitle><WorkHubCardTitle icon={ClipboardList}>{assignmentsOnly ? "My Tasks" : t("workHubLibrary.myAssignments")}</WorkHubCardTitle></CardTitle>
           </CardHeader>
           <CardContent className="grid gap-2">
@@ -1255,15 +1266,20 @@ function TasksModule({ management = false, assignmentsOnly = false }: { manageme
               </ProfileActionButton>
             </article>
           ))}
-          {!assignmentsOnly && required.data?.approvals?.map(({ request: row, step }: Row) => (
+          {!assignmentsOnly && required.data?.approvals?.map(({ request: row, step, ready, definition }: Row) => (
             <article data-card-layout key={step.id} className="rounded-lg border p-4">
               <span className="text-xs uppercase text-muted-foreground">
                 Approval · {step.decision ?? "pending"}
               </span>
               <CardHeading as="h3" className="font-semibold">
                 {row.subjectType} · {row.subjectId}
+                {definition?.stages?.find((stage: Row) => stage.stepOrder === step.stepOrder && stage.approverUserId === step.approverUserId)?.label && ` · ${definition.stages.find((stage: Row) => stage.stepOrder === step.stepOrder && stage.approverUserId === step.approverUserId).label}`}
               </CardHeading>
-              {!step.decision && (
+              {!step.decision && row.status === "pending" && ready !== false && (
+                <div className="mt-3">
+                  <label className="block text-sm">{t("ticketApproval.comment")}
+                    <Input value={formValues[`approval:${step.id}`]?.comment ?? ""} onChange={event => setFormValues(current => ({ ...current, [`approval:${step.id}`]: { comment: event.target.value } }))} />
+                  </label>
                 <div className="mt-3 flex gap-2">
                   <ProfileActionButton
                     color="green"
@@ -1272,6 +1288,7 @@ function TasksModule({ management = false, assignmentsOnly = false }: { manageme
                         kind: "approval",
                         instance: row,
                         decision: "approved",
+                        stepId: step.id,
                       })
                     }
                   >
@@ -1279,16 +1296,19 @@ function TasksModule({ management = false, assignmentsOnly = false }: { manageme
                   </ProfileActionButton>
                   <ProfileActionButton
                     color="red"
+                    disabled={!formValues[`approval:${step.id}`]?.comment?.trim()}
                     onClick={() =>
                       respond.mutate({
                         kind: "approval",
                         instance: row,
                         decision: "rejected",
+                        stepId: step.id,
                       })
                     }
                   >
                     Reject
                   </ProfileActionButton>
+                </div>
                 </div>
               )}
             </article>
@@ -1299,6 +1319,7 @@ function TasksModule({ management = false, assignmentsOnly = false }: { manageme
             )}
         </CardContent>
       </Card>);
+  if (tasksCardOnly) return assignmentsCard;
   if (assignmentsOnly) return <>
     {linkedTask && tasks.data?.some(row => row.id === linkedTask && row.gateHopper && row.assigneeUserId === user?.userId) && <GateTaskHopper taskId={linkedTask} allowCreate={false} personalOnly />}
     {assignmentsCard}{requiredActionsCard}
@@ -1852,101 +1873,6 @@ function FilesModule() {
     </Shell>
   );
 }
-function SearchModule() {
-  const params = new URLSearchParams(window.location.search);
-  const [q, setQ] = useState(params.get("q") ?? "");
-  const [term, setTerm] = useState(params.get("q") ?? "");
-  const [start, setStart] = useState(params.get("start")?.slice(0, 10) ?? "");
-  const [end, setEnd] = useState(params.get("end")?.slice(0, 10) ?? "");
-  const [type, setType] = useState(params.get("type") ?? "");
-  const results = useQuery<WorkHubSearchResponse<Row>>({
-    queryKey: ["work-hub", "search", term, start, end, type],
-    queryFn: async () => {
-      const params = new URLSearchParams({ q: term });
-      if (start)
-        params.set("start", new Date(`${start}T00:00:00`).toISOString());
-      if (end) params.set("end", new Date(`${end}T23:59:59.999`).toISOString());
-      if (type) params.set("type", type);
-      return normalizeWorkHubSearchResponse(await workHubRequest<Row[] | WorkHubSearchResponse<Row>>(`/search?${params.toString()}`));
-    },
-    enabled: term.length >= 2,
-  });
-  if (params.has("item")) return <Shell module="search"><WorkHubExactItem key={params.toString()} subjectType={params.get("type") ?? ""} itemId={params.get("item") ?? ""} /></Shell>;
-  return (
-    <Shell module="search">
-      <Card>
-        <CardHeader>
-          <CardTitle><WorkHubCardTitle icon={Search}>Search authorized records</WorkHubCardTitle></CardTitle>
-        </CardHeader>
-        <CardContent className="grid gap-3">
-          <form
-            className="hub-search-fields"
-            onSubmit={(e) => {
-              e.preventDefault();
-              setTerm(q.trim());
-            }}
-          >
-            <Input
-              aria-label="Search Work Hub"
-              value={q}
-              onChange={(e) => setQ(e.target.value)}
-              placeholder="Messages, files, tasks, forms, meetings"
-            />
-            {([
-              ["Search start date", start, setStart],
-              ["Search end date", end, setEnd],
-            ] as const).map(([label, value, setValue]) => (
-              <div className="hub-search-date" key={label}>
-                <Input aria-label={label} type="date" value={value} data-empty={!value} onChange={event => setValue(event.target.value)} />
-                <button type="button" aria-label={`Open ${label.toLowerCase()} calendar`} onClick={event => {
-                  const input = event.currentTarget.previousElementSibling as HTMLInputElement;
-                  input.focus();
-                  input.showPicker?.();
-                }}><CalendarDays aria-hidden="true" /></button>
-              </div>
-            ))}
-            <BrandedSelect
-              aria-label="Search record type"
-              value={type}
-              onChange={(e) => setType(e.target.value)}
-            >
-              <option value="">All records</option>
-              <option value="message">Messages</option>
-              <option value="file">Files</option>
-              <option value="task">Tasks</option>
-              <option value="form">Forms</option>
-              <option value="meeting">Meetings</option>
-              <option value="announcement">Announcements</option>
-              <option value="note">Notes</option>
-              <option value="transcript">Transcripts</option>
-              <option value="asset">Inventory</option>
-            </BrandedSelect>
-            <WorkHubMiniCardButton type="submit" data-tone="brand">
-              Search
-            </WorkHubMiniCardButton>
-          </form>
-          {results.data?.results.map((r) => (
-            <a
-              key={r.id}
-              href={workHubModulePath(r.subjectType, r.subjectType === "meeting" ? r.contextId : r.subjectId)}
-              className="rounded-lg border p-4 hover:bg-muted"
-            >
-              <span className="text-xs uppercase text-muted-foreground">
-                {r.subjectType} · {r.contextKind}
-              </span>
-              <h2 className="font-semibold">{r.title || "Untitled record"}</h2>
-              <p className="text-xs">Updated {displayDate(r.updatedAt)}</p>
-            </a>
-          ))}
-          {!!results.data?.cappedSources.length && <p className="text-xs text-muted-foreground">Results may be limited for {results.data.cappedSources.join(", ")} because a source was capped. Narrow your dates or content type for a more precise search.</p>}
-          {term && !results.data?.results.length && (
-            <Empty>No authorized results found.</Empty>
-          )}
-        </CardContent>
-      </Card>
-    </Shell>
-  );
-}
 export function AdminImportExportPage() {
   const { user } = useAuth();
   if (!canUseOfficeNavigation(user)) return <p className="p-6">Import & Export requires administrative access.</p>;
@@ -2008,20 +1934,6 @@ function Home() {
     </section>
   );
 }
-export function AskVWorkspace() {
-  return (
-    <section className="current-theme-page mx-auto max-w-7xl space-y-5 p-4 md:p-8">
-      <WorkHubPageHeading
-        module="askv"
-          title="Consult V"
-        description="Ask about your work by text or voice. AskV uses your current company permissions."
-      />
-      <div data-work-hub-card className="askv-conversation-frame overflow-hidden rounded-xl border-2 border-[color:var(--brand-primary)] bg-[#242426]">
-        <AssistantPanel open onOpenChange={() => undefined} embedded />
-      </div>
-    </section>
-  );
-}
 function WorkHubContent() {
   const { user } = useAuth();
   const { i18n } = useTranslation();
@@ -2043,7 +1955,7 @@ function WorkHubContent() {
   if (moduleName === "stash") return <PrivateStash />;
   if (moduleName === "native-work") return <NativeOperations />;
   if (moduleName === "implementation-exports") return <WorkHubSurface legacyTheme><Shell module="settings"><ImportExportTools /></Shell></WorkHubSurface>;
-  if (moduleName === "managed-crews") return <ManagedCrews personalTasks={<TasksModule assignmentsOnly />} />;
+  if (moduleName === "managed-crews") return <Redirect to={`/admin/tasks-crews${window.location.search}${window.location.hash}`} replace />;
   if (moduleName === "assets") return <Assets />;
   if (moduleName === "subscriptions") return <Subscriptions key={`${user?.userId}:${user?.activeMembershipId}`} />;
   if (module === ("chat" as ModuleKey)) return <CollaborationWorkspace chat callsList={<WorkHubCalls listOnly />} meetingsPanel={<MeetingsModule embedded />} />;
@@ -2051,13 +1963,15 @@ function WorkHubContent() {
   if (module === ("finance" as ModuleKey)) return <Redirect to="/admin/billing" replace />;
   if (moduleName === "administration") return <Redirect to="/work-hub" replace />;
   if (["coverage", "workforce-coverage", "site-presence", "safety-response"].includes(moduleName)) return <Redirect to="/work-hub" replace />;
-  if (module === ("askv" as ModuleKey)) return <AskVWorkspace />;
+  if (module === ("askv" as ModuleKey)) return <Redirect to="/work-hub" replace />;
   const pages: Record<ModuleKey, ReactNode> = {
     channels: <Redirect to="/field-employees#manage-groups" replace />,
-    calendar: <CalendarModule />,
+    calendar: <Redirect to={`/work-hub${window.location.search}`} replace />,
     files: <FilesAndNotes />,
     meetings: <Redirect to={`/work-hub/chat?view=meetings&${new URLSearchParams(window.location.search)}`} replace />,
-    search: <SearchModule />,
+    search: new URLSearchParams(window.location.search).has("item")
+      ? <WorkHubExactItem subjectType={new URLSearchParams(window.location.search).get("type") ?? ""} itemId={new URLSearchParams(window.location.search).get("item") ?? ""} />
+      : <Redirect to="/work-hub" replace />,
     settings: <AdminImportExportPage />,
   };
   return pages[module] ?? <Home />;

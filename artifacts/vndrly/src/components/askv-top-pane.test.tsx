@@ -8,7 +8,7 @@ vi.mock("wouter", () => ({ useLocation: () => [env.page, vi.fn()] }));
 vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string, options?: { defaultValue?: string }) => options?.defaultValue ?? key, i18n: { language: "en" } }) }));
 vi.mock("./askv-status-indicator", () => ({ default: () => <span data-testid="voice-modulator"/> }));
 vi.mock("./askv-logo", () => ({ AskVFloatingLauncherMark: () => null, ASKV_LAUNCHER_HEIGHT: 32, ASKV_LAUNCHER_WIDTH: 64 }));
-vi.mock("./assistant-panel", () => ({ AssistantPanel: ({open}: {open:boolean}) => open ? <div data-testid="shared-assistant-panel">Shared conversation</div> : null }));
+vi.mock("./assistant-panel", () => ({ AssistantPanel: ({open,onOpenChange}: {open:boolean;onOpenChange:(open:boolean)=>void}) => open ? <div data-testid="shared-assistant-panel">Shared conversation<button onClick={()=>onOpenChange(false)}>Close modal</button></div> : null }));
 vi.mock("./assistant-markdown", () => ({ AssistantMarkdown: ({ text }: { text: string }) => <p>{text}</p> }));
 vi.mock("@/hooks/use-askv-voice-session", () => ({ useAskVVoiceSession: () => ({ recording: env.recording, toggleRecording: env.toggleRecording, state: env.state, error: env.error, paused: env.paused, asleep: env.asleep, setPaused: env.setPaused, focusMode: true, sendText: env.sendText, startConversation: env.startVoice, muted: false, setMuted: vi.fn(), closePanel: vi.fn(), assistant: { messages: env.messages } }) }));
 const sampleMessages = [
@@ -91,7 +91,8 @@ it("opens the modal from the logo without starting recording", async () => {
  const logo=screen.getByTestId("assistant-launcher");fireEvent.click(logo);
  expect(env.toggleRecording).not.toHaveBeenCalled();
  expect(await screen.findByTestId("shared-assistant-panel")).toBeTruthy();
- fireEvent.click(screen.getByRole("button",{name:"Close AskV"}));
+ expect(screen.queryByTestId("askv-top-conversation")).toBeNull();
+ fireEvent.click(screen.getByRole("button",{name:"Close modal"}));
  expect(screen.queryByTestId("askv-top-conversation")).toBeNull();
  expect(env.messages).toHaveLength(2);
  expect(logo.querySelector(".askv-logo-vocoder")).not.toBeNull();
@@ -127,13 +128,15 @@ it('does not start the microphone when a restored Gate check-in form mounts or r
   expect(screen.queryByTestId('askv-top-conversation')).toBeNull();
  }finally{await act(async()=>unregister());window.history.replaceState({},'', '/');}
 });
-it("retains the AskV reply when switching to Next Steps and back",()=>{
+it("opens the modal when returning from Next Steps without repeating the reply in the header",async()=>{
  mountOpen();
 
  act(()=>selectGuidance("steps"));
  expect(screen.queryByRole('textbox',{name:'Message AskV'})).toBeNull();
  fireEvent.click(screen.getByTestId("assistant-launcher"));
- expect(screen.getByText("I can guide you")).toBeTruthy();
+ expect(await screen.findByTestId("shared-assistant-panel")).toBeTruthy();
+ expect(screen.queryByTestId("askv-top-conversation")).toBeNull();
+ expect(env.messages).toHaveLength(2);
 });
 it("keeps the launcher and voice modulator inside one positioned control",()=>{
  render(<CombinedAskVControl/>);
@@ -163,7 +166,6 @@ it("retains focus conversation without starting capture, mirrors edits, and pres
  await act(async()=>{});
  expect(screen.getByTestId("askv-top-conversation")).toBeTruthy();
  expect(env.toggleRecording).not.toHaveBeenCalled();
- fireEvent.click(screen.getByTestId("assistant-launcher"));
  expect(screen.getByTestId("askv-live-check-in").textContent).toContain("TEST123");
  expect(env.toggleRecording).not.toHaveBeenCalled();
  await act(async()=>{draft={...draft,vehiclePlate:"EDIT456"};notifyGateVoiceDraftChanged();});
@@ -176,14 +178,16 @@ it("retains focus conversation without starting capture, mirrors edits, and pres
  window.history.replaceState({}, "", "/");
 });
 
-it("keeps passive native replies quiet and closes an explicitly opened conversation on navigation",()=>{
+it("keeps passive native replies quiet and closes the explicitly opened modal on navigation",async()=>{
  env.messages=[];const view=render(<><CombinedAskVControl/><AskVTopPane/></>);
  act(()=>window.dispatchEvent(new CustomEvent("gate-companion-state",{detail:{message:"Native reply"}})));
  expect(screen.queryByTestId("askv-top-conversation")).toBeNull();
  fireEvent.click(screen.getByTestId("assistant-launcher"));
- expect(screen.getByTestId("askv-top-conversation")).toBeTruthy();
+ expect(await screen.findByTestId("shared-assistant-panel")).toBeTruthy();
+ expect(screen.queryByTestId("askv-top-conversation")).toBeNull();
  env.page="/gate/map";view.rerender(<><CombinedAskVControl/><AskVTopPane/></>);
  expect(screen.queryByTestId("askv-top-conversation")).toBeNull();
+ expect(screen.queryByTestId("shared-assistant-panel")).toBeNull();
 });
 
 it("preserves an explicitly opened AskV panel between Work Hub pages", () => {
@@ -208,7 +212,8 @@ it("MORE expands the shared AssistantPanel and CLOSE collapses without clearing 
  expect(screen.getByRole("log").classList.contains("askv-four-line-dialogue")).toBe(true);
  fireEvent.click(screen.getByRole("button",{name:"MORE"}));
  expect(await screen.findByTestId("shared-assistant-panel")).toBeTruthy();
- fireEvent.click(screen.getByRole("button",{name:"Close AskV"}));
+ expect(screen.queryByTestId("askv-top-conversation")).toBeNull();
+ fireEvent.click(screen.getByRole("button",{name:"Close modal"}));
  expect(screen.queryByTestId("shared-assistant-panel")).toBeNull();
  expect(screen.queryByTestId("askv-top-conversation")).toBeNull();
  expect(env.messages).toHaveLength(2);
@@ -229,4 +234,12 @@ it("attaches the dialogue when the authenticated header mounts after the root co
  await waitFor(() => expect(screen.getByTestId("askv-pane").contains(screen.getByTestId("askv-top-conversation"))).toBe(true));
  fireEvent.click(screen.getByRole("button", {name: "MORE"}));
  expect(await screen.findByTestId("shared-assistant-panel")).toBeTruthy();
+});
+
+it("opens an Autoflow in the modal and submits its guidance request once", async () => {
+  env.sendText.mockResolvedValue(undefined);
+  render(<AskVTopPane />);
+  act(() => window.dispatchEvent(new CustomEvent("vndrly-guidance-askv", { detail: { modal: true, workflowPrompt: "Guide the saved handoff at gate-1" } })));
+  await waitFor(() => expect(screen.getByTestId("shared-assistant-panel")).toBeTruthy());
+  expect(env.sendText).toHaveBeenCalledExactlyOnceWith("Guide the saved handoff at gate-1");
 });

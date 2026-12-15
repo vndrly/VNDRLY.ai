@@ -3,6 +3,7 @@
 
 import type { SessionPayload } from "../lib/session";
 import { err } from "./data-tools-helpers";
+import { fetchEnergyTicker } from "../lib/market-data/energy-ticker";
 import {
   fetchAlphaVantageStockQuote,
   fetchAlphaVantageWtiCrude,
@@ -91,16 +92,23 @@ async function getCrudeOilPrice(args: Record<string, unknown>, session: SessionP
   const gate = requireSignedIn(session);
   if (gate) return gate;
 
-  if (!isAlphaVantageConfigured()) {
-    return err(
-      "Crude oil prices require ALPHA_VANTAGE_API_KEY (Finnhub does not expose WTI). Add the key to the server environment.",
-    );
-  }
-
   const intervalRaw = typeof args.interval === "string" ? args.interval : "daily";
   const interval =
     intervalRaw === "weekly" || intervalRaw === "monthly" ? intervalRaw : "daily";
 
+  if (interval === "daily") {
+    try {
+      const quote = (await fetchEnergyTicker()).quotes.find(quote => quote.symbol === "WTI");
+      if (quote?.price != null && Number.isFinite(quote.price)) {
+        return JSON.stringify({ provider: "eia", commodity: "WTI", unit: "USD per barrel", interval,
+          asOfDate: quote.asOf, price: quote.price, source: "EIA daily spot",
+          note: "Latest published WTI light sweet crude daily spot price. State the observation date; this is not a live futures quote." });
+      }
+    } catch { /* Use the existing alternate provider if the ticker feed is unavailable. */ }
+  }
+  if (!isAlphaVantageConfigured()) return err(interval === "daily"
+    ? "The EIA WTI price feed is temporarily unavailable. No alternate crude-price provider is configured."
+    : "Weekly/monthly crude price snapshots require the Alpha Vantage provider; the daily EIA price is available with interval daily.");
   try {
     const quote = await fetchAlphaVantageWtiCrude(interval);
     return JSON.stringify({

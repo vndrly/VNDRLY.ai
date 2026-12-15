@@ -1,7 +1,7 @@
+import "./file-library-surface.css";
 import {RepositoryFolders} from "./repository-folders";
 import {TravelDesk} from "./travel-desk";
 import "./repository-theme.css";
-import { EquipmentWorkspace } from "../equipment/equipment-workspace";
 import { CardHeading } from "@/components/ui/card-heading";
 import { useAuth } from "@/hooks/use-auth";
 import { useState } from "react";
@@ -241,10 +241,10 @@ export function FilesAndNotes() {
   const [folderView,setFolderView]=useState<string|null>(null);
   return (
     <>
-    <div className="mx-auto mb-3 max-w-7xl"><WorkHubPageHeading module="files" title="File Library" /></div>
+    <div className="file-library-heading mx-auto mb-3 max-w-7xl"><WorkHubPageHeading module="files" title="File Library" /></div>
     <section data-work-hub-card className="mx-auto max-w-7xl p-4 md:p-6 rounded-xl vendor-repository file-library-page">
       <div className="my-5 flex flex-wrap gap-2" role="tablist">
-        {["files", "travel", "notes", "equipment", "existing"].map((key) => (
+        {["files", "channels", "meetings", "training", "travel", "existing"].map((key) => (
           <button type="button" className="repo-action"
             key={key}
             role="tab"
@@ -254,17 +254,13 @@ export function FilesAndNotes() {
           >
             {key === "files"
               ? "File library"
-              : key === "travel" ? "Travel" : key === "notes"
-                ? "Channel notes"
-                : key === "equipment" ? "Equipment" : "Existing uploads"}
+              : key === "travel" ? "Travel" : key === "channels" ? "From Channels" : key === "meetings" ? "From Meetings" : key === "training" ? "Training Materials" : "Existing uploads"}
           </button>
         ))}
       </div>
-      {tab === "travel" ? <TravelDesk/> : tab === "equipment" ? <EquipmentWorkspace fileLibrary /> : tab === "files" ? (
+      {tab === "travel" ? <TravelDesk/> : tab === "files" ? (
         <><RepositoryFolders onSelect={(id,category)=>category==="Travel"?setTab("travel"):setFolderView(id)}/>{folderView&&<button className="repo-action" onClick={()=>setFolderView(null)}>All folders</button>}<WorkHubFiles folderView={folderView}/></>
-      ) : tab === "notes" ? (
-        <NativeNotes />
-      ) : (
+      ) : tab === "channels" ? <WorkHubFiles key="channel-files" sourceView="channel"/> : tab === "meetings" ? <WorkHubFiles key="meeting-files" sourceView="meeting"/> : tab === "training" ? <WorkHubFiles key="training-files" trainingMaterials/> : (
         <ExistingUploads />
       )}
     </section>

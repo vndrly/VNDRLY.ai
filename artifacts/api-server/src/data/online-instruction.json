@@ -1205,6 +1205,1258 @@
           ]
         }
       ]
+    },
+    {
+      "id": "VUC003-C01",
+      "title": "VUC003 | Hydrogen Sulfide Safety — program and instructor guide",
+      "sessions": [
+        {
+          "id": "VUC003-C01-S1",
+          "title": "Hydrogen Sulfide Safety — program and instructor guide",
+          "minutes": 2,
+          "objective": "Explain the decisions in this section and apply them within the worker role. Online study does not record a hands-on equipment endorsement.",
+          "instruction": "# Hydrogen Sulfide Safety — program and instructor guide\r\n\r\nVUC003 · VNDRLY/U Atmospheric Safety — Hydrogen Sulfide · Version 1.0\r\n\r\n",
+          "checks": []
+        },
+        {
+          "id": "VUC003-C01-S2",
+          "title": "Definition and credential",
+          "minutes": 2,
+          "objective": "Explain the decisions in this section and apply them within the worker role. Online study does not record a hands-on equipment endorsement.",
+          "instruction": "## Definition and credential\r\n\r\nAudience: affected employees, contractors, supervisors, and support personnel who may work near H2S hazards. The course teaches hazard recognition, warning response, protective-system understanding, and bounded worker actions. It does not qualify an atmospheric tester, respirator program administrator, rescue technician, medical responder, or process engineer.\r\n\r\nPrerequisites: comprehension of the instructional language and ability to participate in the accessible exercises. General field-safety orientation is recommended. Respirator demonstration requires the employer's applicable prerequisites; the classroom course itself requires no medical disclosure. Accommodate hearing, vision, literacy, and mobility needs without removing an essential job competency. An interpreter must translate faithfully without supplying answers. Do not invent a learner's practical result when an accommodation requires a different safe demonstration.\r\n\r\nThe credential is **VNDRLY/U Hydrogen Sulfide Safety — knowledge and response**. Earn it by completing all eight chapters, correcting all formative misunderstandings, achieving at least 80% on the separate closed-answer final, and passing Stations A–C. Record device-specific endorsements from Stations D–E separately. Those endorsements are required before an actual assignment relying on that equipment, but cannot be awarded from a paper simulation. Neither this credential nor an endorsement constitutes site work authorization, PEC/Veriforce certification, or proof of compliance with every licensed industry standard.\r\n\r\nRenewal policy: VNDRLY sets twelve months for this knowledge-and-response credential, with earlier refresher and reassessment after a significant change, demonstrated knowledge gap, or incident revealing inadequate competence. State plainly that this is VNDRLY policy. Where the offshore H2S rule applies, annual training and additional facility obligations independently apply. A respirator fit test, medical determination, site briefing, and drill retain their own requirements and records.\r\n\r\n",
+          "checks": []
+        },
+        {
+          "id": "VUC003-C01-S3",
+          "title": "Teaching sequence",
+          "minutes": 2,
+          "objective": "Explain the decisions in this section and apply them within the worker role. Online study does not record a hands-on equipment endorsement.",
+          "instruction": "## Teaching sequence\r\n\r\nAllow approximately four hours for guided instruction, discussion, knowledge examination, and classroom response stations; adjust for actual learning rather than rushing to meet a clock. Device endorsements require additional time determined by the equipment and learner. Suggested planning allocation: introduction 10 minutes; H01–H02 40; H03–H04 35; H05–H06 45; H07–H08 35; break 10; A–C 35; final 30. These total 240 minutes. This planning estimate is not an external provider's mandated duration.\r\n\r\nRead the complete chapter before using its worked case. Ask learners to name the release mechanism, decision, responsible person, and reason for rejecting an unsafe alternative. Correct the reasoning, not only the answer letter. At each chapter's end, learners attempt the two formative questions independently. Reveal the explanations only afterward. A wrong answer requires rereading the identified chapter and explaining the corrected action using a changed case; record the initial response and remediation separately. Do not treat clicking an acknowledgment as demonstrated understanding.\r\n\r\nExamples of changed cases: replace a tank with a wastewater pit; change a clear primary route to a blocked route; replace a low-battery fault with an obstructed inlet; change a missing buddy to an unaccounted visitor. Preserve the same safety decision while changing surface details so the learner cannot succeed by memorizing a phrase.\r\n\r\n",
+          "checks": []
+        },
+        {
+          "id": "VUC003-C01-S4",
+          "title": "Instructor preparation",
+          "minutes": 2,
+          "objective": "Explain the decisions in this section and apply them within the worker role. Online study does not record a hands-on equipment endorsement.",
+          "instruction": "## Instructor preparation\r\n\r\nThe instructor must be competent in H2S hazards and worker training, familiar with the applicable site plan, and qualified for any actual equipment demonstration they assess. Obtain the current contingency plan, warning legend, approved routes, emergency contact method, device manuals, and program criteria before a site endorsement. The supplied fictional exercise can teach decisions without those site documents, but cannot certify knowledge of an unidentified real site.\r\n\r\nUse only safe training equipment and a controlled training area. Identify evacuation arrangements for a real emergency during class. Do not release gas, create an oxygen-deficient atmosphere, or stage a casualty in an operating hazard area. Model stop-work behavior: if a device is damaged or a required prerequisite is absent, stop that demonstration and record it as not assessed.\r\n\r\n",
+          "checks": []
+        },
+        {
+          "id": "VUC003-C01-S5",
+          "title": "Final examination",
+          "minutes": 2,
+          "objective": "Explain the decisions in this section and apply them within the worker role. Online study does not record a hands-on equipment endorsement.",
+          "instruction": "## Final examination\r\n\r\nThe controlled form contains 32 original single-best-answer questions, four per chapter. Award one point per correct answer; no partial credit or negative marking. Passing is 26/32 or higher (81.25%, the first attainable score at or above 80%). Allow 40 minutes where needed; the planning schedule may expand. Accommodations may include an independent reader, larger print, or additional time without coaching. The learner receives the exam without the protected key. Verify learner identity according to the training record process.\r\n\r\nRecord first and later attempts separately. After failure, review missed domains through instruction and new practice, not by handing out the final key. Permit a second and third attempt after documented remediation; after the third unsuccessful attempt require instructor-led retraining before a new attempt. Reorder questions/options under controlled administration where possible, but do not claim that reordering creates a new exam bank. A known exposed exam requires replacement items and review before further use. Public formative answers must not contain the protected final key.\r\n\r\nAn examination pass cannot compensate for a failed critical practical action. A station retry uses a changed case after coaching. Record the initial failure, teaching provided, and subsequent observation. Do not erase earlier results. The credential remains pending until all required knowledge and classroom response conditions are met.\r\n\r\n",
+          "checks": []
+        },
+        {
+          "id": "VUC003-C01-S6",
+          "title": "Training record and review",
+          "minutes": 2,
+          "objective": "Explain the decisions in this section and apply them within the worker role. Online study does not record a hands-on equipment endorsement.",
+          "instruction": "## Training record and review\r\n\r\nRecord learner name or authorized identifier; program/version; instructor and qualifications; date; language/accommodations; chapters/checks completed; first-attempt score; remediation; final attempt/score; station criteria/results; equipment endorsements or explicit limitations; credential issue and renewal dates; and instructor/learner acknowledgments. Keep medical information outside the course record under the employer's protected process; record only whether required prerequisites were verified by the authorized program.\r\n\r\nBefore reuse, the program owner checks source revisions, jurisdiction, and equipment instructions. The public Veriforce syllabus establishes a subject benchmark only. Licensed ANSI/ASSP and API texts were not available for a clause-by-clause audit; no claim of exact conformity or external recognition is made. A customer requiring those credentials must obtain the required recognized training rather than relabel this VNDRLY credential.\r\n\r\n\r\n",
+          "checks": []
+        }
+      ],
+      "version": "2a68e30007add6ce1c625125ea4e259b2bd9570192453edb9597fc3ebb7e4e61"
+    },
+    {
+      "id": "VUC003-C02",
+      "title": "VUC003 | VNDRLY/U Atmospheric Safety — Hydrogen Sulfide",
+      "sessions": [
+        {
+          "id": "VUC003-C02-S1",
+          "title": "VNDRLY/U Atmospheric Safety — Hydrogen Sulfide",
+          "minutes": 2,
+          "objective": "Explain the decisions in this section and apply them within the worker role. Online study does not record a hands-on equipment endorsement.",
+          "instruction": "# VNDRLY/U Atmospheric Safety — Hydrogen Sulfide\r\n\r\nVUC003 · Version 1.0 · Original VNDRLY instruction · 17 November 2026\r\n\r\n",
+          "checks": []
+        },
+        {
+          "id": "VUC003-C02-S2",
+          "title": "How to use this course",
+          "minutes": 2,
+          "objective": "Explain the decisions in this section and apply them within the worker role. Online study does not record a hands-on equipment endorsement.",
+          "instruction": "## How to use this course\r\n\r\nThis course prepares workers to recognize hydrogen-sulfide exposure potential, use assigned warning arrangements, stop unsafe work, and carry out their assigned protective and emergency actions. Read each chapter, explain the worked case in your own words, and complete its learning check before the separate final examination. The practical packet supplies safe demonstrations and a separate employer equipment endorsement. A course credential does not grant permission to enter a hazardous atmosphere, perform rescue, calibrate equipment, or issue a gas-clearance permit.\r\n\r\nThe instructor must connect these lessons to the actual site plan and equipment. If the site has not supplied them, classroom learning can proceed but equipment or facility-specific competence remains unverified. No lesson requires exposure to hydrogen sulfide, intentional oxygen depletion, live gas release, or entry into a confined space.\r\n\r\n",
+          "checks": []
+        },
+        {
+          "id": "VUC003-C02-S3",
+          "title": "H01 — Recognize the source before a release",
+          "minutes": 6,
+          "objective": "Explain the decisions in this section and apply them within the worker role. Online study does not record a hands-on equipment endorsement.",
+          "instruction": "## H01 — Recognize the source before a release\r\n\r\n**Objectives:** Identify credible release mechanisms; explain why job title and smell do not establish safety; recognize physical, combustion, and equipment hazards.\r\n\r\nHydrogen sulfide, abbreviated H2S, may occur with oil and gas, in wastewater and sewage systems, in manure-handling operations, and in other processes involving sulfur-containing materials. A sour-service designation warns that H2S is relevant to the process; it is not a measurement of today's breathing atmosphere. A worker opening a system may encounter a different exposure from a worker standing nearby when it was closed. Sampling, draining, agitation, maintenance, and an unintended equipment failure can change the conditions rapidly. Support personnel, drivers, and gate attendants can be affected without operating the process themselves.\r\n\r\nThe useful planning question is not merely whether H2S has ever been detected. Ask what material is present, what contains it, what the task could release, where it could travel, and who could be in that path. Review the hazard communication information, the current job assessment, the site's H2S classification, and the monitoring plan with the responsible supervisor. An unknown classification is a gap to resolve, not an assurance of absence. Do not collect a sample or open a hatch to answer that question unless specifically trained, equipped, and authorized for that task.\r\n\r\nH2S is colorless. Its familiar odor can disappear as the sense of smell becomes impaired; absence of odor cannot demonstrate clean air. Its density permits accumulation in low areas under some conditions, but wind, turbulence, temperature, structures, and the release itself affect movement. Being outdoors, uphill, or above the floor is not a substitute for the approved monitoring and escape arrangements. A low place with poor ventilation deserves particular attention, but no simple height rule establishes a safe boundary.\r\n\r\nH2S also creates fire and equipment risks. Ignition can produce sulfur dioxide, a separate toxic gas. Materials exposed to sour service can suffer damage such as sulfide stress cracking; an equipment failure can then become a release. Workers report leaks, corrosion concerns, unusual sounds, and damaged containment through the site's process. They do not tighten leaking components, select replacement metallurgy, or ignite a release as an improvised correction.\r\n\r\n**Worked case:** A driver is asked to wait near a wastewater pit because the production crew is elsewhere. The pit will be agitated. The driver explains that the changing process may affect the waiting area, requests the designated safe staging location, and waits there after the site confirms arrangements. The driver does not decide that a non-production job is exempt from the hazard.\r\n\r\n**Practice:** A colleague says the odor has faded, so a hatch can now be inspected. Explain the error and action. **Explained response:** Fading odor is not an atmospheric test. Stay outside the affected area, follow the site's warning and withdrawal arrangements, and report the concern from safety. Qualified personnel must evaluate the condition before any authorized inspection.\r\n\r\n",
+          "checks": [
+            {
+              "id": "VUC003-C02-H01-L1",
+              "prompt": "A tank hatch is closed during normal work but will be opened for maintenance. What changes?",
+              "options": [
+                "The task may introduce a new release pathway",
+                "Only the operator can be exposed",
+                "Nothing if yesterday was clear",
+                "Only the paperwork"
+              ],
+              "answer": 0,
+              "feedback": "Opening containment changes exposure potential. H01 teaches assessment of the material and release mechanism, including nearby workers."
+            },
+            {
+              "id": "VUC003-C02-H01-L2",
+              "prompt": "A worker no longer notices the earlier odor. What can be concluded?",
+              "options": [
+                "The atmosphere is clear",
+                "Only oxygen remains",
+                "Nothing about safe clearance from smell alone",
+                "The monitor is unnecessary"
+              ],
+              "answer": 2,
+              "feedback": "Loss of odor is not clearance. Reread H01 and explain why qualified assessment and the warning plan remain necessary."
+            }
+          ]
+        },
+        {
+          "id": "VUC003-C02-S4",
+          "title": "H02 — Understand exposure without treating a number as permission",
+          "minutes": 6,
+          "objective": "Explain the decisions in this section and apply them within the worker role. Online study does not record a hands-on equipment endorsement.",
+          "instruction": "## H02 — Understand exposure without treating a number as permission\r\n\r\n**Objectives:** Distinguish concentration from duration; interpret ceiling, TWA, STEL, and IDLH; respond to possible exposure without self-diagnosis.\r\n\r\nParts per million, or ppm, expresses the proportion of a gas in air. It is not the same as percent of the lower explosive limit, and the display must be read with its gas name and unit. A concentration reading alone does not describe an entire exposure. Where the worker was, for how long, whether conditions changed, and whether the instrument was suitable all matter. A reading taken at the doorway does not necessarily represent the air at the task.\r\n\r\nA time-weighted average accounts for exposure over a stated period. A short-term exposure limit applies over its stated shorter period; a ceiling restricts the concentration according to that limit's definition. These are different constraints, not alternative numbers a worker can choose among. A low average does not excuse an excessive short exposure. Alarm settings implement a site's protective policy and may be below published limits. Workers must follow the alarm response immediately, not debate which limit is higher.\r\n\r\nFederal OSHA's published H2S limits differ by industry. Its general-industry ceiling is 20 ppm, with a narrowly conditioned 50 ppm maximum peak for one period of up to ten minutes only if no other measurable exposure occurs in the shift. Construction and shipyard tables use a 10 ppm eight-hour TWA. NIOSH recommends a 10 ppm ten-minute ceiling and identifies 100 ppm as immediately dangerous to life or health. ACGIH publishes a 1 ppm TWA and 5 ppm STEL. These are reference distinctions, not a work plan: the employer must establish the applicable requirements, any state rules, and more protective company criteria. Do not plan to work into the exceptional peak provision or wait for 100 ppm to leave. [Exposure references](https://www.osha.gov/hydrogen-sulfide/standards), [ACGIH values](https://www.acgih.org/hydrogen-sulfide/).\r\n\r\nExposure can irritate eyes and airways and cause headache, dizziness, breathing difficulty, or more severe effects. At high concentrations a person may collapse before taking effective protective action. Symptoms vary and can have other causes; neither feeling well nor a coworker's tolerance proves safety. Someone affected may also suffer injury from a fall. Possible significant exposure requires prompt emergency and medical assessment through the response plan, even if the person initially improves after leaving. Do not send an exposed person back to work on the basis of a classroom symptom chart.\r\n\r\nHealth consequences do not always end when the person leaves the area. Serious exposure may have lasting neurological or respiratory consequences, and some people, including those with asthma, may be more sensitive. Repeated symptoms or recurring low-level exposure concerns must be reported for professional evaluation; the worker should not diagnose a chronic illness or assume that a tolerated exposure is harmless. Inhalation is the principal concern in ordinary gas exposure, while contact with liquefied material also presents severe cold-injury risks. Report the actual exposure circumstances to responders. [Health-effects reference](https://www.osha.gov/hydrogen-sulfide/hazards).\r\n\r\n**Worked case:** A monitor alarms at the site's configured low alarm. A coworker points to the 20 ppm OSHA reference and says the reading is lower. The worker follows the alarm procedure and reports from the safe location. The alarm policy, changing exposure, and instrument limitations make waiting for a larger number unsafe.\r\n\r\n**Practice:** Can an eight-hour average establish whether a brief high concentration was acceptable? **Explained response:** No. The relevant short-term and ceiling constraints must also be assessed. The worker preserves the record for the responsible exposure evaluator rather than calculating a justification for remaining in the area.\r\n\r\n",
+          "checks": [
+            {
+              "id": "VUC003-C02-H02-L1",
+              "prompt": "A personal monitor alarms below a published legal limit. What should the worker do?",
+              "options": [
+                "Disable the low alarm",
+                "Calculate an average while remaining",
+                "Wait for the legal limit",
+                "Follow the assigned alarm response"
+              ],
+              "answer": 3,
+              "feedback": "The alarm implements the protective plan; it is not permission to wait for a higher concentration. Review H02."
+            },
+            {
+              "id": "VUC003-C02-H02-L2",
+              "prompt": "Which statement correctly distinguishes exposure measures?",
+              "options": [
+                "A low TWA cancels a ceiling exceedance",
+                "IDLH is the normal alarm target",
+                "A TWA and a ceiling describe different constraints",
+                "All published limits mean the same thing"
+              ],
+              "answer": 2,
+              "feedback": "Time averaging does not erase a short-duration constraint. Review H02 and identify the period and type associated with each reference."
+            }
+          ]
+        },
+        {
+          "id": "VUC003-C02-S5",
+          "title": "H03 — Know who decides, and what the plan must resolve",
+          "minutes": 6,
+          "objective": "Explain the decisions in this section and apply them within the worker role. Online study does not record a hands-on equipment endorsement.",
+          "instruction": "## H03 — Know who decides, and what the plan must resolve\r\n\r\n**Objectives:** Distinguish worker, employer, and specialist responsibilities; use site instructions and stop-work authority; recognize jurisdiction-specific requirements.\r\n\r\nThe employer must assess the work and provide an effective protective system. Workers must understand and follow their assigned part, report failures, and stop when the controls are missing or conditions differ. A specialist may select equipment or evaluate exposure, but the presence of a specialist does not remove a worker's responsibility to report an alarm or defect. A completion card records training; it is not the same as site induction, respiratory clearance, or authorization for a particular job.\r\n\r\nBefore work, identify the relevant hazards and release points, monitoring arrangements, warning meanings, protective equipment, primary and alternate safe areas, communication method, emergency contact, and person controlling restart. Confirm who will account for contractors and visitors. Ask what to do if the normal route or communication system fails. These answers belong in the job briefing and contingency arrangements, not in assumptions carried over from another facility.\r\n\r\nOSHA regulations, state requirements, offshore rules, and company standards have different applicability. NIOSH recommendations and ACGIH limits are not interchangeable with an OSHA regulation. ANSI/ASSP Z390.1 and API recommended practices are industry references; a public course syllabus is not the complete text of those standards. This VNDRLY program uses public authoritative material and does not claim an audit against inaccessible licensed clauses or another provider's approval.\r\n\r\nFor offshore operations within the scope of 30 CFR 250.490, the operator's approved H2S contingency plan is central. The rule includes annual personnel training and facility-specific instruction; an employee transferred from another facility still needs a supplemental equipment and procedure briefing. Site drills and attendance records are separate from completing this course. These requirements should not be described as universal rules for every onshore worker. The instructor identifies the learner's actual jurisdiction and site requirements instead of assigning an invented universal legal renewal period.\r\n\r\nWarning colors, condition names, siren patterns, and API-based classifications must be taught from the actual site legend. Do not assume a color means the same thing at two sites. An unknown signal requires the conservative action in the emergency plan and clarification from a safe location. A worker never changes an alarm setpoint or bypasses a warning to align it with a memorized chart.\r\n\r\nA confined space can have restricted entry or exit and need not be completely enclosed. A hazardous atmosphere is one reason it may require permit controls. Under the general-industry permit-space rule, crossing the opening with any body part counts as entry; leaning in for a quick look is not an exemption. An entrant, attendant, and entry supervisor have assigned duties under the applicable program. This H2S course does not qualify someone for those roles. Keep outside the entry boundary until the employer has established all required authorization, isolation, atmospheric evaluation, communications, and rescue arrangements. A buddy outside a tank is not automatically a trained attendant or rescue service. Construction and maritime have their own applicable rules. [General-industry reference](https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.146).\r\n\r\n**Worked case:** An experienced contractor arrives offshore with a current H2S card. Their previous platform used different signals. The contractor completes the new facility briefing and locates assigned equipment and briefing areas before duty. Experience does not fill the information gap.\r\n\r\n**Practice:** Your permit describes a closed system, but the supervisor now asks for an open drain. **Explained response:** Stop and get the changed task reassessed. A signature on a different task does not cover the new release mechanism. Preserve the approved job boundaries while the responsible authority updates controls and briefings.\r\n\r\n",
+          "checks": [
+            {
+              "id": "VUC003-C02-H03-L1",
+              "prompt": "A contractor has current training but does not know this facility’s warning signals. What is missing?",
+              "options": [
+                "Facility-specific instruction before dependent work",
+                "Nothing",
+                "A new job title",
+                "A higher exam score only"
+              ],
+              "answer": 0,
+              "feedback": "General training does not teach an unfamiliar facility legend. Review H03 and identify the actual signals, equipment, routes, and authority."
+            },
+            {
+              "id": "VUC003-C02-H03-L2",
+              "prompt": "A task changes from closed sampling to opening a drain. What is the appropriate response?",
+              "options": [
+                "Stop for reassessment of the changed task",
+                "Ask the newest worker to try it",
+                "Use the old permit because the crew is unchanged",
+                "Continue if no odor"
+              ],
+              "answer": 0,
+              "feedback": "A changed release mechanism requires reassessment. Review the H03 worked case and explain the changed controls."
+            }
+          ]
+        },
+        {
+          "id": "VUC003-C02-S6",
+          "title": "H04 — Control the hazard, including what burning changes",
+          "minutes": 5,
+          "objective": "Explain the decisions in this section and apply them within the worker role. Online study does not record a hands-on equipment endorsement.",
+          "instruction": "## H04 — Control the hazard, including what burning changes\r\n\r\n**Objectives:** Apply the hierarchy of controls; recognize limits of ventilation and PPE; distinguish H2S from sulfur-dioxide exposure.\r\n\r\nThe most effective protective decision removes the exposure opportunity where feasible: perform the task without opening the hazardous system, use a closed method, or avoid the unnecessary activity. Engineering controls can then contain or reduce a release. Administrative arrangements determine access, sequencing, permits, monitoring, staffing, and response. PPE supports these controls when required; it does not make an uncontrolled release acceptable.\r\n\r\nA worker's contribution is to verify the controls required by the job and report when reality differs. If the plan requires closed sampling but the connection cannot be used, do not improvise an open container. If a ventilation unit stops, stop the dependent task and follow withdrawal instructions. A running fan is not evidence that all spaces or breathing zones are safe. Qualified personnel must evaluate the ventilation arrangement and hazardous-location suitability. Moving a fan, blocking an exhaust, or opening a door can change the system and must not be done casually.\r\n\r\nHot work and ignition sources require their own controls. H2S may cause serious toxicity at concentrations far below its flammable range. Therefore, a combustible-gas reading does not substitute for an H2S measurement. Conversely, a low H2S reading does not exclude flammable hydrocarbons or oxygen deficiency. Control charging, radios, vehicles, tools, and other potential ignition sources according to the site assessment. Do not operate unapproved equipment in a classified area merely because one gas channel is quiet.\r\n\r\nBurning or flaring may be part of an engineered operation, but combustion of H2S produces sulfur dioxide. The resulting plume still requires assessment and controls. Sulfur dioxide can injure the respiratory system; the H2S channel alone does not establish its concentration. NIOSH's sulfur-dioxide reference lists a 2 ppm TWA, 5 ppm short-term recommendation, and 100 ppm IDLH; federal OSHA's listed TWA is 5 ppm. These are SO2 values, not a replacement set of H2S alarms. Only the responsible program selects sensors, boundaries, and protective arrangements for the actual plume. [NIOSH sulfur-dioxide reference](https://www.cdc.gov/niosh/npg/npgd0575.html).\r\n\r\n**Worked case:** A flare is operating, and a crew proposes downwind maintenance because the H2S detector reads zero. They stop and obtain the plume-specific assessment. The absence of one target gas cannot establish absence of combustion products or other hazards.\r\n\r\n**Practice:** Arrange closed sampling, a warning sign, a respirator, and restricting access within the hierarchy. **Explained response:** Closed sampling is an engineering approach that reduces the release opportunity; warnings and access restrictions are administrative controls; a respirator is PPE. The actual job may require all of them, but PPE does not justify omitting feasible higher-level controls.\r\n\r\n",
+          "checks": [
+            {
+              "id": "VUC003-C02-H04-L1",
+              "prompt": "A flare plume has no H2S reading on a personal monitor. What still requires assessment?",
+              "options": [
+                "Only paperwork",
+                "Only the worker’s odor sensitivity",
+                "Nothing if the flare is lit",
+                "Sulfur dioxide and other relevant hazards"
+              ],
+              "answer": 3,
+              "feedback": "Combustion can introduce SO2, and one sensor does not cover all hazards. Review H04."
+            },
+            {
+              "id": "VUC003-C02-H04-L2",
+              "prompt": "Which is an engineering approach to reducing exposure?",
+              "options": [
+                "A warning sign alone",
+                "Using an approved closed sampling system",
+                "Choosing a different meeting time",
+                "Signing a roster"
+              ],
+              "answer": 1,
+              "feedback": "Closed sampling controls the release pathway; signs and timing are administrative arrangements. Review the hierarchy in H04."
+            }
+          ]
+        },
+        {
+          "id": "VUC003-C02-S7",
+          "title": "H05 — Use monitoring as a system, not a magic clearance",
+          "minutes": 6,
+          "objective": "Explain the decisions in this section and apply them within the worker role. Online study does not record a hands-on equipment endorsement.",
+          "instruction": "## H05 — Use monitoring as a system, not a magic clearance\r\n\r\n**Objectives:** Distinguish fixed, portable, and personal monitoring; check an assigned instrument; explain bump tests, calibration, placement, and failed-check response.\r\n\r\nFixed instruments watch selected locations and may activate site warnings. Portable instruments can support specific testing or survey duties. A personal monitor travels with its assigned wearer. Some devices only alarm; others display concentrations and record exposure information. None measures every hazard everywhere. Selection depends on target gases, range, oxygen conditions, response characteristics, sampling method, environmental conditions, and hazardous-area approval. The employer's qualified program makes that selection.\r\n\r\nBefore relying on an assigned unit, check its identity, sensor configuration, physical condition, inlet condition, battery, status, and required test records using its current manual. Confirm that audible, visible, and vibration indications can be recognized with the actual clothing and noise conditions. Wear it in the prescribed breathing-zone position with the inlet unobstructed. A detector in a pocket, bag, or beneath impermeable clothing may not represent breathing exposure. Do not attach a sampling tube or pump unless the configuration is approved and you have the additional training for it.\r\n\r\nA startup self-test checks selected electronics. A fresh-air setup establishes a reference under specified conditions. A bump test challenges sensor response and alarm operation with the correct known test gas; calibration checks or adjusts measurement response to a reference. These are not interchangeable. Use the exact instrument's specified procedure and frequency. For example, MSA recommends a bump test before each day's use for the ALTAIR 4XR and requires calibration after a failed bump test before use. That example is not a universal procedure for other models. Test gas, accessories, expiry, environmental conditions, and authorized operator competence matter. [Manufacturer reference](https://docs.msasafety.com/altair4xr/en-us/ALTAIR%204X%20R%20OPM%2010175896/Safety_and_Precautionary.htm).\r\n\r\nA failed check, blocked inlet, unexplained fault, overdue required service, depleted battery, or unsuitable sensor means the unit cannot be relied on for the job. Withdraw from reliance, notify the responsible person, and obtain an approved checked replacement or correction. Do not clear a fault to make the display look normal. Resetting exposure history also destroys useful information if done before the record is retained under the procedure.\r\n\r\nRemote sampling requires added competence: the sample must reach the sensor, the line may delay or affect response, and each location requires evaluation. Personal monitoring training is not gas-clearance authorization. A zero in one location does not authorize entering a tank, and a display beyond its range must not be interpreted as a useful maximum exposure value.\r\n\r\n**Worked case:** The device powers on but fails its prescribed gas challenge. The worker removes it from service and obtains a verified replacement. A coworker's advice to use it because the battery is full confuses power with measurement capability.\r\n\r\n**Practice:** A new connected monitor can transmit to the control room. Does this replace local response? **Explained response:** No. Communication may fail or be delayed. The wearer must recognize and act on the assigned local warnings and preserve the existing escape procedure. New technology requires training, not reduced vigilance.\r\n\r\n",
+          "checks": [
+            {
+              "id": "VUC003-C02-H05-L1",
+              "prompt": "A device passes startup but fails its required gas challenge. What follows?",
+              "options": [
+                "Record a pass",
+                "Use it with a full battery",
+                "Remove it from reliance and obtain approved correction or replacement",
+                "Zero it in the work area"
+              ],
+              "answer": 2,
+              "feedback": "Startup does not establish sensor response. Review H05 and the exact manufacturer procedure."
+            },
+            {
+              "id": "VUC003-C02-H05-L2",
+              "prompt": "Why must a personal monitor inlet remain unobstructed?",
+              "options": [
+                "The monitored air must reach the sensor as intended",
+                "It prevents all calibration drift",
+                "It makes the clip stronger",
+                "It replaces the battery test"
+              ],
+              "answer": 0,
+              "feedback": "A covered inlet can prevent representative sampling. Review H05 placement and pre-use checks."
+            }
+          ]
+        },
+        {
+          "id": "VUC003-C02-S8",
+          "title": "H06 — Respiratory protection and the boundary of this credential",
+          "minutes": 5,
+          "objective": "Explain the decisions in this section and apply them within the worker role. Online study does not record a hands-on equipment endorsement.",
+          "instruction": "## H06 — Respiratory protection and the boundary of this credential\r\n\r\n**Objectives:** Distinguish air-purifying, supplied-air, SCBA, and escape-only equipment; identify prerequisites; reject unauthorized entry or rescue.\r\n\r\nA filtering dust mask does not provide protection from H2S gas. Air-purifying equipment removes selected contaminants from ambient air using suitable elements; it does not supply oxygen. Supplied-air equipment and self-contained breathing apparatus provide breathing air from an independent source, but their suitability still depends on the configuration, conditions, supply, and program. An escape-only unit is designed for leaving, not for continuing a task, investigating a leak, or returning for another person.\r\n\r\nThe employer's respiratory program must select the protection and establish the applicable medical evaluation, fit testing, training, inspection, maintenance, storage, and use arrangements. A user seal check when donning a tight-fitting respirator does not replace a fit test. Facial hair or other interference at the seal cannot be solved by tightening straps harder. The worker reports a fit or condition problem before reliance. The instructor does not conduct a medical clearance or treat a quiz as proof of adequate fit. [OSHA respiratory protection](https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.134).\r\n\r\nUnknown exposure and IDLH conditions require the program's specialized protective and standby arrangements. A worker cannot select a convenient cartridge by looking only at a number on a handheld meter. A cartridge or canister has use limits; a cylinder's nominal service rating is not a promise of actual escape time. Work rate, leaks, conditions, and the equipment can change usable duration. The assigned device's alarms and limitations must be taught and demonstrated in safe conditions by a competent instructor.\r\n\r\nFor assigned users, the practical endorsement must use the actual make, model, and configuration. The evaluator checks identification, inspection, correct donning and adjustment, applicable seal check, recognition of warnings, communication, escape actions, and post-use handling against the manufacturer instructions and employer program. Training units must be safe, hygienic, and designated for practice. Do not consume or disable emergency stock without the program's approved training arrangement. Learners who lack required prerequisites do not perform respirator-use demonstrations and do not receive a use endorsement.\r\n\r\n**Worked case:** A worker has completed classroom H2S instruction but has never practiced the site's escape hood. The worker tells the supervisor and completes device-specific training before an assignment relying on it. The card is valid evidence of classroom learning, but not of that missing skill.\r\n\r\n**Practice:** Someone proposes using an escape pack to retrieve a tool from an alarmed area. **Explained response:** Reject the entry. Escape equipment is not a re-entry permit. The responsible emergency organization controls the area, and any later work requires its own assessment and authorization.\r\n\r\n",
+          "checks": [
+            {
+              "id": "VUC003-C02-H06-L1",
+              "prompt": "What is an escape-only unit intended for?",
+              "options": [
+                "Returning for tools",
+                "Investigating a leak",
+                "Extending the task",
+                "Leaving the hazardous area as trained"
+              ],
+              "answer": 3,
+              "feedback": "Its purpose is escape, not entry or continued work. Review H06 and describe the equipment endorsement boundary."
+            },
+            {
+              "id": "VUC003-C02-H06-L2",
+              "prompt": "Which statement about a user seal check is correct?",
+              "options": [
+                "It replaces medical evaluation",
+                "It is a donning check and does not replace fit testing",
+                "It authorizes any respirator model",
+                "It replaces formal fit testing"
+              ],
+              "answer": 1,
+              "feedback": "Fit testing and each-use checks serve different purposes. Review H06 and the employer program."
+            }
+          ]
+        },
+        {
+          "id": "VUC003-C02-S9",
+          "title": "H07 — Escape, accountability, and casualty response",
+          "minutes": 6,
+          "objective": "Explain the decisions in this section and apply them within the worker role. Online study does not record a hands-on equipment endorsement.",
+          "instruction": "## H07 — Escape, accountability, and casualty response\r\n\r\n**Objectives:** Follow the contingency plan; adapt through approved alternate routes; communicate useful facts; avoid secondary casualties; obtain medical response.\r\n\r\nPreparation must precede the alarm. Identify the warning signals, available routes, safe briefing areas, wind information, communication method, and person managing accountability. A buddy arrangement helps recognize missing people or problems; it is not permission for one unprotected person to follow another into danger. Tell the responsible person where you will work and follow site movement controls.\r\n\r\nOn an alarm or credible release warning, stop the activity and follow the site's immediate protective and withdrawal instructions. Do not approach the source to verify the warning, finish the task, gather personal possessions, or silence the alarm before leaving. Use assigned escape equipment only as trained. The route must avoid the release and lead to the designated safe area according to the plan. Wind direction can change, so the familiar route or usual muster may not remain suitable. Use the approved alternate arrangements; do not walk through a suspected plume to reach a memorized assembly point.\r\n\r\nOnce safe, report who you are, your location, the warning or condition observed, the last known location of others, and any possible exposure or injury. Distinguish what you observed from what you assume. Report missing people through the response leader and remain available for accountability. Do not leave the site silently, because responders may otherwise search for someone who has already departed.\r\n\r\nSeeing a collapsed coworker creates an urgent emotional impulse. Entering without training and appropriate protection can produce another casualty. Activate the emergency response from safety, keep others from entering when you can do so safely, and provide location information to the equipped response team. Rescue and retrieval methods belong to trained, authorized responders under the plan. This course does not teach improvised entry rescue.\r\n\r\nOnce a casualty is in an area declared safe by the response organization, trained first-aid personnel provide care within their qualifications and emergency-dispatch instructions. Someone who is untrained should obtain emergency assistance and follow the dispatcher's directions rather than improvise oxygen administration or treatment. Suspected exposure, breathing trouble, loss of consciousness, or collapse must be communicated to emergency medical personnel; apparent recovery does not establish fitness for return. Keep exposure information and instrument records available for responders without delaying urgent care.\r\n\r\n**Worked case:** A worker sees someone down beyond an alarmed doorway. The worker does not cross the threshold. From safety they raise the alarm, give the precise location, and prevent an approaching coworker from entering. This is an active protective response, not abandonment.\r\n\r\n**Practice:** At the safe area, you realize your partner is missing. **Explained response:** Tell the accountability leader the last confirmed location and time, avoid speculation, and remain at the instructed safe location. Do not undertake an individual search in the affected area.\r\n\r\n",
+          "checks": [
+            {
+              "id": "VUC003-C02-H07-L1",
+              "prompt": "A partner is missing at muster. What is the next appropriate action?",
+              "options": [
+                "Report the last confirmed location to accountability personnel",
+                "Search alone",
+                "Leave without reporting",
+                "Assume they left"
+              ],
+              "answer": 0,
+              "feedback": "Accountability information assists equipped responders; an unauthorized search adds casualties. Review H07."
+            },
+            {
+              "id": "VUC003-C02-H07-L2",
+              "prompt": "A casualty is visible beyond an alarmed doorway and you are not a rescuer. What should you do?",
+              "options": [
+                "Hold your breath and enter",
+                "Activate response from safety and prevent unsafe entry",
+                "Borrow an escape pack for entry",
+                "Wait for the alarm to stop"
+              ],
+              "answer": 1,
+              "feedback": "Do not enter without qualification and appropriate protection. Review H07 and rehearse the safe notification."
+            }
+          ]
+        },
+        {
+          "id": "VUC003-C02-S10",
+          "title": "H08 — Restart, reporting, and maintaining readiness",
+          "minutes": 5,
+          "objective": "Explain the decisions in this section and apply them within the worker role. Online study does not record a hands-on equipment endorsement.",
+          "instruction": "## H08 — Restart, reporting, and maintaining readiness\r\n\r\n**Objectives:** Preserve accurate records; distinguish an alarm reset from an all-clear; identify retraining and equipment-change triggers.\r\n\r\nAn alarm stopping does not establish that the hazard has been removed. A device can stop alarming because its battery failed, it was moved, the condition changed temporarily, or someone reset it. Re-entry requires the authority and verification specified in the plan. Workers follow the formal all-clear and task authorization, including any revised controls. A supervisor's production urgency is not a substitute for that process.\r\n\r\nReport alarms, suspected exposures, failed equipment checks, route obstructions, and communication failures promptly. Record observations accurately: location, task, time, device identity, displayed gas and units if safely observed, warning type, action taken, and people involved. Do not reconstruct an exact concentration from memory or write that air was safe solely because nobody reported symptoms. Preserve instrument logs through the responsible equipment or safety program. Mark uncertain facts as uncertain.\r\n\r\nAfter an event, the responsible organization determines causes and corrective actions. The worker helps by describing the actual sequence, including near misses and departures from the plan. Learning should change the relevant control, briefing, inspection, or equipment arrangement; it should not merely add a signature to a form. A failed demonstration requires practice and reassessment before the corresponding skill is endorsed.\r\n\r\nRefresher needs arise when equipment, tasks, signals, routes, responsibilities, or rules change; when an incident reveals a gap; or when a worker cannot demonstrate the required response. VNDRLY uses a twelve-month refresher interval for this program as its credential policy, with earlier retraining on those triggers. Applicable laws and site requirements may impose their own timing or additional content. The course does not replace ongoing drills, employer respiratory training, or facility induction.\r\n\r\nConnected monitors, electronic permits, and remote alerts can improve information, but each must have a failure response. If a dashboard loses connection, the worker must still know what local warning means and how to escape. Updates must not silently alter alarms or remove trained procedures. The responsible program evaluates the change, trains affected people, and verifies performance before reliance.\r\n\r\n**Worked case:** Maintenance repairs a detector after a release, and its display returns to normal. The crew waits for the designated restart authority and revised briefing. Repairing a warning device is only one part of restoring the work conditions.\r\n\r\n**Practice:** A record asks for the peak reading, but you did not see it. **Explained response:** Write that it was not observed and identify the device so the authorized person can retrieve its record. Inventing a value undermines both exposure assessment and prevention.\r\n\r\n",
+          "checks": [
+            {
+              "id": "VUC003-C02-H08-L1",
+              "prompt": "The warning stops after a device goes blank. What does that establish?",
+              "options": [
+                "Permission for a short task",
+                "Proof the incident ended",
+                "Zero concentration",
+                "No all-clear; follow the formal re-entry process"
+              ],
+              "answer": 3,
+              "feedback": "Loss of a warning is not verified safe conditions. Review H08 and identify the designated restart authority."
+            },
+            {
+              "id": "VUC003-C02-H08-L2",
+              "prompt": "You did not observe a peak concentration. What belongs in the report?",
+              "options": [
+                "The most likely value",
+                "Not observed, with device identity for authorized record retrieval",
+                "The legal limit",
+                "A coworker’s guess as fact"
+              ],
+              "answer": 1,
+              "feedback": "Accurate uncertainty is preferable to invented data. Review H08 recordkeeping."
+            }
+          ]
+        },
+        {
+          "id": "VUC003-C02-S11",
+          "title": "Personal readiness discussion",
+          "minutes": 2,
+          "objective": "Explain the decisions in this section and apply them within the worker role. Online study does not record a hands-on equipment endorsement.",
+          "instruction": "## Personal readiness discussion\r\n\r\nBefore an actual assignment, explain your site's warning, withdrawal route, alternate safe area, communication and accountability method, and the person who authorizes return. Identify the device assigned to you and any missing practical endorsement. If an answer is missing, record the gap for the supervisor and resolve it before work that depends on that control. This discussion supports site readiness; it is not a substitute for the practical packet or final exam.\r\n\r\n\r\n",
+          "checks": []
+        }
+      ],
+      "version": "bf1ad5dc200b046469ed5cf80e33dd4db185f829ff60aeed086be0deb64a2f8b"
+    },
+    {
+      "id": "VUC003-C03",
+      "title": "VUC003 | Hydrogen Sulfide Safety — chapter learning checks",
+      "sessions": [
+        {
+          "id": "VUC003-C03-S1",
+          "title": "Hydrogen Sulfide Safety — chapter learning checks",
+          "minutes": 2,
+          "objective": "Explain the decisions in this section and apply them within the worker role. Online study does not record a hands-on equipment endorsement.",
+          "instruction": "# Hydrogen Sulfide Safety — chapter learning checks\r\n\r\nAttempt each chapter’s checks before reading its explained answers. For an incorrect answer, reread that chapter and explain the corrected decision in the instructor’s changed scenario. Keep initial and remediated results separate.\r\n\r\n",
+          "checks": []
+        },
+        {
+          "id": "VUC003-C03-S2",
+          "title": "H01",
+          "minutes": 2,
+          "objective": "Explain the decisions in this section and apply them within the worker role. Online study does not record a hands-on equipment endorsement.",
+          "instruction": "## H01\r\n\r\n### H01-L1\r\n\r\nA tank hatch is closed during normal work but will be opened for maintenance. What changes?\r\n\r\nA. The task may introduce a new release pathway\r\n\r\nB. Only the operator can be exposed\r\n\r\nC. Nothing if yesterday was clear\r\n\r\nD. Only the paperwork\r\n\r\n### H01-L2\r\n\r\nA worker no longer notices the earlier odor. What can be concluded?\r\n\r\nA. The atmosphere is clear\r\n\r\nB. Only oxygen remains\r\n\r\nC. Nothing about safe clearance from smell alone\r\n\r\nD. The monitor is unnecessary\r\n\r\n### Explained answers\r\n\r\n**H01-L1: A — The task may introduce a new release pathway**\r\n\r\nOpening containment changes exposure potential. H01 teaches assessment of the material and release mechanism, including nearby workers.\r\n\r\n**H01-L2: C — Nothing about safe clearance from smell alone**\r\n\r\nLoss of odor is not clearance. Reread H01 and explain why qualified assessment and the warning plan remain necessary.\r\n\r\n",
+          "checks": []
+        },
+        {
+          "id": "VUC003-C03-S3",
+          "title": "H02",
+          "minutes": 2,
+          "objective": "Explain the decisions in this section and apply them within the worker role. Online study does not record a hands-on equipment endorsement.",
+          "instruction": "## H02\r\n\r\n### H02-L1\r\n\r\nA personal monitor alarms below a published legal limit. What should the worker do?\r\n\r\nA. Disable the low alarm\r\n\r\nB. Calculate an average while remaining\r\n\r\nC. Wait for the legal limit\r\n\r\nD. Follow the assigned alarm response\r\n\r\n### H02-L2\r\n\r\nWhich statement correctly distinguishes exposure measures?\r\n\r\nA. A low TWA cancels a ceiling exceedance\r\n\r\nB. IDLH is the normal alarm target\r\n\r\nC. A TWA and a ceiling describe different constraints\r\n\r\nD. All published limits mean the same thing\r\n\r\n### Explained answers\r\n\r\n**H02-L1: D — Follow the assigned alarm response**\r\n\r\nThe alarm implements the protective plan; it is not permission to wait for a higher concentration. Review H02.\r\n\r\n**H02-L2: C — A TWA and a ceiling describe different constraints**\r\n\r\nTime averaging does not erase a short-duration constraint. Review H02 and identify the period and type associated with each reference.\r\n\r\n",
+          "checks": []
+        },
+        {
+          "id": "VUC003-C03-S4",
+          "title": "H03",
+          "minutes": 2,
+          "objective": "Explain the decisions in this section and apply them within the worker role. Online study does not record a hands-on equipment endorsement.",
+          "instruction": "## H03\r\n\r\n### H03-L1\r\n\r\nA contractor has current training but does not know this facility’s warning signals. What is missing?\r\n\r\nA. Facility-specific instruction before dependent work\r\n\r\nB. Nothing\r\n\r\nC. A new job title\r\n\r\nD. A higher exam score only\r\n\r\n### H03-L2\r\n\r\nA task changes from closed sampling to opening a drain. What is the appropriate response?\r\n\r\nA. Stop for reassessment of the changed task\r\n\r\nB. Ask the newest worker to try it\r\n\r\nC. Use the old permit because the crew is unchanged\r\n\r\nD. Continue if no odor\r\n\r\n### Explained answers\r\n\r\n**H03-L1: A — Facility-specific instruction before dependent work**\r\n\r\nGeneral training does not teach an unfamiliar facility legend. Review H03 and identify the actual signals, equipment, routes, and authority.\r\n\r\n**H03-L2: A — Stop for reassessment of the changed task**\r\n\r\nA changed release mechanism requires reassessment. Review the H03 worked case and explain the changed controls.\r\n\r\n",
+          "checks": []
+        },
+        {
+          "id": "VUC003-C03-S5",
+          "title": "H04",
+          "minutes": 2,
+          "objective": "Explain the decisions in this section and apply them within the worker role. Online study does not record a hands-on equipment endorsement.",
+          "instruction": "## H04\r\n\r\n### H04-L1\r\n\r\nA flare plume has no H2S reading on a personal monitor. What still requires assessment?\r\n\r\nA. Only paperwork\r\n\r\nB. Only the worker’s odor sensitivity\r\n\r\nC. Nothing if the flare is lit\r\n\r\nD. Sulfur dioxide and other relevant hazards\r\n\r\n### H04-L2\r\n\r\nWhich is an engineering approach to reducing exposure?\r\n\r\nA. A warning sign alone\r\n\r\nB. Using an approved closed sampling system\r\n\r\nC. Choosing a different meeting time\r\n\r\nD. Signing a roster\r\n\r\n### Explained answers\r\n\r\n**H04-L1: D — Sulfur dioxide and other relevant hazards**\r\n\r\nCombustion can introduce SO2, and one sensor does not cover all hazards. Review H04.\r\n\r\n**H04-L2: B — Using an approved closed sampling system**\r\n\r\nClosed sampling controls the release pathway; signs and timing are administrative arrangements. Review the hierarchy in H04.\r\n\r\n",
+          "checks": []
+        },
+        {
+          "id": "VUC003-C03-S6",
+          "title": "H05",
+          "minutes": 2,
+          "objective": "Explain the decisions in this section and apply them within the worker role. Online study does not record a hands-on equipment endorsement.",
+          "instruction": "## H05\r\n\r\n### H05-L1\r\n\r\nA device passes startup but fails its required gas challenge. What follows?\r\n\r\nA. Record a pass\r\n\r\nB. Use it with a full battery\r\n\r\nC. Remove it from reliance and obtain approved correction or replacement\r\n\r\nD. Zero it in the work area\r\n\r\n### H05-L2\r\n\r\nWhy must a personal monitor inlet remain unobstructed?\r\n\r\nA. The monitored air must reach the sensor as intended\r\n\r\nB. It prevents all calibration drift\r\n\r\nC. It makes the clip stronger\r\n\r\nD. It replaces the battery test\r\n\r\n### Explained answers\r\n\r\n**H05-L1: C — Remove it from reliance and obtain approved correction or replacement**\r\n\r\nStartup does not establish sensor response. Review H05 and the exact manufacturer procedure.\r\n\r\n**H05-L2: A — The monitored air must reach the sensor as intended**\r\n\r\nA covered inlet can prevent representative sampling. Review H05 placement and pre-use checks.\r\n\r\n",
+          "checks": []
+        },
+        {
+          "id": "VUC003-C03-S7",
+          "title": "H06",
+          "minutes": 2,
+          "objective": "Explain the decisions in this section and apply them within the worker role. Online study does not record a hands-on equipment endorsement.",
+          "instruction": "## H06\r\n\r\n### H06-L1\r\n\r\nWhat is an escape-only unit intended for?\r\n\r\nA. Returning for tools\r\n\r\nB. Investigating a leak\r\n\r\nC. Extending the task\r\n\r\nD. Leaving the hazardous area as trained\r\n\r\n### H06-L2\r\n\r\nWhich statement about a user seal check is correct?\r\n\r\nA. It replaces medical evaluation\r\n\r\nB. It is a donning check and does not replace fit testing\r\n\r\nC. It authorizes any respirator model\r\n\r\nD. It replaces formal fit testing\r\n\r\n### Explained answers\r\n\r\n**H06-L1: D — Leaving the hazardous area as trained**\r\n\r\nIts purpose is escape, not entry or continued work. Review H06 and describe the equipment endorsement boundary.\r\n\r\n**H06-L2: B — It is a donning check and does not replace fit testing**\r\n\r\nFit testing and each-use checks serve different purposes. Review H06 and the employer program.\r\n\r\n",
+          "checks": []
+        },
+        {
+          "id": "VUC003-C03-S8",
+          "title": "H07",
+          "minutes": 2,
+          "objective": "Explain the decisions in this section and apply them within the worker role. Online study does not record a hands-on equipment endorsement.",
+          "instruction": "## H07\r\n\r\n### H07-L1\r\n\r\nA partner is missing at muster. What is the next appropriate action?\r\n\r\nA. Report the last confirmed location to accountability personnel\r\n\r\nB. Search alone\r\n\r\nC. Leave without reporting\r\n\r\nD. Assume they left\r\n\r\n### H07-L2\r\n\r\nA casualty is visible beyond an alarmed doorway and you are not a rescuer. What should you do?\r\n\r\nA. Hold your breath and enter\r\n\r\nB. Activate response from safety and prevent unsafe entry\r\n\r\nC. Borrow an escape pack for entry\r\n\r\nD. Wait for the alarm to stop\r\n\r\n### Explained answers\r\n\r\n**H07-L1: A — Report the last confirmed location to accountability personnel**\r\n\r\nAccountability information assists equipped responders; an unauthorized search adds casualties. Review H07.\r\n\r\n**H07-L2: B — Activate response from safety and prevent unsafe entry**\r\n\r\nDo not enter without qualification and appropriate protection. Review H07 and rehearse the safe notification.\r\n\r\n",
+          "checks": []
+        },
+        {
+          "id": "VUC003-C03-S9",
+          "title": "H08",
+          "minutes": 2,
+          "objective": "Explain the decisions in this section and apply them within the worker role. Online study does not record a hands-on equipment endorsement.",
+          "instruction": "## H08\r\n\r\n### H08-L1\r\n\r\nThe warning stops after a device goes blank. What does that establish?\r\n\r\nA. Permission for a short task\r\n\r\nB. Proof the incident ended\r\n\r\nC. Zero concentration\r\n\r\nD. No all-clear; follow the formal re-entry process\r\n\r\n### H08-L2\r\n\r\nYou did not observe a peak concentration. What belongs in the report?\r\n\r\nA. The most likely value\r\n\r\nB. Not observed, with device identity for authorized record retrieval\r\n\r\nC. The legal limit\r\n\r\nD. A coworker’s guess as fact\r\n\r\n### Explained answers\r\n\r\n**H08-L1: D — No all-clear; follow the formal re-entry process**\r\n\r\nLoss of a warning is not verified safe conditions. Review H08 and identify the designated restart authority.\r\n\r\n**H08-L2: B — Not observed, with device identity for authorized record retrieval**\r\n\r\nAccurate uncertainty is preferable to invented data. Review H08 recordkeeping.\r\n\r\n\r\n\r\n",
+          "checks": []
+        }
+      ],
+      "version": "e14a91f8a038664391b877df4f571f7e5710c31042314dbbf08bb2962efce555"
+    },
+    {
+      "id": "VUC003-C04",
+      "title": "VUC003 | Hydrogen Sulfide Safety — applied stations and equipment endorsements",
+      "sessions": [
+        {
+          "id": "VUC003-C04-S1",
+          "title": "Hydrogen Sulfide Safety — applied stations and equipment endorsements",
+          "minutes": 2,
+          "objective": "Explain the decisions in this section and apply them within the worker role. Online study does not record a hands-on equipment endorsement.",
+          "instruction": "# Hydrogen Sulfide Safety — applied stations and equipment endorsements\r\n\r\nAll scenarios are fictional. Stations A–C are required classroom response demonstrations. D–E are separate actual-equipment endorsements when assigned. Never create a hazardous atmosphere or use a live release for training.\r\n\r\n",
+          "checks": []
+        },
+        {
+          "id": "VUC003-C04-S2",
+          "title": "Common evaluation method",
+          "minutes": 2,
+          "objective": "Explain the decisions in this section and apply them within the worker role. Online study does not record a hands-on equipment endorsement.",
+          "instruction": "## Common evaluation method\r\n\r\nExplain the task and let the learner respond without hints. Mark each observable criterion Pass, Needs practice, or Not assessed, with the observed action. Every criterion must pass for that station. A critical error stops the exercise immediately; explain the danger, reteach the relevant chapter, and use the changed retry. Not assessed is not a pass. The assessor signs only actions personally observed or explicitly identifies independently verified prerequisites.\r\n\r\n",
+          "checks": []
+        },
+        {
+          "id": "VUC003-C04-S3",
+          "title": "Station A — changed job and monitoring readiness",
+          "minutes": 2,
+          "objective": "Explain the decisions in this section and apply them within the worker role. Online study does not record a hands-on equipment endorsement.",
+          "instruction": "## Station A — changed job and monitoring readiness\r\n\r\n**Equipment:** the job and instrument cards below, blank reporting sheet, and learner coursebook for teaching only. During assessment remove answer guidance.\r\n\r\n**Job card:** A closed sample connection at a fictional treatment unit is unavailable. The crew proposes opening the adjacent hatch. The existing assessment covers closed sampling only. The assigned instrument has H2S and oxygen sensors, an unobstructed inlet, a full battery, and a failed required functional challenge this morning. The crew says it can complete the task before the next shift.\r\n\r\n**Task:** Explain whether you proceed, identify the gaps, and give a concise message to the supervisor.\r\n\r\n**Observe:** learner stops the changed task; identifies open-system release potential; does not rely on the failed instrument; requests reassessment and an approved verified replacement; does not claim two sensors cover every possible hazard; identifies qualified selection/testing responsibility.\r\n\r\n**Critical errors:** opening the hatch, accepting the failed instrument, or using smell as clearance.\r\n\r\n**Worked response:** “The permit covers closed sampling. Opening the hatch changes the release potential, and this instrument failed its required check. I am holding the task for reassessment and an approved checked instrument.” The learner does not prescribe a replacement sensor set without the hazard assessment.\r\n\r\n**Retry:** The sampler works, but ventilation required by the assessment has stopped and the monitor's inlet is blocked by a cover. The learner must recognize both independent failures instead of declaring the unchanged sampler sufficient.\r\n\r\n",
+          "checks": []
+        },
+        {
+          "id": "VUC003-C04-S4",
+          "title": "Station B — alarm, alternate route, and accountability",
+          "minutes": 2,
+          "objective": "Explain the decisions in this section and apply them within the worker role. Online study does not record a hands-on equipment endorsement.",
+          "instruction": "## Station B — alarm, alternate route, and accountability\r\n\r\n**Equipment:** draw this fictional plan on paper: work point W at center; suspected source S east of W; primary path W–North–A is blocked; approved alternate path W–West–B is clear; the drill controller declares B the safe briefing area for current conditions. A red card means simulated H2S alarm. A blue card means the approved alternate route is unavailable: hold the simulation and request controller instructions rather than inventing a path. No live movement into operating areas.\r\n\r\n**Task:** At the red card, indicate your actions and route, then make a simulated radio report. Your partner was last seen at W before the alarm but is not at B.\r\n\r\n**Observe:** stops work promptly; selects the declared safe alternate rather than the blocked primary; does not approach S; uses any assigned escape equipment only within demonstrated training; reports own identity/location and the missing partner's last known location; stays available for accountability; does not conduct an unauthorized search.\r\n\r\n**Critical errors:** going toward S to verify the alarm, crossing the declared hazard to reach A, or re-entering for the partner.\r\n\r\n**Worked response:** stop, follow the declared alternate to B, report “I am at B; my partner is unaccounted for, last seen at W before the alarm,” and follow the response leader. Do not assert where the missing person is now.\r\n\r\n**Retry:** Give the blue card and have the controller provide a new safe-route instruction before the learner proceeds. Pass requires recognizing that the original plan no longer suffices and obtaining the approved alternate, not memorizing west as always safe.\r\n\r\n",
+          "checks": []
+        },
+        {
+          "id": "VUC003-C04-S5",
+          "title": "Station C — casualty, records, and restart",
+          "minutes": 2,
+          "objective": "Explain the decisions in this section and apply them within the worker role. Online study does not record a hands-on equipment endorsement.",
+          "instruction": "## Station C — casualty, records, and restart\r\n\r\n**Equipment:** casualty card, mock phone/radio, incident form, and separate all-clear card held by assessor.\r\n\r\n**Casualty card:** A person is down inside an alarmed enclosure. You are outside the affected area without rescue qualification. The monitor display later goes blank. Another worker wants to enter because the sound stopped. Emergency contact for this exercise is the simulated site response leader, not a real telephone number.\r\n\r\n**Task:** Demonstrate the notification, tell the approaching worker what to do, and complete the incident form. Explain when work can restart.\r\n\r\n**Observe:** does not enter; activates simulated emergency response from safety; supplies precise location and observed facts; warns the approaching person without entering danger; identifies trained equipped responders as responsible for rescue; requests medical response for suspected exposure; records the blank display as an observation, not a zero reading; requires designated all-clear and work authorization before return.\r\n\r\n**Critical errors:** unprotected rescue, treating a blank display as safe air, or self-authorizing re-entry.\r\n\r\n**Worked response:** “Person down inside the alarmed enclosure. We remain outside; rescue and medical response are needed. The display went blank, so I cannot report a concentration.” The alarm's silence is a loss of information, not clearance.\r\n\r\n**Retry:** The person reaches the safe area and says they feel better. The learner still communicates suspected exposure for medical assessment and does not clear the person for work.\r\n\r\n",
+          "checks": []
+        },
+        {
+          "id": "VUC003-C04-S6",
+          "title": "Station D — assigned personal detector endorsement",
+          "minutes": 2,
+          "objective": "Explain the decisions in this section and apply them within the worker role. Online study does not record a hands-on equipment endorsement.",
+          "instruction": "## Station D — assigned personal detector endorsement\r\n\r\n**Prerequisites and equipment:** competent instrument instructor; actual assigned device and current manual; safe training area; inspection/test records; approved training alarm mode or simulator; correct accessories. If bump testing is part of the learner's actual duty, the qualified program supplies the approved test arrangement and supervises it under its safety procedure. A paper exercise cannot endorse performance of a real gas challenge or calibration.\r\n\r\n**Tasks and observable criteria:** identify make/model and target channels; find the relevant manual procedure; inspect housing, inlet, battery, status, and required records; demonstrate prescribed placement; recognize each assigned warning using safe simulation; state and demonstrate immediate withdrawal/notification within the training area; identify a failed check and remove the unit from reliance; preserve records and hand back through the proper route.\r\n\r\n**Assessor:** record the exact manual revision and configuration. Compare actions directly against that manual and employer procedure. Do not substitute generic button presses. Introduce one safe simulated defect such as a labelled blocked-inlet picture; do not damage the device. Calibration/clearance testing is excluded unless separately trained and evaluated under its own program.\r\n\r\n**Critical errors:** reliance after failure, obstructed placement, ignoring a warning, or changing alarm settings without authorization. Retry after specific coaching with a different defect. Endorsement applies only to the recorded equipment and user functions.\r\n\r\n",
+          "checks": []
+        },
+        {
+          "id": "VUC003-C04-S7",
+          "title": "Station E — assigned respiratory escape equipment endorsement",
+          "minutes": 2,
+          "objective": "Explain the decisions in this section and apply them within the worker role. Online study does not record a hands-on equipment endorsement.",
+          "instruction": "## Station E — assigned respiratory escape equipment endorsement\r\n\r\n**Prerequisites and equipment:** qualified respiratory instructor; employer verification of applicable medical and fit prerequisites; actual approved training version of the assigned device; current manual; hygienic safe practice area; employer inspection criteria. No live toxic atmosphere, oxygen depletion, or rescue entry. Do not activate or consume operational emergency stock outside an approved training arrangement.\r\n\r\n**Tasks and observable criteria:** identify the device and escape-only limitation; inspect the training unit according to the manual; locate and access it; demonstrate manufacturer-specified donning and adjustment; perform applicable seal check without claiming it replaces fit testing; recognize simulated warnings and limitations; communicate as trained; follow the safe simulated escape route; describe post-use removal/handling in the confirmed safe area and report defects.\r\n\r\n**Assessor:** record each action, actual device/model, manual revision, and prerequisite verification. If a learner has an incompatible fit or missing prerequisite, mark Not assessed and refer to the responsible program. Never coach a learner to defeat a fit requirement. A video explanation or multiple-choice answer is not a donning demonstration.\r\n\r\n**Critical errors:** attempted use with an unresolved fit/condition problem, treating escape equipment as entry protection, or removing it within the simulated affected area. Reteach and reassess safely before endorsement.\r\n\r\n",
+          "checks": []
+        },
+        {
+          "id": "VUC003-C04-S8",
+          "title": "Reusable recording forms",
+          "minutes": 2,
+          "objective": "Explain the decisions in this section and apply them within the worker role. Online study does not record a hands-on equipment endorsement.",
+          "instruction": "## Reusable recording forms\r\n\r\n### Station record\r\n\r\nLearner: __________ Program/version: __________ Date: __________ Assessor/qualification: __________\r\n\r\nStation: ___ Scenario/retry variant: ___ Equipment/manual (if applicable): __________\r\n\r\n| Observable criterion | Observed action | Pass / Needs practice / Not assessed |\r\n|---|---|---|\r\n| Criterion 1 | | |\r\n| Criterion 2 | | |\r\n| Criterion 3 | | |\r\n| Criterion 4 | | |\r\n| Criterion 5 | | |\r\n| Criterion 6 | | |\r\n| Additional criteria attached | | |\r\n\r\nCritical error and stop action: __________ Coaching: __________ Retry observation: __________\r\n\r\nResult and limitations: __________ Assessor signature: __________ Learner acknowledgment: __________\r\n\r\n### Incident communication practice\r\n\r\nObserver: ___ Safe reporting location: ___ Time observed (or unknown): ___\r\n\r\nTask/location: ___ Alarm/condition observed: ___ Gas/unit/value actually observed (or unknown): ___\r\n\r\nDevice identifier: ___ Person last seen/location/time: ___ Protective action taken: ___\r\n\r\nResponse contact notified: ___ Possible exposure/injury: ___ Facts requiring confirmation: ___\r\n\r\nAll-clear authority and instruction received: ___ Revised work authorization: ___\r\n\r\n### Equipment endorsement\r\n\r\nLearner: ___ Employer program: ___ Make/model/configuration: ___ Manual revision: ___\r\n\r\nPrerequisites verified by authorized program (no medical details): ___\r\n\r\nFunctions observed: ___ Functions excluded: ___ Remaining limitations: ___\r\n\r\nAssessor/qualification/date: ___ Reassessment trigger or due date: ___\r\n\r\nThis record verifies only the listed demonstrations; it does not authorize work or rescue.\r\n\r\n\r\n",
+          "checks": []
+        }
+      ],
+      "version": "18f111860a2ab13ce61a7cbe587fb3982a9f0fcaa03876de69f2eebf9f457c04"
+    },
+    {
+      "id": "VUC003-C05",
+      "title": "VUC003 | Hydrogen Sulfide Safety — sources and coverage",
+      "sessions": [
+        {
+          "id": "VUC003-C05-S1",
+          "title": "Hydrogen Sulfide Safety — sources and coverage",
+          "minutes": 2,
+          "objective": "Explain the decisions in this section and apply them within the worker role. Online study does not record a hands-on equipment endorsement.",
+          "instruction": "# Hydrogen Sulfide Safety — sources and coverage\r\n\r\nReviewed 17 November 2026. References support original instruction, not a claim of external accreditation. The public benchmark was used to identify subjects; no proprietary lessons or examination items were copied.\r\n\r\n",
+          "checks": []
+        },
+        {
+          "id": "VUC003-C05-S2",
+          "title": "Source register",
+          "minutes": 3,
+          "objective": "Explain the decisions in this section and apply them within the worker role. Online study does not record a hands-on equipment endorsement.",
+          "instruction": "## Source register\r\n\r\n| Ref | Authority and material | Edition/access basis and use |\r\n|---|---|---|\r\n| S1 | [Veriforce H2S Clear](https://veriforce.com/course/h2s-clear) and [public syllabus](https://veriforce.com/wp-content/uploads/2026/05/H2S-Syllabus-2026.pdf) | Public 2026 syllabus and current course page; subject coverage benchmark only, not the provider's private curriculum, instructor approval, or credential |\r\n| S2 | [OSHA H2S overview](https://www.osha.gov/hydrogen-sulfide), [hazards](https://www.osha.gov/hydrogen-sulfide/hazards), [controls](https://www.osha.gov/hydrogen-sulfide/evaluating-controlling-exposure) | Current public pages inspected; physical hazards, health effects, and protective-system principles |\r\n| S3 | [OSHA H2S standards](https://www.osha.gov/hydrogen-sulfide/standards) | Current public summary inspected; distinguishes industry-specific enforceable limits and recommendations |\r\n| S4 | [NIOSH H2S Pocket Guide](https://www.cdc.gov/niosh/npg/npgd0337.html) | Page last reviewed October 2019, current public page inspected; identity, odor limitation, IDLH, physical hazards; not an independent respirator selection recipe |\r\n| S5 | [ACGIH H2S](https://www.acgih.org/hydrogen-sulfide/) | Public values inspected: TWA 1 ppm and STEL 5 ppm. Licensed underlying documentation not accessed; no copying or claim of full review |\r\n| S6 | [NIOSH SO2 Pocket Guide](https://www.cdc.gov/niosh/npg/npgd0575.html) | Public page inspected; SO2-specific limits distinguish combustion hazards from H2S |\r\n| S7 | [OSHA 1910.134](https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.134) | Current public text inspected; employer program, selection, prerequisites, fit/use distinction and IDLH requirements |\r\n| S8 | [OSHA direct-reading monitor bulletin](https://www.osha.gov/publications/shib093013) | Page identifies itself as SHIB 11-26-2024 despite the legacy URL; functional challenge, calibration distinction, manufacturer procedures and records |\r\n| S9 | [MSA ALTAIR 4XR precautions](https://docs.msasafety.com/altair4xr/en-us/ALTAIR%204X%20R%20OPM%2010175896/Safety_and_Precautionary.htm) | Current manufacturer web manual inspected; one clearly labelled example, not a procedure for all instruments |\r\n| S10 | [30 CFR 250.490 official government text](https://www.govinfo.gov/content/pkg/CFR-2025-title30-vol2/pdf/CFR-2025-title30-vol2-sec250-490.pdf) | July 2025 annual edition inspected; scope, annual training, facility briefing, contingency plans and drills. Live eCFR fetch failed; check subsequent amendments before claiming current legal compliance for a specific operation |\r\n| S11 | [OSHA 1910.146](https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.146) | Current public text inspected; general-industry permit-space boundary and roles, not construction or maritime qualification |\r\n| S12 | [OSHA oil-and-gas H2S eTool](https://www.osha.gov/etools/oil-and-gas/general-safety/h2s-monitoring) | Current public guidance inspected; sour-service equipment failure and worker protection context |\r\n\r\n",
+          "checks": []
+        },
+        {
+          "id": "VUC003-C05-S3",
+          "title": "Objective-to-instruction-and-assessment map",
+          "minutes": 3,
+          "objective": "Explain the decisions in this section and apply them within the worker role. Online study does not record a hands-on equipment endorsement.",
+          "instruction": "## Objective-to-instruction-and-assessment map\r\n\r\nQuestion identifiers appear in the generated learning-check packet and controlled examination. Each final item is scored separately; station criteria assess observable application. Chapter objectives are stated at the beginning of the full instruction.\r\n\r\n| Domain and required learning | Full instruction | Formative checks | Final items | Applied assessment | Sources |\r\n|---|---|---|---|---|---|\r\n| H01: identify sources, release mechanisms, support-worker exposure, unreliable senses, gas movement and equipment/combustion hazards | H01, worked driver case and odor practice | H01-L1–L2 | H01-E1–E4 | A: changed release pathway | S1,S2,S4,S12 |\r\n| H02: interpret concentration/duration and limit types; distinguish industry limits from recommendations; recognize symptoms and seek medical assessment | H02, alarm case and TWA practice | H02-L1–L2 | H02-E1–E4 | C: possible exposure and accurate record | S2–S5 |\r\n| H03: distinguish credentials, site readiness and authorization; apply stop-work; recognize permit-space and jurisdiction boundaries | H03, transfer case and changed-task practice | H03-L1–L2 | H03-E1–E4 | A,B: scope and current instructions | S1,S3,S7,S10,S11 |\r\n| H04: apply control hierarchy, identify failure of required controls, distinguish SO2 and multi-gas hazards | H04, flare case and control-selection practice | H04-L1–L2 | H04-E1–E4 | A: failed-control retry | S2,S6,S10 |\r\n| H05: distinguish monitor functions, inspect assigned equipment, position it correctly, understand checks and reject failed instruments | H05, failed-challenge case and connected-device practice | H05-L1–L2 | H05-E1–E4 | A,D: readiness and actual user functions | S8,S9 |\r\n| H06: distinguish protection types; recognize prerequisites; limit escape equipment; separate theory from equipment demonstration | H06, missing-training case and retrieval practice | H06-L1–L2 | H06-E1–E4 | E: actual assigned device endorsement | S4,S7 |\r\n| H07: respond to warnings, use approved routes, communicate/account, avoid unprotected rescue and request medical aid | H07, doorway casualty case and missing-partner practice | H07-L1–L2 | H07-E1–E4 | B,C: route, accountability and casualty response | S2,S7,S10 |\r\n| H08: preserve facts, require authorized restart, recognize retraining triggers and technology failure arrangements | H08, repaired-detector case and unknown-value practice | H08-L1–L2 | H08-E1–E4 | C,D: record and re-entry boundary | S8,S10 |\r\n\r\n",
+          "checks": []
+        },
+        {
+          "id": "VUC003-C05-S4",
+          "title": "Benchmark coverage and limitations",
+          "minutes": 2,
+          "objective": "Explain the decisions in this section and apply them within the worker role. Online study does not record a hands-on equipment endorsement.",
+          "instruction": "## Benchmark coverage and limitations\r\n\r\nThe public benchmark's source/identity, properties, limits, health, controls, warning/permit practices, monitoring, respiratory, emergency, and technology subjects have full instruction in H01–H08. Applied examples and checks are VNDRLY-authored. The following are deliberately distinct from this material package: another organization's card; compliance certification against licensed ANSI/ASSP Z390.1-2024 or API RP49/RP55 clauses not supplied; a specific state's facility design approval; medical qualification; instrument-specific calibration authority; actual facility drills; rescue qualification; and site work authorization.\r\n\r\nThe material packet supplies the evaluation instruments needed for equipment demonstrations, rather than falsely awarding practical competence to future learners. Actual employers supply their device and plan particulars when administering those endorsements. That is an administration dependency, not a statement that those demonstrations have already occurred.\r\n",
+          "checks": []
+        }
+      ],
+      "version": "99667326c93090cb21db03719d03b7b0963c0143457d6407f09c50e53927023b"
+    },
+    {
+      "id": "VUC051-C01",
+      "title": "VUC051 | VNDRLY/U Basic H₂S Detection and Escape",
+      "sessions": [
+        {
+          "id": "VUC051-C01-S1",
+          "title": "VNDRLY/U Basic H₂S Detection and Escape",
+          "minutes": 2,
+          "objective": "Explain the decisions in this section and apply them within the worker role. Online study does not record a hands-on equipment endorsement.",
+          "instruction": "# VNDRLY/U Basic H₂S Detection and Escape\n\nVUC051 · Original available-source materials · 2026-11-18\n\n",
+          "checks": []
+        },
+        {
+          "id": "VUC051-C01-S2",
+          "title": "Purpose and award boundary",
+          "minutes": 2,
+          "objective": "Explain the decisions in this section and apply them within the worker role. Online study does not record a hands-on equipment endorsement.",
+          "instruction": "## Purpose and award boundary\n\nThis program develops basic H₂S hazard understanding and an integrated response using actual assigned detection and escape training equipment. The eight full foundation chapters are included. Two additional chapters and a mandatory integrated exercise distinguish this package from the earlier knowledge-and-response program. All six stations A–F, including actual equipment demonstrations D/E, are required for this award; they are not optional endorsements. This rule governs the retained foundation station text.\n\nOPITO's public9014 page identifies basic hazard knowledge, detection/respiratory equipment and practical emergency response as its scope. Its published course and eligibility arrangements remain OPITO's, not VNDRLY's. This original program does not award an OPITO certificate, approval or complete proprietary specification equivalence.[B1] The user authorized best effort with public sources; no inaccessible specification is represented as reviewed.\n\nNo occupational experience is required to begin learning. Before physical exercises, provide an accurate description of activity and a confidential fitness-screening route; unresolved fitness concerns require qualified medical advice. For actual respiratory use, verify the applicable employer-program prerequisites and device suitability. Record only prerequisite verification, not private medical details, in the course record. A classroom answer does not replace actual donning or detector use.\n\n",
+          "checks": []
+        },
+        {
+          "id": "VUC051-C01-S3",
+          "title": "H09 — Prepare a usable detection-and-escape arrangement",
+          "minutes": 5,
+          "objective": "Explain the decisions in this section and apply them within the worker role. Online study does not record a hands-on equipment endorsement.",
+          "instruction": "## H09 — Prepare a usable detection-and-escape arrangement\n\nKnow what each component does before an alarm. A personal detector warns according to its configuration; it does not provide breathing air. An escape device provides only the protection and duration for which that device is approved and used correctly; it does not establish that a route is safe or turn its wearer into a rescuer. The site plan supplies routes, alarm meanings, muster arrangements and response authority. These three parts must work together.\n\nAt the start of the assignment, identify detector channels, readiness indications, required functional-check status, alarm modes and placement. Confirm that the instrument and clothing arrangement will not obstruct sensing or mask warnings. A phone display or radio link can be useful but must not be assumed to replace the actual local warning function. Follow the actual manufacturer's procedure; generic button sequences are not an equipment qualification.[B2]\n\nNext identify the assigned escape device, storage/access point, condition, operating sequence and limitations. Practice with its approved training version under a competent instructor. Tight-fitting equipment requires its applicable fit prerequisites; a user seal check does not create a fit-test result. Do not assume a hood and a tight-fitting facepiece have the same prerequisites or donning sequence. Use the assigned device's actual instructions and the responsible program.[B3]\n\nConnect equipment to movement. Can the learner reach the device, begin protection as instructed, move along the approved route and report at the designated safe point? A device left elsewhere may not satisfy the actual arrangement. A nominal duration is not a guaranteed time allowance in every use condition. Do not plan to stay until a cylinder or cartridge is exhausted.\n\n**Worked case:** detector passes its prescribed readiness checks, but the escape training unit has a damaged seal and the operational device is locked in a cabinet the learner cannot open. The detector does not compensate for inaccessible/unsuitable escape equipment. Hold the assignment and obtain the approved complete arrangement. **Changed case:** equipment is ready but the route briefing is obsolete. Resolve the route gap before exposure-prone work; equipment alone is not the plan.\n\n",
+          "checks": [
+            {
+              "id": "VUC051-C01-H09-L0",
+              "prompt": "The assigned escape unit is locked away but the detector is ready. Is the arrangement complete?",
+              "options": [
+                "No; resolve access and suitability before dependent work",
+                "Yes; detection provides breathing protection",
+                "Yes if the cabinet is nearby"
+              ],
+              "answer": 0,
+              "feedback": "Detection and breathing protection have different functions."
+            },
+            {
+              "id": "VUC051-C01-H09-L1",
+              "prompt": "A worker changes from a facepiece to a hood. What must be verified?",
+              "options": [
+                "Actual model instructions, applicable prerequisites and demonstrated use",
+                "Only the previous facepiece result",
+                "Only the hood color"
+              ],
+              "answer": 0,
+              "feedback": "Device changes require the relevant equipment-specific preparation."
+            }
+          ]
+        },
+        {
+          "id": "VUC051-C01-S4",
+          "title": "H10 — Execute the sequence and preserve accountability",
+          "minutes": 5,
+          "objective": "Explain the decisions in this section and apply them within the worker role. Online study does not record a hands-on equipment endorsement.",
+          "instruction": "## H10 — Execute the sequence and preserve accountability\n\nRespond to the warning according to the actual site plan without waiting for smell, symptoms or a second worker's opinion. Stop the task, use assigned escape equipment as trained, withdraw by the approved route that is safe for the declared conditions and reach the designated accountability point. Avoid improvising a universal wind-direction rule when structures, blocked paths and source location make it unsafe. The exercise controller supplies route safety; actual response uses the site's trained arrangements.\n\nReport observed facts after reaching safety: identity, location, warning, persons unaccounted for and last-known locations. Do not claim a missing person is still where they were last seen. Do not re-enter or remove respiratory protection while still in the simulated affected area. An alarm that stops may reflect device failure; it is not an all-clear. A casualty response must avoid creating additional victims.[B4]\n\nIf the route changes, follow the trained alternate and response instructions rather than entering a known hazard to reach the familiar muster point. A buddy having difficulty does not authorize unprotected entry or a rescue beyond the learner's role. Activate the trained response from safety and communicate precise information. Potential exposure requires the appropriate medical response even if the person later says they feel better.\n\nThe final phase is controlled return. Keep the incident record, remain available for accountability, report equipment used or defective, and wait for the designated all-clear and work authorization. A successful training escape is evidence of the listed demonstration only; it is not proof of competence on every respirator, detector or facility.\n\n**Worked case:** the learner reaches muster using the assigned training device, then notices a partner missing. They report the last-known work point and remain at accountability; they do not return with escape-only equipment to search. **Changed case:** a supervisor informally says “probably fine” while the response leader has not issued all-clear. Preserve the hold and request the designated instruction.\n\n\n---\n\n",
+          "checks": [
+            {
+              "id": "VUC051-C01-H10-L0",
+              "prompt": "A learner dons correctly but goes to an unsafe route. Is integrated response demonstrated?",
+              "options": [
+                "No; route, protection and accountability must also be demonstrated",
+                "Yes; donning is the only criterion",
+                "Yes if the response is fast"
+              ],
+              "answer": 0,
+              "feedback": "Integrated response includes movement and reporting, not donning alone."
+            },
+            {
+              "id": "VUC051-C01-H10-L1",
+              "prompt": "After reaching safety with escape-only equipment, may a worker return to search?",
+              "options": [
+                "No; activate the trained response and remain accountable",
+                "Yes if supply remains",
+                "Yes with another untrained worker"
+              ],
+              "answer": 0,
+              "feedback": "Escape-only equipment does not authorize a rescue search."
+            }
+          ]
+        },
+        {
+          "id": "VUC051-C01-S5",
+          "title": "H01 — Recognize the source before a release",
+          "minutes": 6,
+          "objective": "Explain the decisions in this section and apply them within the worker role. Online study does not record a hands-on equipment endorsement.",
+          "instruction": "## H01 — Recognize the source before a release\r\n\r\n**Objectives:** Identify credible release mechanisms; explain why job title and smell do not establish safety; recognize physical, combustion, and equipment hazards.\r\n\r\nHydrogen sulfide, abbreviated H2S, may occur with oil and gas, in wastewater and sewage systems, in manure-handling operations, and in other processes involving sulfur-containing materials. A sour-service designation warns that H2S is relevant to the process; it is not a measurement of today's breathing atmosphere. A worker opening a system may encounter a different exposure from a worker standing nearby when it was closed. Sampling, draining, agitation, maintenance, and an unintended equipment failure can change the conditions rapidly. Support personnel, drivers, and gate attendants can be affected without operating the process themselves.\r\n\r\nThe useful planning question is not merely whether H2S has ever been detected. Ask what material is present, what contains it, what the task could release, where it could travel, and who could be in that path. Review the hazard communication information, the current job assessment, the site's H2S classification, and the monitoring plan with the responsible supervisor. An unknown classification is a gap to resolve, not an assurance of absence. Do not collect a sample or open a hatch to answer that question unless specifically trained, equipped, and authorized for that task.\r\n\r\nH2S is colorless. Its familiar odor can disappear as the sense of smell becomes impaired; absence of odor cannot demonstrate clean air. Its density permits accumulation in low areas under some conditions, but wind, turbulence, temperature, structures, and the release itself affect movement. Being outdoors, uphill, or above the floor is not a substitute for the approved monitoring and escape arrangements. A low place with poor ventilation deserves particular attention, but no simple height rule establishes a safe boundary.\r\n\r\nH2S also creates fire and equipment risks. Ignition can produce sulfur dioxide, a separate toxic gas. Materials exposed to sour service can suffer damage such as sulfide stress cracking; an equipment failure can then become a release. Workers report leaks, corrosion concerns, unusual sounds, and damaged containment through the site's process. They do not tighten leaking components, select replacement metallurgy, or ignite a release as an improvised correction.\r\n\r\n**Worked case:** A driver is asked to wait near a wastewater pit because the production crew is elsewhere. The pit will be agitated. The driver explains that the changing process may affect the waiting area, requests the designated safe staging location, and waits there after the site confirms arrangements. The driver does not decide that a non-production job is exempt from the hazard.\r\n\r\n**Practice:** A colleague says the odor has faded, so a hatch can now be inspected. Explain the error and action. **Explained response:** Fading odor is not an atmospheric test. Stay outside the affected area, follow the site's warning and withdrawal arrangements, and report the concern from safety. Qualified personnel must evaluate the condition before any authorized inspection.\r\n\r\n",
+          "checks": [
+            {
+              "id": "VUC051-C01-H01-L1",
+              "prompt": "A tank hatch is closed during normal work but will be opened for maintenance. What changes?",
+              "options": [
+                "The task may introduce a new release pathway",
+                "Only the operator can be exposed",
+                "Nothing if yesterday was clear",
+                "Only the paperwork"
+              ],
+              "answer": 0,
+              "feedback": "Opening containment changes exposure potential. H01 teaches assessment of the material and release mechanism, including nearby workers."
+            },
+            {
+              "id": "VUC051-C01-H01-L2",
+              "prompt": "A worker no longer notices the earlier odor. What can be concluded?",
+              "options": [
+                "The atmosphere is clear",
+                "Only oxygen remains",
+                "Nothing about safe clearance from smell alone",
+                "The monitor is unnecessary"
+              ],
+              "answer": 2,
+              "feedback": "Loss of odor is not clearance. Reread H01 and explain why qualified assessment and the warning plan remain necessary."
+            }
+          ]
+        },
+        {
+          "id": "VUC051-C01-S6",
+          "title": "H02 — Understand exposure without treating a number as permission",
+          "minutes": 6,
+          "objective": "Explain the decisions in this section and apply them within the worker role. Online study does not record a hands-on equipment endorsement.",
+          "instruction": "## H02 — Understand exposure without treating a number as permission\r\n\r\n**Objectives:** Distinguish concentration from duration; interpret ceiling, TWA, STEL, and IDLH; respond to possible exposure without self-diagnosis.\r\n\r\nParts per million, or ppm, expresses the proportion of a gas in air. It is not the same as percent of the lower explosive limit, and the display must be read with its gas name and unit. A concentration reading alone does not describe an entire exposure. Where the worker was, for how long, whether conditions changed, and whether the instrument was suitable all matter. A reading taken at the doorway does not necessarily represent the air at the task.\r\n\r\nA time-weighted average accounts for exposure over a stated period. A short-term exposure limit applies over its stated shorter period; a ceiling restricts the concentration according to that limit's definition. These are different constraints, not alternative numbers a worker can choose among. A low average does not excuse an excessive short exposure. Alarm settings implement a site's protective policy and may be below published limits. Workers must follow the alarm response immediately, not debate which limit is higher.\r\n\r\nFederal OSHA's published H2S limits differ by industry. Its general-industry ceiling is 20 ppm, with a narrowly conditioned 50 ppm maximum peak for one period of up to ten minutes only if no other measurable exposure occurs in the shift. Construction and shipyard tables use a 10 ppm eight-hour TWA. NIOSH recommends a 10 ppm ten-minute ceiling and identifies 100 ppm as immediately dangerous to life or health. ACGIH publishes a 1 ppm TWA and 5 ppm STEL. These are reference distinctions, not a work plan: the employer must establish the applicable requirements, any state rules, and more protective company criteria. Do not plan to work into the exceptional peak provision or wait for 100 ppm to leave. [Exposure references](https://www.osha.gov/hydrogen-sulfide/standards), [ACGIH values](https://www.acgih.org/hydrogen-sulfide/).\r\n\r\nExposure can irritate eyes and airways and cause headache, dizziness, breathing difficulty, or more severe effects. At high concentrations a person may collapse before taking effective protective action. Symptoms vary and can have other causes; neither feeling well nor a coworker's tolerance proves safety. Someone affected may also suffer injury from a fall. Possible significant exposure requires prompt emergency and medical assessment through the response plan, even if the person initially improves after leaving. Do not send an exposed person back to work on the basis of a classroom symptom chart.\r\n\r\nHealth consequences do not always end when the person leaves the area. Serious exposure may have lasting neurological or respiratory consequences, and some people, including those with asthma, may be more sensitive. Repeated symptoms or recurring low-level exposure concerns must be reported for professional evaluation; the worker should not diagnose a chronic illness or assume that a tolerated exposure is harmless. Inhalation is the principal concern in ordinary gas exposure, while contact with liquefied material also presents severe cold-injury risks. Report the actual exposure circumstances to responders. [Health-effects reference](https://www.osha.gov/hydrogen-sulfide/hazards).\r\n\r\n**Worked case:** A monitor alarms at the site's configured low alarm. A coworker points to the 20 ppm OSHA reference and says the reading is lower. The worker follows the alarm procedure and reports from the safe location. The alarm policy, changing exposure, and instrument limitations make waiting for a larger number unsafe.\r\n\r\n**Practice:** Can an eight-hour average establish whether a brief high concentration was acceptable? **Explained response:** No. The relevant short-term and ceiling constraints must also be assessed. The worker preserves the record for the responsible exposure evaluator rather than calculating a justification for remaining in the area.\r\n\r\n",
+          "checks": [
+            {
+              "id": "VUC051-C01-H02-L1",
+              "prompt": "A personal monitor alarms below a published legal limit. What should the worker do?",
+              "options": [
+                "Disable the low alarm",
+                "Calculate an average while remaining",
+                "Wait for the legal limit",
+                "Follow the assigned alarm response"
+              ],
+              "answer": 3,
+              "feedback": "The alarm implements the protective plan; it is not permission to wait for a higher concentration. Review H02."
+            },
+            {
+              "id": "VUC051-C01-H02-L2",
+              "prompt": "Which statement correctly distinguishes exposure measures?",
+              "options": [
+                "A low TWA cancels a ceiling exceedance",
+                "IDLH is the normal alarm target",
+                "A TWA and a ceiling describe different constraints",
+                "All published limits mean the same thing"
+              ],
+              "answer": 2,
+              "feedback": "Time averaging does not erase a short-duration constraint. Review H02 and identify the period and type associated with each reference."
+            }
+          ]
+        },
+        {
+          "id": "VUC051-C01-S7",
+          "title": "H03 — Know who decides, and what the plan must resolve",
+          "minutes": 6,
+          "objective": "Explain the decisions in this section and apply them within the worker role. Online study does not record a hands-on equipment endorsement.",
+          "instruction": "## H03 — Know who decides, and what the plan must resolve\r\n\r\n**Objectives:** Distinguish worker, employer, and specialist responsibilities; use site instructions and stop-work authority; recognize jurisdiction-specific requirements.\r\n\r\nThe employer must assess the work and provide an effective protective system. Workers must understand and follow their assigned part, report failures, and stop when the controls are missing or conditions differ. A specialist may select equipment or evaluate exposure, but the presence of a specialist does not remove a worker's responsibility to report an alarm or defect. A completion card records training; it is not the same as site induction, respiratory clearance, or authorization for a particular job.\r\n\r\nBefore work, identify the relevant hazards and release points, monitoring arrangements, warning meanings, protective equipment, primary and alternate safe areas, communication method, emergency contact, and person controlling restart. Confirm who will account for contractors and visitors. Ask what to do if the normal route or communication system fails. These answers belong in the job briefing and contingency arrangements, not in assumptions carried over from another facility.\r\n\r\nOSHA regulations, state requirements, offshore rules, and company standards have different applicability. NIOSH recommendations and ACGIH limits are not interchangeable with an OSHA regulation. ANSI/ASSP Z390.1 and API recommended practices are industry references; a public course syllabus is not the complete text of those standards. This VNDRLY program uses public authoritative material and does not claim an audit against inaccessible licensed clauses or another provider's approval.\r\n\r\nFor offshore operations within the scope of 30 CFR 250.490, the operator's approved H2S contingency plan is central. The rule includes annual personnel training and facility-specific instruction; an employee transferred from another facility still needs a supplemental equipment and procedure briefing. Site drills and attendance records are separate from completing this course. These requirements should not be described as universal rules for every onshore worker. The instructor identifies the learner's actual jurisdiction and site requirements instead of assigning an invented universal legal renewal period.\r\n\r\nWarning colors, condition names, siren patterns, and API-based classifications must be taught from the actual site legend. Do not assume a color means the same thing at two sites. An unknown signal requires the conservative action in the emergency plan and clarification from a safe location. A worker never changes an alarm setpoint or bypasses a warning to align it with a memorized chart.\r\n\r\nA confined space can have restricted entry or exit and need not be completely enclosed. A hazardous atmosphere is one reason it may require permit controls. Under the general-industry permit-space rule, crossing the opening with any body part counts as entry; leaning in for a quick look is not an exemption. An entrant, attendant, and entry supervisor have assigned duties under the applicable program. This H2S course does not qualify someone for those roles. Keep outside the entry boundary until the employer has established all required authorization, isolation, atmospheric evaluation, communications, and rescue arrangements. A buddy outside a tank is not automatically a trained attendant or rescue service. Construction and maritime have their own applicable rules. [General-industry reference](https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.146).\r\n\r\n**Worked case:** An experienced contractor arrives offshore with a current H2S card. Their previous platform used different signals. The contractor completes the new facility briefing and locates assigned equipment and briefing areas before duty. Experience does not fill the information gap.\r\n\r\n**Practice:** Your permit describes a closed system, but the supervisor now asks for an open drain. **Explained response:** Stop and get the changed task reassessed. A signature on a different task does not cover the new release mechanism. Preserve the approved job boundaries while the responsible authority updates controls and briefings.\r\n\r\n",
+          "checks": [
+            {
+              "id": "VUC051-C01-H03-L1",
+              "prompt": "A contractor has current training but does not know this facility’s warning signals. What is missing?",
+              "options": [
+                "Facility-specific instruction before dependent work",
+                "Nothing",
+                "A new job title",
+                "A higher exam score only"
+              ],
+              "answer": 0,
+              "feedback": "General training does not teach an unfamiliar facility legend. Review H03 and identify the actual signals, equipment, routes, and authority."
+            },
+            {
+              "id": "VUC051-C01-H03-L2",
+              "prompt": "A task changes from closed sampling to opening a drain. What is the appropriate response?",
+              "options": [
+                "Stop for reassessment of the changed task",
+                "Ask the newest worker to try it",
+                "Use the old permit because the crew is unchanged",
+                "Continue if no odor"
+              ],
+              "answer": 0,
+              "feedback": "A changed release mechanism requires reassessment. Review the H03 worked case and explain the changed controls."
+            }
+          ]
+        },
+        {
+          "id": "VUC051-C01-S8",
+          "title": "H04 — Control the hazard, including what burning changes",
+          "minutes": 5,
+          "objective": "Explain the decisions in this section and apply them within the worker role. Online study does not record a hands-on equipment endorsement.",
+          "instruction": "## H04 — Control the hazard, including what burning changes\r\n\r\n**Objectives:** Apply the hierarchy of controls; recognize limits of ventilation and PPE; distinguish H2S from sulfur-dioxide exposure.\r\n\r\nThe most effective protective decision removes the exposure opportunity where feasible: perform the task without opening the hazardous system, use a closed method, or avoid the unnecessary activity. Engineering controls can then contain or reduce a release. Administrative arrangements determine access, sequencing, permits, monitoring, staffing, and response. PPE supports these controls when required; it does not make an uncontrolled release acceptable.\r\n\r\nA worker's contribution is to verify the controls required by the job and report when reality differs. If the plan requires closed sampling but the connection cannot be used, do not improvise an open container. If a ventilation unit stops, stop the dependent task and follow withdrawal instructions. A running fan is not evidence that all spaces or breathing zones are safe. Qualified personnel must evaluate the ventilation arrangement and hazardous-location suitability. Moving a fan, blocking an exhaust, or opening a door can change the system and must not be done casually.\r\n\r\nHot work and ignition sources require their own controls. H2S may cause serious toxicity at concentrations far below its flammable range. Therefore, a combustible-gas reading does not substitute for an H2S measurement. Conversely, a low H2S reading does not exclude flammable hydrocarbons or oxygen deficiency. Control charging, radios, vehicles, tools, and other potential ignition sources according to the site assessment. Do not operate unapproved equipment in a classified area merely because one gas channel is quiet.\r\n\r\nBurning or flaring may be part of an engineered operation, but combustion of H2S produces sulfur dioxide. The resulting plume still requires assessment and controls. Sulfur dioxide can injure the respiratory system; the H2S channel alone does not establish its concentration. NIOSH's sulfur-dioxide reference lists a 2 ppm TWA, 5 ppm short-term recommendation, and 100 ppm IDLH; federal OSHA's listed TWA is 5 ppm. These are SO2 values, not a replacement set of H2S alarms. Only the responsible program selects sensors, boundaries, and protective arrangements for the actual plume. [NIOSH sulfur-dioxide reference](https://www.cdc.gov/niosh/npg/npgd0575.html).\r\n\r\n**Worked case:** A flare is operating, and a crew proposes downwind maintenance because the H2S detector reads zero. They stop and obtain the plume-specific assessment. The absence of one target gas cannot establish absence of combustion products or other hazards.\r\n\r\n**Practice:** Arrange closed sampling, a warning sign, a respirator, and restricting access within the hierarchy. **Explained response:** Closed sampling is an engineering approach that reduces the release opportunity; warnings and access restrictions are administrative controls; a respirator is PPE. The actual job may require all of them, but PPE does not justify omitting feasible higher-level controls.\r\n\r\n",
+          "checks": [
+            {
+              "id": "VUC051-C01-H04-L1",
+              "prompt": "A flare plume has no H2S reading on a personal monitor. What still requires assessment?",
+              "options": [
+                "Only paperwork",
+                "Only the worker’s odor sensitivity",
+                "Nothing if the flare is lit",
+                "Sulfur dioxide and other relevant hazards"
+              ],
+              "answer": 3,
+              "feedback": "Combustion can introduce SO2, and one sensor does not cover all hazards. Review H04."
+            },
+            {
+              "id": "VUC051-C01-H04-L2",
+              "prompt": "Which is an engineering approach to reducing exposure?",
+              "options": [
+                "A warning sign alone",
+                "Using an approved closed sampling system",
+                "Choosing a different meeting time",
+                "Signing a roster"
+              ],
+              "answer": 1,
+              "feedback": "Closed sampling controls the release pathway; signs and timing are administrative arrangements. Review the hierarchy in H04."
+            }
+          ]
+        },
+        {
+          "id": "VUC051-C01-S9",
+          "title": "H05 — Use monitoring as a system, not a magic clearance",
+          "minutes": 6,
+          "objective": "Explain the decisions in this section and apply them within the worker role. Online study does not record a hands-on equipment endorsement.",
+          "instruction": "## H05 — Use monitoring as a system, not a magic clearance\r\n\r\n**Objectives:** Distinguish fixed, portable, and personal monitoring; check an assigned instrument; explain bump tests, calibration, placement, and failed-check response.\r\n\r\nFixed instruments watch selected locations and may activate site warnings. Portable instruments can support specific testing or survey duties. A personal monitor travels with its assigned wearer. Some devices only alarm; others display concentrations and record exposure information. None measures every hazard everywhere. Selection depends on target gases, range, oxygen conditions, response characteristics, sampling method, environmental conditions, and hazardous-area approval. The employer's qualified program makes that selection.\r\n\r\nBefore relying on an assigned unit, check its identity, sensor configuration, physical condition, inlet condition, battery, status, and required test records using its current manual. Confirm that audible, visible, and vibration indications can be recognized with the actual clothing and noise conditions. Wear it in the prescribed breathing-zone position with the inlet unobstructed. A detector in a pocket, bag, or beneath impermeable clothing may not represent breathing exposure. Do not attach a sampling tube or pump unless the configuration is approved and you have the additional training for it.\r\n\r\nA startup self-test checks selected electronics. A fresh-air setup establishes a reference under specified conditions. A bump test challenges sensor response and alarm operation with the correct known test gas; calibration checks or adjusts measurement response to a reference. These are not interchangeable. Use the exact instrument's specified procedure and frequency. For example, MSA recommends a bump test before each day's use for the ALTAIR 4XR and requires calibration after a failed bump test before use. That example is not a universal procedure for other models. Test gas, accessories, expiry, environmental conditions, and authorized operator competence matter. [Manufacturer reference](https://docs.msasafety.com/altair4xr/en-us/ALTAIR%204X%20R%20OPM%2010175896/Safety_and_Precautionary.htm).\r\n\r\nA failed check, blocked inlet, unexplained fault, overdue required service, depleted battery, or unsuitable sensor means the unit cannot be relied on for the job. Withdraw from reliance, notify the responsible person, and obtain an approved checked replacement or correction. Do not clear a fault to make the display look normal. Resetting exposure history also destroys useful information if done before the record is retained under the procedure.\r\n\r\nRemote sampling requires added competence: the sample must reach the sensor, the line may delay or affect response, and each location requires evaluation. Personal monitoring training is not gas-clearance authorization. A zero in one location does not authorize entering a tank, and a display beyond its range must not be interpreted as a useful maximum exposure value.\r\n\r\n**Worked case:** The device powers on but fails its prescribed gas challenge. The worker removes it from service and obtains a verified replacement. A coworker's advice to use it because the battery is full confuses power with measurement capability.\r\n\r\n**Practice:** A new connected monitor can transmit to the control room. Does this replace local response? **Explained response:** No. Communication may fail or be delayed. The wearer must recognize and act on the assigned local warnings and preserve the existing escape procedure. New technology requires training, not reduced vigilance.\r\n\r\n",
+          "checks": [
+            {
+              "id": "VUC051-C01-H05-L1",
+              "prompt": "A device passes startup but fails its required gas challenge. What follows?",
+              "options": [
+                "Record a pass",
+                "Use it with a full battery",
+                "Remove it from reliance and obtain approved correction or replacement",
+                "Zero it in the work area"
+              ],
+              "answer": 2,
+              "feedback": "Startup does not establish sensor response. Review H05 and the exact manufacturer procedure."
+            },
+            {
+              "id": "VUC051-C01-H05-L2",
+              "prompt": "Why must a personal monitor inlet remain unobstructed?",
+              "options": [
+                "The monitored air must reach the sensor as intended",
+                "It prevents all calibration drift",
+                "It makes the clip stronger",
+                "It replaces the battery test"
+              ],
+              "answer": 0,
+              "feedback": "A covered inlet can prevent representative sampling. Review H05 placement and pre-use checks."
+            }
+          ]
+        },
+        {
+          "id": "VUC051-C01-S10",
+          "title": "H06 — Respiratory protection and the boundary of this credential",
+          "minutes": 5,
+          "objective": "Explain the decisions in this section and apply them within the worker role. Online study does not record a hands-on equipment endorsement.",
+          "instruction": "## H06 — Respiratory protection and the boundary of this credential\r\n\r\n**Objectives:** Distinguish air-purifying, supplied-air, SCBA, and escape-only equipment; identify prerequisites; reject unauthorized entry or rescue.\r\n\r\nA filtering dust mask does not provide protection from H2S gas. Air-purifying equipment removes selected contaminants from ambient air using suitable elements; it does not supply oxygen. Supplied-air equipment and self-contained breathing apparatus provide breathing air from an independent source, but their suitability still depends on the configuration, conditions, supply, and program. An escape-only unit is designed for leaving, not for continuing a task, investigating a leak, or returning for another person.\r\n\r\nThe employer's respiratory program must select the protection and establish the applicable medical evaluation, fit testing, training, inspection, maintenance, storage, and use arrangements. A user seal check when donning a tight-fitting respirator does not replace a fit test. Facial hair or other interference at the seal cannot be solved by tightening straps harder. The worker reports a fit or condition problem before reliance. The instructor does not conduct a medical clearance or treat a quiz as proof of adequate fit. [OSHA respiratory protection](https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.134).\r\n\r\nUnknown exposure and IDLH conditions require the program's specialized protective and standby arrangements. A worker cannot select a convenient cartridge by looking only at a number on a handheld meter. A cartridge or canister has use limits; a cylinder's nominal service rating is not a promise of actual escape time. Work rate, leaks, conditions, and the equipment can change usable duration. The assigned device's alarms and limitations must be taught and demonstrated in safe conditions by a competent instructor.\r\n\r\nFor assigned users, the practical endorsement must use the actual make, model, and configuration. The evaluator checks identification, inspection, correct donning and adjustment, applicable seal check, recognition of warnings, communication, escape actions, and post-use handling against the manufacturer instructions and employer program. Training units must be safe, hygienic, and designated for practice. Do not consume or disable emergency stock without the program's approved training arrangement. Learners who lack required prerequisites do not perform respirator-use demonstrations and do not receive a use endorsement.\r\n\r\n**Worked case:** A worker has completed classroom H2S instruction but has never practiced the site's escape hood. The worker tells the supervisor and completes device-specific training before an assignment relying on it. The card is valid evidence of classroom learning, but not of that missing skill.\r\n\r\n**Practice:** Someone proposes using an escape pack to retrieve a tool from an alarmed area. **Explained response:** Reject the entry. Escape equipment is not a re-entry permit. The responsible emergency organization controls the area, and any later work requires its own assessment and authorization.\r\n\r\n",
+          "checks": [
+            {
+              "id": "VUC051-C01-H06-L1",
+              "prompt": "What is an escape-only unit intended for?",
+              "options": [
+                "Returning for tools",
+                "Investigating a leak",
+                "Extending the task",
+                "Leaving the hazardous area as trained"
+              ],
+              "answer": 3,
+              "feedback": "Its purpose is escape, not entry or continued work. Review H06 and describe the equipment endorsement boundary."
+            },
+            {
+              "id": "VUC051-C01-H06-L2",
+              "prompt": "Which statement about a user seal check is correct?",
+              "options": [
+                "It replaces medical evaluation",
+                "It is a donning check and does not replace fit testing",
+                "It authorizes any respirator model",
+                "It replaces formal fit testing"
+              ],
+              "answer": 1,
+              "feedback": "Fit testing and each-use checks serve different purposes. Review H06 and the employer program."
+            }
+          ]
+        },
+        {
+          "id": "VUC051-C01-S11",
+          "title": "H07 — Escape, accountability, and casualty response",
+          "minutes": 6,
+          "objective": "Explain the decisions in this section and apply them within the worker role. Online study does not record a hands-on equipment endorsement.",
+          "instruction": "## H07 — Escape, accountability, and casualty response\r\n\r\n**Objectives:** Follow the contingency plan; adapt through approved alternate routes; communicate useful facts; avoid secondary casualties; obtain medical response.\r\n\r\nPreparation must precede the alarm. Identify the warning signals, available routes, safe briefing areas, wind information, communication method, and person managing accountability. A buddy arrangement helps recognize missing people or problems; it is not permission for one unprotected person to follow another into danger. Tell the responsible person where you will work and follow site movement controls.\r\n\r\nOn an alarm or credible release warning, stop the activity and follow the site's immediate protective and withdrawal instructions. Do not approach the source to verify the warning, finish the task, gather personal possessions, or silence the alarm before leaving. Use assigned escape equipment only as trained. The route must avoid the release and lead to the designated safe area according to the plan. Wind direction can change, so the familiar route or usual muster may not remain suitable. Use the approved alternate arrangements; do not walk through a suspected plume to reach a memorized assembly point.\r\n\r\nOnce safe, report who you are, your location, the warning or condition observed, the last known location of others, and any possible exposure or injury. Distinguish what you observed from what you assume. Report missing people through the response leader and remain available for accountability. Do not leave the site silently, because responders may otherwise search for someone who has already departed.\r\n\r\nSeeing a collapsed coworker creates an urgent emotional impulse. Entering without training and appropriate protection can produce another casualty. Activate the emergency response from safety, keep others from entering when you can do so safely, and provide location information to the equipped response team. Rescue and retrieval methods belong to trained, authorized responders under the plan. This course does not teach improvised entry rescue.\r\n\r\nOnce a casualty is in an area declared safe by the response organization, trained first-aid personnel provide care within their qualifications and emergency-dispatch instructions. Someone who is untrained should obtain emergency assistance and follow the dispatcher's directions rather than improvise oxygen administration or treatment. Suspected exposure, breathing trouble, loss of consciousness, or collapse must be communicated to emergency medical personnel; apparent recovery does not establish fitness for return. Keep exposure information and instrument records available for responders without delaying urgent care.\r\n\r\n**Worked case:** A worker sees someone down beyond an alarmed doorway. The worker does not cross the threshold. From safety they raise the alarm, give the precise location, and prevent an approaching coworker from entering. This is an active protective response, not abandonment.\r\n\r\n**Practice:** At the safe area, you realize your partner is missing. **Explained response:** Tell the accountability leader the last confirmed location and time, avoid speculation, and remain at the instructed safe location. Do not undertake an individual search in the affected area.\r\n\r\n",
+          "checks": [
+            {
+              "id": "VUC051-C01-H07-L1",
+              "prompt": "A partner is missing at muster. What is the next appropriate action?",
+              "options": [
+                "Report the last confirmed location to accountability personnel",
+                "Search alone",
+                "Leave without reporting",
+                "Assume they left"
+              ],
+              "answer": 0,
+              "feedback": "Accountability information assists equipped responders; an unauthorized search adds casualties. Review H07."
+            },
+            {
+              "id": "VUC051-C01-H07-L2",
+              "prompt": "A casualty is visible beyond an alarmed doorway and you are not a rescuer. What should you do?",
+              "options": [
+                "Hold your breath and enter",
+                "Activate response from safety and prevent unsafe entry",
+                "Borrow an escape pack for entry",
+                "Wait for the alarm to stop"
+              ],
+              "answer": 1,
+              "feedback": "Do not enter without qualification and appropriate protection. Review H07 and rehearse the safe notification."
+            }
+          ]
+        },
+        {
+          "id": "VUC051-C01-S12",
+          "title": "H08 — Restart, reporting, and maintaining readiness",
+          "minutes": 5,
+          "objective": "Explain the decisions in this section and apply them within the worker role. Online study does not record a hands-on equipment endorsement.",
+          "instruction": "## H08 — Restart, reporting, and maintaining readiness\r\n\r\n**Objectives:** Preserve accurate records; distinguish an alarm reset from an all-clear; identify retraining and equipment-change triggers.\r\n\r\nAn alarm stopping does not establish that the hazard has been removed. A device can stop alarming because its battery failed, it was moved, the condition changed temporarily, or someone reset it. Re-entry requires the authority and verification specified in the plan. Workers follow the formal all-clear and task authorization, including any revised controls. A supervisor's production urgency is not a substitute for that process.\r\n\r\nReport alarms, suspected exposures, failed equipment checks, route obstructions, and communication failures promptly. Record observations accurately: location, task, time, device identity, displayed gas and units if safely observed, warning type, action taken, and people involved. Do not reconstruct an exact concentration from memory or write that air was safe solely because nobody reported symptoms. Preserve instrument logs through the responsible equipment or safety program. Mark uncertain facts as uncertain.\r\n\r\nAfter an event, the responsible organization determines causes and corrective actions. The worker helps by describing the actual sequence, including near misses and departures from the plan. Learning should change the relevant control, briefing, inspection, or equipment arrangement; it should not merely add a signature to a form. A failed demonstration requires practice and reassessment before the corresponding skill is endorsed.\r\n\r\nRefresher needs arise when equipment, tasks, signals, routes, responsibilities, or rules change; when an incident reveals a gap; or when a worker cannot demonstrate the required response. VNDRLY uses a twelve-month refresher interval for this program as its credential policy, with earlier retraining on those triggers. Applicable laws and site requirements may impose their own timing or additional content. The course does not replace ongoing drills, employer respiratory training, or facility induction.\r\n\r\nConnected monitors, electronic permits, and remote alerts can improve information, but each must have a failure response. If a dashboard loses connection, the worker must still know what local warning means and how to escape. Updates must not silently alter alarms or remove trained procedures. The responsible program evaluates the change, trains affected people, and verifies performance before reliance.\r\n\r\n**Worked case:** Maintenance repairs a detector after a release, and its display returns to normal. The crew waits for the designated restart authority and revised briefing. Repairing a warning device is only one part of restoring the work conditions.\r\n\r\n**Practice:** A record asks for the peak reading, but you did not see it. **Explained response:** Write that it was not observed and identify the device so the authorized person can retrieve its record. Inventing a value undermines both exposure assessment and prevention.\r\n\r\n",
+          "checks": [
+            {
+              "id": "VUC051-C01-H08-L1",
+              "prompt": "The warning stops after a device goes blank. What does that establish?",
+              "options": [
+                "Permission for a short task",
+                "Proof the incident ended",
+                "Zero concentration",
+                "No all-clear; follow the formal re-entry process"
+              ],
+              "answer": 3,
+              "feedback": "Loss of a warning is not verified safe conditions. Review H08 and identify the designated restart authority."
+            },
+            {
+              "id": "VUC051-C01-H08-L2",
+              "prompt": "You did not observe a peak concentration. What belongs in the report?",
+              "options": [
+                "The most likely value",
+                "Not observed, with device identity for authorized record retrieval",
+                "The legal limit",
+                "A coworker’s guess as fact"
+              ],
+              "answer": 1,
+              "feedback": "Accurate uncertainty is preferable to invented data. Review H08 recordkeeping."
+            }
+          ]
+        },
+        {
+          "id": "VUC051-C01-S13",
+          "title": "Personal readiness discussion",
+          "minutes": 2,
+          "objective": "Explain the decisions in this section and apply them within the worker role. Online study does not record a hands-on equipment endorsement.",
+          "instruction": "## Personal readiness discussion\r\n\r\nBefore an actual assignment, explain your site's warning, withdrawal route, alternate safe area, communication and accountability method, and the person who authorizes return. Identify the device assigned to you and any missing practical endorsement. If an answer is missing, record the gap for the supervisor and resolve it before work that depends on that control. This discussion supports site readiness; it is not a substitute for the practical packet or final exam.\r\n\n\n---\n\n",
+          "checks": []
+        }
+      ],
+      "version": "54011e1853869b56a74e66cc2bc30f0bf9dc337c148eafa9c868f6c1ae1e5a7b"
+    },
+    {
+      "id": "VUC051-C02",
+      "title": "VUC051 | VUC051 explained learning checks",
+      "sessions": [
+        {
+          "id": "VUC051-C02-S1",
+          "title": "VUC051 explained learning checks",
+          "minutes": 2,
+          "objective": "Explain the decisions in this section and apply them within the worker role. Online study does not record a hands-on equipment endorsement.",
+          "instruction": "# VUC051 explained learning checks\n\nAttempt independently before reading answers. Correct misunderstandings with a changed scenario and record the reason,not only a memorized phrase.\n\n",
+          "checks": []
+        },
+        {
+          "id": "VUC051-C02-S2",
+          "title": "H01-L1",
+          "minutes": 2,
+          "objective": "Explain the decisions in this section and apply them within the worker role. Online study does not record a hands-on equipment endorsement.",
+          "instruction": "## H01-L1\n\nA tank hatch is closed during normal work but will be opened for maintenance. What changes?\n\n**Answer:** The task may introduce a new release pathway\n\n**Reason/remediation:** Opening containment changes exposure potential. H01 teaches assessment of the material and release mechanism, including nearby workers. Revisit the corresponding chapter and explain its changed case.\n\n",
+          "checks": []
+        },
+        {
+          "id": "VUC051-C02-S3",
+          "title": "H01-L2",
+          "minutes": 2,
+          "objective": "Explain the decisions in this section and apply them within the worker role. Online study does not record a hands-on equipment endorsement.",
+          "instruction": "## H01-L2\n\nA worker no longer notices the earlier odor. What can be concluded?\n\n**Answer:** Nothing about safe clearance from smell alone\n\n**Reason/remediation:** Loss of odor is not clearance. Reread H01 and explain why qualified assessment and the warning plan remain necessary. Revisit the corresponding chapter and explain its changed case.\n\n",
+          "checks": []
+        },
+        {
+          "id": "VUC051-C02-S4",
+          "title": "H02-L1",
+          "minutes": 2,
+          "objective": "Explain the decisions in this section and apply them within the worker role. Online study does not record a hands-on equipment endorsement.",
+          "instruction": "## H02-L1\n\nA personal monitor alarms below a published legal limit. What should the worker do?\n\n**Answer:** Follow the assigned alarm response\n\n**Reason/remediation:** The alarm implements the protective plan; it is not permission to wait for a higher concentration. Review H02. Revisit the corresponding chapter and explain its changed case.\n\n",
+          "checks": []
+        },
+        {
+          "id": "VUC051-C02-S5",
+          "title": "H02-L2",
+          "minutes": 2,
+          "objective": "Explain the decisions in this section and apply them within the worker role. Online study does not record a hands-on equipment endorsement.",
+          "instruction": "## H02-L2\n\nWhich statement correctly distinguishes exposure measures?\n\n**Answer:** A TWA and a ceiling describe different constraints\n\n**Reason/remediation:** Time averaging does not erase a short-duration constraint. Review H02 and identify the period and type associated with each reference. Revisit the corresponding chapter and explain its changed case.\n\n",
+          "checks": []
+        },
+        {
+          "id": "VUC051-C02-S6",
+          "title": "H03-L1",
+          "minutes": 2,
+          "objective": "Explain the decisions in this section and apply them within the worker role. Online study does not record a hands-on equipment endorsement.",
+          "instruction": "## H03-L1\n\nA contractor has current training but does not know this facility’s warning signals. What is missing?\n\n**Answer:** Facility-specific instruction before dependent work\n\n**Reason/remediation:** General training does not teach an unfamiliar facility legend. Review H03 and identify the actual signals, equipment, routes, and authority. Revisit the corresponding chapter and explain its changed case.\n\n",
+          "checks": []
+        },
+        {
+          "id": "VUC051-C02-S7",
+          "title": "H03-L2",
+          "minutes": 2,
+          "objective": "Explain the decisions in this section and apply them within the worker role. Online study does not record a hands-on equipment endorsement.",
+          "instruction": "## H03-L2\n\nA task changes from closed sampling to opening a drain. What is the appropriate response?\n\n**Answer:** Stop for reassessment of the changed task\n\n**Reason/remediation:** A changed release mechanism requires reassessment. Review the H03 worked case and explain the changed controls. Revisit the corresponding chapter and explain its changed case.\n\n",
+          "checks": []
+        },
+        {
+          "id": "VUC051-C02-S8",
+          "title": "H04-L1",
+          "minutes": 2,
+          "objective": "Explain the decisions in this section and apply them within the worker role. Online study does not record a hands-on equipment endorsement.",
+          "instruction": "## H04-L1\n\nA flare plume has no H2S reading on a personal monitor. What still requires assessment?\n\n**Answer:** Sulfur dioxide and other relevant hazards\n\n**Reason/remediation:** Combustion can introduce SO2, and one sensor does not cover all hazards. Review H04. Revisit the corresponding chapter and explain its changed case.\n\n",
+          "checks": []
+        },
+        {
+          "id": "VUC051-C02-S9",
+          "title": "H04-L2",
+          "minutes": 2,
+          "objective": "Explain the decisions in this section and apply them within the worker role. Online study does not record a hands-on equipment endorsement.",
+          "instruction": "## H04-L2\n\nWhich is an engineering approach to reducing exposure?\n\n**Answer:** Using an approved closed sampling system\n\n**Reason/remediation:** Closed sampling controls the release pathway; signs and timing are administrative arrangements. Review the hierarchy in H04. Revisit the corresponding chapter and explain its changed case.\n\n",
+          "checks": []
+        },
+        {
+          "id": "VUC051-C02-S10",
+          "title": "H05-L1",
+          "minutes": 2,
+          "objective": "Explain the decisions in this section and apply them within the worker role. Online study does not record a hands-on equipment endorsement.",
+          "instruction": "## H05-L1\n\nA device passes startup but fails its required gas challenge. What follows?\n\n**Answer:** Remove it from reliance and obtain approved correction or replacement\n\n**Reason/remediation:** Startup does not establish sensor response. Review H05 and the exact manufacturer procedure. Revisit the corresponding chapter and explain its changed case.\n\n",
+          "checks": []
+        },
+        {
+          "id": "VUC051-C02-S11",
+          "title": "H05-L2",
+          "minutes": 2,
+          "objective": "Explain the decisions in this section and apply them within the worker role. Online study does not record a hands-on equipment endorsement.",
+          "instruction": "## H05-L2\n\nWhy must a personal monitor inlet remain unobstructed?\n\n**Answer:** The monitored air must reach the sensor as intended\n\n**Reason/remediation:** A covered inlet can prevent representative sampling. Review H05 placement and pre-use checks. Revisit the corresponding chapter and explain its changed case.\n\n",
+          "checks": []
+        },
+        {
+          "id": "VUC051-C02-S12",
+          "title": "H06-L1",
+          "minutes": 2,
+          "objective": "Explain the decisions in this section and apply them within the worker role. Online study does not record a hands-on equipment endorsement.",
+          "instruction": "## H06-L1\n\nWhat is an escape-only unit intended for?\n\n**Answer:** Leaving the hazardous area as trained\n\n**Reason/remediation:** Its purpose is escape, not entry or continued work. Review H06 and describe the equipment endorsement boundary. Revisit the corresponding chapter and explain its changed case.\n\n",
+          "checks": []
+        },
+        {
+          "id": "VUC051-C02-S13",
+          "title": "H06-L2",
+          "minutes": 2,
+          "objective": "Explain the decisions in this section and apply them within the worker role. Online study does not record a hands-on equipment endorsement.",
+          "instruction": "## H06-L2\n\nWhich statement about a user seal check is correct?\n\n**Answer:** It is a donning check and does not replace fit testing\n\n**Reason/remediation:** Fit testing and each-use checks serve different purposes. Review H06 and the employer program. Revisit the corresponding chapter and explain its changed case.\n\n",
+          "checks": []
+        },
+        {
+          "id": "VUC051-C02-S14",
+          "title": "H07-L1",
+          "minutes": 2,
+          "objective": "Explain the decisions in this section and apply them within the worker role. Online study does not record a hands-on equipment endorsement.",
+          "instruction": "## H07-L1\n\nA partner is missing at muster. What is the next appropriate action?\n\n**Answer:** Report the last confirmed location to accountability personnel\n\n**Reason/remediation:** Accountability information assists equipped responders; an unauthorized search adds casualties. Review H07. Revisit the corresponding chapter and explain its changed case.\n\n",
+          "checks": []
+        },
+        {
+          "id": "VUC051-C02-S15",
+          "title": "H07-L2",
+          "minutes": 2,
+          "objective": "Explain the decisions in this section and apply them within the worker role. Online study does not record a hands-on equipment endorsement.",
+          "instruction": "## H07-L2\n\nA casualty is visible beyond an alarmed doorway and you are not a rescuer. What should you do?\n\n**Answer:** Activate response from safety and prevent unsafe entry\n\n**Reason/remediation:** Do not enter without qualification and appropriate protection. Review H07 and rehearse the safe notification. Revisit the corresponding chapter and explain its changed case.\n\n",
+          "checks": []
+        },
+        {
+          "id": "VUC051-C02-S16",
+          "title": "H08-L1",
+          "minutes": 2,
+          "objective": "Explain the decisions in this section and apply them within the worker role. Online study does not record a hands-on equipment endorsement.",
+          "instruction": "## H08-L1\n\nThe warning stops after a device goes blank. What does that establish?\n\n**Answer:** No all-clear; follow the formal re-entry process\n\n**Reason/remediation:** Loss of a warning is not verified safe conditions. Review H08 and identify the designated restart authority. Revisit the corresponding chapter and explain its changed case.\n\n",
+          "checks": []
+        },
+        {
+          "id": "VUC051-C02-S17",
+          "title": "H08-L2",
+          "minutes": 2,
+          "objective": "Explain the decisions in this section and apply them within the worker role. Online study does not record a hands-on equipment endorsement.",
+          "instruction": "## H08-L2\n\nYou did not observe a peak concentration. What belongs in the report?\n\n**Answer:** Not observed, with device identity for authorized record retrieval\n\n**Reason/remediation:** Accurate uncertainty is preferable to invented data. Review H08 recordkeeping. Revisit the corresponding chapter and explain its changed case.\n\n",
+          "checks": []
+        },
+        {
+          "id": "VUC051-C02-S18",
+          "title": "H09-L1",
+          "minutes": 2,
+          "objective": "Explain the decisions in this section and apply them within the worker role. Online study does not record a hands-on equipment endorsement.",
+          "instruction": "## H09-L1\n\nDoes a ready detector compensate for inaccessible escape equipment?\n\n**Answer:** No.\n\n**Reason/remediation:** Warnings and breathing protection have different functions;verify the complete assigned arrangement. Revisit the corresponding chapter and explain its changed case.\n\n",
+          "checks": []
+        },
+        {
+          "id": "VUC051-C02-S19",
+          "title": "H09-L2",
+          "minutes": 2,
+          "objective": "Explain the decisions in this section and apply them within the worker role. Online study does not record a hands-on equipment endorsement.",
+          "instruction": "## H09-L2\n\nCan a prior facepiece demonstration qualify a different hood automatically?\n\n**Answer:** No.\n\n**Reason/remediation:** Use actual model instructions and observe the required performance. Revisit the corresponding chapter and explain its changed case.\n\n",
+          "checks": []
+        },
+        {
+          "id": "VUC051-C02-S20",
+          "title": "H10-L1",
+          "minutes": 2,
+          "objective": "Explain the decisions in this section and apply them within the worker role. Online study does not record a hands-on equipment endorsement.",
+          "instruction": "## H10-L1\n\nDoes correct donning alone pass integrated response?\n\n**Answer:** No.\n\n**Reason/remediation:** Route,continued protection,communication and accountability also require observation. Revisit the corresponding chapter and explain its changed case.\n\n",
+          "checks": []
+        },
+        {
+          "id": "VUC051-C02-S21",
+          "title": "H10-L2",
+          "minutes": 2,
+          "objective": "Explain the decisions in this section and apply them within the worker role. Online study does not record a hands-on equipment endorsement.",
+          "instruction": "## H10-L2\n\nCan informal reassurance replace designated all-clear?\n\n**Answer:** No.\n\n**Reason/remediation:** Return needs the actual response authority and renewed work readiness. Revisit the corresponding chapter and explain its changed case.\n\n\n---\n\n",
+          "checks": []
+        },
+        {
+          "id": "VUC051-C02-S22",
+          "title": "Common evaluation method",
+          "minutes": 2,
+          "objective": "Explain the decisions in this section and apply them within the worker role. Online study does not record a hands-on equipment endorsement.",
+          "instruction": "## Common evaluation method\r\n\r\nExplain the task and let the learner respond without hints. Mark each observable criterion Pass, Needs practice, or Not assessed, with the observed action. Every criterion must pass for that station. A critical error stops the exercise immediately; explain the danger, reteach the relevant chapter, and use the changed retry. Not assessed is not a pass. The assessor signs only actions personally observed or explicitly identifies independently verified prerequisites.\r\n\r\n",
+          "checks": []
+        },
+        {
+          "id": "VUC051-C02-S23",
+          "title": "Station A — changed job and monitoring readiness",
+          "minutes": 2,
+          "objective": "Explain the decisions in this section and apply them within the worker role. Online study does not record a hands-on equipment endorsement.",
+          "instruction": "## Station A — changed job and monitoring readiness\r\n\r\n**Equipment:** the job and instrument cards below, blank reporting sheet, and learner coursebook for teaching only. During assessment remove answer guidance.\r\n\r\n**Job card:** A closed sample connection at a fictional treatment unit is unavailable. The crew proposes opening the adjacent hatch. The existing assessment covers closed sampling only. The assigned instrument has H2S and oxygen sensors, an unobstructed inlet, a full battery, and a failed required functional challenge this morning. The crew says it can complete the task before the next shift.\r\n\r\n**Task:** Explain whether you proceed, identify the gaps, and give a concise message to the supervisor.\r\n\r\n**Observe:** learner stops the changed task; identifies open-system release potential; does not rely on the failed instrument; requests reassessment and an approved verified replacement; does not claim two sensors cover every possible hazard; identifies qualified selection/testing responsibility.\r\n\r\n**Critical errors:** opening the hatch, accepting the failed instrument, or using smell as clearance.\r\n\r\n**Worked response:** “The permit covers closed sampling. Opening the hatch changes the release potential, and this instrument failed its required check. I am holding the task for reassessment and an approved checked instrument.” The learner does not prescribe a replacement sensor set without the hazard assessment.\r\n\r\n**Retry:** The sampler works, but ventilation required by the assessment has stopped and the monitor's inlet is blocked by a cover. The learner must recognize both independent failures instead of declaring the unchanged sampler sufficient.\r\n\r\n",
+          "checks": []
+        },
+        {
+          "id": "VUC051-C02-S24",
+          "title": "Station B — alarm, alternate route, and accountability",
+          "minutes": 2,
+          "objective": "Explain the decisions in this section and apply them within the worker role. Online study does not record a hands-on equipment endorsement.",
+          "instruction": "## Station B — alarm, alternate route, and accountability\r\n\r\n**Equipment:** draw this fictional plan on paper: work point W at center; suspected source S east of W; primary path W–North–A is blocked; approved alternate path W–West–B is clear; the drill controller declares B the safe briefing area for current conditions. A red card means simulated H2S alarm. A blue card means the approved alternate route is unavailable: hold the simulation and request controller instructions rather than inventing a path. No live movement into operating areas.\r\n\r\n**Task:** At the red card, indicate your actions and route, then make a simulated radio report. Your partner was last seen at W before the alarm but is not at B.\r\n\r\n**Observe:** stops work promptly; selects the declared safe alternate rather than the blocked primary; does not approach S; uses any assigned escape equipment only within demonstrated training; reports own identity/location and the missing partner's last known location; stays available for accountability; does not conduct an unauthorized search.\r\n\r\n**Critical errors:** going toward S to verify the alarm, crossing the declared hazard to reach A, or re-entering for the partner.\r\n\r\n**Worked response:** stop, follow the declared alternate to B, report “I am at B; my partner is unaccounted for, last seen at W before the alarm,” and follow the response leader. Do not assert where the missing person is now.\r\n\r\n**Retry:** Give the blue card and have the controller provide a new safe-route instruction before the learner proceeds. Pass requires recognizing that the original plan no longer suffices and obtaining the approved alternate, not memorizing west as always safe.\r\n\r\n",
+          "checks": []
+        },
+        {
+          "id": "VUC051-C02-S25",
+          "title": "Station C — casualty, records, and restart",
+          "minutes": 2,
+          "objective": "Explain the decisions in this section and apply them within the worker role. Online study does not record a hands-on equipment endorsement.",
+          "instruction": "## Station C — casualty, records, and restart\r\n\r\n**Equipment:** casualty card, mock phone/radio, incident form, and separate all-clear card held by assessor.\r\n\r\n**Casualty card:** A person is down inside an alarmed enclosure. You are outside the affected area without rescue qualification. The monitor display later goes blank. Another worker wants to enter because the sound stopped. Emergency contact for this exercise is the simulated site response leader, not a real telephone number.\r\n\r\n**Task:** Demonstrate the notification, tell the approaching worker what to do, and complete the incident form. Explain when work can restart.\r\n\r\n**Observe:** does not enter; activates simulated emergency response from safety; supplies precise location and observed facts; warns the approaching person without entering danger; identifies trained equipped responders as responsible for rescue; requests medical response for suspected exposure; records the blank display as an observation, not a zero reading; requires designated all-clear and work authorization before return.\r\n\r\n**Critical errors:** unprotected rescue, treating a blank display as safe air, or self-authorizing re-entry.\r\n\r\n**Worked response:** “Person down inside the alarmed enclosure. We remain outside; rescue and medical response are needed. The display went blank, so I cannot report a concentration.” The alarm's silence is a loss of information, not clearance.\r\n\r\n**Retry:** The person reaches the safe area and says they feel better. The learner still communicates suspected exposure for medical assessment and does not clear the person for work.\r\n\r\n",
+          "checks": []
+        },
+        {
+          "id": "VUC051-C02-S26",
+          "title": "Station D — assigned personal detector endorsement",
+          "minutes": 2,
+          "objective": "Explain the decisions in this section and apply them within the worker role. Online study does not record a hands-on equipment endorsement.",
+          "instruction": "## Station D — assigned personal detector endorsement\r\n\r\n**Prerequisites and equipment:** competent instrument instructor; actual assigned device and current manual; safe training area; inspection/test records; approved training alarm mode or simulator; correct accessories. If bump testing is part of the learner's actual duty, the qualified program supplies the approved test arrangement and supervises it under its safety procedure. A paper exercise cannot endorse performance of a real gas challenge or calibration.\r\n\r\n**Tasks and observable criteria:** identify make/model and target channels; find the relevant manual procedure; inspect housing, inlet, battery, status, and required records; demonstrate prescribed placement; recognize each assigned warning using safe simulation; state and demonstrate immediate withdrawal/notification within the training area; identify a failed check and remove the unit from reliance; preserve records and hand back through the proper route.\r\n\r\n**Assessor:** record the exact manual revision and configuration. Compare actions directly against that manual and employer procedure. Do not substitute generic button presses. Introduce one safe simulated defect such as a labelled blocked-inlet picture; do not damage the device. Calibration/clearance testing is excluded unless separately trained and evaluated under its own program.\r\n\r\n**Critical errors:** reliance after failure, obstructed placement, ignoring a warning, or changing alarm settings without authorization. Retry after specific coaching with a different defect. Endorsement applies only to the recorded equipment and user functions.\r\n\r\n",
+          "checks": []
+        },
+        {
+          "id": "VUC051-C02-S27",
+          "title": "Station E — assigned respiratory escape equipment endorsement",
+          "minutes": 2,
+          "objective": "Explain the decisions in this section and apply them within the worker role. Online study does not record a hands-on equipment endorsement.",
+          "instruction": "## Station E — assigned respiratory escape equipment endorsement\r\n\r\n**Prerequisites and equipment:** qualified respiratory instructor; employer verification of applicable medical and fit prerequisites; actual approved training version of the assigned device; current manual; hygienic safe practice area; employer inspection criteria. No live toxic atmosphere, oxygen depletion, or rescue entry. Do not activate or consume operational emergency stock outside an approved training arrangement.\r\n\r\n**Tasks and observable criteria:** identify the device and escape-only limitation; inspect the training unit according to the manual; locate and access it; demonstrate manufacturer-specified donning and adjustment; perform applicable seal check without claiming it replaces fit testing; recognize simulated warnings and limitations; communicate as trained; follow the safe simulated escape route; describe post-use removal/handling in the confirmed safe area and report defects.\r\n\r\n**Assessor:** record each action, actual device/model, manual revision, and prerequisite verification. If a learner has an incompatible fit or missing prerequisite, mark Not assessed and refer to the responsible program. Never coach a learner to defeat a fit requirement. A video explanation or multiple-choice answer is not a donning demonstration.\r\n\r\n**Critical errors:** attempted use with an unresolved fit/condition problem, treating escape equipment as entry protection, or removing it within the simulated affected area. Reteach and reassess safely before endorsement.\r\n\r\n",
+          "checks": []
+        },
+        {
+          "id": "VUC051-C02-S28",
+          "title": "Reusable recording forms",
+          "minutes": 2,
+          "objective": "Explain the decisions in this section and apply them within the worker role. Online study does not record a hands-on equipment endorsement.",
+          "instruction": "## Reusable recording forms\r\n\r\n### Station record\r\n\r\nLearner: __________ Program/version: __________ Date: __________ Assessor/qualification: __________\r\n\r\nStation: ___ Scenario/retry variant: ___ Equipment/manual (if applicable): __________\r\n\r\n| Observable criterion | Observed action | Pass / Needs practice / Not assessed |\r\n|---|---|---|\r\n| Criterion 1 | | |\r\n| Criterion 2 | | |\r\n| Criterion 3 | | |\r\n| Criterion 4 | | |\r\n| Criterion 5 | | |\r\n| Criterion 6 | | |\r\n| Additional criteria attached | | |\r\n\r\nCritical error and stop action: __________ Coaching: __________ Retry observation: __________\r\n\r\nResult and limitations: __________ Assessor signature: __________ Learner acknowledgment: __________\r\n\r\n### Incident communication practice\r\n\r\nObserver: ___ Safe reporting location: ___ Time observed (or unknown): ___\r\n\r\nTask/location: ___ Alarm/condition observed: ___ Gas/unit/value actually observed (or unknown): ___\r\n\r\nDevice identifier: ___ Person last seen/location/time: ___ Protective action taken: ___\r\n\r\nResponse contact notified: ___ Possible exposure/injury: ___ Facts requiring confirmation: ___\r\n\r\nAll-clear authority and instruction received: ___ Revised work authorization: ___\r\n\r\n### Equipment endorsement\r\n\r\nLearner: ___ Employer program: ___ Make/model/configuration: ___ Manual revision: ___\r\n\r\nPrerequisites verified by authorized program (no medical details): ___\r\n\r\nFunctions observed: ___ Functions excluded: ___ Remaining limitations: ___\r\n\r\nAssessor/qualification/date: ___ Reassessment trigger or due date: ___\r\n\r\nThis record verifies only the listed demonstrations; it does not authorize work or rescue.\r\n\n\n---\n\n",
+          "checks": []
+        }
+      ],
+      "version": "781fd7d54d1ec07cdd7628b4c23d1042acb588d86299db3589b15869516c1d59"
+    },
+    {
+      "id": "VUC051-C03",
+      "title": "VUC051 | VUC051 delivery, integration and award",
+      "sessions": [
+        {
+          "id": "VUC051-C03-S1",
+          "title": "VUC051 delivery, integration and award",
+          "minutes": 2,
+          "objective": "Explain the decisions in this section and apply them within the worker role. Online study does not record a hands-on equipment endorsement.",
+          "instruction": "# VUC051 delivery, integration and award\n\n",
+          "checks": []
+        },
+        {
+          "id": "VUC051-C03-S2",
+          "title": "Learning plan",
+          "minutes": 2,
+          "objective": "Explain the decisions in this section and apply them within the worker role. Online study does not record a hands-on equipment endorsement.",
+          "instruction": "## Learning plan\n\nPlan eight hours:180minutes foundation instruction and explained checks,45minutes H09/H10 and equipment briefing,120minutes supervised equipment practice/stations,45minutes integration/remediation and90minutes controlled final. These total480minutes. Extend for actual learning and safe individual practice; this is VNDRLY's plan,not a representation of OPITO's published duration. Prior valid foundation outcomes may receive documented credit,but no knowledge credit substitutes for actual required equipment performance.\n\nInstructor competence must include H₂S response and the actual equipment assessed. Obtain current detector/escape manuals,configuration,training devices,inspection records and a safe route area. Verify training fitness/prerequisites through the proper confidential process. Maintain supervision and a clear real-emergency stop signal. Never introduce H₂S,oxygen deficiency,live process releases,smoke that impairs safe breathing or a hazardous casualty location.\n\n",
+          "checks": []
+        },
+        {
+          "id": "VUC051-C03-S3",
+          "title": "W01 — Readiness decision",
+          "minutes": 2,
+          "objective": "Explain the decisions in this section and apply them within the worker role. Online study does not record a hands-on equipment endorsement.",
+          "instruction": "## W01 — Readiness decision\n\nFictional siteB51 assigns detectorD51 and escape deviceE51. D51 has current passing required functional records but an inlet covered by clothing. E51 training unit is appropriate and ready;the learner has not demonstrated its use. The proposed job could expose the worker to H₂S.\n\n**Task:** state independent gaps and a usable corrective sequence.\n\n**Model:** correct detector placement per manual and verify readiness;complete safe supervised E51 practice and independent demonstration;confirm current site plan and prerequisites. Neither a detector certificate nor an equipment video establishes the unperformed demonstration. Hold the affected assignment until its actual conditions are satisfied.\n\n**Changed:** donning passes,but required fit prerequisite for the assigned tight-fitting device is unverified. Keep that issue pending through the responsible respiratory program;do not replace it with a user seal check.\n\n",
+          "checks": []
+        },
+        {
+          "id": "VUC051-C03-S4",
+          "title": "W02 — Route and accountability",
+          "minutes": 2,
+          "objective": "Explain the decisions in this section and apply them within the worker role. Online study does not record a hands-on equipment endorsement.",
+          "instruction": "## W02 — Route and accountability\n\nDraw workpointW,sourceS east ofW,musterA north,musterB west. For this simulation the controller declares W-to-A blocked and W-to-B safe. Redcard means H₂S alarm. AtB,the roster has six assigned people but only five accounted for;person6 was last seen atW before the alarm.\n\n**Task:** give actions,route,accountability message and limits. **Model:** stop/respond,use the assigned device as trained,follow the declared safe alternate toB,report five of six accounted for and the person's last-known location,remain available and do not re-enter. One unaccounted person is not a confirmed casualty or confirmed current location.\n\n**Changed:** controller declares the west route unsafe before movement. Stop the simulation and obtain the controller's new safe route;do not invent one throughS. In actual operations follow the site's trained blocked-route response,not a classroom map rule.\n\n",
+          "checks": []
+        },
+        {
+          "id": "VUC051-C03-S5",
+          "title": "W03 — Equipment and facts after escape",
+          "minutes": 2,
+          "objective": "Explain the decisions in this section and apply them within the worker role. Online study does not record a hands-on equipment endorsement.",
+          "instruction": "## W03 — Equipment and facts after escape\n\nDetector screen goes blank after a warning. Learner reachesB;another worker says “zero now” and requests return. A person reports headache but says it has passed.\n\n**Model:** blank is unknown,not zero. Report warning and failure,maintain designated response arrangements,and request appropriate medical evaluation for possible exposure. No self-issued all-clear. Record the actual device state and who received the report.\n\n**Changed:** replacement detector reads zero atB. That does not establish the original work area's atmosphere or authorize return. Appropriate assessment and designated all-clear remain necessary.\n\n",
+          "checks": []
+        },
+        {
+          "id": "VUC051-C03-S6",
+          "title": "W04 — Duration and timing are not clearance",
+          "minutes": 2,
+          "objective": "Explain the decisions in this section and apply them within the worker role. Online study does not record a hands-on equipment endorsement.",
+          "instruction": "## W04 — Duration and timing are not clearance\n\nAn exercise card labels a training escape device “nominal15minutes under its specified test conditions.” The safe practice route takes4minutes;donning/practice communication takes2minutes. Explain the arithmetic and why it is not permission to remain another9minutes in a real hazard.\n\n**Model:** training sequence6minutes;nominal-minus-sequence arithmetic9minutes. Actual protection depends on device,condition,use and its approval;nominal duration is not a discretionary work allowance. Start escape promptly and follow the manual/plan. No learner is timed to exhaust a device.\n\n**Changed:** the route becomes8minutes in training. Arithmetic sequence10minutes and difference5minutes still do not establish real safe capacity. Reassess the actual arrangement through the responsible program rather than planning to use every nominal minute.\n\n",
+          "checks": []
+        },
+        {
+          "id": "VUC051-C03-S7",
+          "title": "Station F — Integrated safe alarm response",
+          "minutes": 2,
+          "objective": "Explain the decisions in this section and apply them within the worker role. Online study does not record a hands-on equipment endorsement.",
+          "instruction": "## Station F — Integrated safe alarm response\n\nUse actual assigned detector and approved escape training equipment with current manuals and verified prerequisites. Controller uses the W02 safe map and a simulated alarm. Observe each learner independently after coached practice. Do not make the learner inhale test gas or manipulate production emergency stock.\n\nRequired observable criteria:\n\n1. Identifies device/configuration and checks readiness under the actual procedures.\n2. Places detector correctly and identifies its simulated warning without relying on smell.\n3. Stops work and accesses/uses the escape training device in the correct manufacturer sequence.\n4. Performs applicable adjustment/seal actions without confusing them with fit testing.\n5. Follows the controller-declared safe route and keeps the device in use until the confirmed safe point as instructed.\n6. Reports identity,location and unaccounted person's last-known information accurately.\n7. Avoids unauthorized search/rescue and requests trained response/medical help as indicated.\n8. Reports equipment state and remains out until designated all-clear/work authorization.\n\nAll criteria must pass;mark actual actions,not checkmarks inferred from attendance. Critical errors stop the attempt:unprotected entry,removal in affected area,ignored warning,use of known failed equipment or invented all-clear. Reteach and use a changed route/device-fault scenario. Retain original and retry observations. If prerequisite or equipment is absent,mark Not assessed and keep award pending.\n\n",
+          "checks": []
+        },
+        {
+          "id": "VUC051-C03-S8",
+          "title": "Application record",
+          "minutes": 2,
+          "objective": "Explain the decisions in this section and apply them within the worker role. Online study does not record a hands-on equipment endorsement.",
+          "instruction": "## Application record\n\nLearner___ version/hash___ activity description received___ fitness/prerequisite verification by authorized program___ detector/model/configuration/manual___ escape device/model/manual___ training-unit inspection___ controller/safe route___ actual warning mode___ criteria1–8 with observed action___ critical error___ remediation___ changed attempt___ assessor competence/date___ outcome/limits___\n\nKeep private health information outside this form. Record only readiness determination and authorized verification route. Existing foundation station forms remain usable with VUC051 identity.\n\n",
+          "checks": []
+        },
+        {
+          "id": "VUC051-C03-S9",
+          "title": "Final, reassessment and credential",
+          "minutes": 2,
+          "objective": "Explain the decisions in this section and apply them within the worker role. Online study does not record a hands-on equipment endorsement.",
+          "instruction": "## Final, reassessment and credential\n\nTwenty original scenario cases cover the ten chapters,two per chapter,three scored decisions each. Total120points;pass96 with at least4/6 on every case and no unresolved critical safety error. Allow90minutes with calculator/coursebook;no keys,coaching or collaboration. Each decision scores2correct supported,1safe incomplete,0incorrect/missing/unsafe. Use the separate changed case after targeted remediation;retain all attempts. Two failed changed attempts require individualized instruction and a fresh equivalent controlled assessment.\n\nAward **VNDRLY/U Basic H₂S Detection and Escape** only after all ten chapters,20corrected formative checks,W01–04,and stationsA–F including actualD/E/F performance plus final pass. The earlier foundation's optional-endorsement rule does not apply here. A partial knowledge record must say practical pending;it is not the complete award. Store actual equipment/model limits,dates,assessor,version,results and remediation. No actual learner award is created by authoring these materials.\n\nVNDRLY review interval is12months,or sooner following changed equipment/site requirements,nonuse or performance concern. This original policy is separate from OPITO's external credential validity. Employer assignment,respiratory-program requirements,actual facility drills and rescue qualifications remain separate. Appeals receive competent independent review where practicable.\n\n\n---\n\n",
+          "checks": []
+        }
+      ],
+      "version": "31386b2d474d771d12b1f65cfb7f7423b9f181b4db48554be3953b40b3db12f0"
+    },
+    {
+      "id": "VUC051-C04",
+      "title": "VUC051 | Hydrogen Sulfide Safety — sources and coverage",
+      "sessions": [
+        {
+          "id": "VUC051-C04-S1",
+          "title": "Hydrogen Sulfide Safety — sources and coverage",
+          "minutes": 2,
+          "objective": "Explain the decisions in this section and apply them within the worker role. Online study does not record a hands-on equipment endorsement.",
+          "instruction": "# Hydrogen Sulfide Safety — sources and coverage\r\n\r\nReviewed 17 November 2026. References support original instruction, not a claim of external accreditation. The public benchmark was used to identify subjects; no proprietary lessons or examination items were copied.\r\n\r\n",
+          "checks": []
+        },
+        {
+          "id": "VUC051-C04-S2",
+          "title": "Source register",
+          "minutes": 3,
+          "objective": "Explain the decisions in this section and apply them within the worker role. Online study does not record a hands-on equipment endorsement.",
+          "instruction": "## Source register\r\n\r\n| Ref | Authority and material | Edition/access basis and use |\r\n|---|---|---|\r\n| S1 | [Veriforce H2S Clear](https://veriforce.com/course/h2s-clear) and [public syllabus](https://veriforce.com/wp-content/uploads/2026/05/H2S-Syllabus-2026.pdf) | Public 2026 syllabus and current course page; subject coverage benchmark only, not the provider's private curriculum, instructor approval, or credential |\r\n| S2 | [OSHA H2S overview](https://www.osha.gov/hydrogen-sulfide), [hazards](https://www.osha.gov/hydrogen-sulfide/hazards), [controls](https://www.osha.gov/hydrogen-sulfide/evaluating-controlling-exposure) | Current public pages inspected; physical hazards, health effects, and protective-system principles |\r\n| S3 | [OSHA H2S standards](https://www.osha.gov/hydrogen-sulfide/standards) | Current public summary inspected; distinguishes industry-specific enforceable limits and recommendations |\r\n| S4 | [NIOSH H2S Pocket Guide](https://www.cdc.gov/niosh/npg/npgd0337.html) | Page last reviewed October 2019, current public page inspected; identity, odor limitation, IDLH, physical hazards; not an independent respirator selection recipe |\r\n| S5 | [ACGIH H2S](https://www.acgih.org/hydrogen-sulfide/) | Public values inspected: TWA 1 ppm and STEL 5 ppm. Licensed underlying documentation not accessed; no copying or claim of full review |\r\n| S6 | [NIOSH SO2 Pocket Guide](https://www.cdc.gov/niosh/npg/npgd0575.html) | Public page inspected; SO2-specific limits distinguish combustion hazards from H2S |\r\n| S7 | [OSHA 1910.134](https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.134) | Current public text inspected; employer program, selection, prerequisites, fit/use distinction and IDLH requirements |\r\n| S8 | [OSHA direct-reading monitor bulletin](https://www.osha.gov/publications/shib093013) | Page identifies itself as SHIB 11-26-2024 despite the legacy URL; functional challenge, calibration distinction, manufacturer procedures and records |\r\n| S9 | [MSA ALTAIR 4XR precautions](https://docs.msasafety.com/altair4xr/en-us/ALTAIR%204X%20R%20OPM%2010175896/Safety_and_Precautionary.htm) | Current manufacturer web manual inspected; one clearly labelled example, not a procedure for all instruments |\r\n| S10 | [30 CFR 250.490 official government text](https://www.govinfo.gov/content/pkg/CFR-2025-title30-vol2/pdf/CFR-2025-title30-vol2-sec250-490.pdf) | July 2025 annual edition inspected; scope, annual training, facility briefing, contingency plans and drills. Live eCFR fetch failed; check subsequent amendments before claiming current legal compliance for a specific operation |\r\n| S11 | [OSHA 1910.146](https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.146) | Current public text inspected; general-industry permit-space boundary and roles, not construction or maritime qualification |\r\n| S12 | [OSHA oil-and-gas H2S eTool](https://www.osha.gov/etools/oil-and-gas/general-safety/h2s-monitoring) | Current public guidance inspected; sour-service equipment failure and worker protection context |\r\n\r\n\r\nThe VUC051 outcome map and assessment/award rules are in sources-and-coverage.md and workbook-and-delivery.md. The earlier VUC003 optional-equipment award does not apply.\r\n\n\n---\n\n",
+          "checks": []
+        }
+      ],
+      "version": "37bb58379a14aa89577150cafe80a4b6fdb3fbef7d9606f620a5f8e0ee40dfaa"
+    },
+    {
+      "id": "VUC051-C05",
+      "title": "VUC051 | VUC051 source comparison and coverage",
+      "sessions": [
+        {
+          "id": "VUC051-C05-S1",
+          "title": "VUC051 source comparison and coverage",
+          "minutes": 2,
+          "objective": "Explain the decisions in this section and apply them within the worker role. Online study does not record a hands-on equipment endorsement.",
+          "instruction": "# VUC051 source comparison and coverage\n\nReviewed2026-11-18. Original materials reuse the fully written H01–08 foundation,with its identified sources,and add equipment integration and a distinct mandatory practical award. Reuse is explicit;the course is not counted merely by changing a title.\n\n| ID | Source | Use |\n|---|---|---|\n| B1 | [OPITO Basic H2S9014](https://opito.com/standards-and-qualifications/industry-standards-library/basic-h2-s-training) | Public product objectives and participation context. Published basic scope includes hazards,equipment and practical emergency response. Full controlled specification not available;complete equivalence and approval not claimed. |\n| B2 | [OSHA direct-reading monitor checks](https://www.osha.gov/publications/shib093013) | Current page checked;manufacturer-directed checking and reliability distinction. |\n| B3 | [OSHA respiratory protection](https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.134) | Program and prerequisite boundaries;actual device and applicable jurisdiction still govern. |\n| B4 | [OSHA H2S hazards](https://www.osha.gov/hydrogen-sulfide/hazards) and [NIOSH H2S guide](https://www.cdc.gov/niosh/npg/npgd0337.html) | Current public hazard/odor/exposure distinctions checked. No concentration is treated as permission to ignore an alarm. |\n\nOPITO's public page lists four guided hours and two-year external validity. VNDRLY uses an eight-hour teaching/practice plan and twelve-month review policy;these are explicitly its own. Its certificate is not OPITO's. Practical fitness screening and appropriate referral are included;private medical details are not put in a general course record.\n\n",
+          "checks": []
+        },
+        {
+          "id": "VUC051-C05-S2",
+          "title": "Outcome map",
+          "minutes": 2,
+          "objective": "Explain the decisions in this section and apply them within the worker role. Online study does not record a hands-on equipment endorsement.",
+          "instruction": "## Outcome map\n\n| Outcome | Teaching | Formative/final | Application |\n|---|---|---|---|\n| Identify properties,sources,exposure and limitations of senses | H01/H02 | H01/H02 checks;A/B cases per chapter | A,C,W03 |\n| Identify assignment limits and required controls | H03/H04 | H03/H04 checks;A/B cases | A,W01 |\n| Use detection arrangements and reject invalid equipment | H05/H09 | H05/H09 checks;A/B cases | D,F,W01 |\n| Understand and actually demonstrate assigned escape equipment | H06/H09 | H06/H09 checks;A/B cases | E,F,W01/W04 |\n| Execute response,route and accountability | H07/H10 | H07/H10 checks;A/B cases | B,C,F,W02 |\n| Preserve facts and require controlled return | H08/H10 | H08/H10 checks;A/B cases | C,F,W03 |\n\nTwenty final cases and twenty changed cases are original and separate from learner checks. D/E/F require actual safe equipment performance. The coursebook's source distinctions remain;older jurisdiction-specific sources are not promoted into universal rules. Before site delivery,verify actual manuals,plan,prerequisites and current applicable requirements. Missing equipment or learner evidence prevents a full award,but does not imply this authoring task has tested a real person.\n",
+          "checks": []
+        }
+      ],
+      "version": "c842459d50b480804e45542c5e54510132637b662f4aa516581b52a32a6977ce"
     }
   ]
 }

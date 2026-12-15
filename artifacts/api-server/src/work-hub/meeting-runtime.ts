@@ -44,6 +44,12 @@ export function presentUserIds(runtime: MeetingRuntime, now = Date.now()) {
     .map((value) => value.userId))];
 }
 
+export const MEETING_PARTICIPANT_LIMIT = 18;
+export function meetingHasSeat(runtime: MeetingRuntime, userId: number, now = Date.now()) {
+  const present = [...new Set([...presentUserIds(runtime, now), ...meetingAdmittedUserIds(runtime)])];
+  return present.includes(userId) || present.length < MEETING_PARTICIPANT_LIMIT;
+}
+
 export function meetingDeviceConnections(runtime: MeetingRuntime): Record<string, MeetingDevicePresence> {
   if (runtime.connections) return runtime.connections;
   return Object.fromEntries(Object.entries(runtime.presence ?? {}).map(([userId, value]) => {

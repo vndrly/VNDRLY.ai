@@ -181,3 +181,68 @@
 
 
 .library-page [data-certification-card] [data-certification-heading] { align-items:flex-start; }
+
+/* Keep library cards and their shared compact controls aligned with Work Hub. */
+.library-page { display:flex; flex-direction:column; gap:12px; }
+.library-page > * { margin-block:0 !important; }
+.library-page .library-toolbar { display:flex; align-items:flex-start; gap:8px; }
+.library-page .library-toolbar > div { flex:1; min-width:0; }
+.library-page .library-toolbar > .sitecom-mini-button { flex:none; margin-left:auto; }
+.library-page .library-action,
+.library-page .training-policy-typography .library-action {
+ height:32px !important; min-height:32px !important; max-height:32px !important;
+ padding:0 10px; font:400 12px/16px Inter,sans-serif; white-space:nowrap;
+}
+.library-page .library-action > span { font:inherit; }
+.library-page .library-card-title { font:700 17px/22px Inter,sans-serif; }
+.library-page .library-card-title svg { width:20px; height:20px; flex:none; }
+.library-page [data-certification-heading] { gap:8px; align-items:center !important; }
+
+.library-page [aria-label="Certification validity"] { display:flex; flex-wrap:wrap; column-gap:16px; row-gap:4px; padding-top:4px; font:400 12px/16px Inter,sans-serif; }
+.library-page [data-certification-heading] :is(h2,h3),
+.library-page [aria-label="VNDRLY/U catalog"] > h2 { margin:0; font:700 17px/22px Inter,sans-serif; }
+
+/* Certification catalog: explicit layout instead of missing utility spacing. */
+.library-page section[aria-label="VNDRLY/U catalog"] > header {
+ display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap;
+ gap:8px; margin:0 0 12px; padding:0 0 12px; border-bottom:1px solid #ffffff26;
+}
+.library-page section[aria-label="VNDRLY/U catalog"] > header h2 { margin:0; }
+.library-page [aria-label="Certification list"] { display:flex; flex-direction:column; gap:12px; padding-right:8px; overflow-y:auto; overflow-x:hidden; }
+.library-page [aria-label="Certification list"] > * { margin:0 !important; flex:none; }
+.library-page [data-certification-card] [data-certification-heading] { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.library-page [data-certification-card] [data-certification-heading] h3 { flex:1; min-width:0; }
+.library-page [aria-label="VNDRLY/U catalog"] [data-card-heading-title] { display:flex; align-items:center; gap:8px; font:700 17px/22px Inter,sans-serif !important; }
+.library-page [aria-label="VNDRLY/U catalog"] [data-card-heading-title] > svg { width:20px; height:20px; flex:none; }
+.library-page [data-certification-details] { margin-top:8px; font:400 12px/18px Inter,sans-serif; color:#b9b9bf; }
+.library-page [data-certification-details] > p { margin:0; }
+.library-page [data-certification-card] [data-certification-progress] { margin:4px 0 0 28px; font:400 12px/18px Inter,sans-serif; text-align:left; }
+
+.library-page [aria-label="Certification filter"] {
+ display:flex; align-items:center; flex-wrap:wrap; gap:8px; margin-left:auto;
+}
+
+.library-page [aria-label="Certification list"] {
+ padding-inline:0; scrollbar-gutter:auto !important;
+}
+
+
+
+/* Summary rows must not reserve an empty scrollbar strip on the right. */
+.library-page .hub-certificates .hub-training-content { scrollbar-gutter:auto; }
+
+.library-page :is([aria-label="Online training"],[aria-label="Certification assessment"]) { display:flex; flex-direction:column; gap:12px; }
+.library-page :is([aria-label="Online training"],[aria-label="Certification assessment"]) .vendor-mini-card-button {
+ align-self:flex-start; height:32px !important; min-height:32px !important; max-height:32px !important;
+ padding:0 12px; font:400 12px/16px Inter,sans-serif;
+}
+.library-page :is([aria-label="Current lesson"],[aria-label="Certification assessment"]) fieldset { display:flex; flex-direction:column; gap:8px; margin:12px 0 0; padding:12px 0; border-top:1px solid #ffffff26; }
+.library-page :is([aria-label="Current lesson"],[aria-label="Certification assessment"]) fieldset label { display:flex; align-items:flex-start; gap:8px; }
+
+.library-page [data-testid="certification-program-reference"] [data-card-heading-title],
+.library-page [data-testid="certification-program-reference"] > h2 {
+ font:700 17px/22px Inter,sans-serif !important;
+}
+.library-page .vendor-mini-card-button { height:32px !important; min-height:32px !important; max-height:32px !important; padding:0 12px; font:400 12px/16px Inter,sans-serif; }
+
+.library-page [aria-label="Online training"] { margin-block:12px !important; }

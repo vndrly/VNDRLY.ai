@@ -150,6 +150,7 @@ export interface AssistantOptions {
    */
   pageContext?: {
     path: string;
+    focusMode?: boolean;
     entityId?: number | null;
     currentLocation?: AskVLocationContext;
   };
@@ -252,6 +253,7 @@ export function useAssistant(opts: AssistantOptions = {}) {
   // user sends a second message before the first one finishes we abort
   // the in-flight reader so its `done` event doesn't clobber state.
   const abortRef = useRef<AbortController | null>(null);
+  const sendInFlightRef = useRef(false);
 
   const ensureConversation = useCallback(async (): Promise<number> => {
     if (stateless) {
@@ -389,7 +391,8 @@ export function useAssistant(opts: AssistantOptions = {}) {
   const send = useCallback(
     async (text: string, inputMode: "web_text" | "web_voice" = "web_text", confirmationReference?: string) => {
       const trimmed = text.trim();
-      if (!trimmed || streaming) return;
+      if (!trimmed || sendInFlightRef.current) return;
+      sendInFlightRef.current=true;
 
       // Lock out any in-flight loadLatest() before we mutate state so
       // a slow restore can't overwrite the user's optimistic message
@@ -519,7 +522,7 @@ export function useAssistant(opts: AssistantOptions = {}) {
                       id: evt.assistantMessageId ? `db-${evt.assistantMessageId}` : m.id,
                       serverId: evt.assistantMessageId,
                       content: clientMessage || evt.content || m.content,
-                      ...(windowConversationKey ? { toolCalls: evt.toolCalls } : {}),
+                      toolCalls: evt.toolCalls,
                       pending: false,
                     }
                   : m,
@@ -569,6 +572,7 @@ export function useAssistant(opts: AssistantOptions = {}) {
         setStreaming(false);
         setActiveTool(null);
         abortRef.current = null;
+        sendInFlightRef.current=false;
       }
     },
     [ensureConversation, streaming, windowConversationKey],
@@ -846,7 +850,7 @@ async function consumeSse(
       }
       else if (eventName === "usage_alert" && parsed && typeof parsed === "object" && typeof (parsed as { message?: unknown }).message === "string") await onEvent({ type: "usage_alert", message: (parsed as { message: string }).message });
       else if (eventName === "done") {
-        const payload = parsed as { content: string; assistantMessageId?: number };
+        const payload = parsed as { content: string; assistantMessageId?: number;toolCalls?:AssistantMessage["toolCalls"] };
         if (shouldOfferAskVVisualResult(payload.content)) {
           window.dispatchEvent(new CustomEvent("askv:show-results", { detail: { content: payload.content } }));
         }
@@ -854,6 +858,7 @@ async function consumeSse(
           type: "done",
           content: payload.content,
           assistantMessageId: payload.assistantMessageId,
+          toolCalls: payload.toolCalls,
         });
       }
       else if (eventName === "error") await onEvent({ type: "error", message: (parsed as { message: string }).message });

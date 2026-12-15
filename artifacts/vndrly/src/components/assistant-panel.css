@@ -1,5 +1,21 @@
 .portal-layout[data-work-hub=true] .work-hub-surface .askv-conversation-frame { overflow: hidden; }
 [data-testid="assistant-panel"] { overflow: hidden; }
+/* Ask V modal uses the same 12px body inset and compact controls as SiteCom dialogs. */
+[data-testid="assistant-panel"][data-askv-modal] { padding:0 !important; gap:0 !important; border-radius:14px; background-color:#242426 !important; }
+[data-testid="assistant-panel"][data-askv-modal] { width:min(560px, calc(100vw - 32px)) !important; height:min(662px, calc(100dvh - 32px)) !important; min-height:min(662px, calc(100dvh - 32px)) !important; }
+[data-testid="assistant-panel"][data-askv-modal] [data-testid="assistant-header"] { min-height:64px; margin:0 12px; border-bottom:1px solid #454548; }
+[data-testid="assistant-panel"][data-askv-modal] [data-testid="assistant-header"] > .relative { min-height:64px; padding:8px 0; gap:8px; }
+[data-testid="assistant-panel"][data-askv-modal] [data-testid="assistant-header"] [data-testid="app-modal-header-controls"] { gap:8px; margin:0; align-items:center; }
+[data-testid="assistant-panel"][data-askv-modal] [data-testid="assistant-conversation-scroll"] { padding:12px !important; }
+[data-testid="assistant-panel"][data-askv-modal] > form { margin:0 12px; padding:12px 0 !important; border-color:#454548; }
+[data-testid="assistant-panel"][data-askv-modal] > .modal-safe-footer { margin:0 12px; padding:8px 0 12px !important; border-color:#454548; }
+[data-testid="assistant-panel"][data-askv-modal] :is(.vendor-mini-card-button,.modal-safe-footer button) { height:32px; min-height:32px; font:400 12px/16px Inter,sans-serif; }
+[data-testid="assistant-panel"][data-askv-modal] [data-testid^="assistant-quick-"],
+[data-testid="assistant-panel"][data-askv-modal] [data-testid="assistant-conversation-scroll"] button:not(.sitecom-mini-button):not(.askv-composer-control) { min-height:32px; font:400 12px/16px Inter,sans-serif; }
+[data-testid="assistant-panel"][data-askv-modal] .askv-archive-select { height:32px !important; min-height:32px !important; margin:0; font:400 12px/18px Inter,sans-serif; }
+[data-testid="assistant-panel"][data-askv-modal] [data-testid="app-modal-header-controls"] .sitecom-mini-button { height:33px !important; min-height:33px !important; }
+[data-testid="assistant-panel"] .askv-composer > .sitecom-mini-button { height:33px !important; min-height:33px !important; width:33px !important; flex:0 0 33px; }
+[data-testid="assistant-panel"][data-askv-modal] .askv-greeting-bubble { width:100%; max-width:100%; padding:12px; font:400 14px/21px Inter,sans-serif; }
 [data-testid="assistant-panel"] .askv-archive-select {
   box-sizing: border-box;
   min-height: 32px;

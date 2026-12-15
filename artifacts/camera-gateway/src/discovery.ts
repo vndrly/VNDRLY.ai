@@ -51,7 +51,7 @@ export type GatewayConfig = {
     protocols: Array<"onvif" | "rtsp">;
     address: string;
     credentialRef?: string;
-    channels: Array<{ stableKey: string; name: string; mediaPath: string }>;
+    channels: Array<{ stableKey: string; name: string; mediaPath: string; snapshotUrl?:string; snapshotAuthorizationEnv?:string }>;
   }>;
 };
 

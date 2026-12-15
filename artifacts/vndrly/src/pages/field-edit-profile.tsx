@@ -50,6 +50,7 @@ export default function FieldEditProfile({ inline = false, expanded = true, summ
   const [passwordOpen, setPasswordOpen] = useState(false);
   const [employeeDetails, setEmployeeDetails] = useState(false);
   const [photoPath, setPhotoPath] = useState<string | null>(null);
+  const [failedPhotoUrl,setFailedPhotoUrl]=useState<string|null>(null);
   const [directPhotoUrl, setDirectPhotoUrl] = useState<string | null>(null);
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
@@ -202,8 +203,8 @@ export default function FieldEditProfile({ inline = false, expanded = true, summ
       {summary}
       <div className={inline ? "gate-profile-photo" : "flex flex-col items-center pb-4"}>
         <label className="relative cursor-pointer" data-testid="photo-picker">
-          {url ? (
-            <img src={url} alt="" className="w-24 h-24 rounded-full object-cover border-2 border-border" />
+          {url && (!inline || failedPhotoUrl !== url) ? (
+            <img src={url} alt="" className="w-24 h-24 rounded-full object-cover border-2 border-border" onError={inline ? ()=>setFailedPhotoUrl(url) : undefined} />
           ) : (
             <div className="w-24 h-24 rounded-full bg-[var(--brand-primary)] flex items-center justify-center border-2 border-[var(--brand-primary)]">
               <UserIcon className="w-10 h-10 text-muted-foreground" />

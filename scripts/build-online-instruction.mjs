@@ -2,11 +2,13 @@ import {readFileSync,writeFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import assert from 'node:assert/strict';
 import {siteSecurity} from '../research/safety-program/online-instruction/site-security.mjs';
+import {h2sDefinitions} from '../research/safety-program/online-instruction/h2s.mjs';
 import {siteSecurityAssessment} from '../research/safety-program/online-instruction/site-security-assessment.mjs';
 const source=JSON.parse(readFileSync('research/safety-program/energy-safety-core/course.json','utf8')).content.training;
 const catalog=JSON.parse(readFileSync('research/safety-program/certifications-115/catalog-publication.json','utf8'));
 const digest=value=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
 const courses=[];
+const h2s=h2sDefinitions(catalog);
 for(const lesson of source.lessons.filter(l=>/^ESC\d\d$/.test(l.id))){
  const course=catalog.courses.find(c=>c.id.startsWith('VUC001-')&&c.title.endsWith(`| ${lesson.title}`));
  assert(course,`Canonical course missing: ${lesson.id}`);
@@ -57,7 +59,8 @@ for(const [index,section] of siteSecurity.sections.entries()){
 const securityProgram={id:'VUC116',title:'VNDRLY/U Site Security',equivalentCertification:null,courseIds:courses.filter(c=>c.id.startsWith('VUC116-')).map(c=>c.id),description:siteSecurity.purpose};
 assert.equal(siteSecurityAssessment.questions.length,20);
 for(const q of siteSecurityAssessment.questions)assert(q.correct>=0&&q.correct<q.options.length);
-const certifications=JSON.stringify({programs:[securityProgram],exams:[{programId:'VUC116',passingPercent:siteSecurityAssessment.scoring.passingPercent,questions:siteSecurityAssessment.questions}]},null,2)+'\n';
+courses.push(...h2s.courses.map(c=>({...c,version:digest(c.sessions)})));
+const certifications=JSON.stringify({programs:[securityProgram],exams:[{programId:'VUC116',passingPercent:siteSecurityAssessment.scoring.passingPercent,questions:siteSecurityAssessment.questions},...h2s.exams]},null,2)+'\n';
 const certificationsTarget='artifacts/api-server/src/data/online-certifications.json';
 if(process.argv.includes('--check'))assert.equal(readFileSync(certificationsTarget,'utf8'),certifications);else writeFileSync(certificationsTarget,certifications);
 const output=JSON.stringify({courses},null,2)+'\n';

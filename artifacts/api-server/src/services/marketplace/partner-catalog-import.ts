@@ -1,3 +1,4 @@
+import { siteSecurityServiceNames } from "../../lib/service-names";
 import { createHash } from "node:crypto";
 import { and, eq, sql } from "drizzle-orm";
 import { z } from "zod";
@@ -8,11 +9,13 @@ export const catalogImportInput = z.object({
   sourceBase64: z.string().min(1).max(1400000).regex(/^[A-Za-z0-9+/]*={0,2}$/),
   mode: z.enum(["preview", "import"]),
 }).strict();
-export type CatalogSourceRow = { row: number; code: string; name: string; category: string; description: string; unit: string; original: Record<string, string> };
+export type CatalogSourceRow = { row: number; code: string; name: string; category: string; description: string; unit: string; original: Record<string, string>;
+  identifiers?: { supplierPartNumber: string; purchaseCategory: string; itemMaster: string } };
 export type CatalogImportRow = CatalogSourceRow & { outcome: "new" | "duplicate" | "conflict" | "created"; workTypeId?: number; reason?: string };
 export type CatalogImportReport = { sourceHash: string; fileName: string; rows: CatalogImportRow[]; created: number; duplicates: number; conflicts: number; replayed?: boolean; importId?: number };
 type Existing = { id: number; name: string; category: string; description: string | null; code?: string | null; unit?: string | null };
 const normalized = (value: string) => value.trim().toLowerCase();
+const headerKey = (value: string) => normalized(value).replace(/[\s_/#-]+/g, "");
 
 /** RFC-style CSV reader: preserves quoted commas, escaped quotes and multiline source cells. */
 export function parsePartnerCatalog(sourceBase64: string): { hash: string; rows: CatalogSourceRow[] } {
@@ -46,7 +49,18 @@ export function parsePartnerCatalog(sourceBase64: string): { hash: string; rows:
   if (quoted) throw new MarketplaceError(400, "catalog.invalid_csv");
   if (cell.length || record.length || closed) { endCell(); records.push(record); }
   const headers = records.shift()?.map(normalized) ?? [];
-  if (!headers.includes("name") || headers.some(header => !header) || new Set(headers).size !== headers.length)
+  const keys = headers.map(headerKey);
+  // Accounting lookup sheets are references, not supplier service inventories.
+  if (keys.some(key => ["majoraccount", "minoraccount", "glaccountdescription", "subfeaturedescription", "acctrange"].includes(key)))
+    throw new MarketplaceError(400, "catalog.headers_required");
+  const aliases = { name: ["name", "title", "sourcetitle", "servicedescription", "productservice"],
+    category: ["category", "servicecategory"], description: ["description", "sourcedescription"],
+    unit: ["unit", "units", "unitofmeasure"], code: ["code", "partnercatalogcode", "buyeritemid"],
+    supplierPartNumber: ["partitemid", "part", "itemid", "supplierpartnumber"], purchaseCategory: ["purchasecategory"], itemMaster: ["itemmaster"] };
+  const columns = Object.fromEntries(Object.entries(aliases).map(([field, options]) => [field, options.map(key => keys.indexOf(key)).filter(index => index >= 0)]));
+  // OpenContract's shorter template uses Description as the item label.
+  if (!columns.name.length && keys.includes("description")) columns.name = [keys.indexOf("description")];
+  if (!columns.name.length || headers.some(header => !header) || new Set(keys).size !== keys.length)
     throw new MarketplaceError(400, "catalog.headers_required");
   if (records.length > 5000) throw new MarketplaceError(400, "catalog.too_many_rows");
   const rows: CatalogSourceRow[] = [];
@@ -54,10 +68,17 @@ export function parsePartnerCatalog(sourceBase64: string): { hash: string; rows:
     if (cells.every(cell => !cell.trim())) return;
     if (cells.length !== headers.length) throw new MarketplaceError(400, "catalog.invalid_columns");
     const original = Object.fromEntries(headers.map((header, i) => [header, cells[i]]));
-    const name = original.name.trim();
+    const get = (field: keyof typeof aliases) => {
+      const values = columns[field].map(index => cells[index].trim()).filter(Boolean);
+      if (new Set(values).size > 1) throw new MarketplaceError(400, "catalog.invalid_row");
+      return values[0] ?? "";
+    };
+    const name = siteSecurityServiceNames({ name: get("name") }).name;
     if (!name || name.length > 500 || cells.some(cell => cell.length > 10000)) throw new MarketplaceError(400, "catalog.invalid_row");
-    rows.push({ row: index + 2, code: (original.code ?? "").trim(), name, category: (original.category ?? "").trim() || "Uncategorized",
-      description: (original.description ?? "").trim(), unit: (original.unit ?? "").trim(), original });
+    const identifiers = { supplierPartNumber: get("supplierPartNumber"), purchaseCategory: get("purchaseCategory"), itemMaster: get("itemMaster") };
+    // A partner import uses buyer identifiers. A supplier part number stays separate.
+    rows.push({ row: index + 2, code: get("code") || identifiers.purchaseCategory || identifiers.itemMaster, name, category: siteSecurityServiceNames({ name, category: get("category") || "Uncategorized" }).category!,
+      description: get("description") || (original[headers[keys.indexOf("detailcomments")]] ?? "").trim(), unit: get("unit"), original, identifiers });
   });
   if (!rows.length) throw new MarketplaceError(400, "catalog.empty");
   return { hash: createHash("sha256").update(bytes).digest("hex"), rows };
@@ -65,8 +86,13 @@ export function parsePartnerCatalog(sourceBase64: string): { hash: string; rows:
 
 /** Same name is not enough to merge different service scope. Existing records are never overwritten. */
 export function planPartnerCatalog(rows: CatalogSourceRow[], existing: Existing[]): CatalogImportRow[] {
+  existing = existing.map(siteSecurityServiceNames);
   const names = new Map(existing.map(row => [normalized(row.name), { ...row, unit: row.unit ?? null, code: row.code ?? null }]));
+  const codes = new Map<string, Set<string>>();
+  for (const row of existing) if (row.code) codes.set(row.code, new Set([...(codes.get(row.code) ?? []), normalized(row.name)]));
   return rows.map(row => {
+    if (row.code && [...(codes.get(row.code) ?? [])].some(name => name !== normalized(row.name)))
+      return { ...row, outcome: "conflict", reason: "Code already identifies another service name; review required" };
     const prior = names.get(normalized(row.name));
     if (prior) {
       const equivalent = normalized(prior.category) === normalized(row.category) && (prior.description ?? "").trim() === row.description &&
@@ -75,6 +101,7 @@ export function planPartnerCatalog(rows: CatalogSourceRow[], existing: Existing[
         reason: equivalent ? "Same normalized name and supplied scope; no change" : "Name already exists with different or unverified scope/code/unit; review required" };
     }
     names.set(normalized(row.name), { id: 0, name: row.name, category: row.category, description: row.description, unit: row.unit, code: row.code });
+    if (row.code) codes.set(row.code, new Set([normalized(row.name)]));
     return { ...row, outcome: "new" };
   });
 }

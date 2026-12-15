@@ -6,6 +6,8 @@ import { usePollCampaigns } from "./use-poll-campaigns";
 import { Hash, ClipboardList } from "lucide-react";
 import WorkdayControls from "@/components/workday-controls";
 import { useEffect, useState } from "react";
+import { CalendarModule as DashboardCalendar, MyTasksCard } from "@/pages/work-hub";
+import { DashboardProfileCard } from "@/pages/gate-profile";
 import { useLocation } from "wouter";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
@@ -109,11 +111,14 @@ export function WorkHubHome() {
     {!nativeWorkday && <WorkdayControls watchControl={companyLogo ? <img className="shift-card-logo" src={companyLogo} alt={brand.name ?? ""} onError={() => setFailedLogos((failed) => [...failed, companyLogo])} /> : undefined} />}
     {home.isError && <>{!(typeof window !== "undefined" && /^\/work-hub\/?$/.test(window.location.pathname)) && <p role="alert">{c("Work Hub summaries are unavailable. Open a row to check its records.", "Los resúmenes no están disponibles. Abra una fila para consultar sus registros.")}</p>}</>}
     <div className="hub-home-columns" key={JSON.stringify(identity)}>
+      {!embeddedIosGatePage && <DashboardProfileCard />}
 
       {nativeCommunications ? <NativeTodaySlot card="communications" title={communicationsTitle} subtitle={communicationsSubtitle} onNavigate={navigate}
         rows={[...communicationSections.map(({ icon, ...row }) => ({ ...row, key: row.key === "chat" ? "chats" : row.key })),
           { key: "emails", label: emailLabel, value: emailValue }, ...emailRows]} />
       : <CommunicationsWorkspace dashboard onUnreadTotalChange={setCommunicationsUnread} />}
+      {!nativeWorkday && <DashboardCalendar dashboard/>}
+      <MyTasksCard />
       {nativeTasks ? <NativeWorkHubCardSource card="tasks"><DashboardTasks taskPath="/work-hub/managed-crews" startupRead={dashboardRead} /></NativeWorkHubCardSource> : <DashboardTasks actions={canManage && owner ? <CalendarTaskFlyout key={JSON.stringify(identity)} owner={owner} canAssign triggerLabel={c("Create task", "Crear tarea")} /> : undefined} />}
     </div>
 

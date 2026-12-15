@@ -2,6 +2,8 @@ import { formatTrainingTitle } from "@/lib/training-title";
 import {VendorAugmented} from "../repository-certifications";
 import React, { useState } from "react";
 import {RefreshCw} from "lucide-react";
+import { SiteComMiniButton } from "@/components/sitecom-mini-button";
+import "@/components/sitecom-surface.css";
 import {WorkHubFiles} from "../files";
 import {Switch} from "@/components/ui/switch";
 import {
@@ -159,8 +161,8 @@ export default function LibraryWorkspace({
     <View style={{ gap: 12 }}>
       {tab==="augmented"&&<VendorAugmented/>}
       <View style={{...card,position:"relative"}}>
-        <button type="button" aria-label={t("workHubLibrary.refresh")} title={t("workHubLibrary.refresh")} className="absolute right-3 top-3 flex h-8 w-8 items-center justify-center text-inherit focus-visible:outline focus-visible:outline-2 focus-visible:outline-current" style={{background:"transparent",border:0,boxShadow:"none"}} onClick={()=>void relevant.reload()}><RefreshCw aria-hidden="true" className="h-4 w-4"/></button>
-        <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent:"center", gap: 8,paddingInline:36 }}>
+        <div className="library-toolbar">
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
           {(canManage
             ? ["library", "training", "bundles", "augmented", "assignments"]
             : ["toComplete", "bundles", "assignments"]
@@ -180,6 +182,8 @@ export default function LibraryWorkspace({
             </TogglePillButton>
           ))}
         </View>
+        <SiteComMiniButton aria-label={t("workHubLibrary.refresh")} title={t("workHubLibrary.refresh")} icon={<RefreshCw aria-hidden="true" />} onClick={()=>void relevant.reload()} />
+        </div>
         {tab === "assignments" && <div data-testid="assignment-scope" style={{display:"flex",flexDirection:"row",alignItems:"center",justifyContent:"space-between",gap:8}}>
           <TogglePillButton disabled={!resumeCourse.data?.course} onPress={()=>{if(resumeCourse.data?.course)router.push(resumeCourse.data.course.href);}}>{t("workHubLibrary.continueCourse")}</TogglePillButton>
           <div style={{display:"flex",marginLeft:"auto",gap:8}}>

@@ -20,6 +20,7 @@ import { captureAskVMicrophone, meterAskVMicrophone } from "@/lib/askv-microphon
 import { observeAskVAudio } from "@/lib/askv-audio-waveform";
 
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
+const automaticTurnDetection = { type:"semantic_vad", eagerness:"low", createResponse:false, interruptResponse:true } as const;
 type WireTool = { name: string; description: string; parameters: Record<string, any> };
 type VoiceConfig = { clientSecret: string; model: string; voice: string; instructions: string; tools: WireTool[] };
 export type VoiceTranscript = { eventId: string; role: "user" | "assistant"; content: string; pending?: boolean };
@@ -49,6 +50,7 @@ type Live = {
   confirming?: boolean;
   confirmation?:ReturnType<typeof createConfirmationCapture>;
   confirmationListening?:boolean;
+  confirmationTicket?:number;
   setConfirmationCapture?:(listening:boolean,clear?:boolean)=>void;
   checkoutQuiet?: boolean;
   runTool?: Record<string, (raw: any, ctx?: any, details?: any) => Promise<string>>;
@@ -68,6 +70,12 @@ type Live = {
 const CHECK_IN_IDLE_MS = 30_000;
 type EndReason = "user" | "network" | "error" | "microphone" | "permission" | "unavailable" | "refresh";
 type Options = {
+  automaticTurns?: boolean;
+  onModalRequest?: (text: string) => Promise<void>;
+  onModalSpeechStarted?: () => void;
+  onHeaderRequest?: (text: string) => Promise<void>;
+  onHeaderGateTurn?: () => void;
+  onHeaderGateReply?: (text: string) => void;
   readApplicationContext?: () => VoiceApplicationContext;
   onTranscript?: (message: VoiceTranscript, sessionId: string) => void;
   onMutation?: (mutation: { name: string; refresh: string[] }) => void;
@@ -110,6 +118,8 @@ const watchDesk = createWatchGateForm({
 /** The same official Realtime SDK as iPhone, using its built-in browser WebRTC transport. */
 export function useAskVRealtime(options?: Options) {
   const latest = useRef(options); latest.current = options;
+  const delegatedModal=()=>Boolean(latest.current?.automaticTurns && latest.current.onModalRequest);
+  const separateSpeechOwner=()=>Boolean(latest.current?.onHeaderRequest)||delegatedModal();
   const [state, setState] = useState<AskVVoiceState>("stopped"), [error, setError] = useState<string | null>(null);
   const [activeTool, setActiveTool] = useState<string | null>(null);
   const [finishingUtterance,setFinishingUtterance]=useState(false);
@@ -134,7 +144,7 @@ export function useAskVRealtime(options?: Options) {
   /** The Gate form is taking the conversation: the assistant stays quiet. Not while it answers a turn the form declined. */
   const capturing = (live: Live, current = snapshot()) => !live.assistantTurn && live.checkIn.active(current);
   /** Hands a turn the Gate form declined to the assistant, whose answer must be heard. */
-  const toAssistant = (live: Live) => { live.assistantTurn = true; setError(null); if (live.playback) live.playback.muted = Boolean(live.checkoutQuiet); };
+  const toAssistant = (live: Live) => { live.assistantTurn = true; setError(null); if (live.playback) live.playback.muted = separateSpeechOwner() || Boolean(live.checkoutQuiet); };
   const settleFinishedAudio=(live:Live,heard:boolean)=>{
     const pending=live.finishAudio;if(!pending)return;
     clearTimeout(pending.timer);live.finishAudio=undefined;
@@ -151,7 +161,7 @@ export function useAskVRealtime(options?: Options) {
     live.confirmation?.stop();
     if(live.finishAudio){clearTimeout(live.finishAudio.timer);live.finishAudio.resolve(false);live.finishAudio=undefined;if(mounted.current)setFinishingUtterance(false);}
     live.prompts.hush(); clearTimeout(live.idle);
-    if (live.checkoutQuiet) stopAskVSpeech();
+    if (live.checkoutQuiet || latest.current?.automaticTurns) stopAskVSpeech();
     live.abort.abort(); live.ready = false;
     live.stopMicrophoneMeter?.(); live.stopWaveform?.();
     live.stopMicrophoneMeter = undefined; live.stopWaveform = undefined;
@@ -224,7 +234,17 @@ export function useAskVRealtime(options?: Options) {
   };
   /** Says where the open check-in stands when the operator comes back to it. False when none is open. */
   const confirmationKey=(live:Live):string|null=>{if(!valid(live)||pausedRef.current)return null;const review=live.checkIn.review(snapshot());if(review?.ready)return "checkin:"+review.key;const draft=readGateVoiceDraft();if(draft?.checkoutReview)return "watch-checkout:"+JSON.stringify([draft.gateStationId,draft.siteLocationId,draft.checkoutReview]);return live.pending?.name==="confirm_visitor_check_out"?"checkout:"+live.pending.args:null;};
-  const speakGatePrompt=(live:Live,text:string)=>{live.confirmation?.stop();const key=/say yes|confirm\?/i.test(text)?confirmationKey(live):null;const ticket=key?live.confirmation?.prepare(key):undefined;if(ticket===undefined)speakAskV(text);else speakAskV(text,"en-US",()=>{if(valid(live))live.confirmation?.begin(ticket);});armIdle(live);};
+  const speakGatePrompt=(live:Live,text:string)=>{
+    if(latest.current?.automaticTurns && live.prompts.busy()){live.prompts.ask(()=>valid(live)?text:null,false);return;}
+    live.confirmation?.stop();
+    const key=/say yes|confirm\?/i.test(text)?confirmationKey(live):null;
+    const ticket=key?live.confirmation?.prepare(key):undefined;
+    live.confirmationTicket=ticket;
+    if(!latest.current?.automaticTurns)latest.current?.onHeaderGateReply?.(text);
+    if(ticket===undefined)speakAskV(text);
+    else speakAskV(text,"en-US",()=>{if(valid(live))live.confirmation?.begin(ticket);});
+    armIdle(live);
+  };
   const whereLeftOff = (live: Live): boolean => {
     const current = snapshot(), review = live.checkIn.review(current);
     if (review?.ready) { live.promptedKey = review.key; live.prompts.say(checkInPrompt(review)); return true; }
@@ -247,7 +267,7 @@ export function useAskVRealtime(options?: Options) {
       if (!valid(live)) return;
       // Away from the Gate page a saved check-in ends there, so later requests reach the assistant again.
       live.checkIn.reset(); live.promptedKey = undefined; live.lastUser = undefined;
-      if (live.playback) live.playback.muted = Boolean(live.checkoutQuiet);
+      if (live.playback) live.playback.muted = separateSpeechOwner() || Boolean(live.checkoutQuiet);
       live.prompts.say(checkInReceipt(review, flags));
       // Saved: V goes quiet and closes her panel until she is called again.
       pause(live, true, true);
@@ -322,13 +342,13 @@ export function useAskVRealtime(options?: Options) {
     // Typing into the form counts as the operator still working on it.
     const reviewKey = live?.checkIn.review(current)?.key;
     if (live?.ready && reviewKey !== live.reviewKey) { live.reviewKey = reviewKey; armIdle(live); }
-    if (live?.playback) live.playback.muted = Boolean(live.checkoutQuiet) || live.gateTranscript?.trigger === "in" || capturing(live, current);
+    if (live?.playback) live.playback.muted = separateSpeechOwner() || Boolean(live.checkoutQuiet) || live.gateTranscript?.trigger === "in" || capturing(live, current);
     const gateAudio = isGateVoicePage(current.path);
     if (live?.ready && gateAudio !== live.gateAudio) {
       live.gateAudio = gateAudio;
       live.gateTranscript = undefined;
       if (gateAudio) live.checkIn.engage(current);
-      if (live.playback) live.playback.muted = Boolean(live.checkoutQuiet) || capturing(live, current);
+      if (live.playback) live.playback.muted = separateSpeechOwner() || Boolean(live.checkoutQuiet) || capturing(live, current);
     }
     setFocusMode(Boolean(live && (live.quickNote || gateCheckInFocusAvailable(snapshot()))));
     if (!live?.sdk || !live.config || !valid(live)) return;
@@ -360,11 +380,16 @@ export function useAskVRealtime(options?: Options) {
   };
   /** True when the turn was a Gate crossing; "watch" while the operator's watch is still being read for it. */
   const collectCheckIn = (live: Live, text: string, interrupted = false, watchRead = false, voiceItem?: string): boolean | "watch" => {
+    if(latest.current?.onHeaderRequest && !latest.current.automaticTurns && !gateVoiceTrigger(text)
+      && !gateEntryStarted(readGateVoiceDraft()) && !readGateVoiceDraft()?.checkoutReview && !live.pending && !live.askingGate && !live.checkIn.pending(snapshot()))return false;
+    // A separate request must not be mistaken for a visitor's next name/company field.
+    if(latest.current?.onHeaderRequest && !latest.current.automaticTurns && !gateVoiceTrigger(text)
+      && /^(?:(?:hey |okay |ok )?(?:v|vee)[,.:!\s]+)?(?:who|what|where|when|why|how|which|show|tell|find|search|list|graph|chart|compare|open|read|create|schedule|send|can you|could you|would you)\b/i.test(text.trim()))return false;
     if (isSiteComWorkflowCommand(text) || isSiteComCameraCommand(text) && readAskVSurfaceControls().some(control => control.id === "demo-camera-audio")) { live.checkIn.suspend(); live.prompts.hush(); live.confirmation?.stop(); live.promptedKey = undefined; return false; }
     const answering = live.assistantTurn;
     const taken = collectTurn(live, text, interrupted, watchRead, voiceItem);
     // The form took this turn: the assistant goes quiet again.
-    if (taken && answering) { live.assistantTurn = false; if (live.playback) live.playback.muted = Boolean(live.checkoutQuiet) || capturing(live); }
+    if (taken && answering) { live.assistantTurn = false; if (live.playback) live.playback.muted = separateSpeechOwner() || Boolean(live.checkoutQuiet) || capturing(live); }
     return taken;
   };
   const collectTurn = (live: Live, text: string, interrupted: boolean, watchRead: boolean, voiceItem?: string): boolean | "watch" => {
@@ -407,7 +432,7 @@ export function useAskVRealtime(options?: Options) {
       if (handled) { setError(null); setState("listening"); return true; }
       if (live.checkIn.active(current) && /^(?:cancel(?: (?:this |the )?(?:check[ -]?in|entry|draft))?|never ?mind)[.!\s]*$/i.test(text.trim())) {
         live.checkIn.reset(); cancelGateVoiceDraft(); setError(null);
-        if (live.playback) live.playback.muted = Boolean(live.checkoutQuiet);
+        if (live.playback) live.playback.muted = separateSpeechOwner() || Boolean(live.checkoutQuiet);
         setState("listening");
         return true;
       }
@@ -476,7 +501,7 @@ export function useAskVRealtime(options?: Options) {
     // A reason shown for the last attempt no longer applies once the entry changes.
     if (consumed) setError(null);
     if (!readBack(live) && consumed) live.prompts.ask(nextQuestion(live));
-    if (live.playback) live.playback.muted = Boolean(live.checkoutQuiet) || capturing(live);
+    if (live.playback) live.playback.muted = separateSpeechOwner() || Boolean(live.checkoutQuiet) || capturing(live);
     if (consumed === "start") live.pending = undefined;
     if (consumed) setState("listening");
     return Boolean(consumed);
@@ -522,34 +547,37 @@ export function useAskVRealtime(options?: Options) {
     const starting = (async () => {
       try {
         const [stream, config] = await Promise.all([microphone, configuration]); check(); live.config = config;
-        if (carried && !carried.recording) stream.getAudioTracks().forEach(track => { track.enabled = false; });
+        if (carried && !carried.recording && !latest.current?.automaticTurns) stream.getAudioTracks().forEach(track => { track.enabled = false; });
         live.playback = document.createElement("audio");
-        live.playback.muted = capturing(live);
+        live.playback.muted = separateSpeechOwner() || capturing(live);
         const transport = new OpenAIRealtimeWebRTC({ mediaStream: stream, audioElement: live.playback });
         const updateSessionConfig = transport.updateSessionConfig.bind(transport);
         transport.updateSessionConfig = update => {
           const audio = "audio" in update ? update.audio : undefined;
           return updateSessionConfig({
             ...update,
-            audio: { ...audio, input: { ...audio?.input, ...gateVoiceAudioInput(snapshot().path),turnDetection:live.confirmationListening?CONFIRMATION_TURN_DETECTION:null } },
+            audio: { ...audio, input: { ...audio?.input, ...gateVoiceAudioInput(snapshot().path),turnDetection:latest.current?.automaticTurns?automaticTurnDetection:live.confirmationListening?CONFIRMATION_TURN_DETECTION:null } },
           });
         };
-        live.setConfirmationCapture=(listening,clear)=>{live.confirmationListening=listening;try{stream.getAudioTracks().forEach(track=>{track.enabled=listening;});if(clear)transport.sendEvent({type:"input_audio_buffer.clear"});transport.updateSessionConfig({audio:{input:{...gateVoiceAudioInput(snapshot().path),turnDetection:listening?CONFIRMATION_TURN_DETECTION:null}}});if(valid(live))window.dispatchEvent(new CustomEvent("vndrly-askv-confirmation-listening",{detail:{listening}}));}catch{if(valid(live))setError("Voice confirmation could not start. Use Confirm or PTT.");}};
+        live.setConfirmationCapture=(listening,clear)=>{live.confirmationListening=listening;try{stream.getAudioTracks().forEach(track=>{track.enabled=listening || Boolean(latest.current?.automaticTurns);});if(clear && !latest.current?.automaticTurns)transport.sendEvent({type:"input_audio_buffer.clear"});transport.updateSessionConfig({audio:{input:{...gateVoiceAudioInput(snapshot().path),turnDetection:listening?CONFIRMATION_TURN_DETECTION:null}}});if(valid(live))window.dispatchEvent(new CustomEvent("vndrly-askv-confirmation-listening",{detail:{listening}}));}catch{if(valid(live))setError("Voice confirmation could not start. Use Confirm or PTT.");}};
         const sendEvent = transport.sendEvent.bind(transport);
         live.commitAudio=requestId=>transport.sendEvent({type:"input_audio_buffer.commit",event_id:requestId});
         transport.sendEvent = event => {
+          if(event.type==="response.create" && delegatedModal())return;
           if (event.type !== "response.create" || (live.gateTranscript?.trigger !== "in" && !capturing(live))) sendEvent(event);
         };
         const path = snapshot().path;
         live.gateAudio = isGateVoicePage(path);
-        const sdk = new RealtimeSession(agent(live), { model: config.model, transport, historyStoreAudio: false, config: { audio: { input: gateVoiceAudioInput(path), output: { voice: config.voice } } } });
+        const sdk = new RealtimeSession(agent(live), { model: config.model, transport, historyStoreAudio: false, config: { audio: { input: { ...gateVoiceAudioInput(path), turnDetection:latest.current?.automaticTurns?automaticTurnDetection:null }, output: { voice: config.voice } } } });
         const transcriptCleanup = createTranscriptCleanup(event => transport.sendEvent(event));
         live.sdk = sdk;
         const transition = (next: AskVVoiceState) => { if (valid(live)) setState(next); };
         sdk.on("history_updated", (history: RealtimeItem[]) => {
           if (!valid(live)) return;
+          if(latest.current?.automaticTurns && latest.current.onModalRequest)return;
           for (const item of history) {
             if (item.type !== "message" || (item.role !== "user" && item.role !== "assistant")) continue;
+            if(latest.current?.onHeaderRequest && item.role==="user")continue;
             if(live.finishAudio && item.role==="user" && item.itemId!==live.finishAudio.itemId)continue;
             if (live.audioTurns.get(item.itemId) || (item.role === "assistant" && capturing(live))) continue;
             const content = item.content.map(part => "text" in part ? part.text : "transcript" in part ? part.transcript ?? "" : "").join("").trim();
@@ -578,7 +606,16 @@ export function useAskVRealtime(options?: Options) {
         sdk.on("transport_event", event => {
           if (!valid(live)) return;
           transcriptCleanup.observe(event);
-          if(event.type==="input_audio_buffer.speech_started" && typeof event.item_id==="string"){live.inputAudioItem=event.item_id;live.confirmation?.speechStarted(event.item_id);}
+          if(event.type==="input_audio_buffer.speech_started" && typeof event.item_id==="string"){
+            if(latest.current?.automaticTurns){
+              latest.current?.onModalSpeechStarted?.();
+              stopAskVSpeech();
+              sdk.interrupt();
+              // Barge-in during the readback is still an operator turn, including corrections.
+              if(live.confirmation?.pending() && !live.confirmationListening && live.confirmationTicket!==undefined)live.confirmation.begin(live.confirmationTicket);
+            }
+            live.inputAudioItem=event.item_id;live.confirmation?.speechStarted(event.item_id);
+          }
           if(event.type==="input_audio_buffer.speech_stopped"&&live.confirmation?.pending())live.confirmation.speechStopped();
           if(event.type==="input_audio_buffer.committed" && typeof event.item_id==="string"){
             (live.committedAudio??=new Set()).add(event.item_id);
@@ -611,6 +648,12 @@ export function useAskVRealtime(options?: Options) {
             if (partial) live.gateTranscript = undefined;
             const ignore = () => { live.audioTurns.set(event.item_id, true); transcriptCleanup.queue(event.item_id); };
             let transcript: string = event.transcript;
+            if(latest.current?.automaticTurns && latest.current.onModalRequest) {
+              live.audioTurns.set(event.item_id,true); transcriptCleanup.queue(event.item_id);
+              toAssistant(live);
+              void latest.current.onModalRequest(transcript).catch(cause=>{if(valid(live))problem(live,plainGateError(cause,"V could not complete this request."));});
+              return;
+            }
             const wake = askVWake(transcript);
             if (pausedRef.current) {
               // Paused: everything is background until V is called, told to continue, or given a Gate command.
@@ -631,6 +674,9 @@ export function useAskVRealtime(options?: Options) {
               if (wake === "" && whereLeftOff(live)) { ignore(); return; }
             }
             const destination = gateVoiceNavigation(transcript);
+            if(latest.current?.onHeaderRequest && destination) {
+              ignore();void latest.current.onHeaderRequest(transcript);return;
+            }
             if (destination) {
               ignore();
               void applyAskVClientIntentVerified({ name: "open_screen", arguments: destination })
@@ -639,6 +685,7 @@ export function useAskVRealtime(options?: Options) {
               return;
             }
             const collected = collectCheckIn(live, transcript, Boolean(partial?.trigger && partial.trigger === gateVoiceTrigger(transcript)), false, event.item_id);
+            if(collected)latest.current?.onHeaderGateTurn?.();
             if (import.meta.env.DEV) console.debug("[AskV received speech]", transcript, "collected:", collected);
             live.audioTurns.set(event.item_id, Boolean(collected));
             if (collected === true && transcript.trim()) {
@@ -647,12 +694,15 @@ export function useAskVRealtime(options?: Options) {
               latest.current?.onTranscript?.(message, live.id);
             }
             if (collected) transcriptCleanup.queue(event.item_id);
-            else if (transcript.trim()) { toAssistant(live); transport.sendEvent({ type: "response.create" }); }
+            else if (transcript.trim()) {
+              if(latest.current?.onHeaderRequest){ignore();void latest.current.onHeaderRequest(transcript);}
+              else {toAssistant(live);transport.sendEvent({ type: "response.create" });}
+            }
             else { transition("listening"); live.prompts.ask(nextQuestion(live), false); }
           }
           if (event.type === "conversation.item.input_audio_transcription.failed" && live.gateTranscript && live.gateTranscript.itemId === event.item_id) {
             live.gateTranscript = undefined;
-            if (live.playback) live.playback.muted = Boolean(live.checkoutQuiet) || capturing(live);
+            if (live.playback) live.playback.muted = separateSpeechOwner() || Boolean(live.checkoutQuiet) || capturing(live);
           }
           // Background sound during a pause does not move V between listening and thinking.
           if (pausedRef.current) return;
@@ -709,8 +759,16 @@ export function useAskVRealtime(options?: Options) {
     // Typing to V, or tapping Confirm, is calling her.
     pause(live, false);
     live.lastUser = { eventId: crypto.randomUUID(), role: "user", content: text, pending: false };
-    if (collectCheckIn(live, text)) return true;
-    toAssistant(live); live.sdk!.sendMessage(text); setState("thinking"); return true;
+    if(latest.current?.automaticTurns && latest.current.onModalRequest) {
+      toAssistant(live);
+      void latest.current.onModalRequest(text).catch(cause=>{if(valid(live))problem(live,plainGateError(cause,"V could not complete this request."));});
+      setState("thinking");return true;
+    }
+    if (collectCheckIn(live, text)) {latest.current?.onHeaderGateTurn?.();return true;}
+    if(latest.current?.onHeaderRequest){void latest.current.onHeaderRequest(text);return true;}
+    toAssistant(live);
+    live.sdk!.sendMessage(text);
+    setState("thinking"); return true;
   }, []);
   const interrupt = useCallback(() => { const live = liveRef.current; if (live?.ready) { live.sdk?.interrupt(); setState("listening"); } }, []);
   const finishUtterance = useCallback((): Promise<boolean> => {

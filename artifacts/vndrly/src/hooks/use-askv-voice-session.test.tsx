@@ -8,15 +8,60 @@ const env = vi.hoisted(() => ({
 }));
 vi.mock("@/hooks/use-auth", () => ({ useAuth: () => ({ user: env.user }) }));
 vi.mock("wouter", () => ({ useLocation: () => ["/gate", vi.fn()] }));
+vi.mock("@/lib/askv-speech",()=>({speakAskV:vi.fn(),stopAskVSpeech:vi.fn()}));
 vi.mock("@/hooks/use-askv-gate-guidance", () => ({ useAskVGateGuidance: () => env.guidance }));
 vi.mock("@/hooks/use-askv-realtime", () => ({ useAskVRealtime: (options: any) => {
   env.options = options;
   return { state: env.state, activeTool: null, error: null, greeting: null, finishUtterance: env.finish, startConversation: env.start, stop: env.stop, updateContext: env.updateContext, sendText: env.sendText };
 } }));
 import { AskVVoiceProvider, useAskVVoiceSession } from "./use-askv-voice-session";
+import {speakAskV} from "@/lib/askv-speech";
 const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={new QueryClient()}><AskVVoiceProvider>{children}</AskVVoiceProvider></QueryClientProvider>;
 beforeEach(() => { vi.clearAllMocks(); env.state = "stopped"; env.sendText.mockReturnValue(false); env.guidance = undefined; window.localStorage.clear(); vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({})))); });
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
+it("opens the modal for a header request and speaks its reply only once",async()=>{
+ vi.mocked(fetch).mockImplementation(async url=>String(url).endsWith("/conversations")?new Response(JSON.stringify({id:8})):new Response('event: done\ndata: {"content":"Observed answer"}\n\nevent: done\ndata: {"content":"Observed answer"}\n\n'));
+ const open=vi.fn();window.addEventListener("vndrly-guidance-askv",open);
+ const {result}=renderHook(useAskVVoiceSession,{wrapper});
+ await act(async()=>env.options.onHeaderRequest("Read my latest notifications"));
+ expect(result.current.modalOpen).toBe(true);
+ expect(result.current.headerGateActive).toBe(false);
+ expect(open.mock.calls.at(-1)?.[0].detail).toEqual({modal:true});
+ expect(speakAskV).toHaveBeenCalledOnce();
+ expect(env.sendText).not.toHaveBeenCalled();
+ const beforeEcho=vi.mocked(fetch).mock.calls.length;
+ await act(async()=>env.options.onModalRequest("Observed answer."));
+ expect(fetch).toHaveBeenCalledTimes(beforeEcho);
+ window.removeEventListener("vndrly-guidance-askv",open);
+});
+it.each(["Compare my weekly hours", "Find the files I can access", "Show my open invoices"])("uses the server executor for modal requests generally: %s",async text=>{
+ vi.mocked(fetch).mockImplementation(async url=>String(url).endsWith("/conversations")?new Response(JSON.stringify({id:8})):new Response('event: done\ndata: {"content":"Observed result","assistantMessageId":23}\n\n'));
+ const {result}=renderHook(useAskVVoiceSession,{wrapper});
+ await act(async()=>result.current.setModalVoice?.(true));
+ await act(async()=>result.current.sendText(text));
+ expect(env.sendText).not.toHaveBeenCalled();
+ expect(vi.mocked(fetch).mock.calls.some(call=>String(call[1]?.body).includes(text))).toBe(true);
+});
+it("serializes different modal requests instead of losing the next turn while the first is running",async()=>{
+ vi.mocked(fetch).mockImplementation(async url=>String(url).endsWith("/conversations")?new Response(JSON.stringify({id:8})):new Response('event: done\ndata: {"content":"Observed result"}\n\n'));
+ const {result}=renderHook(useAskVVoiceSession,{wrapper});
+ await act(async()=>result.current.setModalVoice?.(true));
+ await act(async()=>{await Promise.all([result.current.sendText("First unrelated request"),result.current.sendText("Second unrelated request")]);});
+ const bodies=vi.mocked(fetch).mock.calls.map(call=>String(call[1]?.body));
+ expect(bodies.some(body=>body.includes("First unrelated request"))).toBe(true);
+ expect(bodies.some(body=>body.includes("Second unrelated request"))).toBe(true);
+});
+it("starts automatic turns in the modal and stops them on close", async () => {
+  const { result } = renderHook(useAskVVoiceSession, { wrapper });
+  expect(env.options.automaticTurns).toBe(false);
+  await act(async () => result.current.setModalVoice?.(true));
+  expect(env.options.automaticTurns).toBe(true);
+  expect(env.start).toHaveBeenCalledOnce();
+  env.stop.mockClear();
+  act(() => result.current.setModalVoice?.(false));
+  expect(env.stop).toHaveBeenCalledOnce();
+  expect(env.options.automaticTurns).toBe(false);
+});
 it("starts directly without fetching capabilities, preferences, greeting or history", async () => {
   vi.mocked(fetch).mockImplementation(() => new Promise(() => {}));
   const { result } = renderHook(useAskVVoiceSession, { wrapper });

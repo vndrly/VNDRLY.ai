@@ -518,8 +518,8 @@ describe("GatekeeperPage plate state", () => {
     fireEvent.click(screen.getByRole("button", { name: "gatekeeper.checkedOutTab" }));
     const records = await screen.findAllByTestId("gate-recent-departure");
     expect(records[0].textContent).toContain("Latest");
-    expect(records[0].textContent).toContain("gatekeeper.historyCheckedIn");
-    expect(records[0].textContent).toContain("gatekeeper.historyCheckedOut");
+    expect(records[0].textContent).toContain("In ·");
+    expect(records[0].textContent).toContain("Out ·");
     expect(records[0].textContent).toContain("Time On Site: 01:00");
     expect(records[0].parentElement?.querySelector("a")?.getAttribute("href")).toContain("recordId=visit%3A2");
     expect(records[1].textContent).toContain("Earlier");

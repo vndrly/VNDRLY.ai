@@ -240,7 +240,8 @@ export function MapboxMap({
       return siteRadiusCircles(data);
     },
   });
-  const displayedCircles = useMemo(() => [...circles, ...(sitesVisible ? siteRadii.data ?? [] : [])], [circles, sitesVisible, siteRadii.data]);
+  const neutralDarkMap = styleKind === "dark" && Boolean(className?.includes("gate-map-canvas"));
+  const displayedCircles = useMemo(() => [...circles, ...(sitesVisible ? siteRadii.data ?? [] : [])].map(circle => neutralDarkMap ? { ...circle, opacity: 0 } : circle), [circles, sitesVisible, siteRadii.data, neutralDarkMap]);
   const configuration = useQuery({
     queryKey: ["public-map-configuration"],
     queryFn: loadMapboxAccessToken,

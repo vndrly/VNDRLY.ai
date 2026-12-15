@@ -2,6 +2,7 @@ import { Router, type Request, type Response } from "express";
 import { z } from "zod/v4";
 import { getSessionFromRequest, type SessionPayload } from "../lib/session";
 import { workdayService, WorkdayError } from "../services/workday";
+import { readMyWeeklyHours } from "../services/weekly-work-hours";
 const router = Router();
 function endpoint(
   action: (session: SessionPayload, req: Request) => Promise<unknown>,
@@ -23,6 +24,7 @@ function endpoint(
     }
   };
 }
+router.get("/work-hub/workday/history",endpoint((session,req)=>readMyWeeklyHours(session,req.query)));
 router.get(
   "/work-hub/workday/dashboard-hours",
   endpoint((session, req) => workdayService.dashboardHours(session, req.query)),

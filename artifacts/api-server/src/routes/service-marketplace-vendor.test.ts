@@ -20,6 +20,7 @@ const vendor = buildTestCookie({
   membershipRole: "admin",
   activeMembershipId: 4,
 });
+const catalogSource = { fileName: "services.csv", sourceBase64: Buffer.from("name\nMonitoring\n").toString("base64"), mode: "preview" };
 let app: express.Express;
 let records: any[];
 let authority: boolean;
@@ -27,6 +28,14 @@ let classifications: number;
 let previews: { name: string; description?: string | null }[];
 let savedOffer: any;
 let clearedAreas: { vendorId: number; capabilityId: number; actor: number }[];
+it("protects catalog import, history and original files with current vendor-admin authority", async () => {
+  authority = false;
+  expect((await request(app).post("/api/service-marketplace/vendors/3/catalog-import").set("Cookie", vendor).send(catalogSource)).status).toBe(403);
+  expect((await request(app).get("/api/service-marketplace/vendors/3/catalog-imports").set("Cookie", vendor)).status).toBe(403);
+  expect((await request(app).get("/api/service-marketplace/vendors/3/catalog-imports/1/source").set("Cookie", vendor)).status).toBe(403);
+  authority = true;
+  expect((await request(app).post("/api/service-marketplace/vendors/4/catalog-import").set("Cookie", vendor).send(catalogSource)).status).toBe(403);
+});
 const capability = {
   id: 7,
   vendorId: 3,

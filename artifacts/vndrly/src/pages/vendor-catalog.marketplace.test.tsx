@@ -284,6 +284,21 @@ afterEach(() => {
 });
 
 describe("vendor semantic marketplace", () => {
+  it("finds Site Security by legacy aliases and service descriptions without changing its displayed title", async () => {
+    const originalFetch = globalThis.fetch;
+    vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL, options?: RequestInit) => {
+      if (String(input).endsWith("/vendors/7/work-types")) return Response.json({ vendorId: 7, items: [{ id: 31, partnerId: 20, partnerName: "Flywheel", name: "Site Security", category: "Site Security", aliases: ["Gate", "Gatekeeping"], description: "Screen arrivals and maintain visitor records", selected: true, unitPrice: "45", unit: "per_hour", currency: "USD", notes: null }] });
+      return originalFetch(input, options);
+    }));
+    mount(true);
+    await screen.findByText("Site Security", { selector: "span" });
+    for (const term of ["gatekeeping", "gate", "visitor records"]) {
+      fireEvent.change(screen.getByTestId("input-search-work-types"), { target: { value: term } });
+      expect(screen.getByText("Site Security", { selector: "span" })).toBeTruthy();
+    }
+    fireEvent.change(screen.getByTestId("input-search-work-types"), { target: { value: "" } });
+    expect(writes()).toHaveLength(0);
+  });
   it("retains staged coverage after a partial save and retries without creating a duplicate capability", async () => {
     mount();
     await screen.findByText("Gate Services");

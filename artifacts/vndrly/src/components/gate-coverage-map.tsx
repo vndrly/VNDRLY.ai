@@ -3,7 +3,7 @@ import {WorkHubFullscreenProvider} from "./work-hub/sitecom-fullscreen";
 import {isWorkHubAdmin} from "@/lib/work-hub-client";
 import {canViewSiteComAdministration} from "@/lib/sitecom-administration-access";
 import { useAskVSurfaceControls } from "@/hooks/use-askv-surface-controls";
-import { createPortal } from "react-dom";
+import { GateOnCallRow } from "./gate-on-call-row";
 import "./sitecom-surface.css";
 import {mapControlOption,mapCameraAt,waitForGateMapView} from "@workspace/gate-booth";
 import {readAskVPageContext,subscribeAskVPageContext} from "@/lib/askv-page-context";
@@ -61,7 +61,7 @@ import { useNextSteps } from "./next-steps";
 import { useGuidedTarget } from "./guided-target";
 import { gateGuideMatches, gateGuideScope } from "@/lib/gate-operational-helpers";
 
-type Coverage = {
+export type Coverage = {
   at: string; pins?: GateMapPin[];
   gates: { id: string; name: string; siteId: number; siteName: string; partnerName?: string | null; geofenceRadiusM?: number | null; linkGroupId?:string|null; siteRadiusMeters?:number|null; topology?:{destinations?:{id:string;name:string;gateId:string|null;latitude?:number;longitude?:number;active?:boolean}[];boundaryCenter?:"site";kind:string;area:string;parentGateId:string|null;parallelGateId:string|null}|null; active?: boolean; latitude?: number | null; longitude?: number | null; siteLatitude?: number | null; siteLongitude?: number | null }[];
   staff: (RevealStaffPerson & { deviceId?: string; markerOffset?: [number,number]; deviceLocations?: StaffDeviceLocation[]; email?: string | null; phone?: string | null; onShift?: boolean; onDuty?: boolean; dutyStartedAt?: string | null; onCallStartedAt?: string | null; assignment: string; onWatch?: boolean; onCall?: boolean; locationReason: string; locationSource?: "mobile_app" | null; lastKnownLocation?: RevealStaffPerson["location"]; motion?: PhoneMotion | null; drives?: PhoneDrive[] })[];
@@ -135,7 +135,7 @@ function readStaffVisibility(key: string | null): StaffVisibility {
 }
 
 /** Server-authorized Gate locations and company-shared pins. */
-export function GateCoverageMap({ showGateSelector = false, showGateSelectorCard = false, showActivityFooter = true, siteList, expandedHeader, fullscreenAccessory, allowedSiteIds, manageableSiteIds, embedded = false, activityTarget, suspended = false, onHandoff }: { activityTarget?: HTMLElement | null; suspended?: boolean; onHandoff?: () => void; embedded?: boolean; siteList?: ReactNode; allowedSiteIds?: number[]; manageableSiteIds?: number[]; showGateSelector?: boolean; showGateSelectorCard?: boolean; showActivityFooter?: boolean; expandedHeader?: (close: () => void) => ReactNode; fullscreenAccessory?: ReactNode }) {
+export function GateCoverageMap({ showGateSelector = false, showGateSelectorCard = false, showActivityFooter = true, siteList, expandedHeader, fullscreenAccessory, allowedSiteIds, manageableSiteIds, embedded = false, showActivityPanel = true, suspended = false, onHandoff }: { showActivityPanel?: boolean; suspended?: boolean; onHandoff?: () => void; embedded?: boolean; siteList?: ReactNode; allowedSiteIds?: number[]; manageableSiteIds?: number[]; showGateSelector?: boolean; showGateSelectorCard?: boolean; showActivityFooter?: boolean; expandedHeader?: (close: () => void) => ReactNode; fullscreenAccessory?: ReactNode }) {
   const { user } = useAuth();
   const [siteComAdminOpen,setSiteComAdminOpen]=useState(false);
   const siteComAdminContainer=useRef<HTMLDivElement>(null);
@@ -818,51 +818,7 @@ export function GateCoverageMap({ showGateSelector = false, showGateSelectorCard
     );
   const onCallPeople =
     groups.find((group) => group.id === "call")?.people ?? [];
-  const onCallRow = (
-    <details className="gate-panel-disclosure gate-map-staff-group">
-      <summary>
-        <Phone aria-hidden="true" />
-        <span>{es ? "Disponible" : "On Call"}</span>
-        <select
-          aria-label={es ? "Ordenar disponibles" : "Sort On Call"}
-          value={callSort}
-          onClick={(event) => event.stopPropagation()}
-          onKeyDown={(event) => event.stopPropagation()}
-          onChange={(event) => sortOnCall(event.target.value as StaffSort)}
-        >
-          <option value="nearest">{es ? "Más cercano" : "Nearest"}</option>
-          <option value="name">{es ? "Nombre" : "Name"}</option>
-        </select>
-        <small>{coverage.isSuccess ? onCallPeople.length : ""}</small>
-      </summary>
-      <div className="gate-panel-detail">
-        {locationError && <GateSurfaceNotice><p role="status">{locationError}</p></GateSurfaceNotice>}
-        {onCallPeople.map((person) => (
-          <div key={deviceStaffPointId(person)} className="gate-map-person">
-            <button
-              type="button"
-              className="gate-map-staff-link"
-              disabled={!hasMapLocation(person)}
-              onClick={() => focusStaff(person)}
-            >
-              {person.name}
-            </button>
-            <div className="gate-map-person-contact">
-              {person.phone && (
-                <a href={`tel:${person.phone.replace(/[^+0-9]/g, "")}`}>
-                  {person.phone}
-                </a>
-              )}
-              {person.email && (
-                <a href={`mailto:${person.email}`}>{person.email}</a>
-              )}
-            </div>
-            <p>{person.assignment}</p>
-          </div>
-        ))}
-      </div>
-    </details>
-  );
+  const onCallRow = <GateOnCallRow es={es} callSort={callSort} sortOnCall={sortOnCall} ready={coverage.isSuccess} locationError={locationError} onCallPeople={onCallPeople} focusStaff={focusStaff}/>;
   const refreshButton = <button type="button" className="gate-presence-refresh gate-map-refresh group" aria-label={c.refresh} title={c.refresh} onClick={() => void coverage.refetch({cancelRefetch:false})}><SphereBackButton size={33} backStyle overlay={<RefreshCw size={16.5}/>}/></button>;
   const refreshControl = <span className="gate-map-header-actions">
     {embedded && !expanded && isAdmin && <button type="button" className="gate-presence-refresh group" aria-label={es ? "Funciones administrativas" : "Administrative functions"} aria-expanded={adminOpen} aria-controls="gate-administration" onClick={()=>{if(iosView)closeExpanded();setAdminOpen(value=>!value);}}><SphereBackButton size={33} backStyle overlay={<Settings2 size={16.5}/>} /></button>}
@@ -956,7 +912,7 @@ export function GateCoverageMap({ showGateSelector = false, showGateSelectorCard
           
         </WorkspacePanel>
         </div>}
-        {activityTarget ? createPortal(<GateMapActivityPanel contentOnly onHandoff={onHandoff} onCall={onCallRow} gates={gates} selectedGateId={focusedGateId} userId={user.userId} membershipId={user.activeMembershipId} />,activityTarget) : <GateMapActivityPanel onHandoff={onHandoff} onCall={onCallRow} gates={gates} selectedGateId={focusedGateId} userId={user.userId} membershipId={user.activeMembershipId} />}
+        {showActivityPanel && <GateMapActivityPanel onHandoff={onHandoff} onCall={onCallRow} gates={gates} selectedGateId={focusedGateId} userId={user.userId} membershipId={user.activeMembershipId} />}
       </div>
     </>
     {showActivityFooter && selectionGate && <>

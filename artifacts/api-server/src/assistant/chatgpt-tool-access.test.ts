@@ -129,6 +129,9 @@ describe("ChatGPT assistant tool access", () => {
     expect(requireChatGptReadableTool(session, ["crew:read"], "query_gps_trail").name).toBe("query_gps_trail");
   });
   it("maps only explicit known server reads including the repaired scoped worker lookup", () => {
+    const ticketTools = chatGptReadableTools(session, ["tickets:read"]).map(tool => tool.name);
+    expect(ticketTools).toEqual(expect.arrayContaining(["get_ticket_preparation", "get_ticket_approval_route"]));
+    expect(() => requireChatGptReadableTool(session, ["gate:read"], "get_ticket_preparation")).toThrow();
     for (const capability of Object.values(CHATGPT_READ_CAPABILITIES)) for (const name of capability.tools) {
       const tool = findAskVTool(name);
       expect(tool, name).not.toBeNull();

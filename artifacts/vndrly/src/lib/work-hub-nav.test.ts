@@ -12,14 +12,13 @@ describe("Work Hub navigation", () => {
   it("provides the focused modules to every authenticated role", () => {
     for (const role of ["admin", "partner", "vendor", "field_employee"]) {
       expect(getWorkHubNavItems(role).map((item) => item.key)).toEqual([
-        "activity", "calendar", "managedCrews", "assets", "files", "askv", "search",
+        "activity", "managedCrews", "assets", "files", "askv", "search",
       ]);
     }
   });
 
-  it("places Calendar and Tasks below Work Hub without a standalone Communications entry", () => {
-    expect(getWorkHubNavItems(undefined, "MidCon Solutions").slice(1, 3).map(({ key, label }) => ({ key, label }))).toEqual([
-      { key: "calendar", label: "Calendar" },
+  it("places Tasks below Work Hub without a standalone Calendar entry", () => {
+    expect(getWorkHubNavItems(undefined, "MidCon Solutions").slice(1, 2).map(({ key, label }) => ({ key, label }))).toEqual([
       { key: "managedCrews", label: "Tasks & Crews" },
     ]);
   });

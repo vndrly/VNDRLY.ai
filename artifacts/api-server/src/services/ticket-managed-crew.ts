@@ -25,7 +25,7 @@ export async function directGateCrewIneligible(ticketId: number, employeeId: num
       AND (EXISTS(SELECT 1 FROM vendor_person_operational_roles r WHERE r.vendor_people_id=p.id AND r.is_active=true AND r.role IN ('gatekeeper','gate_supervisor'))
       OR (NOT EXISTS(SELECT 1 FROM vendor_person_operational_roles r WHERE r.vendor_people_id=p.id) AND p.vendor_role IN ('gatekeeper','gate_supervisor')))) AS ineligible
     FROM tickets t JOIN work_types w ON w.id=t.work_type_id WHERE t.id=$1
-      AND (lower(w.name)='gatekeeping' OR lower(w.category)='gate')`, [ticketId, employeeId])).rows[0];
+      AND (lower(btrim(w.name)) IN ('gatekeeping','site security') OR lower(btrim(w.category)) IN ('gate','gate operations','site security'))`, [ticketId, employeeId])).rows[0];
   return row?.ineligible === true;
 }
 
@@ -36,7 +36,7 @@ export async function changeManagedCrew(input: { ticketId: number; vendorId: num
   try {
     await client.query("BEGIN");
     const ticket = (await client.query(`SELECT t.vendor_id,t.site_location_id,t.status,t.closed_at,t.managed_crew,
-      (lower(w.name)='gatekeeping' OR lower(w.category)='gate') AS is_gate
+      (lower(btrim(w.name)) IN ('gatekeeping','site security') OR lower(btrim(w.category)) IN ('gate','gate operations','site security')) AS is_gate
       FROM tickets t JOIN work_types w ON w.id=t.work_type_id WHERE t.id=$1 FOR UPDATE OF t`, [input.ticketId])).rows[0];
     if (!ticket || ticket.vendor_id !== input.vendorId) throw new ManagedCrewError(404, "ticket.not_found");
     if (ticket.closed_at || !mutable.has(ticket.status)) throw new ManagedCrewError(409, "ticket.not_editable");

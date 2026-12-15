@@ -30,3 +30,15 @@ it('reports failed saves without claiming the assessment started',async()=>{
  expect((await screen.findByRole('alert')).textContent).toContain('Connection interrupted');
  expect(screen.queryByRole('button',{name:'Exit assessment'})).toBeNull();
 });
+
+it('requires H2S instruction and labels knowledge completion separately from practical endorsement',()=>{
+ state.data.instructionComplete=false;
+ const view=render(<OnlineCertificationExam id="VUC003"/>);
+ expect((screen.getByRole('button',{name:'Begin assessment'}) as HTMLButtonElement).disabled).toBe(true);
+ expect(screen.getByText(/Complete all course sections/)).toBeTruthy();
+ state.data.credential={id:'synthetic-record',programId:'VUC003',awardedAt:'2026-12-15T10:00:00Z'};
+ view.rerender(<OnlineCertificationExam id="VUC003"/>);
+ expect(screen.getByText('VNDRLY/U online knowledge assessment passed')).toBeTruthy();
+ expect(screen.getByRole('button',{name:'Download completion record'})).toBeTruthy();
+ expect(screen.getByText(/Practical stations and actual detector/)).toBeTruthy();
+});

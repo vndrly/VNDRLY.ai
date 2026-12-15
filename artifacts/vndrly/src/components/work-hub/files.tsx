@@ -49,6 +49,7 @@ type Document = {
     uploadSource?: string;
     categoryIds?: string[];
     channelId: string | null;
+    occurrenceId?: string;
     state: string;
     contentType?: string;
     byteSize?: number;
@@ -66,6 +67,7 @@ type UploadReservation = {
 };
 export function WorkHubFiles({
   fixedChannelId,
+  sourceView,
   initialFile,
   onInitialFileConsumed,
   defaultScope = "company",
@@ -73,6 +75,7 @@ export function WorkHubFiles({
   tripId,
   folderView,
 }: {
+  sourceView?: "channel" | "meeting";
   folderView?: string | null;
   tripId?: string;
   trainingMaterials?: boolean;
@@ -86,6 +89,8 @@ export function WorkHubFiles({
   const [folderId, setFolderId] = useState("");
   const [isTraining, setIsTraining] = useState(trainingMaterials);
   const [details, setDetails] = useState<Document | null>(null);
+  const [selectedSource,setSelectedSource]=useState("");
+  const sourceMeetings=useQuery({queryKey:["file-source-meetings",user?.userId,user?.activeMembershipId],enabled:sourceView==="meeting"&&!!user,queryFn:()=>workHubRequest<{meetings:{item:{meeting:{title:string};occurrence:{id:string;startsAt:string}}}[]}>("/calendar?kind=meetings&start=1970-01-01T00:00:00.000Z&end=2100-01-01T00:00:00.000Z")});
   const [sort, setSort] = useState("updated");
   const owner = ownerForUser(user);
   const cache = useQueryClient();
@@ -349,6 +354,7 @@ export function WorkHubFiles({
         doc.data.folderId === folderView ||
         doc.data.categoryIds?.includes(folderView)) &&
       (!fixedChannelId || doc.data.channelId === fixedChannelId) &&
+      (!sourceView || Boolean(selectedSource) && (sourceView === "channel" ? doc.data.channelId === selectedSource : doc.data.scope === "meeting" && doc.data.occurrenceId === selectedSource)) &&
       (filter === "recycle"
         ? doc.data.state === "recycled"
         : doc.data.state === "active") &&
@@ -383,6 +389,9 @@ export function WorkHubFiles({
   });
   return (
     <div className="vendor-repository company-file-library flex flex-col gap-4">
+      {sourceView&&<label className="file-library-field">{sourceView==="channel" ? "Channel" : "Meeting"}<BrandedSelect aria-label={sourceView==="channel" ? "Files from channel" : "Files from meeting"} value={selectedSource} onChange={e=>setSelectedSource(e.target.value)}><option value="">{sourceView==="channel" ? "Choose a channel" : "Choose a meeting"}</option>{sourceView==="channel" ? channels.data?.filter(c=>c.contextKind!=="chat").map(c=><option key={c.id} value={c.id}>{c.name}</option>) : sourceMeetings.data?.meetings.map(m=><option key={m.item.occurrence.id} value={m.item.occurrence.id}>{m.item.meeting.title} · {new Date(m.item.occurrence.startsAt).toLocaleDateString()}</option>)}</BrandedSelect></label>}
+      {sourceView&&<p>Files uploaded through the selected {sourceView}. Original access permissions apply.</p>}
+      {sourceMeetings.isError&&sourceView==="meeting"&&<p role="alert">Meetings could not load.</p>}
       <label className="file-library-field grid gap-1.5">
         Sort by{" "}
         <BrandedSelect
@@ -440,7 +449,7 @@ export function WorkHubFiles({
           onChange={(e) => setSearch(e.target.value)}
         />
       </div>
-      <Card
+      {!sourceView&&<Card
         className={
           fixedChannelId ? "border-0 shadow-none !bg-transparent" : undefined
         }
@@ -605,7 +614,7 @@ export function WorkHubFiles({
             <p role="status">Uploading and verifying file…</p>
           )}
         </CardContent>
-      </Card>
+      </Card>}
       {(query.error || upload.error || change.error) && (
         <p role="alert">
           {(query.error || upload.error || change.error)?.message}
@@ -613,7 +622,7 @@ export function WorkHubFiles({
       )}
       {query.isLoading && <p>Loading files…</p>}
       {!query.isLoading && rows.length === 0 && (
-        <p>No files match this view.</p>
+        <p>{sourceView&&!selectedSource ? `Choose a ${sourceView} to see its files.` : "No files match this view."}</p>
       )}
       {share && (
         <p className="border rounded p-3">

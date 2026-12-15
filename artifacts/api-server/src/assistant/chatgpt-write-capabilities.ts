@@ -46,7 +46,7 @@ export const CHATGPT_WRITE_CAPABILITIES = {
   "assets:write": { label: "Prepare authorized asset creation, checkout, return, transfer, condition, and hold changes", tools: ["confirm_asset_custody_action"] },
   "invitations:write": { label: "Prepare vendor administrator account invitation creation, resends, and revocation", tools: ["confirm_account_invitations_action"] },
   "onboarding:write": { label: "Prepare your onboarding field changes and completion for authenticated approval", tools: ["start_onboarding", "set_onboarding_field", "complete_onboarding_step", "finalize_onboarding"] },
-  "tickets:write": { label: "Prepare authorized ticket creation, edits, assignments, acknowledgements, line items, lifecycle changes, and role-appropriate review", tools: ["manage_ticket_record", "acknowledge_ticket_assignment", "schedule_ticket_crew", "set_ticket_flag", "post_ticket_comment", "set_ticket_lifecycle", "close_ticket_for_review"] },
+  "tickets:write": { label: "Prepare authorized ticket creation, edits, assignments, acknowledgements, line items, lifecycle changes, and role-appropriate review", tools: ["save_ticket_preparation", "record_ticket_routing_event", "manage_ticket_record", "acknowledge_ticket_assignment", "schedule_ticket_crew", "set_ticket_flag", "post_ticket_comment", "set_ticket_lifecycle", "close_ticket_for_review"] },
   "operations:write": { label: "Prepare notification read status and authorized saved Operations Display monitor routing, meeting-room view or revocation; no pairing or physical-display proof", tools: ["mark_notifications_read", "confirm_operations_displays_action"] },
 } as const;
 export type ChatGptWriteCapabilityScope = keyof typeof CHATGPT_WRITE_CAPABILITIES;

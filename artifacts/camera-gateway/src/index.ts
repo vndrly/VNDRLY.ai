@@ -2,6 +2,7 @@ import { readFile } from "node:fs/promises";
 import { createServer } from "node:http";
 import { buildInventory, discoverOnvifDevices, type GatewayConfig } from "./discovery";
 import { createPlaybackSession } from "./playback";
+import { createCrossingCapture, type SnapshotSource } from "./crossing-capture";
 
 const required = (name: string) => {
   const value = process.env[name]?.trim();
@@ -19,6 +20,7 @@ const port = Number.parseInt(process.env.CAMERA_GATEWAY_PORT ?? "8788", 10);
 const config = JSON.parse(await readFile(configPath, "utf8")) as GatewayConfig;
 const configuredInventory = buildInventory(config);
 let channelMediaPaths: Record<string, string> = {};
+let snapshotSources:Record<string,SnapshotSource>={};
 
 async function post(path: string, body: unknown) {
   const response = await fetch(`${apiBaseUrl}${path}`, {
@@ -59,18 +61,26 @@ async function synchronize() {
   });
   const result = (await post(`/api/camera-gateways/${gatewayId}/inventory`, { devices: inventory })) as any;
   const nextPaths: Record<string, string> = {};
+  const nextSnapshots:Record<string,SnapshotSource>={};
   for (const device of result?.devices ?? []) {
     const configuredDevice = config.devices.find((candidate) => candidate.stableKey.trim().toLowerCase() === device.stableKey);
     for (const channel of device.channels ?? []) {
       const configuredChannel = configuredDevice?.channels.find((candidate) => candidate.stableKey.trim().toLowerCase() === channel.stableKey);
       if (configuredChannel) nextPaths[channel.id] = configuredChannel.mediaPath;
+      if(configuredChannel?.snapshotUrl){
+        const envName=configuredChannel.snapshotAuthorizationEnv;
+        if(envName&&!/^[A-Z_][A-Z0-9_]*$/.test(envName))throw Error("gateway.invalid_snapshot_authorization_reference");
+        if(!envName||process.env[envName])nextSnapshots[channel.id]={url:configuredChannel.snapshotUrl,authorization:envName?process.env[envName]:undefined};
+      }
     }
   }
   channelMediaPaths = nextPaths;
+  snapshotSources=nextSnapshots;
 }
 
 const server = createServer(async (request, response) => {
-  if (request.method !== "POST" || request.url !== "/v1/playback-sessions") {
+  const capture=request.url==="/v1/crossing-captures";
+  if (request.method !== "POST" || !capture&&request.url !== "/v1/playback-sessions") {
     response.writeHead(404).end();
     return;
   }
@@ -83,7 +93,8 @@ const server = createServer(async (request, response) => {
     }
   }
   try {
-    const descriptor = createPlaybackSession({
+    if(capture&&!process.env.CAMERA_CAPTURE_SIGNING_SECRET){response.writeHead(503,{"content-type":"application/json","cache-control":"no-store"});response.end(JSON.stringify({code:"gateway.capture_not_configured"}));return;}
+    const descriptor = capture ? await createCrossingCapture({body,signature:String(request.headers["x-vndrly-signature"]??""),signingSecret:process.env.CAMERA_CAPTURE_SIGNING_SECRET!,sources:snapshotSources}) : createPlaybackSession({
       body,
       signature: String(request.headers["x-vndrly-signature"] ?? ""),
       signingSecret,
@@ -94,7 +105,7 @@ const server = createServer(async (request, response) => {
     response.end(JSON.stringify(descriptor));
   } catch {
     response.writeHead(403, { "content-type": "application/json", "cache-control": "no-store" });
-    response.end(JSON.stringify({ code: "gateway.playback_denied" }));
+    response.end(JSON.stringify({ code: capture ? "gateway.capture_denied" : "gateway.playback_denied" }));
   }
 });
 

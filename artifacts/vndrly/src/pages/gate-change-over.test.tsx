@@ -1,4 +1,4 @@
-import { clearGateSelections, saveGateSelection } from "@/lib/gate-selection";
+import { clearGateSelections, readGateSelection, saveGateSelection } from "@/lib/gate-selection";
 import React from "react";
 import { beforeEach, afterEach, expect, it, onTestFinished, vi } from "vitest";
 import {
@@ -334,6 +334,13 @@ function mount(history = false, station = false, controlsTarget?: HTMLElement) {
   return cache;
 }
 function mountStation() { const cache=mount(false,true); fireEvent.click(screen.getByRole("button",{name:"Prepare Handoff"})); return cache; }
+it("does not clear or overwrite shared gate selection from an embedded station panel", async () => {
+  saveGateSelection({userId:1},2,"other-gate");
+  mount(false,true);
+  await waitFor(()=>expect(api).toHaveBeenCalledWith("/selector-options"));
+  await act(async()=>{});
+  expect(readGateSelection({userId:1})).toEqual({siteId:"2",stationId:"other-gate"});
+});
 it("places watch actions in the Check-ins footer while keeping the handoff desk outside it", async () => {
  const footer=document.createElement("div");document.body.append(footer);onTestFinished(()=>footer.remove());
  mount(false,true,footer);

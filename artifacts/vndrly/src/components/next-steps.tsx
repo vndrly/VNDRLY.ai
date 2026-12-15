@@ -25,6 +25,7 @@ export type SavedNextStepsWorker =
 export type PageHelpChoice = { id: string; title: string; start: () => void };
 type Plan = { scope: string; surface: "workspace" | "ios-gate-entry"; open: boolean; page?: string; selectedId: string | null; visited: boolean; seen: string; worker?: SavedNextStepsWorker; onDemand?: NextStepWorkflow };
 type NextStepsContextValue = {
+  workflows: NextStepWorkflow[];
   scope: string; open: boolean; enabled: boolean; count: number; attention: boolean; canManageStaff: boolean;
   isPending: boolean; isError: boolean; selected: NextStepWorkflow | null;
   partnerSettings?: AccountNextStepsSummary["partnerSettings"];
@@ -200,6 +201,7 @@ export function NextStepsProvider({ children }: { children: ReactNode }) {
   }, [account.scope, plan.selectedId, completedWatch?.complete, completedWatch?.context?.watchId, completedWatch?.context?.ticketId, plan.onDemand]);
   const close = () => { setPlan(current => ({ ...(current.scope === account.scope ? current : emptyPlan()), open: false, seen: fingerprint })); triggerRef.current?.focus(); };
   const value: NextStepsContextValue = {
+    workflows: available,
     scope: account.scope, enabled: account.enabled || pageHelp.length > 0 || selected?.kind === "card-guide", open: plan.open && guidanceMode === "steps", count, canManageStaff: account.vendorAdmin,
     partnerSettings: page === `/vendors/${account.vendorId}` ? account.query.data?.partnerSettings : undefined,
     waiting: page === "/gate/change-over" && account.query.data?.firstWatch?.complete === false && !account.query.data.firstWatch.action

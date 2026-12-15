@@ -46,6 +46,7 @@ describe("Work Hub navigation", () => {
     expect(admin).toBeTruthy();
     expect(screen.queryByRole("button", { name: "More" })).toBeNull();
     expect(screen.queryByText("Import & Export")).toBeNull();
+    expect(screen.queryByTestId("nav-profile")).toBeNull();
   });
 
   it("returns to the web admin page from Calendar with the left arrow", () => {
@@ -61,9 +62,9 @@ describe("Work Hub navigation", () => {
     mount();
     const navigation = screen.getByLabelText("Work Hub navigation");
     expect(navigation.className).toContain("space-y-0");
-    const chat = await screen.findByTestId("nav-chat");
-    expect(chat.className).toContain("block");
-    const icon = chat.querySelector("svg");
+    const dashboard = await screen.findByTestId("nav-activity");
+    expect(dashboard.className).toContain("block");
+    const icon = dashboard.querySelector("svg");
     expect(icon?.getAttribute("class")).toContain("h-4");
     expect(icon?.getAttribute("class")).toContain("w-4");
 

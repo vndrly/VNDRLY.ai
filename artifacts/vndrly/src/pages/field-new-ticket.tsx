@@ -1,3 +1,7 @@
+import { useMutation } from "@tanstack/react-query";
+import { useAuth } from "@/hooks/use-auth";
+import { createFieldTicketRecoverably } from "@/lib/field-ticket-create";
+import type { CreateFieldTicketBody } from "@workspace/api-client-react";
 import { ContentCardHeader } from "@/components/ui/card";
 import { PngPillButton } from "@/components/png-pill-rollover";
 import ContentPaneBackLink from "@/components/content-pane-back-link";
@@ -21,7 +25,6 @@ import { useToast } from "@/hooks/use-toast";
 import {
   useListFieldSites,
   useListFieldSiteWorkTypes,
-  useCreateFieldTicket,
   getListFieldSiteWorkTypesQueryKey,
 } from "@workspace/api-client-react";
 import { usePortalBase } from "@/lib/portal-base";
@@ -32,7 +35,7 @@ interface Gps {
   longitude: number;
 }
 
-export default function FieldNewTicket() {
+export default function FieldNewTicket({ embedded = false, onCreated }: { embedded?: boolean; onCreated?: (id: number) => void } = {}) {
   const [, navigate] = useLocation();
   const portalBase = usePortalBase();
   const { toast } = useToast();
@@ -46,7 +49,9 @@ export default function FieldNewTicket() {
   const { data: workTypes = [] } = useListFieldSiteWorkTypes(siteId ?? 0, {
     query: { enabled: siteId != null, queryKey: getListFieldSiteWorkTypesQueryKey(siteId ?? 0) },
   });
-  const createTicket = useCreateFieldTicket();
+  const {user} = useAuth();
+  const account = JSON.stringify([user?.userId,user?.activeMembershipId,user?.vendorId]);
+  const createTicket = useMutation({mutationFn:({data}:{data:CreateFieldTicketBody})=>createFieldTicketRecoverably(account,data)});
 
   useEffect(() => {
     if (navigator.geolocation) {
@@ -82,7 +87,8 @@ export default function FieldNewTicket() {
       {
         onSuccess: (ticket) => {
           toast({ title: t("fieldNewTicket.createdToast") });
-          navigate(`/tickets/${ticket.id}`);
+          if (onCreated) onCreated(ticket.id);
+          else navigate(`/tickets/${ticket.id}`);
         },
         onError: (err: unknown) => {
           const data = (err as { data?: { code?: string; distanceMeters?: number; radiusMeters?: number } })?.data;
@@ -108,7 +114,7 @@ export default function FieldNewTicket() {
 
   return (
     <div className={FIELD_OPS_PAGE_CLASS} data-testid="field-new-ticket">
-      <div className="flex items-center gap-3">
+      {!embedded && <div className="flex items-center gap-3">
         <ContentPaneBackLink href={portalBase} ariaLabel={t("fieldNewTicket.back")} testId="button-back" />
         <div>
           <p className="text-[10px] font-semibold uppercase tracking-wide text-[color:var(--brand-primary)]">
@@ -116,7 +122,7 @@ export default function FieldNewTicket() {
           </p>
           <h1 className="text-2xl font-bold tracking-tight text-foreground">{t("fieldNewTicket.title")}</h1>
         </div>
-      </div>
+      </div>}
 
       <Card>
         <ContentCardHeader title="New ticket" spanish="Nuevo ticket" />

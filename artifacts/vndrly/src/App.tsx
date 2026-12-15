@@ -137,6 +137,7 @@ const ForemanCrewMapPage = lazy(() => import("@/pages/foreman-crew-map"));
 const ForemanAnalytics = lazy(() => import("@/pages/foreman-analytics"));
 const Admin1099Transmitter = lazy(() => import("@/pages/admin-1099-transmitter"));
 const BillingPayrollPage = lazy(() => import("@/pages/billing-payroll"));
+const AdminTasksCrewsPage = lazy(() => import("@/pages/work-hub").then(module => ({ default: module.AdminTasksCrewsPage })));
 const AdminImportExportPage = lazy(() => import("@/pages/work-hub").then(module => ({ default: module.AdminImportExportPage })));
 const loadWorkHubPage = () => import("@/pages/work-hub");
 const WorkHubPage = lazy(loadWorkHubPage);
@@ -276,6 +277,7 @@ function AdminRoutes() {
 
 function PersistentWorkHub({ renderProgressMethod }: { renderProgressMethod: boolean }) {
   return <Layout><Suspense fallback={<RouteFallback />}><Switch>
+        <Route path="/work-hub/calendar"><Redirect to={`/work-hub${window.location.search}`} replace /></Route>
         <Route path="/work-hub/settings"><Redirect to="/admin/import-export" /></Route>
         <Route path="/work-hub/subscriptions"><Redirect to="/field-employees#employee-subscriptions" /></Route>
         <Route path="/work-hub/administration/displays"><OperationsDisplayDirectory embedded /></Route>
@@ -290,14 +292,15 @@ function PersistentWorkHub({ renderProgressMethod }: { renderProgressMethod: boo
         <Route path="/work-hub/training/:instanceId">{params=><WorkHubLibraryPage kind="training" id={params.instanceId}/>}</Route>
         <Route path="/work-hub/checklist/:instanceId">{params=><WorkHubLibraryPage kind="checklist" id={params.instanceId}/>}</Route>
         <Route path="/work-hub/library"><WorkHubLibraryPage/></Route>
-        <Route path="/work-hub/profile"><div className="gate-portal-workspace"><GateProfile /></div></Route>
-        <Route path="/work-hub/profile/edit"><div className="gate-portal-workspace"><FieldEditProfile /></div></Route>
+        <Route path="/work-hub/profile">{embeddedIosGatePage ? <div className="gate-portal-workspace"><GateProfile /></div> : <Redirect to={`/work-hub${window.location.search}${window.location.hash || "#profile-settings"}`} replace />}</Route>
+        <Route path="/work-hub/profile/edit">{embeddedIosGatePage ? <div className="gate-portal-workspace"><FieldEditProfile /></div> : <Redirect to="/work-hub#profile-settings" replace />}</Route>
         <Route path="/work-hub/operations-health"><Redirect to="/work-hub" replace /></Route>
         <Route path="/work-hub/channels">{() => {
           const channel = new URLSearchParams(window.location.search).get("channel");
           return <Redirect to={channel ? `/work-hub/chat?channel=${encodeURIComponent(channel)}` : embeddedGatePage ? "/work-hub/chat?view=channels" : "/field-employees#manage-groups"} replace />;
         }}</Route>
         <Route path="/work-hub/chat"><Redirect to={`/work-hub${window.location.search}`} replace /></Route>
+        <Route path="/work-hub/field-ops"><FieldHome /></Route>
         <Route path="/work-hub/stash"><WorkHubPage /></Route>
         <Route path="/work-hub/:module"><WorkHubPage /></Route>
         <Route path="/work-hub">{renderProgressMethod ? <WorkHubHomePage /> : <WorkHubLandingPage />}</Route>
@@ -313,7 +316,7 @@ function AuthenticatedRouter() {
     // Start the selected page's code alongside session verification, rather
     // than only after auth has finished and the sidebar is already painted.
     const load = location === "/work-hub/profile" ? loadGateProfile
-      : location === "/work-hub/calendar" ? loadWorkHubPage
+      : ["/work-hub/calendar", "/work-hub/stash"].includes(location) ? loadWorkHubPage
       : location === "/work-hub" ? loadWorkHubLanding : undefined;
     if (load) void load().catch(() => undefined);
   }, [location]);
@@ -324,7 +327,7 @@ function AuthenticatedRouter() {
     let cancelled = false;
     let frame = 0;
     const selected = location === "/work-hub/profile" ? loadGateProfile()
-      : location === "/work-hub/calendar" ? loadWorkHubPage() : loadWorkHubLanding();
+      : ["/work-hub/calendar", "/work-hub/stash"].includes(location) ? loadWorkHubPage() : loadWorkHubLanding();
     void selected.then(() => {
       // Let the requested screen paint before warming its neighbours, so
       // preloading cannot itself compete with that first visible screen.
@@ -383,6 +386,7 @@ function AuthenticatedRouter() {
         {user && <Route path="/admin/billing">{embeddedGatePage ? <BillingPayrollPage page="billing" /> : <Layout><BillingPayrollPage page="billing" /></Layout>}</Route>}
         {user && <Route path="/admin/payroll">{embeddedGatePage ? <BillingPayrollPage page="payroll" /> : <Layout><BillingPayrollPage page="payroll" /></Layout>}</Route>}
         {user && <Route path="/admin/billing-payroll"><Redirect to="/admin/billing" /></Route>}
+        {user && <Route path="/admin/tasks-crews"><Layout><AdminTasksCrewsPage /></Layout></Route>}
         {user && <Route path="/admin/import-export">{embeddedGatePage ? <AdminImportExportPage /> : <Layout><AdminImportExportPage /></Layout>}</Route>}
         {user && <Route path="/admin/subscriptions"><Redirect to="/field-employees#employee-subscriptions" /></Route>}
         <Route path="/forgot-password" component={ForgotPassword} />

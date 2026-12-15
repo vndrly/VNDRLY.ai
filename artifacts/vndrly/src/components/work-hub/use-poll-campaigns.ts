@@ -8,6 +8,6 @@ export type PollSummary = z.infer<typeof FormCampaignSummarySchema>;
 
 export function usePollCampaigns(enabled = true) {
   const api = useCampaign("/form-campaigns", value => PollListSchema.parse(value), enabled);
-  const polls = useMemo(() => api.data?.campaigns.filter(campaign => campaign.kind === "poll" || campaign.kind === "acknowledgement"), [api.data]);
+  const polls = useMemo(() => api.data?.campaigns.filter(campaign => campaign.kind === "poll"), [api.data]);
   return { ...api, polls };
 }

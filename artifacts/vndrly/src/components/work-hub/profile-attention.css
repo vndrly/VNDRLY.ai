@@ -1,0 +1,117 @@
+.profile-attention-pulse { display:inline-flex;animation:profile-attention 1.6s ease-in-out 3; }
+@keyframes profile-attention { 0%,100% {filter:brightness(1);transform:scale(1)} 50% {filter:brightness(1.18);transform:scale(1.045)} }
+@media(prefers-reduced-motion:reduce) { .profile-attention-pulse {animation:none;} }
+.hub-company-policy-dialog {gap:8px!important;}
+.hub-company-policy-dialog > .hub-company-policy-list {display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:8px!important;padding:0 4px 0 0!important;margin:0!important;overflow-y:auto;min-height:392px;max-height:792px;scrollbar-width:thin;scrollbar-color:#44464b #202124;}
+.hub-company-policy-list::-webkit-scrollbar {width:5px;}
+.hub-company-policy-list::-webkit-scrollbar-track {background:#202124;}
+.hub-company-policy-list::-webkit-scrollbar-thumb {background:#44464b;border-radius:999px;}
+.hub-company-policy-list > article {border:1px solid var(--brand-primary);border-radius:12px;padding:8px!important;display:grid;gap:4px!important;flex:0 0 auto;min-height:0;align-content:start;}
+.hub-company-policy-list > article > p {margin:0!important;font:400 12px/18px Inter,sans-serif;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;}
+.hub-company-policy-list > article > small {font:400 12px/16px Inter,sans-serif;}
+.hub-company-policy-dialog > header {padding:16px;border-bottom:1px solid #ffffff26;}
+.hub-company-policy-dialog > header h2 {display:flex;align-items:center;gap:8px;font:700 17px/22px Inter,sans-serif;margin:0;}
+.hub-company-policy-dialog > header h2 svg {width:20px;height:20px;}
+.hub-company-policy-dialog > header p {font:400 12px/18px Inter,sans-serif;margin:8px 0 0;}
+.hub-company-policy-dialog .vendor-mini-card-button {height:32px!important;min-height:32px!important;max-height:32px!important;font:400 12px/16px Inter,sans-serif!important;}
+.hub-policy-editor-title {display:flex;align-items:center;gap:8px;font:700 17px/22px Inter,sans-serif!important;}
+.hub-policy-editor-title > svg {width:20px;height:20px;flex-shrink:0;}
+.hub-company-policy-card-title {display:flex!important;align-items:center!important;gap:8px!important;margin:0!important;font:700 17px/22px Inter,sans-serif!important;}
+.hub-company-policy-card-title svg {width:20px;height:20px;flex-shrink:0;color:var(--brand-primary);}
+.hub-company-policy-card-actions {display:flex;justify-content:flex-end;}
+.hub-company-policy-card-actions > button {width:auto!important;flex:none!important;}
+.hub-company-policy-dialog > .modal-safe-footer {justify-content:flex-end;gap:8px;padding:8px 0 0!important;margin:0!important;}
+.hub-company-policy-dialog > .modal-safe-footer > button {width:auto!important;flex:none!important;}
+.hub-company-policy-card-heading {display:flex!important;align-items:center!important;justify-content:space-between!important;gap:12px;}
+.hub-company-policy-card-label {display:flex;align-items:center;gap:8px;min-width:0;}
+.hub-company-policy-card-label > small {flex-shrink:0;font:400 12px/16px Inter,sans-serif;}
+.hub-company-policy-card-heading > button {margin-left:auto;width:auto!important;flex:none!important;}
+.hub-company-policy-header h2 {display:flex!important;align-items:center!important;gap:8px!important;margin:0!important;font:700 17px/22px Inter,sans-serif!important;}
+.hub-company-policy-header h2 > svg {width:20px;height:20px;flex-shrink:0;color:var(--brand-primary);}
+.hub-company-policy-header [data-slot=dialog-description] {margin:8px 0 0;font:400 12px/18px Inter,sans-serif;}
+.hub-company-policy-header {min-height:0!important;margin:-8px -8px 0!important;}
+.hub-company-policy-header > div:last-child {align-items:flex-start!important;flex-wrap:nowrap!important;gap:8px!important;min-height:0!important;padding:0 0 8px!important;}
+.hub-company-policy-header [data-testid=app-modal-header-logo] {margin-top:1px;}
+.hub-company-policy-header [data-testid=app-modal-header-controls]:empty {display:none!important;}
+.hub-company-policy-panel {display:flex;flex-direction:column;min-width:0;border:2px solid var(--brand-primary);border-radius:14px;background:#242426;padding:8px;margin-top:12px;}
+.hub-company-policy-panel > .hub-company-policy-header {margin:0!important;}
+.hub-company-policy-header p {margin:8px 0 0;font:400 12px/18px Inter,sans-serif;}
+#profile-company-policies:empty {display:none;}
+.gate-profile-page:has(> #profile-company-policies:not(:empty)) > .gate-profile-identity-card {display:none;}
+#profile-company-policies > .hub-company-policy-panel {margin-top:0;}
+/* Policy workflow shares the Profile card treatment, including portaled editors. */
+#profile-company-policies .hub-company-policy-list > section {width:100%!important;min-width:0;box-sizing:border-box;background:#242426!important;color:#ececec;border:1px solid var(--brand-primary)!important;border-radius:12px!important;padding:12px!important;display:flex;flex-direction:column;gap:10px;flex:none;box-shadow:none!important;}
+#profile-company-policies .hub-company-policy-list > section > * {margin:0!important;}
+#profile-company-policies .hub-company-policy-list > section :is(h3,h4) {font-family:Inter,sans-serif!important;}
+#profile-company-policies .hub-company-policy-list > section h3 {display:flex;align-items:center;gap:8px;font:700 17px/22px Inter,sans-serif!important;}
+#profile-company-policies .hub-company-policy-list > section h3 svg {width:20px;height:20px;color:var(--brand-primary);flex:none;}
+#profile-company-policies .hub-company-policy-list > section h4 {font:700 14px/20px Inter,sans-serif;margin:0 0 6px;}
+#profile-company-policies .hub-company-policy-list > section p {font:400 12px/18px Inter,sans-serif;overflow-wrap:anywhere;}
+#profile-company-policies .hub-company-policy-list > section > div:has(> h4) {border-top:1px solid #ffffff26;padding-top:10px;}
+.hub-company-policy-list .hub-poll-detail-actions {display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;}
+.hub-company-policy-list > button {align-self:flex-start;width:auto!important;flex:none!important;}
+.hub-company-policy-list label {display:flex;align-items:flex-start;gap:8px;font:400 12px/18px Inter,sans-serif;}
+[role=dialog].hub-policy-editor-dialog {background:#242426!important;color:#ececec!important;border:2px solid var(--brand-primary)!important;border-radius:14px!important;padding:12px!important;gap:12px!important;font:400 12px/18px Inter,sans-serif;scrollbar-width:thin;scrollbar-color:#44464b #202124;}
+[role=dialog].hub-policy-editor-dialog > section {display:flex;flex-direction:column;gap:10px;min-width:0;}
+[role=dialog].hub-policy-editor-dialog > section > * {margin:0!important;}
+[role=dialog].hub-policy-editor-dialog :is(input:not([type=checkbox]),textarea,[role=combobox]) {width:100%;min-height:36px;background:#303236!important;color:#ececec!important;border:1px solid var(--brand-primary)!important;border-radius:8px;padding:8px 12px;font:400 12px/18px Inter,sans-serif;box-sizing:border-box;color-scheme:dark;}
+[role=dialog].hub-policy-editor-dialog textarea {min-height:80px;resize:vertical;}
+[role=dialog].hub-policy-editor-dialog label {font:400 12px/18px Inter,sans-serif;}
+[role=dialog].hub-policy-editor-dialog input[type=checkbox],.hub-company-policy-list input[type=checkbox] {accent-color:var(--brand-primary);width:16px;height:16px;flex:none;}
+[role=dialog].hub-policy-editor-dialog .vendor-mini-card-button {height:32px!important;min-height:32px!important;max-height:32px!important;font:400 12px/16px Inter,sans-serif!important;width:auto;}
+[role=dialog].hub-policy-editor-dialog .modal-safe-footer {display:flex;justify-content:flex-end;gap:8px;padding-top:8px!important;}
+[role=dialog].hub-policy-editor-dialog :is(h3,h2) {font:700 17px/22px Inter,sans-serif;}
+[role=dialog].hub-policy-editor-dialog :is(input,textarea,[role=combobox]):focus-visible {outline:2px solid var(--brand-primary);outline-offset:2px;}
+
+.hub-policy-owner-heading {display:flex;align-items:center;justify-content:space-between;gap:12px;}.hub-policy-owner-heading h3 {margin:0!important;}.hub-policy-owner-heading > button {flex:none;margin-left:auto;}
+.hub-company-policy-list .hub-policy-owner-heading {display:flex!important;align-items:center!important;}.hub-company-policy-list .hub-policy-owner-heading > h3 {align-self:center!important;margin:0!important;}
+#profile-company-policies .hub-company-policy-list .hub-policy-status-line {margin-top:-8px!important;}
+#profile-company-policies .hub-policy-footer {border-top:1px solid #ffffff26;padding-top:8px;margin-top:auto!important;display:flex!important;justify-content:flex-end!important;gap:8px;}
+.hub-policy-tabs {display:flex;gap:8px;}.hub-policy-tabs > button {width:auto!important;flex:none!important;}.hub-policy-tabs > [aria-selected=true] {background:#303236!important;border-color:var(--brand-primary)!important;}
+[role=dialog].hub-policy-editor-dialog [data-app-modal-header] {min-height:0!important;margin:0!important;}
+[role=dialog].hub-policy-editor-dialog [data-app-modal-header] > div:last-child {align-items:flex-start!important;min-height:0!important;padding:0 0 8px!important;gap:8px!important;flex-wrap:nowrap!important;}
+[role=dialog].hub-policy-editor-dialog .hub-policy-editor-title {display:flex!important;align-items:center!important;gap:8px!important;margin:0!important;font:700 17px/22px Inter,sans-serif!important;}
+[role=dialog].hub-policy-editor-dialog .hub-policy-editor-title > svg {color:var(--brand-primary);width:20px;height:20px;flex:none;}
+[role=dialog].hub-policy-editor-dialog [data-testid=app-modal-header-logo] {margin-top:1px;}
+[role=dialog].hub-policy-editor-dialog [data-testid=app-modal-header-controls]:empty {display:none!important;}
+[role=dialog].hub-policy-editor-dialog textarea.hub-policy-text-input {height:108px!important;min-height:108px!important;}
+[role=dialog].hub-policy-editor-dialog > section {padding:0!important;margin:0!important;}
+[role=dialog].hub-policy-editor-dialog .modal-safe-footer {padding:8px 0 0!important;margin:0!important;}
+[role=dialog].hub-policy-editor-dialog > div:has(> section) {padding:0!important;}
+[role=dialog].hub-policy-editor-dialog {transition:none!important;animation:none!important;}[role=dialog].hub-policy-editor-dialog > div:has(> section) {align-content:start;display:block!important;}.hub-policy-editor-dialog > div > section {width:100%;}
+#profile-company-policies .hub-company-policy-list a,
+#profile-company-policies .hub-company-policy-list a:visited,
+[role=dialog].hub-policy-editor-dialog a,
+[role=dialog].hub-policy-editor-dialog a:visited {color:var(--brand-primary)!important;text-decoration:underline;text-underline-offset:3px;}
+#profile-company-policies .hub-company-policy-list [role=alert],
+[role=dialog].hub-policy-editor-dialog [role=alert] {padding:8px 12px;border:1px solid #bc5757;border-radius:8px;background:#352626;color:#f1c2c2;font:400 12px/18px Inter,sans-serif;}
+#profile-company-policies .hub-company-policy-list > p {margin:0;font:400 12px/18px Inter,sans-serif;color:#c5c5c5;}
+#profile-company-policies .hub-company-policy-list > section > p:last-child {font:400 12px/18px Inter,sans-serif;}
+.hub-policy-tabs > .hub-policy-create-action {margin-left:auto!important;}
+#profile-company-policies .hub-policy-actual-card {position:relative;}
+.hub-policy-admin-toggle {position:absolute;right:8px;top:8px;z-index:1;}
+#profile-company-policies .hub-policy-actual-card > section {background:transparent!important;border:0!important;padding:0!important;margin:0!important;box-shadow:none!important;width:100%;}
+.hub-policy-actual-card > section > h3,.hub-policy-actual-summary > h3 {padding-right:40px;}
+.hub-policy-admin-content {border-top:1px solid #ffffff26;padding-top:10px;}
+.hub-policy-admin-content > section {background:transparent!important;border:0!important;padding:0!important;box-shadow:none!important;display:flex;flex-direction:column;gap:10px;width:100%;}
+.hub-policy-admin-content .hub-policy-owner-heading > h3,.hub-policy-admin-content .hub-policy-status-line {display:none!important;}
+.hub-policy-admin-content .hub-policy-owner-heading {justify-content:flex-end!important;}
+.hub-policy-admin-content .hub-campaign-owner-card > p:has(+ .hub-poll-detail-actions) {font:400 12px/18px Inter,sans-serif;}
+.hub-policy-reading-body {margin-top:12px!important;border-top:1px solid #ffffff26;padding-top:12px;display:flex;flex-direction:column;gap:10px;font:400 12px/18px Inter,sans-serif;}
+.hub-policy-reading-body > p {margin:0!important;}
+.hub-policy-reading-body > button {align-self:flex-end;}
+#profile-company-policies .hub-policy-admin-content > section {background:#242426!important;color:#ececec!important;border:0!important;border-radius:0!important;padding:0!important;margin:0!important;box-shadow:none!important;width:100%!important;display:flex!important;flex-direction:column!important;gap:10px!important;}
+#profile-company-policies .hub-policy-admin-content > section > * {margin:0!important;}
+#profile-company-policies .hub-policy-admin-content h3 {display:none!important;}
+#profile-company-policies .hub-policy-admin-content h4 {font:700 14px/20px Inter,sans-serif!important;margin:0 0 6px!important;}
+#profile-company-policies .hub-policy-admin-content p {font:400 12px/18px Inter,sans-serif!important;margin:0!important;}
+#profile-company-policies .hub-policy-admin-content .hub-poll-detail-actions {display:flex!important;justify-content:flex-end!important;gap:8px;}
+#profile-company-policies .hub-policy-admin-content .hub-policy-owner-heading {display:flex!important;justify-content:flex-end!important;}
+.hub-policy-receipts-scroll {max-width:100%;overflow-x:auto;scrollbar-width:thin;scrollbar-color:#44464b #202124;}
+#profile-company-policies .hub-policy-receipts-table {width:100%;border-collapse:collapse;background:#242426;color:#ececec;font:400 12px/18px Inter,sans-serif;text-align:left;}
+#profile-company-policies .hub-policy-receipts-table :is(th,td) {padding:8px;text-align:left;vertical-align:top;border-bottom:1px solid #ffffff20;}
+#profile-company-policies .hub-policy-receipts-table th {font-weight:700;background:#303236;color:#ececec;}
+#profile-company-policies .hub-policy-receipts-table tbody tr:last-child td {border-bottom:0;}
+#profile-company-policies .hub-policy-receipts-heading {display:flex!important;align-items:center!important;justify-content:space-between!important;gap:8px;}#profile-company-policies .hub-policy-receipts-heading > h4 {margin:0!important;}#profile-company-policies .hub-policy-receipts-heading > button {margin-left:auto;flex:none;}.hub-policy-admin-content .hub-policy-owner-heading:empty {display:none!important;}
+.hub-policy-complied-column {width:32px;text-align:center!important;}.hub-policy-complied-check {width:18px;height:18px;color:#22c55e;display:block;margin:auto;}
+#profile-company-policies .hub-policy-admin-content .hub-policy-owner-heading,#profile-company-policies .hub-policy-admin-content .hub-poll-detail-actions:empty {display:none!important;}#profile-company-policies .hub-policy-admin-content {padding-top:8px;}#profile-company-policies .hub-policy-admin-content > section {gap:8px!important;}

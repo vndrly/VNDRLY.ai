@@ -20,6 +20,9 @@ const cookieFor = (s: object) => buildTestCookie(s);
 let selectQueue: any[] = [];
 let insertedTicket: any = null;
 let insertValuesSpy = vi.fn();
+let transactionDepth = 0;
+let failInsertAt = 0;
+let transactionRolledBack = false;
 
 function makeChain(rows: any) {
   const chain: any = {
@@ -56,6 +59,8 @@ vi.mock("@workspace/db", () => {
     insert: () => ({
       values: (vals: any) => {
         insertValuesSpy(vals);
+        if (transactionDepth === 0) throw new Error("Ticket writes must stay in transaction");
+        if (failInsertAt === insertValuesSpy.mock.calls.length) throw new Error("simulated write failure");
         return {
           returning: () => Promise.resolve(insertedTicket ? [insertedTicket] : []),
         };
@@ -65,7 +70,12 @@ vi.mock("@workspace/db", () => {
       set: () => ({ where: () => Promise.resolve([]) }),
     }),
     delete: () => ({ where: () => Promise.resolve([]) }),
-    transaction: async (fn: any) => fn(db),
+    transaction: async (fn: any) => {
+      transactionDepth++;
+      try { return await fn(db); }
+      catch (error) { transactionRolledBack = true; throw error; }
+      finally { transactionDepth--; }
+    },
     execute: async (query: any) => ({ rows: JSON.stringify(query).includes("SELECT m.id FROM user_org_memberships") ? [{id:1}] : [] }),
   };
   return {
@@ -150,6 +160,9 @@ const activeSiteRow = {
 
 beforeEach(async () => {
   insertedTicket = { id: 7777 };
+  transactionDepth = 0;
+  failInsertAt = 0;
+  transactionRolledBack = false;
   insertValuesSpy = vi.fn();
   recordTransitionMock.mockClear();
 
@@ -230,6 +243,28 @@ describe("POST /api/field/tickets — structured validation codes", () => {
       .set("Cookie", fieldCookie)
       .send(baseBody);
     expectStatus(r, 201);
-    expect(insertValuesSpy).toHaveBeenCalledTimes(3); // ticket insert + status history + gps log
+    expect(insertValuesSpy).toHaveBeenCalledTimes(3); // ticket + GPS + initial work session (history mocked)
   });
+  it.each([2, 3])("rolls back ticket creation when required write %s fails", async (failure) => {
+    selectQueue = [fieldEmployeeRow, siteRow, activeSiteRow, { id: 99 }];
+    failInsertAt = failure;
+    const r = await request(app).post("/api/field/tickets").set("Cookie", fieldCookie).send(baseBody);
+    expect(r.status).toBe(500);
+    expect(transactionRolledBack).toBe(true);
+    expect(transactionDepth).toBe(0);
+  });
+
+  it("rejects adjacent work without an existing on-site job", async () => {
+    selectQueue = [fieldEmployeeRow, siteRow, activeSiteRow, { id: 99 }, null];
+    const r = await request(app).post("/api/field/tickets").set("Cookie", fieldCookie).send({...baseBody, adjacent:true});
+    expect(r.status).toBe(409);
+    expect(r.body.code).toBe("field_ticket.adjacent_job_required");
+    expect(insertValuesSpy).not.toHaveBeenCalled();
+  });
+  it("allows adjacent work supported by an existing on-site job", async () => {
+    selectQueue = [fieldEmployeeRow, siteRow, activeSiteRow, { id: 99 }, {id: 700}];
+    const r = await request(app).post("/api/field/tickets").set("Cookie", fieldCookie).send({...baseBody, adjacent:true});
+    expectStatus(r,201);
+  });
+
 });

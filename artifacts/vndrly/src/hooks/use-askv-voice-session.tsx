@@ -11,6 +11,7 @@ import { readAskVMuted, writeAskVMuted } from "@/lib/askv-voice-preferences";
 import { clearAskVClientDrafts } from "@/lib/askv-client-intents";
 import { hasAskVAttachments } from "@/lib/askv-attachments";
 import { currentBrowserVoiceAvailability, type AskVVoiceAvailabilityStatus } from "@/lib/askv-voice-availability";
+import { speakAskV, stopAskVSpeech } from "@/lib/askv-speech";
 
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
 interface AskVVoiceSessionValue {
@@ -21,6 +22,10 @@ interface AskVVoiceSessionValue {
   paused?: boolean; asleep?: boolean; setPaused?: (paused: boolean) => void;
   availabilityStatus: AskVVoiceAvailabilityStatus; assistant?: ReturnType<typeof useAssistant>;
   setPanelOpen?: (open: boolean) => void;
+  setModalVoice?: (open: boolean) => void;
+  modalOpen?: boolean;
+  headerGateActive?: boolean;
+  headerGateReply?: string;
   startConversation: (seed?: string, path?: string) => Promise<void>;
   closePanel: () => void; stop: () => void; setMuted: (muted: boolean) => void; sendText: (text: string) => Promise<void>;
   recording: boolean;
@@ -44,9 +49,42 @@ export function AskVVoiceProvider({ children }: { children: ReactNode }) {
   const recordingRef = useRef(false);
   const toggleQueue = useRef<Promise<void>>(Promise.resolve());
   const [panelOpen, setPanelOpen] = useState(false);
+  const [modalVoice, setModalVoiceState] = useState(false);
+  const modalVoiceRef = useRef(false);
+  const modalConversationActive=useRef(false);
+  const [headerGateActive,setHeaderGateActive]=useState(false);
+  const [headerGateReply,setHeaderGateReply]=useState("");
+  const headerRequest=useRef<(text:string)=>Promise<void>>(async()=>{});
+  const spokenModalReply=useRef<{version:number;text:string}|null>(null);
+  const modalRequestQueue=useRef<Promise<void>>(Promise.resolve());
+  const modalRequestVersion=useRef(0), activeModalRequest=useRef(0), modalReplyAllowed=useRef(false);
+  const modalLastReply=useRef({text:"",at:0,question:false});
+  const [modalSpeaking,setModalSpeaking]=useState(false);
   const availability = useMemo(currentBrowserVoiceAvailability, []);
-  const base = useAssistant({ pageContext: { path: location }, liveUpdates: panelOpen });
+  const base = useAssistant({ pageContext: { path: location, focusMode: modalVoice }, liveUpdates: panelOpen,
+    onAssistantReply: text=>{
+      if(modalVoiceRef.current && modalConversationActive.current && modalReplyAllowed.current && activeModalRequest.current===modalRequestVersion.current && !current.current.muted){
+        if(spokenModalReply.current?.version===activeModalRequest.current && spokenModalReply.current.text===text)return;
+        spokenModalReply.current={version:activeModalRequest.current,text};
+        modalLastReply.current={text:text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu," ").trim(),at:Date.now(),question:/\?\s*$/.test(text)};
+        setModalSpeaking(true); speakAskV(text,"en-US",()=>setModalSpeaking(false));
+      }
+    },
+  });
   const baseRef = useRef(base); baseRef.current = base;
+  const runModalRequest=useCallback((text:string,inputMode:"web_text"|"web_voice"="web_voice")=>{
+    const normalized=text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu," ").trim();
+    if(inputMode==="web_voice" && normalized && Date.now()-modalLastReply.current.at<30000 &&
+      ((!modalLastReply.current.question && normalized===modalLastReply.current.text) || normalized.split(" ").length>=5 && modalLastReply.current.text.includes(normalized)))return Promise.resolve();
+    const version=++modalRequestVersion.current;
+    modalReplyAllowed.current=true;
+    const next=modalRequestQueue.current.catch(()=>undefined).then(async()=>{
+      if(!modalVoiceRef.current)return;
+      activeModalRequest.current=version;
+      await baseRef.current.send(text,inputMode);
+    });
+    modalRequestQueue.current=next;return next;
+  },[]);
   const mounted = useRef(true), current = useRef({ userId, location, muted, acrossVndrly });
   current.current = { userId, location, muted, acrossVndrly };
   const messages = useRef(new Map<string, AssistantMessage>());
@@ -84,6 +122,12 @@ export function AskVVoiceProvider({ children }: { children: ReactNode }) {
     void history.saving.finally(() => history!.queued.delete(message.id)).catch(() => undefined);
   }
   const voice = useAskVRealtime({
+    automaticTurns: modalVoice,
+    onModalRequest: runModalRequest,
+    onHeaderRequest: text=>headerRequest.current(text),
+    onHeaderGateTurn: ()=>{setHeaderGateActive(true);window.dispatchEvent(new CustomEvent("vndrly-guidance-askv",{detail:{header:true}}));},
+    onHeaderGateReply: text=>{setHeaderGateReply(text);setHeaderGateActive(true);},
+    onModalSpeechStarted: ()=>{modalReplyAllowed.current=false;setModalSpeaking(false);},
     readApplicationContext: () => baseRef.current.getApplicationContext(),
     onGateSetupProgress: gateSetupProgress => { metadata.current.gateSetupProgress = gateSetupProgress; },
     onGateWorkflowOffer: gateWorkflowOffer => { metadata.current.gateWorkflowOffer = gateWorkflowOffer; },
@@ -105,9 +149,24 @@ export function AskVVoiceProvider({ children }: { children: ReactNode }) {
   const startConversation = useCallback(async (seed?: string, path?: string) => {
     const now = current.current;
     if (now.userId == null || now.muted || document.visibilityState === "hidden") return;
+    modalConversationActive.current=modalVoiceRef.current;
     await voiceRef.current.startConversation(seed, path ?? now.location);
   }, []);
-  const stop = useCallback(() => { recordingRef.current = false; setRecording(false); metadata.current = {}; voiceRef.current.stop(); }, []);
+  const stop = useCallback(() => { recordingRef.current = false; setRecording(false); metadata.current = {}; modalConversationActive.current=false;modalReplyAllowed.current=false;setModalSpeaking(false);stopAskVSpeech();voiceRef.current.stop(); }, []);
+  const setModalVoice = useCallback((open: boolean) => {
+    if (modalVoiceRef.current === open) return;
+    stop();
+    modalVoiceRef.current = open;
+    if(open){setHeaderGateActive(false);setHeaderGateReply("");}
+    setModalVoiceState(open);
+  }, [stop]);
+  headerRequest.current=async text=>{
+    setModalVoice(true);
+    modalConversationActive.current=true;
+    window.dispatchEvent(new CustomEvent("vndrly-guidance-askv",{detail:{modal:true}}));
+    await runModalRequest(text,"web_voice");
+  };
+  useEffect(() => { if (modalVoice && !muted) void startConversation(); }, [modalVoice, muted, startConversation]);
   const closePanel = useCallback(() => { if (!current.current.acrossVndrly) stop(); }, [stop]);
   const setMuted = useCallback((next: boolean) => {
     current.current.muted = next; setMutedState(next);
@@ -115,14 +174,15 @@ export function AskVVoiceProvider({ children }: { children: ReactNode }) {
     if (next) stop(); else void startConversation();
   }, [stop, startConversation]);
   const sendText = useCallback(async (text: string) => {
+    if(modalVoiceRef.current){await runModalRequest(text,"web_text");return;}
     if (hasAskVAttachments(text) || baseRef.current.messages.some(message => hasAskVAttachments(message.content))) {
       voiceRef.current.stop();
       await baseRef.current.send(text);
       return;
     }
     if (voiceRef.current.sendText(text)) return;
-    await baseRef.current.send(text);
-  }, []);
+    await headerRequest.current(text);
+  }, [runModalRequest]);
   useEffect(()=>{const update=(event:Event)=>{const listening=(event as CustomEvent<{listening:boolean}>).detail?.listening===true;recordingRef.current=listening;setRecording(listening);};window.addEventListener("vndrly-askv-confirmation-listening",update);return()=>window.removeEventListener("vndrly-askv-confirmation-listening",update);},[]);
   const toggleRecording = useCallback(() => {
     const toggle = async () => {
@@ -164,14 +224,18 @@ export function AskVVoiceProvider({ children }: { children: ReactNode }) {
   }, [userId, stop]);
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; clearAskVClientDrafts(); }; }, []);
   const assistant = { ...base, send: async (text: string, mode?: "web_text" | "web_voice", confirmationReference?: string) => {
+    if(modalVoiceRef.current){
+      if(confirmationReference)return baseRef.current.send(text,mode,confirmationReference);
+      return runModalRequest(text,mode??"web_text");
+    }
     const attachmentDiscussion = hasAskVAttachments(text) || base.messages.some(message => hasAskVAttachments(message.content));
     if (attachmentDiscussion) voiceRef.current.stop();
     if (!attachmentDiscussion && !confirmationReference && voiceRef.current.sendText(text)) return;
     return base.send(text, mode, confirmationReference);
   }, activeTool: voice.activeTool ?? base.activeTool,
     startNew: () => { stop(); messages.current.clear(); base.startNew(); }, clear: async () => { stop(); messages.current.clear(); await base.clear(); } };
-  const value: AskVVoiceSessionValue = { state: muted ? "muted" : voice.state, error: voice.error, greeting: null, muted, acrossVndrly, focusMode: voice.focusMode, paused: voice.paused, asleep: voice.asleep, setPaused: voice.setPaused,
-    recording, toggleRecording, wakeSupported: false, wakeReady: false, availabilityStatus: availability.status, assistant, setPanelOpen, startConversation, closePanel, stop, setMuted, sendText,
+  const value: AskVVoiceSessionValue = { state: muted ? "muted" : modalVoice&&modalConversationActive.current&&base.streaming ? "thinking" : modalSpeaking ? "speaking" : voice.state, error: base.error??voice.error, greeting: null, muted, acrossVndrly, focusMode: voice.focusMode, paused: voice.paused, asleep: voice.asleep, setPaused: voice.setPaused,
+    recording, toggleRecording, wakeSupported: false, wakeReady: false, availabilityStatus: availability.status, assistant, setPanelOpen, setModalVoice, modalOpen:modalVoice,headerGateActive,headerGateReply, startConversation, closePanel, stop, setMuted, sendText,
     finishUtterance: () => voiceRef.current.finishUtterance(), finishingUtterance: voice.finishingUtterance };
   return <Context.Provider value={value}>{children}</Context.Provider>;
 }

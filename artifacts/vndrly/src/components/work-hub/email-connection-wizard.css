@@ -1,0 +1,10 @@
+.hub-email-connection-dialog { gap: 0 !important; min-height: 0 !important; }
+.hub-email-connection-heading { position: relative; padding: 16px; border-bottom: 1px solid #ffffff20; }
+.hub-email-connection-heading > div { display: flex; align-items: center; gap: 8px; }
+.hub-email-connection-heading > div > svg { width: 20px; height: 20px; flex-shrink: 0; }
+.hub-email-connection-heading h2 { margin: 0; font: 700 17px/22px Inter, sans-serif; }
+.hub-email-connection-heading p { margin: 8px 0 0; font: 400 12px/18px Inter, sans-serif; }
+.hub-email-connection-body { position: relative; display: flex; flex-direction: column; gap: 12px; padding: 16px; overflow-y: auto; min-height: 0; }
+.hub-email-connection-body p { margin: 0; }
+.hub-email-connection-dialog > .modal-safe-footer { justify-content: flex-end; padding: 12px 16px !important; margin: 0 !important; min-height: 0 !important; }
+.hub-email-connection-dialog .vendor-mini-card-button { height: 32px !important; min-height: 32px !important; max-height: 32px !important; font: 400 12px/16px Inter, sans-serif !important; }

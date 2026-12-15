@@ -1,4 +1,48 @@
 {
+  "fieldWorkspace": {
+    "manualBilling": "El tiempo del equipo se registra por separado. Estas condiciones requieren facturación manual; no se calculó un cargo por hora al cliente.",
+    "crewLoadError": "No se pudo actualizar parte de la información del equipo o facturación. Actualice antes de utilizar estos registros.",
+
+    "views": "Vista del espacio de trabajo",
+    "companyJobs": "Trabajos de la empresa",
+    "crewJobs": "Trabajos de mi equipo",
+
+    "workRecord": "Registro de trabajo",
+    "details": "Detalles y visitas",
+    "crew": "Equipo y tiempo",
+    "charges": "Materiales y cargos",
+    "proof": "Evidencia de entrega",
+    "audit": "Historial y correcciones",
+    "finishReview": "Finalizar y revisar",
+    "coordination": "Coordinación del equipo",
+
+    "qualification_green": "Vigente y verificada",
+    "qualification_amber": "Próxima a vencer",
+    "qualification_red": "Requisito no cumplido",
+    "qualification_unknown": "Sin confirmar",
+
+    "title": "Operaciones de campo",
+    "jobs": "Trabajos",
+    "job": "Trabajo #{{id}}",
+    "newJob": "Nuevo trabajo",
+    "qualifications": "Calificaciones",
+    "resume": "Continuar trabajo",
+    "refresh": "Actualizar trabajos",
+    "fullscreen": "Pantalla completa",
+    "exitFullscreen": "Salir de pantalla completa",
+    "queues": "Listas de trabajos",
+    "working": "En curso",
+    "assigned": "Asignados",
+    "attention": "Requiere atención",
+    "review": "En revisión",
+    "history": "Historial reciente",
+    "search": "Buscar trabajos, sitios o servicios",
+    "loadError": "No se pueden actualizar los trabajos. Los registros anteriores pueden estar desactualizados.",
+    "retry": "Reintentar",
+    "loading": "Cargando trabajos…",
+    "empty": "No hay trabajos en esta vista.",
+    "serviceUnknown": "Servicio no registrado"
+  },
   "gateOffline": {
     "title": "Registro de acceso sin conexión",
     "open": "Registro sin conexión · {{count}} pendientes",

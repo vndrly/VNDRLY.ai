@@ -161,3 +161,40 @@ describe('Gatekeeping component and Site Security composite',()=>{
   const q=new PgDialect().sqlToQuery(mocks.execute.mock.calls[2][0]);expect(q.params).toContain('VUC116-GATEKEEPING');expect(q.params).not.toContain('VUC116');
  });
 });
+
+describe.each(['VUC003','VUC051'])('%s H2S final prerequisites',programId=>{
+ it('blocks assessment before completed instruction without writing a record',async()=>{
+  const rows=onlineInstruction.courses.filter(c=>c.id.startsWith(programId+'-')).map(c=>({course_id:c.id,progress:{}}));
+  mocks.execute.mockResolvedValueOnce({rows});
+  await expect(updateCatalogExam(actor,programId,{action:'start'})).rejects.toThrow('Complete all assigned course sections');
+  expect(mocks.execute).toHaveBeenCalledTimes(1);
+ });
+ it('reports instruction readiness from saved versioned sections and checks',async()=>{
+  const rows=onlineInstruction.courses.filter(c=>c.id.startsWith(programId+'-')).map(c=>({course_id:c.id,progress:{instruction:completeInstruction(c.id)}}));
+  mocks.execute.mockResolvedValueOnce({rows}).mockResolvedValueOnce({rows:[]});
+  await expect(readCatalogExam(actor,programId)).resolves.toMatchObject({available:true,assigned:true,instructionComplete:true});
+ });
+});
+
+it('does not count a historical H2S credential as a passed online exam',async()=>{
+ const rows=onlineInstruction.courses.filter(c=>c.id.startsWith('VUC003-')).map(c=>({course_id:c.id,progress:{instruction:completeInstruction(c.id)}}));
+ mocks.execute.mockResolvedValueOnce({rows}).mockResolvedValueOnce({rows:[{progress:{attempts:[],credential:{id:'historical',programId:'VUC003',awardedAt:'2026-11-12'}}}]});
+ await expect(readCatalogExam(actor,'VUC003')).resolves.toMatchObject({credential:null,attempt:null,instructionComplete:true});
+});
+
+it('stores a new H2S assessment separately without overwriting a historical credential',async()=>{
+ const rows=onlineInstruction.courses.filter(c=>c.id.startsWith('VUC003-')).map(c=>({course_id:c.id,progress:{instruction:completeInstruction(c.id)}}));
+ const historical={id:'historical',programId:'VUC003',awardedAt:'2026-11-12'};
+ mocks.execute.mockResolvedValueOnce({rows}).mockResolvedValueOnce({rows:[]}).mockResolvedValueOnce({rows:[{id:'certification',progress:{attempts:[],credential:historical,profileRecord:{certNumber:'existing'}}}]}).mockResolvedValueOnce({rows:[]});
+ const result=await updateCatalogExam(actor,'VUC003',{action:'start'});
+ expect(result.credential).toBeNull();expect(result.attempt).toBeTruthy();
+ const params=new PgDialect().sqlToQuery(mocks.execute.mock.calls.at(-1)![0]).params;
+ const saved=JSON.parse(String(params[0]));
+ expect(saved.credential).toEqual(historical);expect(saved.profileRecord).toEqual({certNumber:'existing'});expect(saved.knowledgeAssessment.attempts).toHaveLength(1);
+});
+
+it('does not show an old review-only H2S completion as completed interactive instruction',async()=>{
+ mocks.execute.mockResolvedValueOnce({rows:[{courseId:'VUC003-C02',sources:['VUC003'],progress:{completedAt:'2026-11-12',reviewed:['old-section']}}]}).mockResolvedValueOnce({rows:[]}).mockResolvedValueOnce({rows:[]});
+ const state=await catalogTrainingState(actor);
+ expect(state.courses.find(c=>c.id==='VUC003-C02')).toMatchObject({percent:0,completedAt:null});
+});

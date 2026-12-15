@@ -1,3 +1,4 @@
+import { createFieldTicketRecoverably } from "@/lib/field-ticket-create";
 import { ModalTextInput as TextInput } from "@/components/ModalDraft";
 import { pageSideInset } from "@/lib/screen-insets";
 import * as Location from "expo-location";
@@ -409,9 +410,7 @@ export default function NewTicketScreen() {
       const results = await Promise.allSettled(
         selectedWorkTypeIds.map((wtId) =>
           isFieldFlow
-            ? apiFetch<{ id: number }>("/api/field/tickets", {
-                method: "POST",
-                body: JSON.stringify({
+            ? createFieldTicketRecoverably(user!, {
                   siteLocationId: siteId,
                   workTypeId: wtId,
                   latitude: lat,
@@ -423,7 +422,6 @@ export default function NewTicketScreen() {
                   ...(isAdjacent && foremanUserId != null
                     ? { foremanUserId }
                     : {}),
-                }),
               })
             : apiFetch<{ id: number }>("/api/tickets", {
                 method: "POST",

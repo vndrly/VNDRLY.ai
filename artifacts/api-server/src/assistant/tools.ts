@@ -797,7 +797,7 @@ export const TOOLS: Anthropic.Tool[] = [
   {
     name: "get_crude_oil_price",
     description:
-      "Returns the latest West Texas Intermediate (WTI) light sweet crude oil price in USD per barrel from EIA data via Alpha Vantage. Use for 'price of a barrel of crude', 'WTI price', 'oil price today'. Requires ALPHA_VANTAGE_API_KEY. Free tier returns daily (default), weekly, or monthly snapshots — not a live NYMEX futures tick.",
+      "Returns the latest published West Texas Intermediate (WTI) light sweet crude price in USD per barrel using the same EIA daily spot feed as the market ticker, with Alpha Vantage as an alternate. Use for 'price of a barrel of crude', 'light sweet crude', 'WTI price', 'oil price today'. Call this tool rather than claiming you cannot access prices. State the returned observation date and that it is a daily spot price, not a live NYMEX futures tick. Weekly/monthly snapshots use Alpha Vantage.",
     input_schema: {
       type: "object",
       properties: {

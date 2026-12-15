@@ -1,9 +1,11 @@
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { Package, Plus, RefreshCw } from "lucide-react";
+import { Package, Plus, RefreshCw, ChevronRight } from "lucide-react";
 import { EquipmentListResponseSchema, type EquipmentItem } from "@workspace/api-zod";
 import { useAuth } from "@/hooks/use-auth";
+import { SiteComMiniButton } from "@/components/sitecom-mini-button";
+import "@/components/sitecom-surface.css";
 import { CardHeading } from "@/components/ui/card-heading";
 import { EquipmentForm, type EquipmentAction } from "./equipment-form";
 import { equipmentPhoto, equipmentRequest } from "./client";
@@ -18,12 +20,12 @@ export function EquipmentWorkspace({fileLibrary=false}:{fileLibrary?:boolean}={}
  const selectedId=new URLSearchParams(window.location.search).get("equipmentId"),items=query.data?.equipment??[];
  const saved=async()=>{await qc.invalidateQueries({queryKey:["equipment"]});await qc.invalidateQueries({queryKey:["implementation-a","assets"]});};
  return <section className="equipment-workspace" aria-label={t("Equipment","Equipo")}>
- <header className="equipment-heading"><CardHeading as="h2"><Package aria-hidden="true"/>{t("Equipment","Equipo")}</CardHeading><div className="equipment-actions"><button type="button" className="equipment-mini" onClick={()=>setForm({action:"add"})}><Plus size={14}/>{t("Add Equipment","Agregar equipo")}</button><button type="button" className="equipment-mini" aria-label={t("Refresh equipment","Actualizar equipos")} onClick={()=>void query.refetch()}><RefreshCw size={14}/></button></div></header>
+ <header className="equipment-heading"><CardHeading as="h2"><Package aria-hidden="true"/>{t("Equipment","Equipo")}</CardHeading><div className="equipment-actions"><button type="button" className="equipment-mini" onClick={()=>setForm({action:"add"})}><Plus size={14}/>{t("Add Equipment","Agregar equipo")}</button><SiteComMiniButton aria-label={t("Refresh equipment","Actualizar equipos")} title={t("Refresh equipment","Actualizar equipos")} icon={<RefreshCw aria-hidden="true"/>} onClick={()=>void query.refetch()} /></div></header>
  <label className="equipment-form">{t("Find equipment","Buscar equipo")}<input type="search" value={search} onChange={e=>setSearch(e.target.value)} placeholder={t("Name, type or identifier","Nombre, tipo o identificador")}/></label>
  {query.isPending&&<p role="status">{t("Loading equipment…","Cargando equipos…")}</p>}{query.isError&&<p role="alert">{query.error.message}</p>}
  {query.isSuccess&&!items.length&&<p>{t("No equipment recorded yet.","Todavía no hay equipos registrados.")}</p>}
  {items.filter(item=>[item.name,item.category,...item.aliases.map(a=>a.value)].join(" ").toLowerCase().includes(search.toLowerCase())).map(item=><details className="equipment-record" key={item.id} open={item.id===selectedId||undefined}>
- <summary><span><strong>{item.name}</strong><small>{equipmentTypes[item.profile.equipmentType][es?1:0]} · {equipmentActivities[item.profile.activity][es?1:0]}</small></span><span>{item.profile.trackOnMap?t("Tracked","En mapa"):t("Not mapped","Sin mapa")} ›</span></summary>
+ <summary><span><strong>{item.name}</strong><small>{equipmentTypes[item.profile.equipmentType][es?1:0]} · {equipmentActivities[item.profile.activity][es?1:0]}</small></span><span className="equipment-record-state">{item.profile.trackOnMap?t("Tracked","En mapa"):t("Not mapped","Sin mapa")}<ChevronRight aria-hidden="true"/></span></summary>
  <div className="equipment-record-body">
  <div className="equipment-photos">{item.profile.photoUrls.map(url=><img key={url} src={equipmentPhoto(url)} alt={item.name}/>)}</div>
  {item.aliases.length>0&&<p>{item.aliases.map(a=>`${a.jurisdiction?a.jurisdiction+".":""}${a.value}`).join(" · ")}</p>}

@@ -55,6 +55,11 @@ export type TicketRoutingAllocation = {
   serviceCode: string;
   amountCents: number;
 };
+export type TicketApprovalRouteDefinition = {
+  mode: "ordered" | "parallel";
+  stages: { key: string; label: string; approverUserId: number; stampText?: string }[];
+};
+export type TicketApprovalRoutes = Partial<Record<"vendor" | "partner", TicketApprovalRouteDefinition>>;
 export type TicketRoutingProfile = {
   version: number;
   route: "ticket_first" | "invoice_with_backup" | "self_billing";
@@ -62,6 +67,7 @@ export type TicketRoutingProfile = {
   destination: string;
   requiredFields: TicketRoutingField[];
   signatureRequired: boolean;
+  approvalRoutes?: TicketApprovalRoutes;
   taxJurisdictionRequired?: boolean;
   paymentTermsDays: number | null;
   paymentClock: "invoice_date" | "received" | "approved";
@@ -128,6 +134,12 @@ export function ticketRoutingProblems(
       (key) =>
         `${TICKET_ROUTING_FIELDS.find((f) => f.key === key)?.label ?? key} is required`,
     );
+  for (const route of Object.values(doc.profile.approvalRoutes ?? {})) {
+    if (!route) continue;
+    if (!route.stages.length || route.stages.some(stage => !stage.key.trim() || !stage.label.trim() || !Number.isSafeInteger(stage.approverUserId) || stage.approverUserId < 1)
+      || new Set(route.stages.map(stage => stage.key)).size !== route.stages.length)
+      errors.push("Every approval role needs a unique key, label and company approver");
+  }
   if (!doc.serviceBinding || !doc.fields.serviceCode.trim() || doc.serviceBinding.code !== doc.fields.serviceCode) errors.push("Partner catalog service match needs review");
   if (doc.profile.taxJurisdictionRequired && !taxJurisdiction?.trim()) errors.push("Tax jurisdiction must be resolved");
   if (doc.profile.signatureRequired && !hasSignature)

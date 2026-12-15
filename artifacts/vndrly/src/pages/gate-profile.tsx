@@ -1,8 +1,10 @@
-import { lazy, Suspense, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { useLocation } from "wouter";
-import { Award, FileText, Settings, User } from "lucide-react";
+import { Redirect, useLocation, useSearch } from "wouter";
+import { Award, FileText, Settings, Settings2, User } from "lucide-react";
+import { SiteComMiniButton } from "@/components/sitecom-mini-button";
+import { embeddedIosGatePage } from "@/lib/gate-dashboard-session";
 import { useAuth } from "@/hooks/use-auth";
 import ContentPaneBackLink from "@/components/content-pane-back-link";
 import { ProfileCard, ProfileRow, profileRequest } from "@/components/gate-profile-chrome";
@@ -11,21 +13,34 @@ import GateProfileAgreements from "@/components/gate-profile-agreements";
 const ProfileCredentials = lazy(() => import("@/components/profile-credentials"));
 const CertificationsSection = lazy(() => import("@/components/certifications-section"));
 import ProfileSubscriptions from "@/components/profile-subscriptions";
+import { EmailConnectionWizard } from "@/components/work-hub/email-connection-wizard";
+import { CompanyPoliciesButton } from "@/components/work-hub/company-policies";
+import { PlatformAgreementsButton } from "@/components/work-hub/profile-attention";
 import { CommunicationConnections } from "@/components/work-hub/communication-connections";
 import "./gate-profile.css";
+import "@/components/work-hub/profile-surface.css";
 
 export default function GateProfile() {
   const { user } = useAuth();
+  if (!embeddedIosGatePage && window.location.pathname === "/work-hub/profile") return <Redirect to={`/work-hub${window.location.search}${window.location.hash || "#profile-settings"}`} replace />;
   return <ProfileContents key={`${user?.userId}:${user?.activeMembershipId}`} />;
 }
 
-function ProfileContents() {
+export function DashboardProfileCard() {
+  const { user } = useAuth();
+  return <ProfileContents dashboard key={`${user?.userId}:${user?.activeMembershipId}`} />;
+}
+
+function ProfileContents({ dashboard = false }: { dashboard?: boolean } = {}) {
   const { user, logout, switchContext } = useAuth();
   const { i18n } = useTranslation();
   const c = (en: string, es: string) => i18n.language.startsWith("es") ? es : en;
   const [, navigate] = useLocation();
   const cache = useQueryClient();
   const [edit, setEdit] = useState(false);
+  const [settingsOpen,setSettingsOpen]=useState(()=>new URLSearchParams(window.location.search).has("section"));
+  const search = useSearch();
+  useEffect(() => { if (new URLSearchParams(search).has("section")) setSettingsOpen(true); }, [search]);
   const [complianceOpen, setComplianceOpen] = useState(false);
   const [error, setError] = useState(""), [busy, setBusy] = useState(false);
   const membership = user?.availableMemberships.find(m => m.id === user.activeMembershipId);
@@ -37,14 +52,22 @@ function ProfileContents() {
     setError(""); setBusy(true);
     try { await action(); } catch (e) { setError(e instanceof Error ? e.message : "Could not save."); } finally { setBusy(false); }
   }
-  return <div className="gate-profile-page" data-testid="gate-profile">
-    <div className="gate-profile-page-heading flex items-center gap-2.5">
+  return <div id={dashboard ? "profile-settings" : undefined} className="gate-profile-page" data-testid="gate-profile">
+    {!dashboard && <div className="gate-profile-page-heading flex items-center gap-2.5">
       <ContentPaneBackLink href="/site-security" ariaLabel={c("Back", "Atrás")} />
       <User className="h-5 w-5 shrink-0 text-[var(--brand-primary)]" aria-hidden />
       <h1>{c("My Profile", "Mi perfil")}</h1>
-    </div>
+    </div>}
     {(error || me.error) && <>{!(typeof window !== "undefined" && /^\/work-hub\/profile\/?$/.test(window.location.pathname)) && <p role="alert">{error || me.error?.message}<button className="ml-3 underline" onClick={() => void me.refetch()}>{c("Retry", "Reintentar")}</button></p>}</>}
-    <ProfileCard title={c("Profile & Password Settings", "Configuración de perfil y contraseña")} icon={User} className="gate-profile-identity-card">
+    {dashboard && <div id="profile-company-policies" />}
+    <section className="gate-profile-card gate-profile-identity-card" data-card-layout>
+      <div className="profile-identity-heading">
+        <h2><User aria-hidden="true"/>{c("Profile & Settings", "Perfil y configuración")}</h2>
+        <div className="profile-identity-actions">
+          {(dashboard || window.location.pathname.startsWith("/work-hub/")) && <EmailConnectionWizard mini />}
+          {dashboard ? <><CompanyPoliciesButton/><PlatformAgreementsButton open={settingsOpen} onClick={()=>setSettingsOpen(open=>!open)}/></> : <SiteComMiniButton icon={<Settings2 aria-hidden="true"/>} aria-label="Platform Agreements and Settings" title="Platform Agreements and Settings" aria-expanded={settingsOpen} aria-controls="profile-platform-settings" onClick={()=>setSettingsOpen(open=>!open)}/>}
+        </div>
+      </div>
       <FieldEditProfile inline expanded={edit} onSaved={() => void cache.invalidateQueries({ queryKey: ["gate-profile"] })}
         summary={<div className="gate-profile-identity-summary min-w-0 flex-1 space-y-1 text-sm" data-testid="profile-user-info">
           <p>{me.data ? [me.data.firstName, me.data.lastName].filter(Boolean).join(" ") : user?.displayName}</p>
@@ -60,16 +83,18 @@ function ProfileContents() {
       <ProfileSubscriptions />
       
       {(user?.availableMemberships.length ?? 0) > 1 && user?.availableMemberships.map(m => <ProfileRow key={m.id} label={`${m.id === user.activeMembershipId ? "✓ " : ""}${m.orgName}`} disabled={busy || m.id === user.activeMembershipId} onClick={() => void run(async () => { await switchContext(m.id); navigate("/site-security"); })} />)}
-    </ProfileCard>
-    <ProfileCard title={c("Email accounts", "Cuentas de correo")} icon={User}>
-      <CommunicationConnections enabledProviders={["outlook", "gmail"]} />
-    </ProfileCard>
-    <ProfileCard title={c("Platform Agreements and Settings", "Acuerdos y configuración de la plataforma")} icon={FileText}>
+    <div id="profile-platform-settings" hidden={!settingsOpen}>
+      <ProfileCard title={c("Platform Agreements and Settings", "Acuerdos y configuración de la plataforma")} icon={FileText}>
       {user?.role === "admin" && <ProfileRow label={c("VNDRLY logo, icon and branding", "Logotipo, icono y marca de VNDRLY")} icon={Settings} onClick={() => navigate("/admin/vndrly")} />}
       <GateProfileAgreements name={me.data ? `${me.data.firstName} ${me.data.lastName}`.trim() : user?.displayName || ""}
         hasProfilePhoto={Boolean(me.data?.profilePhotoPath || me.data?.photoUrl)} profileLoading={me.isPending}
         onOpenPhoto={() => document.querySelector(".gate-profile-photo")?.scrollIntoView({ behavior: "smooth", block: "center" })} />
     </ProfileCard>
-    <button type="button" className="vendor-mini-card-button" disabled={busy} onClick={() => void run(async () => { await logout(); navigate("/"); })}>{c("Sign Out", "Cerrar sesión")}</button>
+    </div>
+    </section>
+    {!dashboard && !window.location.pathname.startsWith("/work-hub/") && <ProfileCard title={c("Email accounts", "Cuentas de correo")} icon={User}>
+      <CommunicationConnections enabledProviders={["outlook", "gmail"]} />
+    </ProfileCard>}
+    {!dashboard && embeddedIosGatePage && <button type="button" className="vendor-mini-card-button" disabled={busy} onClick={() => void run(async () => { await logout(); navigate("/"); })}>{c("Sign Out", "Cerrar sesión")}</button>}
   </div>;
 }

@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { runDataTool } from "./data-tools";
 import { MARKET_DATA_TOOL_NAMES } from "./data-tools-market";
+vi.mock("../lib/market-data/energy-ticker", () => ({ fetchEnergyTicker: vi.fn(async () => ({ quotes: [] })) }));
+import { fetchEnergyTicker } from "../lib/market-data/energy-ticker";
 
 vi.mock("../lib/market-data/finnhub", () => ({
   isFinnhubConfigured: vi.fn(() => false),
@@ -118,10 +120,18 @@ describe("runDataTool — market data", () => {
     expect(fetchAlphaVantageStockQuote).toHaveBeenCalledWith("XOM");
   });
 
-  it("get_crude_oil_price requires Alpha Vantage", async () => {
+  it("reports a feed failure rather than a missing capability when both sources are unavailable", async () => {
     vi.mocked(isAlphaVantageConfigured).mockReturnValue(false);
     const out = JSON.parse(await runDataTool("get_crude_oil_price", {}, session));
-    expect(out.error).toMatch(/ALPHA_VANTAGE_API_KEY/i);
+    expect(out.error).toMatch(/EIA WTI price feed is temporarily unavailable/i);
+  });
+
+  it("answers a daily crude price from the ticker's EIA feed without an API key", async () => {
+    vi.mocked(isAlphaVantageConfigured).mockReturnValue(false);
+    vi.mocked(fetchEnergyTicker).mockResolvedValueOnce({quotes:[{symbol:"WTI",price:68.12,asOf:"2026-12-11",note:"EIA daily spot"}]});
+    const out=JSON.parse(await runDataTool("get_crude_oil_price",{},session));
+    expect(out).toMatchObject({provider:"eia",commodity:"WTI",price:68.12,unit:"USD per barrel",asOfDate:"2026-12-11"});
+    expect(fetchAlphaVantageWtiCrude).not.toHaveBeenCalled();
   });
 
   it("get_crude_oil_price returns WTI snapshot", async () => {

@@ -1,5 +1,9 @@
+import { siteSecurityServiceNames } from "../lib/service-names";
 import { Router, type IRouter, type Request, type Response } from "express";
 import { z } from "zod";
+import { and, desc, eq } from "drizzle-orm";
+import { catalogImportInput } from "../services/marketplace/partner-catalog-import";
+import { importVendorCatalog } from "../services/marketplace/vendor-catalog-import";
 import { notifyMarketplaceQuoteRequest, type MarketplaceQuoteRequest } from "../services/marketplace/quote-request";
 import { isSemanticMarketplaceEnabled, type SemanticMarketplaceScope } from "../services/marketplace/feature";
 import { createJobOfferInput, createJobTicketInput, getJobOfferService, type JobOfferService } from "../services/marketplace/job-offers";
@@ -440,6 +444,26 @@ export function createServiceMarketplaceRouter(
       "Vendor marketplace changed",
     );
   const base = "/service-marketplace/vendors/:vendorId";
+  router.post(`${base}/catalog-import`, handle(async (req, res, { vendorId, actor }) => {
+    res.json(await importVendorCatalog(vendorId, actor, catalogImportInput.parse(req.body), async capabilityId => {
+      const row = await store.getCapability(vendorId, capabilityId);
+      if (row?.active) await (dependencies.classifyCapability ?? classifyCapability)(row, actor);
+    }, getSessionFromRequest(req)?.role ?? "vendor"));
+  }));
+  router.get(`${base}/catalog-imports`, handle(async (_req, res, { vendorId }) => {
+    const { db, assistantActionAuditTable: audit } = await import("@workspace/db");
+    const rows = await db.select({ id: audit.id, report: audit.toolOutput }).from(audit).where(and(eq(audit.vendorId, vendorId), eq(audit.targetType, "vendor-catalog-import"), eq(audit.resultStatus, "completed"))).orderBy(desc(audit.id)).limit(20);
+    res.json({ items: rows.map(row => ({ ...(row.report as Record<string, unknown>), importId: row.id })) });
+  }));
+  router.get(`${base}/catalog-imports/:importId/source`, handle(async (req, res, { vendorId }) => {
+    const { db, assistantActionAuditTable: audit } = await import("@workspace/db");
+    const [row] = await db.select({ source: audit.toolInput }).from(audit).where(and(eq(audit.id, id.parse(req.params.importId)), eq(audit.vendorId, vendorId), eq(audit.targetType, "vendor-catalog-import"))).limit(1);
+    const source = row?.source as { fileName?: string; sourceBase64?: string } | undefined;
+    if (!source?.sourceBase64) throw new MarketplaceError(404, "catalog.source_not_found");
+    res.setHeader("Content-Type", "text/csv; charset=utf-8");
+    res.setHeader("Content-Disposition", `attachment; filename*=UTF-8''${encodeURIComponent(source.fileName ?? "catalog.csv")}`);
+    res.send(Buffer.from(source.sourceBase64, "base64"));
+  }));
   router.get(
     `${base}/capabilities`,
     handle(async (_req, res, { vendorId }) => {
@@ -480,7 +504,7 @@ export function createServiceMarketplaceRouter(
       const row = await store.saveCapability(
         vendorId,
         null,
-        capabilityBody.parse(req.body),
+        siteSecurityServiceNames(capabilityBody.parse(req.body)),
         actor,
       );
       if (row.active)
@@ -496,7 +520,7 @@ export function createServiceMarketplaceRouter(
     `${base}/capabilities/:capabilityId`,
     handle(async (req, res, { vendorId, actor }) => {
       const capabilityId = id.parse(req.params.capabilityId);
-      const body = capabilityPatch.parse(req.body);
+      const body = siteSecurityServiceNames(capabilityPatch.parse(req.body));
       const old = found(await store.getCapability(vendorId, capabilityId));
       const row = await store.saveCapability(
         vendorId,

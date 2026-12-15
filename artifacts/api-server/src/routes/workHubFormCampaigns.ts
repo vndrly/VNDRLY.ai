@@ -81,7 +81,7 @@ const id = (req: Request) => z.uuid().parse(req.params.campaignId),
   body = (req: Request) => workHubCommandEnvelopeSchema.parse(req.body);
 router.get(
   "/work-hub/form-campaigns",
-  handle(async (_r, a) => ({ campaigns: await listCampaigns(a) })),
+  handle(async (r, a) => ({ campaigns: await listCampaigns(a, r.query.includeArchivedPolicies === "true") })),
 );
 router.get(
   "/work-hub/form-campaigns/options",

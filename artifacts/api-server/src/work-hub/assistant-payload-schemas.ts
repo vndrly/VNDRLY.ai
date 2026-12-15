@@ -1,3 +1,4 @@
+import { taskTicketPlanPayload, taskWorkContributionPayload } from "./task-ticket-payload";
 import { payment, publicLink } from "../assistant/work-hub-finance-actions";
 import { transferRowSchema } from "./transfer-policy";
 import { MAX_REPLAY_DURATION_MS } from "./meeting-replay";
@@ -13,8 +14,13 @@ export const checklistPayload = templatePayload.extend({ workTypeId: z.number().
 export const templateAssignmentPayload = z.object({ assigneeUserId: z.number().int().positive(), channelId: z.string().uuid().nullable().optional(), dueAt: z.iso.datetime().nullable().optional() });
 export const checklistResponsePayload = z.object({ responses: z.record(z.string(), z.unknown()), complete: z.boolean().default(false) });
 export const formResponsePayload = z.object({ values: z.record(z.string(), z.unknown()) });
-export const approvalRequestPayload = z.object({ subjectType: z.string().min(1).max(80), subjectId: z.string().min(1).max(200), subjectVersion: z.number().int().positive().default(1), approverUserIds: z.array(z.number().int().positive()).min(1).max(50), mode: z.enum(["ordered", "parallel"]).default("ordered") });
-export const approvalDecisionPayload = z.object({ decision: z.enum(["approved", "rejected"]), comment: z.string().max(5000).optional() });
+export const approvalStagePayload = z.object({ key: z.string().trim().min(1).max(80), label: z.string().trim().min(1).max(200), approverUserId: z.number().int().positive(), stampText: z.string().trim().max(500).optional() }).strict();
+export const approvalRequestPayload = z.object({ subjectType: z.string().min(1).max(80), subjectId: z.string().min(1).max(200), subjectVersion: z.number().int().positive().default(1), approverUserIds: z.array(z.number().int().positive()).max(50).default([]), stages: z.array(approvalStagePayload).min(1).max(50).optional(), mode: z.enum(["ordered", "parallel"]).default("ordered") }).superRefine((value, context) => {
+  if (!value.stages && !value.approverUserIds.length) context.addIssue({ code: "custom", message: "At least one approval stage is required", path: ["approverUserIds"] });
+  if (value.stages && (new Set(value.stages.map(stage => stage.key)).size !== value.stages.length || value.approverUserIds.length))
+    context.addIssue({ code: "custom", message: "Use unique named stages or the legacy approver list, not both", path: ["stages"] });
+});
+export const approvalDecisionPayload = z.object({ decision: z.enum(["approved", "rejected"]), stepId: z.uuid().optional(), comment: z.string().max(5000).optional() });
 export const libraryResponsePayload = z.object({ acknowledged: z.boolean().default(false), lessonIds: z.array(z.string()).max(50).default([]), answers: z.record(z.string(), z.array(z.string()).max(20)).default({}), values: z.record(z.string(), z.unknown()).default({}), choices: z.array(z.string()).max(20).default([]) });
 export const replayAssignmentPayload = z.object({ assigneeUserId: z.number().int().positive(), requirement: z.enum(["optional", "required"]), dueAt: z.iso.datetime().nullable().optional() }).strict();
 
@@ -75,6 +81,7 @@ export const meetingCreatePayload = z
       });
 export const taskCreatePayload = z
       .object({
+        ticket: taskTicketPlanPayload.optional(),
         title: z.string().trim().min(1).max(200),
         description: z.string().max(20_000).nullable().optional(),
         assigneeUserId: z.number().int().positive().nullable().optional(),
@@ -115,6 +122,7 @@ export const schedulingWindowPayload = z
 
 const schema = (value: z.ZodType) => z.toJSONSchema(value, { unrepresentable: "any", io: "input" });
 export const assistantPayloadSchemas: Record<string, Record<string, unknown>> = {
+  manage_task_ticket_work: { anyOf: [schema(taskTicketPlanPayload.extend({minutesWorked:z.literal(0)})), schema(taskWorkContributionPayload)] },
   set_work_hub_preferences: schema(preferencesPayload),
   manage_work_hub_announcement: { anyOf: [schema(announcementPayload), schema(z.object({}).strict())] },
   manage_library_item: { anyOf: [schema(LibraryDraftSchema), schema(z.object({}).strict())] },

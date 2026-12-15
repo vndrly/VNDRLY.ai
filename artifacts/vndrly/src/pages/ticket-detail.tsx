@@ -1,3 +1,5 @@
+import TicketWorkPanels from "@/components/ticket-work-panels";
+import TicketApprovalRoute from "@/components/ticket-approval-route";
 import { TicketDateInput } from "@/components/ticket-date-input";
 import { PHONE_INTAKE_ENABLED } from "@workspace/ticket-status-meta";
 import TicketGateProof from "@/components/ticket-gate-proof";
@@ -308,7 +310,7 @@ function deriveTransitionKind(
   return "other";
 }
 
-export default function TicketDetail({ id }: { id: number }) {
+export default function TicketDetail({ id, embedded = false }: { id: number; embedded?: boolean }) {
   const { user } = useAuth();
   const { t, i18n } = useTranslation();
   const { nudgeFlashingTicketIds } = useTicketNudgeFlash({
@@ -685,6 +687,7 @@ export default function TicketDetail({ id }: { id: number }) {
   const invalidate = () => {
     setReviewedRevision(null);
     queryClient.invalidateQueries({ queryKey: ["ticket-proof-submissions", id] });
+    queryClient.invalidateQueries({ queryKey: ["ticket-approval-route", id] });
     queryClient.invalidateQueries({ queryKey: getGetTicketQueryKey(id) });
     // Task #501: any status-mutating action (accept/deny/reinvite/cancel/
     // reactivate/unlock/etc) writes a new ticket_status_history row, so
@@ -1389,7 +1392,7 @@ export default function TicketDetail({ id }: { id: number }) {
         }}
       />
       <div className="relative z-10 flex items-center gap-4">
-        <PageHistoryLink href="/tickets" className="group inline-flex items-center gap-2" aria-label={t("ticketDetail.backAlt")} data-testid="button-back"><SphereBackButton size={40} /></PageHistoryLink>
+        {!embedded && <PageHistoryLink href="/tickets" className="group inline-flex items-center gap-2" aria-label={t("ticketDetail.backAlt")} data-testid="button-back"><SphereBackButton size={40} /></PageHistoryLink>}
         <div>
           <div className="flex items-center gap-2 flex-wrap">
             <h1 className="text-lg font-bold" data-testid="text-ticket-id">Ticket# {formatTicketTrackingNumber(ticket.id)}</h1>
@@ -1662,6 +1665,18 @@ export default function TicketDetail({ id }: { id: number }) {
         </Card>
       )}
 
+      {user?.role === "field_employee" && ticket && !assignmentRemoved && <TicketFieldActions id={id} status={ticket.status} lifecycleState={ticket.lifecycleState} onSaved={invalidate} />}
+      <TicketWorkPanels key={`work-panels:${id}:${user?.userId}:${user?.activeMembershipId}`} title={t("fieldWorkspace.workRecord")} ptt={!embedded} panels={[
+        {id:"record",title:t("fieldWorkspace.workRecord"),content:(<>
+      <Card id="activity-log">
+        <CardContent className="pt-6">
+          <CommentsPanel source="ticket" parentId={id} testIdPrefix="ticket-comments" />
+        </CardContent>
+      </Card>
+
+
+        </>)},
+        {id:"details",title:t("fieldWorkspace.details"),content:(<>
       <div className="ticket-card-stack">
         {user && ["vendor","partner","admin"].includes(user.role) && <TicketRoutingCard key={`${user.userId}:${user.activeMembershipId}:${id}`} ticketId={id}/>}
         <Card>
@@ -1737,7 +1752,7 @@ export default function TicketDetail({ id }: { id: number }) {
                   other six pickers use, so deactivated vendor_people are
                   excluded by construction (Task #522). */}
               <div className="col-span-2">
-                <span className="text-muted-foreground">{ticket.workTypeName?.toLowerCase() === "gatekeeping" ? t("ticketDetail.gateEmployee") : t("ticketDetail.fieldEmployee", { defaultValue: "Field Employee:" })}</span><br/>
+                <span className="text-muted-foreground">{["gatekeeping", "site security"].includes(ticket.workTypeName?.trim().toLowerCase() ?? "") ? t("ticketDetail.gateEmployee") : t("ticketDetail.fieldEmployee", { defaultValue: "Field Employee:" })}</span><br/>
                 {isEditing && canEdit && (user?.role === "admin" || user?.role === "vendor") ? (
                   <Select value={editFieldEmployeeId} onValueChange={setEditFieldEmployeeId}>
                     <SelectTrigger className="mt-1" data-testid="select-edit-field-employee">
@@ -1754,7 +1769,7 @@ export default function TicketDetail({ id }: { id: number }) {
                           className="px-2 py-1.5 text-sm text-muted-foreground"
                           data-testid="empty-edit-field-employee-list"
                         >
-                          {t(ticket.workTypeName?.toLowerCase() === "gatekeeping" ? "ticketDetail.noEligibleGateEmployees" : "tickets.noForemenAvailable", {
+                          {t(["gatekeeping", "site security"].includes(ticket.workTypeName?.trim().toLowerCase() ?? "") ? "ticketDetail.noEligibleGateEmployees" : "tickets.noForemenAvailable", {
                             defaultValue: "No active field employees on your vendor.",
                           })}
                         </div>
@@ -1834,7 +1849,185 @@ export default function TicketDetail({ id }: { id: number }) {
         <TicketSiteVisitSummaryCard ticketId={id} />
       </div>
 
-      {user?.role === "field_employee" && ticket && !assignmentRemoved && <TicketFieldActions id={id} status={ticket.status} lifecycleState={ticket.lifecycleState} onSaved={invalidate} />}
+
+        </>)},
+        {id:"crew",title:t("fieldWorkspace.crew"),content:(<>
+      <CrewTimeSection
+        ticketId={id}
+        vendorId={ticket?.vendorId ?? null}
+        canEdit={canEdit && user?.role !== "admin" && user?.role !== "partner"}
+        canEditRoster={canEdit && user?.role !== "partner"}
+      />
+      <TicketLinkedTasks ticketId={id} />
+
+      {ticket?.scheduledStartAt && (
+        <CrewTrackerSection ticketId={id} canSee={canSeeCrewTracker} />
+      )}
+
+      {ticket && (
+        <ScheduleTicketDialog
+          open={scheduleOpen}
+          onOpenChange={setScheduleOpen}
+          ticketId={ticket.id}
+          vendorId={ticket.vendorId}
+          foremanMode={isForemanPersona(user)}
+        />
+      )}
+
+
+        </>)},
+        {id:"charges",title:t("fieldWorkspace.charges"),content:(<>
+      <Card id="ticket-line-items">
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2 flex-wrap">
+            <DollarSign className="w-5 h-5" style={{ color: "var(--brand-primary, #f59e0b)" }} />{t("ticketDetail.partsLabor")}
+            {ticket.afe && (
+              <AfePill
+                className="ml-1"
+                data-testid="text-parts-labor-afe"
+              >
+                {ticket.afe}
+              </AfePill>
+            )}
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          {canEdit && user?.role !== "admin" && user?.role !== "partner" && (
+            <div className="space-y-3">
+              <div className="ticket-line-item-fields">
+                <div className="col-span-3">
+                  <span className="text-xs text-muted-foreground">{t("ticketDetail.type")}</span>
+                  <Select value={lineItemType} onValueChange={setLineItemType}>
+                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectContent className="ticket-select-menu">
+                      <SelectItem value="labor">{t("ticketDetail.typeLabor")}</SelectItem>
+                      <SelectItem value="part">{t("ticketDetail.typePart")}</SelectItem>
+                      <SelectItem value="equipment">{t("ticketDetail.typeEquipment")}</SelectItem>
+                      <SelectItem value="other">{t("ticketDetail.typeOther")}</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="col-span-5">
+                  <span className="text-xs text-muted-foreground">{t("ticketDetail.descriptionShort")}</span>
+                  <Input ref={lineItemDescriptionRef} aria-label={t("ticketDetail.descriptionShort")} value={lineItemDesc} onChange={(e) => setLineItemDesc(e.target.value)} placeholder={t("ticketDetail.descriptionPlaceholder")} />
+                </div>
+                <div className="col-span-2">
+                  <span className="text-xs text-muted-foreground">{t("ticketDetail.qty")}</span>
+                  <Input type="number" step="0.01" value={lineItemQty} onChange={(e) => setLineItemQty(e.target.value)} placeholder="0" />
+                </div>
+                <div className="col-span-2">
+                  <span className="text-xs text-muted-foreground">{t("ticketDetail.unitPrice")}</span>
+                  <Input type="number" step="0.01" value={lineItemPrice} onChange={(e) => setLineItemPrice(e.target.value)} placeholder="0.00" />
+                </div>
+              </div>
+              <div className="flex justify-end">
+                {lineItemDesc.trim() && lineItemQty && lineItemPrice ? (
+                  <PngPillButton color="amber" onClick={handleAddLineItem} disabled={createLineItem.isPending}>
+                    <Plus className="w-4 h-4" />{createLineItem.isPending ? t("ticketDetail.adding") : t("ticketDetail.add")}
+                  </PngPillButton>
+                ) : (
+                  <PngPillButton disabled>
+                    <Plus className="w-4 h-4" />{t("ticketDetail.add")}
+                  </PngPillButton>
+                )}
+              </div>
+            </div>
+          )}
+
+          {lineItems && lineItems.length > 0 ? (
+            <div className="border rounded overflow-hidden">
+              <table className="w-full text-sm">
+                <thead className="bg-muted/50">
+                  <tr>
+                    <th className="text-left p-2 font-medium">{t("ticketDetail.type")}</th>
+                    <th className="text-left p-2 font-medium">{t("ticketDetail.descriptionShort")}</th>
+                    <th className="text-right p-2 font-medium">{t("ticketDetail.qty")}</th>
+                    <th className="text-right p-2 font-medium">{t("ticketDetail.unitPrice")}</th>
+                    <th className="text-right p-2 font-medium">{t("ticketDetail.totalCol")}</th>
+                    {canEdit && user?.role !== "admin" && user?.role !== "partner" && <th className="p-2 w-8"></th>}
+                  </tr>
+                </thead>
+                <tbody>
+                  {lineItems.map((item) => (
+                    <tr key={item.id} className="border-t">
+                      <td className="p-2 capitalize">{item.type}</td>
+                      <td className="p-2">{item.description}</td>
+                      <td className="p-2 text-right">{parseFloat(item.quantity).toFixed(2)}</td>
+                      <td className="p-2 text-right">${parseFloat(item.unitPrice).toFixed(2)}</td>
+                      <td className="p-2 text-right font-medium">${(parseFloat(item.quantity) * parseFloat(item.unitPrice)).toFixed(2)}</td>
+                      {canEdit && user?.role !== "admin" && user?.role !== "partner" && (
+                        <td className="p-2 text-center">
+                          <button onClick={() => handleDeleteLineItem(item.id)} className="text-red-500 hover:text-red-700 cursor-pointer">
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </td>
+                      )}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <p className="text-sm text-muted-foreground">{t("ticketDetail.noLineItems")}</p>
+          )}
+
+          <div className="border-t pt-3 space-y-1">
+            {ticket?.effectiveTaxTreatment ? (
+              <div className="flex justify-between text-xs text-muted-foreground pb-1">
+                <span>{t("ticketDetail.taxClassification")}</span>
+                <span data-testid="text-ticket-tax-classification">
+                  {t(`taxTreatment.${ticket.effectiveTaxTreatment}`)}
+                </span>
+              </div>
+            ) : null}
+            <div className="flex justify-between text-sm">
+              <span className="text-muted-foreground">{t("ticketDetail.subtotal")}</span>
+              <span className="font-medium">${subtotal.toFixed(2)}</span>
+            </div>
+            <div className="flex justify-between text-sm">
+              <span className="text-muted-foreground">
+                {t("ticketDetail.taxLabelMerchandise", {
+                  label: siteLocation?.taxJurisdictionLabel || siteLocation?.state || "—",
+                  pct: (combinedTaxRateValue * 100).toFixed(2),
+                })}
+              </span>
+              <span className="font-medium">${taxPreview.merchandiseTax.toFixed(2)}</span>
+            </div>
+            {taxPreview.laborTax > 0 ? (
+              <div className="flex justify-between text-sm">
+                <span className="text-muted-foreground">
+                  {t("ticketDetail.taxLabelLabor", {
+                    label: siteLocation?.taxJurisdictionLabel || siteLocation?.state || "—",
+                    pct: (combinedTaxRateValue * 100).toFixed(2),
+                  })}
+                </span>
+                <span className="font-medium">${taxPreview.laborTax.toFixed(2)}</span>
+              </div>
+            ) : taxPreview.laborSubtotal > 0 ? (
+              <div className="flex justify-between text-sm">
+                <span className="text-muted-foreground">
+                  {t("ticketDetail.taxLabelLaborExempt", {
+                    state: siteLocation?.state || "N/A",
+                  })}
+                </span>
+                <span className="font-medium">$0.00</span>
+              </div>
+            ) : null}
+            <div className="flex justify-between text-sm font-medium">
+              <span className="text-muted-foreground">{t("ticketDetail.taxTotal")}</span>
+              <span>${taxAmount.toFixed(2)}</span>
+            </div>
+            <div className="flex justify-between text-base font-bold border-t pt-2">
+              <span>{t("ticketDetail.totalRow")}</span>
+              <span>${grandTotal.toFixed(2)}</span>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+
+        </>)},
+        {id:"proof",title:t("fieldWorkspace.proof"),content:(<>
       <Card data-testid="ticket-proof-packet-card">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
@@ -1892,6 +2085,9 @@ export default function TicketDetail({ id }: { id: number }) {
         </CardContent>
       </Card>
 
+
+        </>)},
+        {id:"history",title:t("fieldWorkspace.audit"),content:(<>
       {/* Task #497 â€” Read-only payment summary. Visible to both vendor and
           partner once funds have actually been dispersed. We anchor on
           paymentDispersedAt rather than status so a future loosening of the
@@ -2130,12 +2326,6 @@ export default function TicketDetail({ id }: { id: number }) {
           </CardContent>
         </Card>
       )}
-
-      <Card id="activity-log">
-        <CardContent className="pt-6">
-          <CommentsPanel source="ticket" parentId={id} testIdPrefix="ticket-comments" />
-        </CardContent>
-      </Card>
 
       {transitions && transitions.length > 0 && (
         <Card id="audit-trail">
@@ -2464,176 +2654,10 @@ export default function TicketDetail({ id }: { id: number }) {
         </Card>
       )}
 
-      <CrewTimeSection
-        ticketId={id}
-        vendorId={ticket?.vendorId ?? null}
-        canEdit={canEdit && user?.role !== "admin" && user?.role !== "partner"}
-        canEditRoster={canEdit && user?.role !== "partner"}
-      />
-      <TicketLinkedTasks ticketId={id} />
 
-      {ticket?.scheduledStartAt && (
-        <CrewTrackerSection ticketId={id} canSee={canSeeCrewTracker} />
-      )}
-
-      {ticket && (
-        <ScheduleTicketDialog
-          open={scheduleOpen}
-          onOpenChange={setScheduleOpen}
-          ticketId={ticket.id}
-          vendorId={ticket.vendorId}
-          foremanMode={isForemanPersona(user)}
-        />
-      )}
-
-      <Card id="ticket-line-items">
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2 flex-wrap">
-            <DollarSign className="w-5 h-5" style={{ color: "var(--brand-primary, #f59e0b)" }} />{t("ticketDetail.partsLabor")}
-            {ticket.afe && (
-              <AfePill
-                className="ml-1"
-                data-testid="text-parts-labor-afe"
-              >
-                {ticket.afe}
-              </AfePill>
-            )}
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          {canEdit && user?.role !== "admin" && user?.role !== "partner" && (
-            <div className="space-y-3">
-              <div className="ticket-line-item-fields">
-                <div className="col-span-3">
-                  <span className="text-xs text-muted-foreground">{t("ticketDetail.type")}</span>
-                  <Select value={lineItemType} onValueChange={setLineItemType}>
-                    <SelectTrigger><SelectValue /></SelectTrigger>
-                    <SelectContent className="ticket-select-menu">
-                      <SelectItem value="labor">{t("ticketDetail.typeLabor")}</SelectItem>
-                      <SelectItem value="part">{t("ticketDetail.typePart")}</SelectItem>
-                      <SelectItem value="equipment">{t("ticketDetail.typeEquipment")}</SelectItem>
-                      <SelectItem value="other">{t("ticketDetail.typeOther")}</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div className="col-span-5">
-                  <span className="text-xs text-muted-foreground">{t("ticketDetail.descriptionShort")}</span>
-                  <Input ref={lineItemDescriptionRef} aria-label={t("ticketDetail.descriptionShort")} value={lineItemDesc} onChange={(e) => setLineItemDesc(e.target.value)} placeholder={t("ticketDetail.descriptionPlaceholder")} />
-                </div>
-                <div className="col-span-2">
-                  <span className="text-xs text-muted-foreground">{t("ticketDetail.qty")}</span>
-                  <Input type="number" step="0.01" value={lineItemQty} onChange={(e) => setLineItemQty(e.target.value)} placeholder="0" />
-                </div>
-                <div className="col-span-2">
-                  <span className="text-xs text-muted-foreground">{t("ticketDetail.unitPrice")}</span>
-                  <Input type="number" step="0.01" value={lineItemPrice} onChange={(e) => setLineItemPrice(e.target.value)} placeholder="0.00" />
-                </div>
-              </div>
-              <div className="flex justify-end">
-                {lineItemDesc.trim() && lineItemQty && lineItemPrice ? (
-                  <PngPillButton color="amber" onClick={handleAddLineItem} disabled={createLineItem.isPending}>
-                    <Plus className="w-4 h-4" />{createLineItem.isPending ? t("ticketDetail.adding") : t("ticketDetail.add")}
-                  </PngPillButton>
-                ) : (
-                  <PngPillButton disabled>
-                    <Plus className="w-4 h-4" />{t("ticketDetail.add")}
-                  </PngPillButton>
-                )}
-              </div>
-            </div>
-          )}
-
-          {lineItems && lineItems.length > 0 ? (
-            <div className="border rounded overflow-hidden">
-              <table className="w-full text-sm">
-                <thead className="bg-muted/50">
-                  <tr>
-                    <th className="text-left p-2 font-medium">{t("ticketDetail.type")}</th>
-                    <th className="text-left p-2 font-medium">{t("ticketDetail.descriptionShort")}</th>
-                    <th className="text-right p-2 font-medium">{t("ticketDetail.qty")}</th>
-                    <th className="text-right p-2 font-medium">{t("ticketDetail.unitPrice")}</th>
-                    <th className="text-right p-2 font-medium">{t("ticketDetail.totalCol")}</th>
-                    {canEdit && user?.role !== "admin" && user?.role !== "partner" && <th className="p-2 w-8"></th>}
-                  </tr>
-                </thead>
-                <tbody>
-                  {lineItems.map((item) => (
-                    <tr key={item.id} className="border-t">
-                      <td className="p-2 capitalize">{item.type}</td>
-                      <td className="p-2">{item.description}</td>
-                      <td className="p-2 text-right">{parseFloat(item.quantity).toFixed(2)}</td>
-                      <td className="p-2 text-right">${parseFloat(item.unitPrice).toFixed(2)}</td>
-                      <td className="p-2 text-right font-medium">${(parseFloat(item.quantity) * parseFloat(item.unitPrice)).toFixed(2)}</td>
-                      {canEdit && user?.role !== "admin" && user?.role !== "partner" && (
-                        <td className="p-2 text-center">
-                          <button onClick={() => handleDeleteLineItem(item.id)} className="text-red-500 hover:text-red-700 cursor-pointer">
-                            <Trash2 className="w-4 h-4" />
-                          </button>
-                        </td>
-                      )}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          ) : (
-            <p className="text-sm text-muted-foreground">{t("ticketDetail.noLineItems")}</p>
-          )}
-
-          <div className="border-t pt-3 space-y-1">
-            {ticket?.effectiveTaxTreatment ? (
-              <div className="flex justify-between text-xs text-muted-foreground pb-1">
-                <span>{t("ticketDetail.taxClassification")}</span>
-                <span data-testid="text-ticket-tax-classification">
-                  {t(`taxTreatment.${ticket.effectiveTaxTreatment}`)}
-                </span>
-              </div>
-            ) : null}
-            <div className="flex justify-between text-sm">
-              <span className="text-muted-foreground">{t("ticketDetail.subtotal")}</span>
-              <span className="font-medium">${subtotal.toFixed(2)}</span>
-            </div>
-            <div className="flex justify-between text-sm">
-              <span className="text-muted-foreground">
-                {t("ticketDetail.taxLabelMerchandise", {
-                  label: siteLocation?.taxJurisdictionLabel || siteLocation?.state || "—",
-                  pct: (combinedTaxRateValue * 100).toFixed(2),
-                })}
-              </span>
-              <span className="font-medium">${taxPreview.merchandiseTax.toFixed(2)}</span>
-            </div>
-            {taxPreview.laborTax > 0 ? (
-              <div className="flex justify-between text-sm">
-                <span className="text-muted-foreground">
-                  {t("ticketDetail.taxLabelLabor", {
-                    label: siteLocation?.taxJurisdictionLabel || siteLocation?.state || "—",
-                    pct: (combinedTaxRateValue * 100).toFixed(2),
-                  })}
-                </span>
-                <span className="font-medium">${taxPreview.laborTax.toFixed(2)}</span>
-              </div>
-            ) : taxPreview.laborSubtotal > 0 ? (
-              <div className="flex justify-between text-sm">
-                <span className="text-muted-foreground">
-                  {t("ticketDetail.taxLabelLaborExempt", {
-                    state: siteLocation?.state || "N/A",
-                  })}
-                </span>
-                <span className="font-medium">$0.00</span>
-              </div>
-            ) : null}
-            <div className="flex justify-between text-sm font-medium">
-              <span className="text-muted-foreground">{t("ticketDetail.taxTotal")}</span>
-              <span>${taxAmount.toFixed(2)}</span>
-            </div>
-            <div className="flex justify-between text-base font-bold border-t pt-2">
-              <span>{t("ticketDetail.totalRow")}</span>
-              <span>${grandTotal.toFixed(2)}</span>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
-
+        </>)},
+        {id:"actions",title:t("fieldWorkspace.finishReview"),content:(<>
+      <TicketApprovalRoute key={`approvals:${id}:${user?.userId}:${user?.activeMembershipId}`} ticketId={id} />
       <Card>
         <CardHeader><CardTitle>{t("ticketDetail.actions")}</CardTitle></CardHeader>
         <CardContent className="flex gap-3 flex-wrap items-center">
@@ -3255,7 +3279,8 @@ export default function TicketDetail({ id }: { id: number }) {
           </a>
         </CardContent>
       </Card>
-
+        </>)},
+        {id:"coordination",title:t("fieldWorkspace.coordination"),content:(<>
       <TicketNudgePanel
         ticketId={ticket.id}
         ticketStatus={ticket.status}
@@ -3267,6 +3292,10 @@ export default function TicketDetail({ id }: { id: number }) {
         ticketStatus={ticket.status}
         userRole={user?.role}
       />
+
+        </>)},
+      ]}/>
+
 
       {/* â”€â”€ Task #494: Find another Vendor sheet â”€â”€ */}
       <FindAnotherVendorSheet

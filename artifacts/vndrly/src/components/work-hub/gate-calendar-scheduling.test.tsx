@@ -26,7 +26,7 @@ describe("Gate calendar scheduling", () => {
       : []);
     try {
       mount();
-      fireEvent.click(screen.getByRole("button", { name: "Add/Edit Shifts" }));
+      fireEvent.click(screen.getByRole("button", { name: "Shift scheduler" }));
       if (linked) {
         expect(await screen.findByRole("checkbox", { name: "San Roman Completions 1>2" })).toBeTruthy();
         expect(screen.getByRole("checkbox", { name: "San Roman Completions 2>1" })).toBeTruthy();
@@ -45,9 +45,9 @@ describe("Gate calendar scheduling", () => {
     vi.spyOn(HTMLElement.prototype,"getClientRects").mockReturnValue([rectangle] as unknown as DOMRectList);
     vi.spyOn(HTMLElement.prototype,"getBoundingClientRect").mockReturnValue(rectangle);
     render(<QueryClientProvider client={new QueryClient({defaultOptions:{queries:{retry:false}}})}><GuidedTargetProvider scope="company:1115" active><GateCalendarScheduling owner={{type:"vendor",id:1115}} canDefine /></GuidedTargetProvider></QueryClientProvider>);
-    fireEvent.click(screen.getByRole("button",{name:"Add/Edit Shifts"}));
+    fireEvent.click(screen.getByRole("button",{name:"Shift scheduler"}));
     const checkbox=await screen.findByRole("checkbox",{name:"North Site | Main Gate"});
-    const form=screen.getByRole("form",{name:"Add/Edit Shifts"});const scopeId=form.getAttribute("data-guidance-scope")!;
+    const form=screen.getByRole("form",{name:"Shift scheduler"});const scopeId=form.getAttribute("data-guidance-scope")!;
     await screen.findByTestId("guidance-target-ring");
     expect(findGuidanceTarget({scopeId,targetId:`gate-${gate}`,prompt:""})).toBe(checkbox);
     expect((checkbox as HTMLInputElement).checked).toBe(false);
@@ -60,20 +60,20 @@ describe("Gate calendar scheduling", () => {
   it("opens the next-step station in shift setup without saving anything", async () => {
     window.history.replaceState({},"",`/work-hub/calendar?siteId=1&stationId=${gate}`);
     mount();
-    const form=await screen.findByRole("form",{name:"Add/Edit Shifts"});
+    const form=await screen.findByRole("form",{name:"Shift scheduler"});
     await waitFor(()=>expect(within(form).getByRole("option",{name:/North Site/})).toBeTruthy());
     expect(vi.mocked(workHubRequest).mock.calls.some(([,options])=>options?.method==="POST")).toBe(false);
   });
   it("gives staff Add Event without access to shift definitions", () => {
     mount(false);
-    expect(screen.queryByRole("button", { name: "Add/Edit Shifts" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Shift scheduler" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Add Event" }));
     expect(screen.getByRole("form", { name: "Add Event" })).toBeTruthy();
     expect(vi.mocked(workHubRequest).mock.calls.some(([path]) => path.startsWith("/gate-shift-definitions"))).toBe(false);
   });
-  it("uses one Add/Edit Shifts flyout to create an unassigned recurring shift without redundant fields", async () => {
-    mount(); fireEvent.click(screen.getByRole("button", { name: "Add/Edit Shifts" }));
-    const form = await screen.findByRole("form", { name: "Add/Edit Shifts" });
+  it("uses one Shift scheduler flyout to create an unassigned recurring shift without redundant fields", async () => {
+    mount(); fireEvent.click(screen.getByRole("button", { name: "Shift scheduler" }));
+    const form = await screen.findByRole("form", { name: "Shift scheduler" });
     await waitFor(() => expect(within(form).getByRole("option", { name: /North Site/ })).toBeTruthy());
     expect(within(form).queryByLabelText("Title")).toBeNull();
     expect(within(form).queryByLabelText("Work type")).toBeNull();
@@ -89,8 +89,8 @@ describe("Gate calendar scheduling", () => {
   });
   it("creates one dated Gate shift without a weekly definition", async () => {
     mount();
-    fireEvent.click(screen.getByRole("button", { name: "Add/Edit Shifts" }));
-    const form = within(await screen.findByRole("form", { name: "Add/Edit Shifts" }));
+    fireEvent.click(screen.getByRole("button", { name: "Shift scheduler" }));
+    const form = within(await screen.findByRole("form", { name: "Shift scheduler" }));
     fireEvent.click(await form.findByRole("checkbox", { name: "North Site | Main Gate" }));
     fireEvent.click(form.getByRole("checkbox", { name: "Single shift (one-time assignment)" }));
     fireEvent.change(form.getByLabelText("Shift date"), { target: { value: "2026-11-10" } });
@@ -103,7 +103,7 @@ describe("Gate calendar scheduling", () => {
     expect(payload).not.toHaveProperty("recurrence");
   });
   it("prefills an existing night shift and retains its id/version for edits", async () => {
-    mount(); fireEvent.click(screen.getByRole("button", { name: "Add/Edit Shifts" }));
+    mount(); fireEvent.click(screen.getByRole("button", { name: "Shift scheduler" }));
     await screen.findByRole("option", { name: /North Site/ });
     fireEvent.change(screen.getByLabelText("Shift"), { target: { value: id } });
     expect((screen.getByLabelText("Starts") as HTMLSelectElement).value).toBe("18:00");
@@ -131,11 +131,11 @@ describe("Gate calendar scheduling", () => {
     expect(JSON.parse(options!.body as string).payload.calendarEvent).toBe(true);
   });
   it("keeps Save/Delete in the form and Cancel in the persistent footer, and retires only the selected definition", async () => {
-    mount(); fireEvent.click(screen.getByRole("button", { name: "Add/Edit Shifts" }));
+    mount(); fireEvent.click(screen.getByRole("button", { name: "Shift scheduler" }));
     await screen.findByRole("option", { name: /North Site/ });
     expect(screen.queryByRole("button", { name: "Delete Shift" })).toBeNull();
     fireEvent.change(screen.getByLabelText("Shift"), { target: { value: id } });
-    const form = screen.getByRole("form", { name: "Add/Edit Shifts" });
+    const form = screen.getByRole("form", { name: "Shift scheduler" });
     expect(within(form).getAllByRole("button").slice(-2).map(button => button.textContent)).toEqual(["Save Shift", "Delete Shift"]);
     expect(screen.getByRole("button", { name: "Cancel" }).closest(".modal-safe-footer")).toBeTruthy();
     fireEvent.click(within(form).getByRole("button", { name: "Delete Shift" }));
@@ -144,8 +144,8 @@ describe("Gate calendar scheduling", () => {
     expect(path).toBe("/gate-shift-definitions/retire");
     expect(JSON.parse(options!.body as string).payload).toEqual({ id, version: 3 });
   });
-  it.each(["Cancel", "Close add/edit shifts"])("%s closes without writes", label => {
-    mount(); fireEvent.click(screen.getByRole("button", { name: "Add/Edit Shifts" }));
+  it.each(["Cancel", "Close shift scheduler"])("%s closes without writes", label => {
+    mount(); fireEvent.click(screen.getByRole("button", { name: "Shift scheduler" }));
     fireEvent.click(screen.getByRole("button", { name: label }));
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(vi.mocked(workHubRequest).mock.calls.some(([,options]) => options?.method === "POST")).toBe(false);

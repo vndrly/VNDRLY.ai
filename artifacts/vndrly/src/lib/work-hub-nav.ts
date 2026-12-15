@@ -20,12 +20,8 @@ import {
 export type WorkHubNavItem = { key: string; label: string; href: string };
 const ITEMS: WorkHubNavItem[] = [
   { key: "activity", label: "Work Hub", href: "/work-hub" },
-  { key: "calendar", label: "Calendar", href: "/work-hub/calendar" },
-  { key: "managedCrews", label: "Tasks & Crews", href: "/work-hub/managed-crews" },
   { key: "assets", label: "Inventory", href: "/work-hub/assets" },
   { key: "files", label: "File Library", href: "/work-hub/files" },
-  { key: "askv", label: "AskV", href: "/work-hub/askv" },
-  { key: "search", label: "Search", href: "/work-hub/search" },
 ];
 export const workHubIcons = {
   activity: BriefcaseBusiness,
@@ -48,9 +44,7 @@ export const workHubIcons = {
 };
 export const DEFAULT_WORK_HUB_PINS = [
   "activity",
-  "calendar",
   "files",
-  "askv",
 ];
 export function orderWorkHubItems(items: WorkHubNavItem[], order: string[]) {
   const ranks = new Map(order.map((key, index) => [key, index]));

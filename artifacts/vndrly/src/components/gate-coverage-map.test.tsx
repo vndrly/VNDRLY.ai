@@ -345,15 +345,15 @@ it("uses branded on-map controls without coverage filters and preserves refresh 
   expect(screen.queryByRole("button", { name: "No recorded duty" })).toBeNull();
   fireEvent.click(screen.getByRole("button",{name:"Map settings"}));
   const street = screen.getByRole("switch", { name: "Street / Satellite" });
-  expect(street.className).toContain("gate-map-style-toggle");
-  expect(street.closest('[aria-label="Map style"]')).toBeTruthy();
+  expect(street.textContent).toBe("Street");
   expect(street.closest('.gate-map-layer-controls')).toBeTruthy();
   const settings=street.closest('.gate-map-layer-toggles')!;
   expect(Array.from(settings.querySelectorAll('[role="switch"]')).map(control=>control.getAttribute('aria-label'))).toEqual(['Links','Site Locations','Street / Satellite','Dark Mode']);
   expect(mocks.mapProps.customZoomControls).toBe(true);
   expect((screen.getByRole("combobox",{name:"Sort On Call"}) as HTMLSelectElement).value).toBe("nearest");
-  expect(street.querySelector("svg")).toBeTruthy();
+  expect(street.querySelector("svg")).toBeNull();
   fireEvent.click(street);
+  expect(street.textContent).toBe("Satellite");
   expect(mocks.mapProps.styleKind).toBe("satellite");
   expect(street.getAttribute("aria-checked")).toBe("true");
   fireEvent.click(street);

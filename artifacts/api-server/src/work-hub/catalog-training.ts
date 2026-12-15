@@ -25,10 +25,13 @@ export async function readCatalogExam(actor:LibraryActor,programId:string){
  const exam=onlineCertifications.exams.find(e=>e.programId===programId);
  if(!exam)return {available:false,assigned:false};
  const {owner}=await libraryAuthority(db,actor),target=catalogTarget(programId);
- const assigned=await db.execute(sql`SELECT course_id FROM vndrly_u_assignments WHERE owner_type=${owner.type} AND owner_id=${owner.id} AND user_id=${actor.userId}`);
+ const assigned=await db.execute(sql`SELECT course_id,progress FROM vndrly_u_assignments WHERE owner_type=${owner.type} AND owner_id=${owner.id} AND user_id=${actor.userId}`);
  const eligible=target.courseIds.every(id=>assigned.rows.some(r=>r.course_id===id));
  const record=await db.execute(sql`SELECT progress FROM vndrly_u_certifications WHERE owner_type=${owner.type} AND owner_id=${owner.id} AND user_id=${actor.userId} AND program_id=${programId}`);
- return {available:true,assigned:eligible,...onlineExamRead(exam,(record.rows[0]?.progress as OnlineCertificationProgress|undefined)??null)};
+ const saved=record.rows[0]?.progress as (OnlineCertificationProgress & {knowledgeAssessment?:OnlineCertificationProgress})|undefined;
+ const examinationProgress=['VUC003','VUC051'].includes(programId)?saved?.knowledgeAssessment:saved;
+ const instructionComplete=!['VUC003','VUC051'].includes(programId)||target.courseIds.every(id=>completedCatalogInstruction(id,(assigned.rows.find(r=>r.course_id===id)?.progress as {instruction?:InstructionProgress}|undefined)?.instruction));
+ return {available:true,assigned:eligible,instructionComplete,...onlineExamRead(exam,examinationProgress??null)};
 }
 export async function updateCatalogExam(actor:LibraryActor,programId:string,input:unknown){
  const exam=onlineCertifications.exams.find(e=>e.programId===programId);
@@ -37,14 +40,16 @@ export async function updateCatalogExam(actor:LibraryActor,programId:string,inpu
   const {owner}=await libraryAuthority(tx,actor),target=catalogTarget(programId);
   const assigned=await tx.execute(sql`SELECT course_id,progress FROM vndrly_u_assignments WHERE owner_type=${owner.type} AND owner_id=${owner.id} AND user_id=${actor.userId} FOR SHARE`);
   if(!target.courseIds.every(id=>assigned.rows.some(r=>r.course_id===id)))throw new LibraryError('This certification is not assigned to you',403);
-  if(programId==='VUC116' && !target.courseIds.every(id=>completedCatalogInstruction(id,(assigned.rows.find(r=>r.course_id===id)?.progress as {instruction?:InstructionProgress}|undefined)?.instruction)))
-   throw new LibraryError('Complete Gatekeeping and the other Site Security components before the final examination',409);
+  if(['VUC116','VUC003','VUC051'].includes(programId) && !target.courseIds.every(id=>completedCatalogInstruction(id,(assigned.rows.find(r=>r.course_id===id)?.progress as {instruction?:InstructionProgress}|undefined)?.instruction)))
+   throw new LibraryError('Complete all assigned course sections and learning checks before the final examination',409);
   await tx.execute(sql`INSERT INTO vndrly_u_certifications(id,owner_type,owner_id,user_id,program_id,progress) VALUES(${randomUUID()},${owner.type},${owner.id},${actor.userId},${programId},${JSON.stringify({attempts:[]})}::jsonb) ON CONFLICT(owner_type,owner_id,user_id,program_id) DO NOTHING`);
   const result=await tx.execute(sql`SELECT id,progress FROM vndrly_u_certifications WHERE owner_type=${owner.type} AND owner_id=${owner.id} AND user_id=${actor.userId} AND program_id=${programId} FOR UPDATE`);
   const record=result.rows[0];let next:OnlineCertificationProgress;
-  try{next=onlineExamAction(exam,record.progress as OnlineCertificationProgress,input,new Date().toISOString());}
+  const previous=record.progress as OnlineCertificationProgress & {knowledgeAssessment?:OnlineCertificationProgress};
+  const knowledgeOnly=['VUC003','VUC051'].includes(programId);
+  try{next=onlineExamAction(exam,knowledgeOnly?previous.knowledgeAssessment??null:previous,input,new Date().toISOString());}
   catch(error){throw new LibraryError(error instanceof Error?error.message:'Invalid examination action',400);}
-  await tx.execute(sql`UPDATE vndrly_u_certifications SET progress=${JSON.stringify(next)}::jsonb,updated_at=now() WHERE id=${record.id}`);
+  await tx.execute(sql`UPDATE vndrly_u_certifications SET progress=${JSON.stringify(knowledgeOnly?{...previous,knowledgeAssessment:next}:next)}::jsonb,updated_at=now() WHERE id=${record.id}`);
   return {available:true,assigned:true,...onlineExamRead(exam,next)};
  });
 }
@@ -121,14 +126,14 @@ export async function catalogTrainingState(actor:LibraryActor) {
    reviewedAt:saved?.reviewed.includes(session.id)?saved.updatedAt:null,
   })):course.lessons.map(lesson=>({id:lesson.id,title:lesson.title,complete:!!progress.reviewed?.includes(lesson.id),reviewedAt:progress.reviewed?.includes(lesson.id)?progress.completedAt??null:null}));
   const percent=benchmarks.length?Math.round(100*benchmarks.filter(b=>b.complete).length/benchmarks.length):0;
-  return [{id:course.id,title:course.title,sources:row.sources as string[],percent,benchmarks,completedAt:progress.completedAt??null,score:progress.score??null}];
+  return [{id:course.id,title:course.title,sources:row.sources as string[],percent,benchmarks,completedAt:/^(VUC003|VUC051)-/.test(course.id)&&instruction?(percent===100?saved?.updatedAt??progress.completedAt??null:null):progress.completedAt??null,score:progress.score??null}];
  });
  const programs=vndrlyUCatalog.programs.filter(p=>courses.some(c=>c.sources.includes(p.id)) || p.id===GATEKEEPING_PROGRAM && courses.some(c=>c.id===GATEKEEPING_COURSE)).map(p=>{
   const members=p.courseIds.map(id=>courses.find(c=>c.id===id)).filter((c):c is typeof courses[number]=>!!c);
-  const award=awards.rows.find(a=>a.programId===p.id)?.progress as (OnlineCertificationProgress & {credential?:{expiresAt?:string};profileRecord?:{certNumber:string;awardedAt:string|null;expiresAt:string|null;removedAt?:string}})|undefined;
+  const award=awards.rows.find(a=>a.programId===p.id)?.progress as (OnlineCertificationProgress & {knowledgeAssessment?:OnlineCertificationProgress;credential?:{expiresAt?:string};profileRecord?:{certNumber:string;awardedAt:string|null;expiresAt:string|null;removedAt?:string}})|undefined;
   const percent=p.courseIds.length?Math.round(members.reduce((sum,c)=>sum+c.percent,0)/p.courseIds.length):0;
   const exam=onlineCertifications.exams.some(e=>e.programId===p.id);
-  return {id:p.id,title:p.title,parentProgramId:p.parentProgramId,percent,complete:percent===100&&(!exam||!!award?.credential),certNumber:award?.profileRecord?.certNumber??'',profileHidden:!!award?.profileRecord?.removedAt,expiresAt:award?.profileRecord&&'expiresAt' in award.profileRecord?award.profileRecord.expiresAt:award?.credential?.expiresAt??null,awardedAt:award?.profileRecord&&'awardedAt' in award.profileRecord?award.profileRecord.awardedAt:award?.credential?.awardedAt??null,score:award?.attempts.at(-1)?.score??null,courses:members};
+  return {id:p.id,title:p.title,parentProgramId:p.parentProgramId,percent,complete:percent===100&&(!exam||!!award?.credential||!!award?.knowledgeAssessment?.credential),certNumber:award?.profileRecord?.certNumber??'',profileHidden:!!award?.profileRecord?.removedAt,expiresAt:award?.profileRecord&&'expiresAt' in award.profileRecord?award.profileRecord.expiresAt:award?.credential?.expiresAt??null,awardedAt:award?.profileRecord&&'awardedAt' in award.profileRecord?award.profileRecord.awardedAt:award?.knowledgeAssessment?.credential?.awardedAt??award?.credential?.awardedAt??null,score:award?.knowledgeAssessment?.attempts.at(-1)?.score??award?.attempts.at(-1)?.score??null,courses:members};
  });
  return {canManage:member.role==='admin',assignments:assignments.rows,requests:requests.rows,programs,courses};
 }

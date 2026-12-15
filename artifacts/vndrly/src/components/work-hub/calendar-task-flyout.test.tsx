@@ -15,6 +15,23 @@ function mount(canAssign = true) {
 }
 const writes = () => vi.mocked(workHubRequest).mock.calls.filter(([, options]) => options?.method === "POST");
 describe("Add Task flyout", () => {
+  it("selects services on the existing ticket before saving the attached task", async () => {
+    const original = vi.mocked(workHubRequest).getMockImplementation()!;
+    vi.mocked(workHubRequest).mockImplementation(async(path,options) => path.startsWith("/task-ticket-options?") ? {id:42,partnerName:"Example partner",siteName:"Existing site",services:[{id:8,code:"W-01",name:"Weld",description:"Pipe weld"}]} : path === "/tasks" && options?.method === "POST" ? {resource:{id:"saved-task",title:"Repair barrier"}} : original(path,options));
+    try {
+      const dialog=mount(false);
+      fireEvent.change(dialog.getByLabelText("Title"),{target:{value:"Repair barrier"}});
+      fireEvent.click(dialog.getByRole("checkbox",{name:"Attach to ticket"}));
+      expect(dialog.getByRole("button",{name:"Add Task"}).hasAttribute("disabled")).toBe(true);
+      fireEvent.change(dialog.getByLabelText("Ticket number"),{target:{value:"42"}});
+      fireEvent.click(dialog.getByRole("button",{name:"Find ticket"}));
+      fireEvent.click(await dialog.findByRole("checkbox",{name:/W-01/}));
+      fireEvent.click(dialog.getByRole("button",{name:"Add Task"}));
+      await waitFor(()=>expect(writes()).toHaveLength(1));
+      expect(JSON.parse(writes()[0][1]!.body as string).payload.ticket).toEqual({ticketId:42,serviceIds:[8]});
+      await waitFor(()=>expect(screen.queryByRole("dialog")).toBeNull());
+    } finally { vi.mocked(workHubRequest).mockImplementation(original); }
+  });
   it("creates one unassigned task without choosing a crew, person, or date", async () => {
     const dialog = mount();
     fireEvent.change(dialog.getByLabelText("Title"), { target: { value: "Repair barrier" } });
@@ -23,10 +40,10 @@ describe("Add Task flyout", () => {
     expect(JSON.parse(writes()[0][1]!.body as string)).toMatchObject({ owner: { type: "vendor", id: 1115 }, payload: { title: "Repair barrier", assigneeUserId: null, dueAt: null } });
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });
-  it("allows an on-shift person to be assigned and converts the displayed AM/PM due time", async () => {
+  it("allows an on-shift person to be assigned and uses the shared local date/time picker", async () => {
     const dialog = mount();
     fireEvent.change(dialog.getByLabelText("Title"), { target: { value: "Check fence" } });
-    fireEvent.change(dialog.getByLabelText("Due (optional)"), { target: { value: "11/02/26 02:30 PM" } });
+    fireEvent.change(dialog.getByLabelText("Due (optional)"), { target: { value: "2026-11-02T14:30" } });
     fireEvent.click(dialog.getByText("Assign crew or individuals (optional)"));
     fireEvent.click(dialog.getByRole("button", { name: "Individual" }));
     fireEvent.click(await dialog.findByRole("checkbox", { name: "Bob" }));

@@ -53,3 +53,27 @@
 .equipment-editor .equipment-photos > div { display:grid; justify-items:start; gap:4px; }
 .equipment-heading { flex-wrap:wrap; }
 .equipment-actions .equipment-mini { min-height:40px; }
+
+/* Inventory shares the approved compact card and editor controls. */
+.inventory-page .inventory-page-content { padding:0 !important; }
+.inventory-page .equipment-workspace { border-radius:14px; padding:12px; }
+.inventory-page .equipment-heading { align-items:center; margin-bottom:12px; gap:8px; }
+.inventory-page .equipment-heading h2 { display:flex; align-items:center; gap:8px; margin:0 !important; font:700 17px/22px Inter,sans-serif !important; }
+.inventory-page .equipment-heading h2 > svg { width:20px; height:20px; color:var(--brand-primary); }
+.equipment-actions { gap:8px; align-items:center; }
+.equipment-workspace .equipment-mini,.equipment-editor .equipment-mini { box-sizing:border-box; height:32px; min-height:32px; max-height:32px; padding:0 12px; font:400 12px/16px Inter,sans-serif; border-radius:8px; }
+.inventory-page .equipment-workspace > label { gap:4px; margin-bottom:12px; font:400 12px/18px Inter,sans-serif; }
+.inventory-page .equipment-workspace > label input { box-sizing:border-box; height:36px; padding:0 12px; border:1px solid var(--brand-primary); border-radius:18px; background:#303034; color:#ececec; }
+.inventory-page .equipment-workspace > p { margin:0; padding:8px 0; color:#b3b3b3; font:400 12px/18px Inter,sans-serif; }
+.inventory-page .equipment-record { margin-top:8px; padding:10px 12px; border:1px solid #ffffff26; border-radius:8px; background:#303034; }
+.equipment-record-state { display:flex; align-items:center; gap:8px; flex-shrink:0; }
+.equipment-record-state svg { width:16px; height:16px; color:var(--brand-primary); transition:transform .15s; }
+.equipment-record[open] > summary .equipment-record-state svg { transform:rotate(90deg); }
+.equipment-editor .equipment-form .vendor-mini-card-button,.equipment-editor input[type=file]::file-selector-button { box-sizing:border-box; height:32px; min-height:32px; max-height:32px; padding:0 12px; font:400 12px/16px Inter,sans-serif; }
+.equipment-editor .platform-agreement-header h2 { font:700 17px/22px Inter,sans-serif; }
+@media(max-width:480px) { .inventory-page .equipment-heading { align-items:center; } .inventory-page .equipment-heading > .equipment-actions { margin-left:auto; } }
+
+.inventory-page .equipment-heading h2 { align-self:center !important; }
+.inventory-page .equipment-workspace > label input { height:36px !important; min-height:36px !important; border-radius:18px !important; }
+.inventory-page .equipment-workspace > p { margin:0 !important; padding:8px 0 !important; }
+.inventory-page .equipment-heading { margin:0 0 12px !important; }

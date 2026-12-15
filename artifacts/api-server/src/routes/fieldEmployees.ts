@@ -137,7 +137,7 @@ router.get("/field-employees", async (req, res): Promise<void> => {
   if(requestedWorkTypes.some(id=>!Number.isSafeInteger(id)||id<=0)||requestedWorkTypes.length>30){res.status(400).json({error:"Invalid services"});return;}
   const serviceIds = ticketId ? ((await db.execute(sql`SELECT work_type_id FROM tickets WHERE id=${ticketId}`)).rows.map(r=>Number(r.work_type_id))) : requestedWorkTypes;
   const serviceRows=serviceIds.length?(await db.execute(sql`SELECT id,name,category FROM work_types WHERE id IN (${sql.join(serviceIds.map(id=>sql`${id}`),sql`,`)})`)).rows:[];
-  const gateService=serviceRows.length>0&&serviceRows.every(w=>String(w.name).toLowerCase()==='gatekeeping'||String(w.category).toLowerCase()==='gate');
+  const gateService=serviceRows.length>0&&serviceRows.every(w=>['gatekeeping','site security'].includes(String(w.name).trim().toLowerCase())||['gate','gate operations','site security'].includes(String(w.category).trim().toLowerCase()));
   const siteId=Number(req.query.siteId);
   const createGate=gateService&&Number.isSafeInteger(siteId)&&siteId>0;
   const conds = [createGate && session.vendorId ? eligibleGateEmployeeCondition(session.vendorId,siteId) : ticketStaff?.isGate

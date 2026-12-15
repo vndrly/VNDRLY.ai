@@ -834,7 +834,7 @@ export function NotificationTree({ standalone = false, initialSelectedId, onUnre
       <Heading className={standalone ? "hub-comms-section-title" : undefined}>
         <CommsUnreadIcon count={unreadTotal} label="notifications"><BellRing className="h-4 w-4 text-[color:var(--brand-primary)]" aria-hidden="true" /></CommsUnreadIcon>
         {t("notifications.heading")}
-        <span aria-label="Total notifications">{standalone ? `(${rows?.length ?? 0})` : rows?.length ?? 0}</span>
+        {!standalone && <span aria-label="Total notifications">{rows?.length ?? 0}</span>}
       </Heading>
       <div className="hub-notification-tree">
         {!showSamples && list.isPending && <p data-communications-notice className="py-2 text-xs text-muted-foreground">{t("notifications.loading")}</p>}

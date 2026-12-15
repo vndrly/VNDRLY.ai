@@ -1,0 +1,20 @@
+.hub-autoflows { padding: 10px 22px 12px; min-width: 0; font-family: Inter, sans-serif; }
+.hub-autoflows-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.hub-autoflows-heading h2 { display: flex; align-items: center; gap: 8px; margin: 0 !important; font: 700 17px/22px Inter, sans-serif !important; }
+.hub-autoflows-heading h2 svg { color: var(--brand-primary); }
+.hub-autoflows-intro { margin: 8px 0 12px; color: var(--muted-foreground); font-size: 12px; }
+.hub-autoflows-list { display: grid; gap: 8px; }
+.hub-autoflow { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px; border: 1px solid var(--brand-primary); border-radius: 8px; }
+.hub-autoflow > div { min-width: 0; overflow-wrap: anywhere; }
+.hub-autoflow h3 { margin: 0; font-size: 14px; font-weight: 600; }
+.hub-autoflow p { margin: 4px 0; font-size: 12px; }
+.hub-autoflows .hub-autoflows-action { height: 32px; min-height: 32px; flex-shrink: 0; font: 400 12px Inter, sans-serif; }
+.hub-autoflows .hub-autoflows-action * { font-weight: 400; }
+
+.hub-autoflows-heading { align-items: flex-start; margin-bottom: 12px; }
+.hub-autoflows-copy { min-width: 0; padding-top: 4.5px; }
+.hub-autoflows-copy > .hub-autoflows-intro { margin: 0 !important; padding-left: 28px; }
+
+.hub-autoflows > [role] { font: 400 12px/18px Inter, sans-serif; }
+
+.hub-autoflows-heading .hub-comms-section-title { height: 24px !important; min-height: 24px !important; }

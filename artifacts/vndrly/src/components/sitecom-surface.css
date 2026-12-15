@@ -1,6 +1,7 @@
 /* SiteCom is the reference surface: eight pixels between companion controls. */
 :is([data-testid=gatekeeper-page],.gate-portal-workspace,.gate-map-fullscreen) { --sitecom-control-gap:8px; --sitecom-ptt-gap:24px; }
 :is(.gate-entry-actions,.gate-map-header-actions,.gate-map-tool-center,.gate-map-view-controls,.gate-map-settings-control,.gate-map-popup-actions) { display:flex; align-items:center; gap:var(--sitecom-control-gap,8px) !important; }
+[data-testid=gatekeeper-page] .gate-map-header-actions > .gate-presence-refresh { flex:0 0 33px;width:33px;min-width:33px;height:33px;padding:0; }
 .gate-entry-actions > [data-testid=askv-status-toggle] { margin-inline-start:16px; }
 [data-testid=gatekeeper-page] .site-security-card-header-controls > .gate-entry-actions > [data-testid=askv-status-toggle] { margin-inline-start:16px !important; }
 .sitecom-mini-button { display:inline-flex;align-items:center;justify-content:center;flex:0 0 33px;width:33px !important;height:33px !important;min-width:33px !important;min-height:33px !important;padding:0 !important;border:0 !important;border-radius:50%;background:transparent !important;box-shadow:none !important; }
@@ -33,9 +34,12 @@
 [data-testid=gatekeeper-page][data-gate-panel-fullscreen=true][data-site-security-overlay=true] > [data-gate-workspace-card] { display:flex !important;flex-direction:column;flex:1;min-height:0;width:100%;overflow:auto; }
 [data-testid=gatekeeper-page] .sitecom-workspace-card { border:2px solid var(--brand-primary);border-radius:14px;background:#242426;color:#ececec;min-width:0;overflow:hidden; }
 .sitecom-workspace-card > .sitecom-workspace-body { padding:12px;overflow:auto;min-height:0;flex:1; }
+[data-gate-workspace-card=site-activity] > .sitecom-workspace-body { padding-top:0; }
 .sitecom-workspace-body > #gate-map-activity-native-slot > .hub-home-card { border:0 !important;padding:0; }
 .sitecom-workspace-body .gate-shift-notes-card { border:0 !important;padding:0; }
 :is(.sitecom-workspace-body,.gate-map-support-cards) .gate-panel-disclosure > summary::after { margin-inline-start:auto; }
+/* Value rows reserve the trailing edge for the value, then the chevron. */
+:is(.sitecom-workspace-body,.gate-map-support-cards) .gate-panel-disclosure > summary:has(> :is(small,.gate-watch-holder):last-child)::after { margin-inline-start:0;flex-shrink:0; }
 [data-gate-workspace-card=handoff] > #gate-handoff-native-slot { flex:1;min-height:0;height:auto !important;overflow:auto !important; }
 [data-gate-workspace-card=handoff] #gate-turnover { min-height:100%; }
 .sitecom-workspace-card :is(h2,.app-card-heading h2),[data-gate-workspace-card=handoff] h2 { font:700 17px/22px Inter,sans-serif; }
