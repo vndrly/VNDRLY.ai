@@ -167,6 +167,7 @@ function configureApi(initial?: Partial<RouteHandlers>) {
         });
       }
       if (url.endsWith("/crew-roster")) return Promise.resolve(handlers.roster);
+      if (url.endsWith("/managed-crew-attendance")) return Promise.resolve([]);
       if (url.startsWith("/api/field-employees")) {
         return Promise.resolve(handlers.crew);
       }
@@ -984,6 +985,7 @@ describe("CrewTimeSection — refresh on deactivation (Task #524)", () => {
           });
         }
         if (url.endsWith("/crew-roster")) return Promise.resolve(handlers.roster);
+      if (url.endsWith("/managed-crew-attendance")) return Promise.resolve([]);
         if (url.startsWith("/api/field-employees")) {
           crewCallCount += 1;
           // First fetch: Alice + Bob. Subsequent fetches: office

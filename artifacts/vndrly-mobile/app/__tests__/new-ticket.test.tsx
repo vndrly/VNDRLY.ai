@@ -136,6 +136,7 @@ afterEach(() => {
 });
 
 beforeEach(() => {
+  for (const key of Object.keys(localStorage)) if(key.startsWith("vndrly.field-create."))localStorage.removeItem(key);
   vi.clearAllMocks();
   // The screen calls Location.requestForegroundPermissionsAsync() on submit;
   // returning "denied" keeps lat/lng null without affecting the validation

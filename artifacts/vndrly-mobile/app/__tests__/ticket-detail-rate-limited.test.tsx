@@ -1,3 +1,5 @@
+// These business tests inspect all panels; native panel controls have their own harness.
+vi.mock("@/components/TicketWorkPanels", () => ({default: ({children}: {children: import("react").ReactNode}) => <>{children}</>}));
 import React from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { isElementDisabled } from "../../lib/testDomHelpers";

@@ -23,6 +23,7 @@ export function workHubItemDestination(subjectType: string, subjectId: string) {
 }
 
 export const WORK_HUB_MODULE_ALIASES: Readonly<Record<string, { web: string; native: string }>> = {
+  stash: { web: "stash", native: "stash" },
   files: { web: "files", native: "files-notes" },
   "files-notes": { web: "files", native: "files-notes" },
   inventory: { web: "assets", native: "files-notes" },

@@ -1,3 +1,5 @@
+// These business tests inspect all panels; native panel controls have their own harness.
+vi.mock("@/components/TicketWorkPanels", () => ({default: ({children}: {children: import("react").ReactNode}) => <>{children}</>}));
 // Unlock workflow is covered by TicketUnlock.test.tsx.
 vi.mock("@/components/TicketUnlock", () => ({ default: () => null }));
 import React from "react";
