@@ -606,12 +606,7 @@
     "duration2h": "2h",
     "durationAllDay": "All day",
     "durationOvernight": "Overnight",
-    "minutesOnSite": "{{minutes}} min on site",
-    "overdue": "Overdue {{minutes}} min",
     "pendingAdmit": "Waiting to enter",
-    "reconciliationObserved": "Observed entry - details needed",
-    "reconciliationReview": "Gate Supervisor review needed",
-    "flagged": "Flagged: {{reason}}",
     "captureLimit": "Twelve photos are already attached. Save this entry before adding more."
   },
   "login": {

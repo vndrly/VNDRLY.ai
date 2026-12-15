@@ -606,12 +606,7 @@
     "duration2h": "2h",
     "durationAllDay": "Todo el día",
     "durationOvernight": "Nocturno",
-    "minutesOnSite": "{{minutes}} min en el sitio",
-    "overdue": "Atrasado {{minutes}} min",
     "pendingAdmit": "Esperando entrar",
-    "reconciliationObserved": "Entrada observada; faltan detalles",
-    "reconciliationReview": "Se necesita revision del supervisor de puerta",
-    "flagged": "Alerta: {{reason}}",
     "captureLimit": "Ya hay doce fotos adjuntas. Guarde esta entrada antes de agregar más."
   },
   "login": {
