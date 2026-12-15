@@ -490,9 +490,9 @@ describe("internal Calls workspace", () => {
     const grid = screen.getByRole("grid", { name: "Call contacts" });
     await within(grid).findByRole("button", { name: "Remove Casey from speed dial" });
     expect(within(grid).getAllByRole("row")[0].textContent).toContain("Casey");
-    for (const query of ["Gatekeepers", "NewTech", "Jor", "j.smith@example.invalid"]) {
+    for (const query of ["Site Security", "NewTech", "Jor", "j.smith@example.invalid"]) {
       fireEvent.change(input, { target: { value: query } });
-      await within(grid).findByRole("button", { name: "Jordan, NewTech, Gatekeeper" });
+      await within(grid).findByRole("button", { name: "Jordan, NewTech, Site Security" });
       expect(within(grid).getAllByRole("row")).toHaveLength(1);
     }
     fireEvent.change(input, { target: { value: "midcon" } });

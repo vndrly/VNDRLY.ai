@@ -81,14 +81,12 @@ it("returns from an open message to its message list",async()=>{
  expect(screen.getByRole("button",{name:account.label})).toBeTruthy();
 });
 
-it("resizes the folder pane with bounded keyboard controls",()=>{
+it("keeps folder navigation beside the message pane without the retired resize control",()=>{
  mount({account,kind:"email"});
- const divider=screen.getByRole("separator",{name:"Resize email folders"});
- expect(divider.getAttribute("aria-valuenow")).toBe("180");
- fireEvent.keyDown(divider,{key:"ArrowRight"});
- expect(divider.getAttribute("aria-valuenow")).toBe("196");
- for(let i=0;i<20;i++) fireEvent.keyDown(divider,{key:"ArrowLeft"});
- expect(divider.getAttribute("aria-valuenow")).toBe("120");
+ const folders=screen.getByRole("navigation",{name:"Email folders"});
+ expect(folders.closest(".hub-email-split")).toBeTruthy();
+ expect(folders.nextElementSibling?.classList.contains("hub-email-message-pane")).toBe(true);
+ expect(screen.queryByRole("separator",{name:"Resize email folders"})).toBeNull();
 });
 
 it("selects displayed mail for bulk delete and keeps failures selected",async()=>{

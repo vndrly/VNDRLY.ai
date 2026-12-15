@@ -50,7 +50,7 @@ describe("CalendarCreateCards", () => {
     await waitFor(() => expect(screen.getByRole("option", { name: "Big Cs Deep" })).toBeTruthy());
     fireEvent.change(site, { target: { value: "19" } });
     await waitFor(() => expect(screen.getByRole("option", { name: "Main gate" })).toBeTruthy());
-    expect(screen.getByRole("spinbutton", { name: "Required gatekeepers" }).getAttribute("value")).toBe("1");
+    expect(screen.getByRole("spinbutton", { name: "Required site security staff" }).getAttribute("value")).toBe("1");
     expect(screen.getByRole("combobox", { name: "Work start policy" }).classList.contains("hub-branded-field")).toBe(true);
   });
   it.each(["shift", "event"])("preserves the %s submission fields after regrouping", async (kind) => {

@@ -200,11 +200,11 @@ it("restores the selected gate after reopening Dashboard without GPS and ignores
   await waitFor(() => expect(api).toHaveBeenCalledWith("/map?includeInactive=true"));
   const otherOption = await screen.findByRole<HTMLOptionElement>("option", { name: /Gate 2/ });
   fireEvent.change(selector, { target: { value: otherOption.value } });
-  await waitFor(() => expect(api).toHaveBeenCalledWith("/gate-2/state"));
+  await waitFor(() => expect(api).toHaveBeenCalledWith("/gate-2/state?purpose=assume"));
   cleanup();
   api.mockClear();
   mount();
-  await waitFor(() => expect(api).toHaveBeenCalledWith("/gate-2/state"));
+  await waitFor(() => expect(api).toHaveBeenCalledWith("/gate-2/state?purpose=assume"));
   cleanup();
   active = false;
   api.mockClear();
@@ -242,7 +242,7 @@ it("preserves the remembered gate despite a nearer GPS gate for a gatekeeper", a
   });
   try {
     mount();
-    await waitFor(() => expect(api).toHaveBeenCalledWith("/gate/state"));
+    await waitFor(() => expect(api).toHaveBeenCalledWith("/gate/state?purpose=assume"));
     await waitFor(()=>expect(screen.getByRole("combobox", { name: "changeOver.site | changeOver.gate" }).textContent).toContain("Site 1 | Gate 1"));
     expect(api).not.toHaveBeenCalledWith("/closed/state");
     expect(api.mock.calls.every(([, body]) => body === undefined)).toBe(true);
@@ -333,7 +333,7 @@ function mount(history = false, station = false, controlsTarget?: HTMLElement) {
   );
   return cache;
 }
-function mountStation() { const cache=mount(false,true); fireEvent.click(screen.getByRole("button",{name:"Prepare Handoff"})); return cache; }
+function mountStation() { const previous=window.location.href; window.history.replaceState(null,"","?handoff=1"); const cache=mount(false,true); window.history.replaceState(null,"",previous); return cache; }
 it("does not clear or overwrite shared gate selection from an embedded station panel", async () => {
   saveGateSelection({userId:1},2,"other-gate");
   mount(false,true);
@@ -346,6 +346,7 @@ it("places watch actions in the Check-ins footer while keeping the handoff desk 
  mount(false,true,footer);
  expect(within(footer).getByRole("button",{name:"Prepare Handoff"})).toBeTruthy();
  expect(footer.querySelectorAll("button")).toHaveLength(2);
+ await waitFor(()=>expect((within(footer).getByRole("button",{name:"Prepare Handoff"}) as HTMLButtonElement).disabled).toBe(false));
  fireEvent.click(within(footer).getByRole("button",{name:"Prepare Handoff"}));
  const desk=await screen.findByRole("region",{name:"Prepare Shift Handoff"});
  expect(footer.contains(desk)).toBe(false);
@@ -353,15 +354,15 @@ it("places watch actions in the Check-ins footer while keeping the handoff desk 
 });
 it("keeps the SiteCom watch control disabled until the selected gate state loads", async () => {
  const base=api.getMockImplementation()!; let resolveState!:(value:ReturnType<typeof state>)=>void;
- api.mockImplementation(path=>path==="/gate/state"?new Promise(resolve=>{resolveState=resolve;}):base(path));
+ api.mockImplementation(path=>path==="/gate/state?purpose=assume"?new Promise(resolve=>{resolveState=resolve;}):base(path));
  mount(false,true);
  expect((screen.getByRole("button",{name:"Assume Watch"}) as HTMLButtonElement).disabled).toBe(true);
- await waitFor(()=>expect(api).toHaveBeenCalledWith("/gate/state"));
+ await waitFor(()=>expect(api).toHaveBeenCalledWith("/gate/state?purpose=assume"));
  await act(async()=>resolveState(state()));
  await readyDashboardButton("Release Watch");
 });
 it("keeps the SiteCom handoff visible with a friendly state failure", async () => {
- const base=api.getMockImplementation()!;api.mockImplementation(path=>path==="/gate/state"?Promise.reject(new Error("State unavailable")):base(path));
+ const base=api.getMockImplementation()!;api.mockImplementation(path=>path==="/gate/state?purpose=assume"?Promise.reject(new Error("State unavailable")):base(path));
  mountStation();await screen.findByRole("region",{name:"Prepare Shift Handoff"});
  await screen.findByText("Gate watch could not be loaded. Please retry.");
  expect(screen.queryByText("State unavailable")).toBeNull();
@@ -650,7 +651,7 @@ it('accepts an existing canonical receipt without resending the watch command', 
   await waitFor(() => expect(screen.queryByRole('button', { name: 'Check assumption' })).toBeNull());
   expect(api.mock.calls.slice(beforeCheck).some(([path]) => path.includes('/watch/operations/'))).toBe(true);
   expect(api.mock.calls.filter(([path]) => path.endsWith('/watch/assume'))).toHaveLength(1);
-  expect(api.mock.calls.slice(beforeCheck).some(([path]) => path.endsWith('/state'))).toBe(true);
+  expect(api.mock.calls.slice(beforeCheck).some(([path]) => path.split('?')[0].endsWith('/state'))).toBe(true);
 });
 
 it.each(["self", "22"])("uses the single Recover Shift action for dropdown choice %s", async (target) => {
@@ -683,7 +684,7 @@ it.each(["self", "22"])("uses the single Recover Shift action for dropdown choic
 });
 
 it("keeps watch, tasks, activity and handoff off the simplified Dashboard", async () => {
- mount();await waitFor(()=>expect(api).toHaveBeenCalledWith("/gate/state"));
+ mount();await waitFor(()=>expect(api).toHaveBeenCalledWith("/gate/state?purpose=assume"));
  for(const name of ["Gate activity","On site","Watch & handover","handoffDesk.title"])expect(screen.queryByRole("region",{name})).toBeNull();
  expect(screen.getByRole("region",{name:"Workday"})).toBeTruthy();
 });
@@ -694,7 +695,7 @@ it("requires a signed handoff before release and signs the saved brief without o
  const base=api.getMockImplementation()!;let signed=false;
  api.mockImplementation(async (path,body)=>{
    if(path==="/gate/handoff/sign") {signed=true;return {};}
-   if(path==="/gate/state") {const value=state();return signed?{...value,preparation:{...value.preparation,summary:{...value.preparation.summary,signature:{name:"Outgoing",signedAt:"2026-12-13T00:00:00Z"}}}}:value;}
+   if(path==="/gate/state?purpose=assume") {const value=state();return signed?{...value,preparation:{...value.preparation,summary:{...value.preparation.summary,signature:{name:"Outgoing",signedAt:"2026-12-13T00:00:00Z"}}}}:value;}
    return base(path,body);
  });
  mount(false,true);

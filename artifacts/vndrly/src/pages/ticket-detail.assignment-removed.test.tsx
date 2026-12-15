@@ -1,3 +1,6 @@
+vi.mock("@/components/ticket-approval-route", () => ({default: () => null}));
+// Business assertions inspect each panel; panel navigation is tested separately.
+vi.mock("@/components/ticket-work-panels", () => ({ default: ({panels}: {panels: Array<{id:string;content:import("react").ReactNode}>}) => <>{panels.map(panel => <div key={panel.id}>{panel.content}</div>)}</> }));
 // Linked-task fetching is covered with its own real QueryClient harness.
 vi.mock("@/components/ticket-linked-tasks", () => ({ TicketLinkedTasks: () => null }));
 import * as React from "react";

@@ -3,7 +3,7 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
 import { beforeEach, expect, it, vi } from "vitest";
 import UnreadChatPreview from "./unread-chat-preview";
-import CalendarSummaryCards from "./calendar-summary-cards";
+
 import { workHubRequest } from "@/lib/work-hub-client";
 
 vi.mock("@/lib/work-hub-client", () => ({ workHubRequest: vi.fn() }));
@@ -31,19 +31,19 @@ function SummaryHarness() {
     queryKey: ["work-hub", "channels", 7, 1],
     queryFn: () => workHubRequest("/channels"),
   });
-  return <CalendarSummaryCards channels={channels.data ?? []} />;
+  return <><output aria-label="Unread total">{channels.data?.reduce((total, channel) => total + channel.unreadCount, 0)}</output>{channels.data?.map(channel => <UnreadChatPreview key={channel.id} channel={channel}/>)}</>;
 }
 it("removes a read message and updates both the chat counter and overall unread total", async () => {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
   render(<QueryClientProvider client={client}><SummaryHarness /></QueryClientProvider>);
-  fireEvent.click(await screen.findByRole("button", { name: /Unread conversations\s*15/ }));
+  await waitFor(() => expect(screen.getByLabelText("Unread total").textContent).toBe("15"));
   fireEvent.click(screen.getByRole("button", { name: /Gate crew\s*12 unread messages/ }));
   await screen.findByText("Unread 0");
   fireEvent.click(within(screen.getAllByTestId("unread-message")[0]).getByRole("button", { name: "MARK AS READ" }));
   await waitFor(() => {
     expect(screen.queryByText("Unread 0")).toBeNull();
     expect(screen.getByRole("button", { name: /Gate crew\s*11 unread messages/ })).toBeTruthy();
-    expect(screen.getByRole("button", { name: /Unread conversations\s*14/ })).toBeTruthy();
+    expect(screen.getByLabelText("Unread total").textContent).toBe("14");
   });
   expect(screen.getByRole("button", { name: /Office\s*3 unread messages/ })).toBeTruthy();
   expect(screen.getAllByTestId("unread-message")).toHaveLength(10);

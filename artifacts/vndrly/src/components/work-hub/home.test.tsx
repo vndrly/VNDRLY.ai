@@ -3,9 +3,12 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { beforeEach, afterEach, describe, expect, it, vi } from "vitest";
 import { summarizeWorkday, type WorkdayEvent } from "@workspace/api-zod";
 import DashboardTasks from "./dashboard-tasks";
+import DashboardShiftHours from "./dashboard-shift-hours";
+import {useState} from "react";
+function ShiftHoursHarness(){const [expanded,setExpanded]=useState(false);return <DashboardShiftHours expanded={expanded} onToggle={()=>setExpanded(value=>!value)}/>;}
 import { WorkHubHome as ActivityWorkspace } from "./home";
 
-const mocks = vi.hoisted(() => ({ request: vi.fn(), fetch: vi.fn(), categories: ["gate"], brand: { name: "MidCon Solutions", primary: "#00a6b2" } as Record<string, unknown>, user: { userId: 7, role: "field_employee", vendorId: 1, activeMembershipId: 3, vendorRole: "gatekeeper" } as Record<string, unknown> }));
+const mocks = vi.hoisted(() => ({ request: vi.fn(), fetch: vi.fn(), categories: ["gate"], brand: { name: "MidCon Solutions", primary: "#00a6b2" } as Record<string, unknown>, user: { userId: 7, role: "field_employee", vendorId: 1, activeMembershipId: 3, vendorRole: "gatekeeper", availableMemberships: [] } as Record<string, unknown> }));
 vi.mock("@/hooks/use-auth", () => ({ useAuth: () => ({ user: mocks.user }) }));
 vi.mock("@/hooks/use-brand", () => ({ useBrand: () => mocks.brand }));
 vi.mock("@/lib/work-hub-client", async original => ({ ...await original<any>(), workHubRequest: mocks.request }));
@@ -15,9 +18,10 @@ describe("Work Hub home", () => {
   beforeEach(() => {
     mocks.categories = ["gate"];
     mocks.brand = { name: "MidCon Solutions", primary: "#00a6b2" };
-    mocks.user = { userId: 7, role: "field_employee", vendorId: 1, activeMembershipId: 3, vendorRole: "gatekeeper" };
+    mocks.user = { userId: 7, role: "field_employee", vendorId: 1, activeMembershipId: 3, vendorRole: "gatekeeper", availableMemberships: [] };
     mocks.request.mockReset(); mocks.fetch.mockReset();
     mocks.request.mockImplementation(async (path: string) => {
+      if (path.startsWith("/site-shift-plans/my-coverage?")) return {shifts:[],readOnly:false};
       if (path === "/repository/progress") return { certifications: [] };
       if (path.startsWith("/gate-task-hopper")) return { tasks: [], nextBefore: null };
       if (path.startsWith("/tasks?dashboard=1")) return { scope: "self", nextCursor: null, tasks: [
@@ -32,7 +36,8 @@ describe("Work Hub home", () => {
       return [];
     });
     mocks.fetch.mockImplementation(async (path: string) => ({ ok: true, json: async () => {
-      if (path === "/api/company-operations") return { categories: mocks.categories };
+      if (path === "/api/personal-agreements") return {versions:{},accepted:[]};
+      if (path.startsWith("/api/company-operations")) return { categories: mocks.categories };
       if (path === "/api/gate-change-over/sites") return { sites: [{ id: 9, name: "North Gate" }] };
       if (path === "/api/gate-change-over/coverage-map") return { staff: [{ userId: 8, name: "Alex Gate", onDuty: true, assignment: "North Gate" }], duties: [] };
       if (path === "/api/implementation-a/workforce/coverage") return { coverage: [{ id: "gap-1", shiftId: "11111111-1111-4111-8111-111111111111", shiftTitle: "North Gate AM", startsAt: "2099-01-01T12:00:00Z", assignedCount: 1, requiredCount: 2, state: "gap" }] };
@@ -44,20 +49,20 @@ describe("Work Hub home", () => {
     }}));
     vi.stubGlobal("fetch", mocks.fetch);
   });
-  it("matches the iOS dashboard with communications and tasks, leaving shifts and Today on their own pages", async () => {
+  it("shows the current Work Hub cards and keeps creation out of My Tasks", async () => {
     mount();
     expect(await screen.findByRole("region", {name:"Communications"})).toBeTruthy();
     expect(screen.getByRole("heading", {name:"Tasks"})).toBeTruthy();
     expect(screen.queryByRole("heading", {name:"Today"})).toBeNull();
     expect(screen.queryByRole("heading", {name:"Shifts"})).toBeNull();
-    expect(screen.queryByRole("button", {name:"Create task"})).toBeNull();
+    expect(within(screen.getByText("My Tasks").closest("[data-slot=card]") as HTMLElement).queryByRole("button", {name:"Create task"})).toBeNull();
   });
   it("offers company managers task creation on the dashboard", async () => {
     mocks.user = {...mocks.user, vendorRole:"office"};
     mount();
     fireEvent.click(await screen.findByRole("button", {name:"Create task"}));
     expect(await screen.findByRole("dialog")).toBeTruthy();
-    expect(screen.getByLabelText("Title")).toBeTruthy();
+    expect(await screen.findByLabelText("Title")).toBeTruthy();
   });
   it("opens assigned Dashboard tasks without counting task age as worked hours", async () => {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -65,7 +70,7 @@ describe("Work Hub home", () => {
     fireEvent.click(await screen.findByRole("button", { name: /New.*1/ }));
     const task = await screen.findByRole("link", { name: /Inspect gate camera.*open/ });
     expect(task.getAttribute("href")).toBe("/work-hub/tasks?task=t1");
-    expect(await screen.findByRole("button", { name: /Hours.*0h 0m this month/ })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /Hours/ })).toBeNull();
     expect(screen.queryByText(/1.0 h/)).toBeNull();
     for (const name of [/New.*1/, /In Progress.*0/, /Completed.*1/]) {
       const row = screen.getByRole("button", { name });
@@ -120,7 +125,7 @@ describe("Work Hub home", () => {
     fireEvent.click(screen.getByRole("button", { name: /New.*1 mine.*2 total/ }));
     await waitFor(() => expect(mocks.request.mock.calls.some(([path]) => String(path).startsWith("/tasks?dashboard=1"))).toBe(true));
   });
-  it("puts Unassigned above Unstarted, includes every page once and marks old unassigned tasks amber in both views", async () => {
+  it("omits the retired hopper row while keeping stale assigned and unassigned records", async () => {
     const original = mocks.request.getMockImplementation()!;
     const old = { id: "old-hopper", title: "Old lamp inspection", status: "open", assigneeUserId: null, createdAt: new Date(Date.now() - 31 * 86400000).toISOString(), gateHopper: {} };
     mocks.request.mockImplementation(async (path: string) => {
@@ -129,19 +134,9 @@ describe("Work Hub home", () => {
       return original(path);
     });
     render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><DashboardTasks /></QueryClientProvider>);
-    const unassigned = await screen.findByRole("button", { name: /Unassigned.*2 total/ });
-    const rows = screen.getAllByRole("button");
-    expect(rows.indexOf(screen.getByRole("button", { name: /Unstarted/ }))).toBe(rows.indexOf(unassigned) + 1);
-    expect(unassigned.getAttribute("aria-expanded")).toBe("false");
-    fireEvent.click(unassigned);
-    const detail = screen.getByRole("region", { name: "Assigned task details" });
-    expect(detail.previousElementSibling).toBe(unassigned);
-    expect(within(detail).getAllByRole("link")).toHaveLength(2);
-    const oldLink = within(detail).getByRole("link", { name: /Old lamp inspection/ });
-    expect(oldLink.classList.contains("hub-task-stale")).toBe(true);
-    expect(oldLink.getAttribute("href")).toBe("/work-hub/tasks?task=old-hopper");
-    expect(within(detail).getByRole("link", { name: /New hopper task/ }).classList.contains("hub-task-stale")).toBe(false);
-    fireEvent.click(screen.getByRole("button", { name: /Stale.*1 mine.*2 total.*1 unassigned/ }));
+    await screen.findByRole("button", {name:/Stale.*1 mine.*2 total/});
+    expect(screen.queryByRole("button", {name:/^Unassigned/})).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /Stale.*1 mine.*2 total/ }));
     const stale = screen.getByRole("region", { name: "Assigned task details" });
     expect(within(stale).getAllByRole("link")).toHaveLength(2);
     expect(within(stale).getByRole("link", { name: /My old task/ }).classList.contains("hub-task-mine")).toBe(true);
@@ -154,9 +149,9 @@ describe("Work Hub home", () => {
       return original(path);
     });
     render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><DashboardTasks /></QueryClientProvider>);
-    expect(await screen.findByRole("button", { name: /Unassigned.*Unavailable/ })).toBeTruthy();
-    expect(screen.getByRole("button", { name: /Stale.*Unavailable/ })).toBeTruthy();
-    expect(screen.getByRole("button", { name: /New.*1/ })).toBeTruthy();
+    expect(screen.queryByRole("button", {name:/^Unassigned/})).toBeNull();
+    expect(screen.getByRole("button", { name: /Stale/ })).toBeTruthy();
+    expect(await screen.findByRole("button", { name: /New.*1/ })).toBeTruthy();
   });
   it("expands Hours under its row, reads this month's period, and links each recorded shift to its calendar day", async () => {
     const original = mocks.request.getMockImplementation()!;
@@ -169,7 +164,7 @@ describe("Work Hub home", () => {
       const query = new URL(path, "https://example.test").searchParams;
       return { items: [{ id, owner, workerUserId: 7, version: 2, timezone: "America/Chicago", summary: summarizeWorkday(events), reportedWorkMillisecondsInRange: 27900000 }], range: { start: query.get("start"), end: query.get("end") }, nextCursor: null };
     });
-    render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><DashboardTasks /></QueryClientProvider>);
+    render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><ShiftHoursHarness /></QueryClientProvider>);
     fireEvent.click(await screen.findByRole("button", { name: /Hours/ }));
     const details = screen.getByRole("region", { name: "My shift hours" });
     expect(details.previousElementSibling).toBe(screen.getByRole("button", { name: /Hours/ }));
@@ -192,7 +187,7 @@ describe("Work Hub home", () => {
     view.rerender(<QueryClientProvider client={client}><DashboardTasks /></QueryClientProvider>);
     await waitFor(() => expect(screen.queryByRole("link", { name: /Inspect gate camera/ })).toBeNull());
     expect(await screen.findByRole("button", { name: /New.*Unavailable/ })).toBeTruthy();
-    expect(await screen.findByRole("button", { name: /Hours.*Unavailable/ })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /Hours/ })).toBeNull();
     expect(screen.queryByRole("button", { name: /Hours.*0h 0m/ })).toBeNull();
   });
   it("shows admin Mine/Total counts, green personal tasks, Unstarted and inline Stale between progress and completed", async () => {
@@ -244,7 +239,7 @@ describe("Work Hub home", () => {
       return { owner: { type: "vendor", id: 1 }, viewerUserId: 7, observedAt: new Date().toISOString(), range: { start: query.get("start"), end: query.get("end") }, mineMilliseconds: 9000000, totalMilliseconds: 27000000,
         employees: [{ userId: 7, name: "My admin account", milliseconds: 9000000 }, { userId: 8, name: "Alex Gate", milliseconds: 18000000 }, { userId: 9, name: "No shifts yet", milliseconds: 0 }] };
     });
-    render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><DashboardTasks /></QueryClientProvider>);
+    render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><ShiftHoursHarness /></QueryClientProvider>);
     const row = await screen.findByRole("button", { name: /Hours.*2h 30m mine.*7h 30m total/ });
     expect(within(row).getByText("2h 30m mine").classList.contains("hub-hours-mine")).toBe(true);
     fireEvent.click(row);
@@ -274,14 +269,9 @@ describe("Work Hub home", () => {
     expect(await screen.findByRole("heading", { name: "Workhub Dashboard" })).toBeTruthy();
     expect(screen.queryByRole("heading", { name: "Today" })).toBeNull();
     expect(screen.getByRole("region", { name: "Communications" })).toBeTruthy();
-    const chats = screen.getByRole("region", { name: "Communications" }).querySelector("nav[aria-label=Communications] > details:nth-child(3)")!;
-    expect(chats.hasAttribute("open")).toBe(false);
-    fireEvent.click(chats.querySelector("summary")!);
-    expect(chats.hasAttribute("open")).toBe(true);
-    expect(screen.getByRole("region", { name: "Conversation chooser" })).toBeTruthy();
-    expect(screen.queryByRole("searchbox", { name: "Search Work Hub" })).toBeNull();
-    expect(screen.getByRole("button", { name: "Show Work Hub search" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Expand Communications to full screen" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button",{name:"Chats"}));
+    expect(screen.getByRole("navigation",{name:"Chat list"})).toBeTruthy();
+    expect(screen.getByRole("toolbar",{name:"Comms menu"})).toBeTruthy();
     expect(screen.queryByRole("link", { name: "Exports" })).toBeNull();
     expect(screen.queryByText("Fleet Ops")).toBeNull();
     expect(mocks.fetch.mock.calls.some(([path]) => String(path).includes("/fleet/"))).toBe(false);
