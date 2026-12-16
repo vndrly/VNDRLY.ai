@@ -3,6 +3,9 @@ import Svg, { Path, Rect, Circle, Line, Polyline, Polygon } from "react-native-s
 
 // Exact Lucide SVG nodes used by the approved web controls (Lucide, ISC license).
 const nodes = {
+"chevron-down":[["path",{d:"m6 9 6 6 6-6",key:"down"}]],
+"x":[["path",{d:"M18 6 6 18",key:"x1"}],["path",{d:"m6 6 12 12",key:"x2"}]],
+"phone":[["path",{d:"M13.832 16.568a1 1 0 0 0 1.213-.303l.355-.465A2 2 0 0 1 17 15h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2A18 18 0 0 1 2 4a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v3a2 2 0 0 1-.8 1.6l-.468.351a1 1 0 0 0-.292 1.233 14 14 0 0 0 6.392 6.384",key:"phone"}]],
 "arrow-up":[
   ["path", { d: "m5 12 7-7 7 7", key: "hav0vg" }],
   ["path", { d: "M12 19V5", key: "x0mq9r" }]

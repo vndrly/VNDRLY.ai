@@ -29,7 +29,7 @@ import NotificationSendToModal from "@/components/NotificationSendToModal";
 import PortalPageHeader from "@/components/PortalPageHeader";
 import NotificationCategoryCarousel from "@/components/NotificationCategoryCarousel";
 import WorkHubIcon from '@/components/work-hub/WorkHubIcon';
-import {NOTIFICATION_CATEGORY_IDS} from '../../vndrly/src/lib/notification-categories';
+import {NOTIFICATION_CATEGORY_IDS} from '@/lib/notification-categories';
 import {useNativeNotificationDemo} from "@/hooks/use-notification-demo";
 import { useNotificationInbox } from "@/hooks/use-notification-inbox";
 import { useColors } from "@/hooks/useColors";

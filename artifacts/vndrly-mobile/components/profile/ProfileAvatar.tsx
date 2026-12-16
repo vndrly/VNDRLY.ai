@@ -38,7 +38,7 @@ export default function ProfileAvatar({ userId }: { userId?: number }) {
       setSelected(name);setOpen(false);setError('');if(Platform.OS==='web')requestAnimationFrame(()=>{const node=container.current as unknown as HTMLElement;node?.querySelector<HTMLElement>('[role=button]')?.focus();});
     } catch {setError(c('Could not save avatar.','No se pudo guardar el avatar.'));}
   }
-  return <>
+  return <View ref={container}>
     <GateRow label="VNDRLY Avatar" expanded={open} icon={open?'chevron-down':'chevron-right'} onPress={()=>setOpen(!open)}
       trailing={<View style={{flexDirection:'row',alignItems:'center',gap:12}}><Text style={gateStyle.muted}>{selected}</Text><StatusShield status={selected?'green':'grey'} label={c(selected?'Avatar selected':'Avatar not selected',selected?'Avatar seleccionado':'Avatar sin seleccionar')}/></View>}/>
     {open&&<View style={{gap:12}}>{!!error&&<Text accessibilityRole="alert" style={gateStyle.text}>{error}</Text>}<View accessibilityLabel="VNDRLY avatars" onLayout={event=>setGridWidth(event.nativeEvent.layout.width)} style={{flexDirection:'row',flexWrap:'wrap',gap:12}}>{names.map(name=><Pressable key={name} accessibilityRole="button" accessibilityLabel={name} accessibilityState={{selected:(selected||'Rivet')===name}} onPress={()=>void choose(name)} style={{width:gridWidth?Math.max(0,(gridWidth-12*(Math.min(7,Math.max(1,Math.floor((gridWidth+12)/132)))-1))/Math.min(7,Math.max(1,Math.floor((gridWidth+12)/132)))):120,alignItems:'center',gap:8,borderRadius:12,borderWidth:1,borderColor:(selected||'Rivet')===name?colors.primary:'transparent',padding:12}}><AvatarImage name={name}/><Text style={gateStyle.text}>{name}</Text></Pressable>)}</View></View>}

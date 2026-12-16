@@ -1,5 +1,5 @@
 import AppModalHeaderNative from './AppModalHeaderNative';
-import * as DocumentPicker from 'expo-document-picker';
+import * as DocumentPicker from '@/lib/native-document-picker';
 import React,{useEffect,useRef,useState} from 'react';
 import {Linking,Platform,ScrollView,Switch,Text,View} from 'react-native';
 import {useQuery,useQueryClient} from '@tanstack/react-query';

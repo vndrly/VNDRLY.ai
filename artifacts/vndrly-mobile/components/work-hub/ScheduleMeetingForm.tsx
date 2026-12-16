@@ -3,7 +3,7 @@ import {Platform,ScrollView,Text,View} from 'react-native';
 import {useMutation,useQuery,useQueryClient} from '@tanstack/react-query';
 import {useTranslation} from 'react-i18next';
 import {randomUUID} from 'expo-crypto';
-import * as DocumentPicker from 'expo-document-picker';
+import * as DocumentPicker from '@/lib/native-document-picker';
 import {File} from 'expo-file-system';
 import {z} from 'zod/v4';
 import {useAuth} from '@/hooks/use-auth';

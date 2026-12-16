@@ -8,7 +8,7 @@ import {useColors} from '@/hooks/useColors';
 import Button from './work-hub/WorkHubMiniCardButton';
 function Stage({track}:{track:VideoTrack}){
  const node=useRef<HTMLDivElement|null>(null),[NativeView,setNativeView]=useState<React.ComponentType<React.ComponentProps<typeof import('@livekit/react-native')['VideoView']>>|null>(null);
- useEffect(()=>{if(Platform.OS==='web'){const element=track.attach();element.autoplay=true;element.muted=true;element.playsInline=true;element.style.width='100%';element.style.height='100%';element.style.objectFit='contain';node.current?.appendChild(element);void element.play().catch(()=>undefined);return()=>{track.detach(element);element.remove();};}let active=true;void import('@livekit/react-native').then(module=>{if(active)setNativeView(()=>module.VideoView);});return()=>{active=false;};},[track]);
+ useEffect(()=>{if(Platform.OS==='web'){const element=track.attach();element.autoplay=true;element.muted=true;if(element instanceof HTMLVideoElement)element.playsInline=true;element.style.width='100%';element.style.height='100%';element.style.objectFit='contain';node.current?.appendChild(element);void element.play().catch(()=>undefined);return()=>{track.detach(element);element.remove();};}let active=true;void import('@livekit/react-native').then(module=>{if(active)setNativeView(()=>module.VideoView);});return()=>{active=false;};},[track]);
  return Platform.OS==='web'?React.createElement('div',{ref:node,style:{width:'100%',height:'100%'}}):NativeView?<NativeView videoTrack={track} objectFit="contain" style={{width:'100%',height:'100%'}}/>:null;
 }
 export default function MeetingVideoNative({occurrenceId,data,joined}:{occurrenceId:string;data:MeetingSnapshot;joined:boolean}){

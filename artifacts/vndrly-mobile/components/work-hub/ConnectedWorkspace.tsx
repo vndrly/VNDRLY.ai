@@ -1,5 +1,5 @@
 import {useWorkHubFullscreen} from './WorkHubFullscreen';
-import * as DocumentPicker from 'expo-document-picker';
+import * as DocumentPicker from '@/lib/native-document-picker';
 import GateSelectField from '../GateSelectField';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import BrandedCheckbox,{BrandedCheckboxMark} from '../BrandedCheckbox';
@@ -681,7 +681,7 @@ function EmailPanel({
           <ErrorText error={detail.error}/>{detail.isLoading&&<Label>Loading message…</Label>}{m && (
             <>
               <Label>{m.from}</Label>
-              <Label>To: {m.to?.join(", ")}</Label><Text style={{color:"#ececec",fontFamily:"Inter_400Regular",fontSize:12}}>{new Date(m.date).toLocaleString()}</Text>
+              <Label>To: {m.to?.join(", ")}</Label><Text style={{color:"#ececec",fontFamily:"Inter_400Regular",fontSize:12}}>{m.date?new Date(m.date).toLocaleString():""}</Text>
               <Text selectable style={{ color: "white", lineHeight: 22 }}>
                 {m.text}
               </Text>

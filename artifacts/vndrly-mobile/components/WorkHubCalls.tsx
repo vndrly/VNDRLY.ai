@@ -1,3 +1,4 @@
+import WorkHubCallTranscript from "./WorkHubCallTranscript";
 import {useAuth} from '@/hooks/use-auth';
 import {useCommsSeen} from '@/lib/comms-seen';
 import CommsUnreadIconNative from './work-hub/CommsUnreadIconNative';
@@ -674,7 +675,7 @@ export default function WorkHubCalls({ incomingCall, embedded = false }: { incom
 
         {!callCompanion && calls.filter(call => call.incoming && call.status === "ringing").map(incomingBanner)}
 
-        {loading&&<Text accessibilityRole="status" style={{color:colors.mutedForeground,fontFamily:"Inter_400Regular",fontSize:14}}>Loading call log…</Text>}{!loading&&!log.length&&<Text style={{color:colors.mutedForeground,fontFamily:"Inter_400Regular",fontSize:14,borderWidth:1,borderColor:colors.border,borderRadius:8,padding:16}}>No calls or voicemail yet.</Text>}
+        {loading&&<Text accessibilityLiveRegion="polite" style={{color:colors.mutedForeground,fontFamily:"Inter_400Regular",fontSize:14}}>Loading call log…</Text>}{!loading&&!log.length&&<Text style={{color:colors.mutedForeground,fontFamily:"Inter_400Regular",fontSize:14,borderWidth:1,borderColor:colors.border,borderRadius:8,padding:16}}>No calls or voicemail yet.</Text>}
         {log.map(entry => {
           const call = entry.call;
           const open = expanded === entry.id;
@@ -706,7 +707,7 @@ export default function WorkHubCalls({ incomingCall, embedded = false }: { incom
                       <Text style={{ color: colors.mutedForeground }}>Only the recipient can play this message. Up to two minutes.</Text>
                       {recording ? button("Stop recording", () => void stopRecording(), false)
                         : button(clip ? "Record again" : "Record message", () => void startRecording())}
-                      {clip?.callId === voicemailCall && button(busy?"Sending…":"Send voicemail", () => void sendVoicemail(),busy)}{recording&&<Text accessibilityRole="status" style={{color:colors.mutedForeground}}>Recording…</Text>}
+                      {clip?.callId === voicemailCall && button(busy?"Sending…":"Send voicemail", () => void sendVoicemail(),busy)}{recording&&<Text accessibilityLiveRegion="polite" style={{color:colors.mutedForeground}}>Recording…</Text>}
                     </View>
                   )}
                   {open && (

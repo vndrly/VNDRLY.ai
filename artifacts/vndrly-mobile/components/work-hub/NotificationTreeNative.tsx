@@ -6,7 +6,7 @@ import {router} from 'expo-router';
 import {useAuth} from '@/hooks/use-auth';
 import {useColors} from '@/hooks/useColors';
 import {effectiveNotificationCategory,type NotificationRow} from '@/lib/notifications-ui';
-import {NOTIFICATION_CATEGORY_IDS} from '../../../vndrly/src/lib/notification-categories';
+import {NOTIFICATION_CATEGORY_IDS} from '@/lib/notification-categories';
 import {ModalPressable as Pressable} from '../ModalDraft';
 import CommsUnreadIconNative from './CommsUnreadIconNative';
 import WorkHubIcon from './WorkHubIcon';

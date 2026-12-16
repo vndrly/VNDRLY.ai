@@ -1,4 +1,4 @@
-import * as DocumentPicker from 'expo-document-picker';
+import * as DocumentPicker from '@/lib/native-document-picker';
 import React,{useRef,useState} from 'react';
 import {Image,Platform,Text,View} from 'react-native';
 import {CameraView,useCameraPermissions} from 'expo-camera';

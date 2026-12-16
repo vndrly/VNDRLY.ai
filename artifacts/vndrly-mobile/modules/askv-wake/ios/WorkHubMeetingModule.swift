@@ -1,6 +1,7 @@
 import AVFoundation
 import ExpoModulesCore
 import UIKit
+import UniformTypeIdentifiers
 
 private struct WorkHubCreateOptions: Record {
   @Field var occurrenceId: String = ""
@@ -20,6 +21,7 @@ private struct WorkHubSignalOptions: Record {
 private struct WorkHubAckOptions: Record { @Field var generation: UInt64 = 0; @Field var sequence: UInt64 = 0 }
 
 public final class WorkHubMeetingModule: Module, WorkHubMeetingSessionDelegate {
+  private var documentPicker: WorkHubDocumentPicker?
   private var session: WorkHubMeetingSession?
   private var generation: UInt64?
   private var observers: [NSObjectProtocol] = []
@@ -28,6 +30,17 @@ public final class WorkHubMeetingModule: Module, WorkHubMeetingSessionDelegate {
     Name("WorkHubMeeting")
     AsyncFunction("copyMeetingLink") { (url: String) in
       UIPasteboard.general.string = url
+    }.runOnQueue(.main)
+    AsyncFunction("pickDocument") { (mimeTypes: [String], multiple: Bool, promise: Promise) in
+      guard self.documentPicker == nil else { promise.reject("PICKER_BUSY", "A document picker is already open."); return }
+      guard var presenter = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).flatMap({ $0.windows }).first(where: { $0.isKeyWindow })?.rootViewController else { promise.reject("PICKER_UNAVAILABLE", "Document picker is unavailable."); return }
+      while let next = presenter.presentedViewController { presenter = next }
+      let picker = WorkHubDocumentPicker { result in
+        self.documentPicker = nil
+        switch result { case .success(let value): promise.resolve(value); case .failure(let error): promise.reject("DOCUMENT_PICK_FAILED", error.localizedDescription) }
+      }
+      self.documentPicker = picker
+      picker.present(from: presenter, mimeTypes: mimeTypes, multiple: multiple)
     }.runOnQueue(.main)
     Events("onMeetingSignal", "onMeetingPCMFrame", "onMeetingError", "onMeetingTranscriptionError")
     OnCreate { self.observeLifecycle() }
@@ -90,5 +103,35 @@ public final class WorkHubMeetingModule: Module, WorkHubMeetingSessionDelegate {
     guard self.generation == generation else { return }
     sendEvent("onMeetingError", ["generation": generation, "code": code])
     invalidate(expectedGeneration: generation)
+  }
+}
+
+private final class WorkHubDocumentPicker: NSObject, UIDocumentPickerDelegate {
+  private var completion: ((Result<[String: Any], Error>) -> Void)?
+  init(completion: @escaping (Result<[String: Any], Error>) -> Void) { self.completion = completion }
+  func present(from presenter: UIViewController, mimeTypes: [String], multiple: Bool) {
+    let types = mimeTypes.contains("*/*") ? [UTType.data] : mimeTypes.compactMap { UTType(mimeType: $0) }
+    let controller = UIDocumentPickerViewController(forOpeningContentTypes: types.isEmpty ? [.data] : types, asCopy: true)
+    controller.allowsMultipleSelection = multiple
+    controller.delegate = self
+    presenter.present(controller, animated: true)
+  }
+  private func finish(_ result: Result<[String: Any], Error>) { let callback = completion; completion = nil; callback?(result) }
+  func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) { finish(.success(["canceled": true, "assets": NSNull()])) }
+  func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
+    do {
+      var assets: [[String: Any]] = []
+      let directory = FileManager.default.temporaryDirectory.appendingPathComponent("work-hub-documents", isDirectory: true)
+      try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+      for url in urls {
+        let scoped = url.startAccessingSecurityScopedResource()
+        defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+        let destination = directory.appendingPathComponent(UUID().uuidString + "-" + url.lastPathComponent)
+        try FileManager.default.copyItem(at: url, to: destination)
+        let values = try destination.resourceValues(forKeys: [.fileSizeKey, .contentTypeKey])
+        assets.append(["uri": destination.absoluteString, "name": url.lastPathComponent, "mimeType": values.contentType?.preferredMIMEType ?? "application/octet-stream", "size": values.fileSize ?? 0])
+      }
+      finish(.success(["canceled": false, "assets": assets]))
+    } catch { finish(.failure(error)) }
   }
 }

@@ -1,4 +1,4 @@
-import * as DocumentPicker from 'expo-document-picker';
+import * as DocumentPicker from '@/lib/native-document-picker';
 import {Platform} from 'react-native';
 import { Directory, File, Paths } from "expo-file-system";
 import * as ImagePicker from "expo-image-picker";
