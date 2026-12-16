@@ -142,7 +142,7 @@ describe("Work Hub home", () => {
     expect(within(stale).getByRole("link", { name: /My old task/ }).classList.contains("hub-task-mine")).toBe(true);
     expect(within(stale).getByRole("link", { name: /Old lamp inspection/ }).classList.contains("hub-task-stale")).toBe(true);
   });
-  it("does not show a zero unassigned total when hopper records fail", async () => {
+  it("does not read the removed hopper for personal task cards", async () => {
     const original = mocks.request.getMockImplementation()!;
     mocks.request.mockImplementation(async (path: string) => {
       if (path.startsWith("/gate-task-hopper")) throw Object.assign(new Error("Unavailable"), { status: 503 });
@@ -152,6 +152,7 @@ describe("Work Hub home", () => {
     expect(screen.queryByRole("button", {name:/^Unassigned/})).toBeNull();
     expect(screen.getByRole("button", { name: /Stale/ })).toBeTruthy();
     expect(await screen.findByRole("button", { name: /New.*1/ })).toBeTruthy();
+    expect(mocks.request.mock.calls.some(([path]) => String(path).startsWith("/gate-task-hopper"))).toBe(false);
   });
   it("expands Hours under its row, reads this month's period, and links each recorded shift to its calendar day", async () => {
     const original = mocks.request.getMockImplementation()!;

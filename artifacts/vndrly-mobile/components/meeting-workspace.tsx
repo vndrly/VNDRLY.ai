@@ -1,3 +1,6 @@
+import EmbeddedMeetingComposer from './EmbeddedMeetingComposer';
+import EmbeddedMeetingHeader from './EmbeddedMeetingHeader';
+import MeetingVideoNative from './MeetingVideoNative';
 import { ModalPressable as Pressable, ModalTextInput as TextInput } from "@/components/ModalDraft";
 import { pageSideInset } from "@/lib/screen-insets";
 import { Ionicons } from "@expo/vector-icons";
@@ -94,12 +97,14 @@ function useMeetingAnnouncements(snapshot: ReturnType<typeof useMeetingWorkspace
   }, [now, recipientUserId, snapshot, t]);
 }
 
-export default function MeetingWorkspace({ occurrenceId }: { occurrenceId: string }) {
+function MeetingScrollContent({embedded,children}:{embedded:boolean;children:React.ReactNode}){return embedded?<View>{children}</View>:<ScrollView contentInsetAdjustmentBehavior="automatic" keyboardShouldPersistTaps="handled" contentContainerStyle={{padding:0}}>{children}</ScrollView>;}
+export default function MeetingWorkspace({ occurrenceId,onReturn,embedded=false,mandatoryAttendance }: { occurrenceId: string;onReturn?:()=>void;embedded?:boolean;mandatoryAttendance?:boolean }) {
   const { t } = useTranslation();
   const colors = useColors();
   const brand = useBrand();
   const workspace = useMeetingWorkspace(occurrenceId);
   const companion = useMeetingCompanion();
+  useEffect(()=>{if(!embedded)return;companion?.setEmbeddedOccurrence(occurrenceId);return()=>companion?.setEmbeddedOccurrence(null);},[embedded,occurrenceId,companion?.setEmbeddedOccurrence]);
   const [rosterOpen, setRosterOpen] = useState(false);
   const [toolsOpen, setToolsOpen] = useState(false);
   const [manageOpen, setManageOpen] = useState(false);
@@ -122,7 +127,7 @@ export default function MeetingWorkspace({ occurrenceId }: { occurrenceId: strin
   }, [companion?.active?.occurrenceId, companion?.activate, companion?.clear, occurrenceId, snapshot, workspace.meetingEndedAcknowledged]);
 
   useEffect(() => {
-    if (workspace.meetingEndedAcknowledged) router.replace("/work-hub/chat?view=meetings");
+    if (workspace.meetingEndedAcknowledged) {if(onReturn)onReturn();else router.replace("/work-hub/chat?view=meetings");}
   }, [workspace.meetingEndedAcknowledged]);
 
   if (!snapshot) {
@@ -139,7 +144,7 @@ export default function MeetingWorkspace({ occurrenceId }: { occurrenceId: strin
 
   const ended = ["ended", "cancelled"].includes(snapshot.occurrence.status);
   const viewOnly = snapshot.participationMode === "view_only" || (snapshot.myConsent !== "accepted" && !(snapshot.transcriptionAuthorization?.authorized && snapshot.transcriptionAuthorization.source === "company_policy"));
-  const host = snapshot.participants.find((person) => person.role === "host");
+  
   const selfParticipant = snapshot.participants.find((person) => person.userId === snapshot.userId);
   const speaker = ended ? undefined : currentSpeaker(snapshot);
   const present = snapshot.participants.filter((person) => person.present && !person.removedAt);
@@ -168,84 +173,18 @@ export default function MeetingWorkspace({ occurrenceId }: { occurrenceId: strin
   const toolNames = ["summary", "actionItems", "decisions", "search", "agenda"];
 
 
-  return <KeyboardAvoidingView behavior={process.env.EXPO_OS === "ios" ? "padding" : undefined} style={{ flex: 1, backgroundColor: colors.background }}>
-    <ScrollView
-      contentInsetAdjustmentBehavior="automatic"
-      keyboardShouldPersistTaps="handled"
-      contentContainerStyle={{ padding: 16, paddingHorizontal: pageSideInset(16), gap: 14 }}
-    >
-      <MeetingRsvp occurrenceId={occurrenceId} />
-      <View testID="meeting-header-row" style={{ flexDirection: "column", flexWrap: "wrap", justifyContent: "space-between", gap: 8 }}>
-        <View style={{ flex: 1, gap: 8 }}>
-          <Text selectable accessibilityRole="header" style={{ color: "#ffffff", fontSize: 24, fontWeight: "800" }}>
-            {snapshot.meeting.title}
-          </Text>
-          {snapshot.transcriptionAuthorization?.authorized && snapshot.transcriptionAuthorization.source === "company_policy" && <Text selectable style={{ color: "#ffffff" }}>Company policy: internal meeting audio is transcribed. Policy v{snapshot.transcriptionAuthorization.policyVersion}, authorized by administrator #{snapshot.transcriptionAuthorization.verifiedByUserId}.</Text>}
-          {snapshot.transcriptionIndicator === "persistent" && <Text selectable accessibilityRole="text" style={{ color: WARNING, fontWeight: "800" }}>● {t("meetingWorkspace.transcriptionActiveIndicator", { defaultValue: "Transcription active" })}</Text>}
-          <Text selectable style={{ color: "#e1e3e6" }}>
-            {t("meetingWorkspace.presentCount", { defaultValue: "{{count}} present", count: present.length })}
-          </Text>
-          {["scheduled", "live"].includes(snapshot.occurrence.status) && !workspace.meetingEndedAcknowledged && !companion && !viewOnly && <WorkHubAudioRoom occurrenceId={occurrenceId} hostMuted={Boolean(selfParticipant?.hostMutedAt)} hostMuteGeneration={selfParticipant?.hostMuteGeneration ?? 0} />}
-          {(selfParticipant?.hostMutedAt || workspace.canRetrySpeakRequest) && <TogglePillButton color="brand" disabled={workspace.managementPending || (Boolean(snapshot.mySpeakRequest) && !workspace.canRetrySpeakRequest)} accessibilityLabel={snapshot.mySpeakRequest && !workspace.canRetrySpeakRequest ? t("meetingWorkspace.speakRequested", { defaultValue: "Request sent" }) : t("meetingWorkspace.requestToSpeak", { defaultValue: "Request to speak" })} onPress={() => void workspace.requestToSpeak()}>{snapshot.mySpeakRequest && !workspace.canRetrySpeakRequest ? t("meetingWorkspace.speakRequested", { defaultValue: "Request sent" }) : t("meetingWorkspace.requestToSpeak", { defaultValue: "Request to speak" })}</TogglePillButton>}
-          <Text selectable style={{ color: "#ffffff", fontWeight: "700" }}>
-            {t("meetingWorkspace.transcriptionUnavailable", { defaultValue: "Transcription unavailable on this device." })}
-          </Text>
-        </View>
-        <View style={{ flex: 1, alignItems: "flex-start", gap: 8 }}>
-          <Text selectable style={{ color: "#ffffff", fontWeight: "700" }}>
-            {host?.displayName ?? t("meetingWorkspace.host", { defaultValue: "Host" })} · {t("meetingWorkspace.host", { defaultValue: "Host" })}
-          </Text>
-          <MeetingAssistantInvitation occurrenceId={occurrenceId} version={snapshot.assistantInvitationVersion} canManage={snapshot.canManageAssistantInvitation === true && !ended} invited={Boolean(snapshot.occurrence.askvInvitedAt)} onSaved={workspace.refresh} />
-          {snapshot.assistantParticipant?.visible && <Text selectable style={{ color: brand.primary, fontWeight: "800" }}>{snapshot.assistantParticipant.label} · {snapshot.assistantParticipant.state === "paused" ? t("meetingWorkspace.paused", { defaultValue: "Paused" }) : t("meetingWorkspace.silentAssistant", { defaultValue: "Silent unless addressed" })}</Text>}
-          <View
-            accessibilityLabel={speaker ? t("meetingWorkspace.speaking", { defaultValue: "{{name}} speaking", name: speaker.displayName }) : t("meetingWorkspace.noOneSpeaking", { defaultValue: "No one speaking" })}
-            accessibilityLiveRegion="polite"
-            style={{ flexDirection: "row", alignItems: "center", gap: 8, minHeight: 28 }}
-          >
-            <MeetingSpeakingBars active={Boolean(speaker)} color={brand.primary} />
-            <Text selectable style={{ color: speaker ? brand.primary : "#ffffff", fontWeight: "800" }}>
-              {speaker ? t("meetingWorkspace.speaking", { defaultValue: "{{name}} speaking", name: speaker.displayName }) : t("meetingWorkspace.noOneSpeaking", { defaultValue: "No one speaking" })}
-            </Text>
-          </View>
-        </View>
-      </View>
+  return <><MeetingRsvp occurrenceId={occurrenceId} mandatoryAttendance={mandatoryAttendance}/><KeyboardAvoidingView behavior={process.env.EXPO_OS === "ios" ? "padding" : undefined} style={{flex:1,backgroundColor:embedded?"#242426":"#3a3d42",...embedded?{flexGrow:0,flexShrink:0,flexBasis:'auto',borderWidth:0,borderRadius:14,padding:12}:{borderWidth:1,borderColor:brand.primary,borderRadius:10,padding:16}}}>
+    <MeetingScrollContent embedded={embedded}>
+      <EmbeddedMeetingHeader sourceSurface={embedded} occurrenceId={occurrenceId} workspace={workspace} audio={companion?.audio??null} onReturn={()=>{companion?.clear();if(onReturn)onReturn();else router.replace("/work-hub/chat?view=meetings");}} search={search} onSearch={setSearch} speakerUserId={speakerUserId} onSpeaker={setSpeakerUserId} onFocusComposer={()=>composerRef.current?.focus()}/>
 
-      {viewOnly && !ended && <View accessibilityLiveRegion="polite" style={{ backgroundColor: colors.card, borderRadius: 14, borderCurve: "continuous", padding: 14, gap: 10 }}>
-        <Text selectable style={{ color: "#ffffff" }}>{t("meetingWorkspace.participationAuthorization", { defaultValue: "You are viewing this meeting. Accept the work participation authorization to speak, post, and share files. Transcription begins automatically under your company policy." })}</Text>
-        <TogglePillButton color="brand" disabled={workspace.managementPending} onPress={() => void workspace.acceptParticipationAuthorization()}>{t("meetingWorkspace.acceptAndParticipate", { defaultValue: "Accept and participate" })}</TogglePillButton>
-      </View>}
-      {rosterOpen && <View accessibilityLabel={t("meetingWorkspace.attendees", { defaultValue: "Attendees" })} style={{ backgroundColor: colors.card, borderRadius: 14, borderCurve: "continuous", padding: 12, gap: 8 }}>
-        <Text selectable style={{ color: "#ffffff", fontWeight: "800" }}>
-          {t("meetingWorkspace.choosePrivate", { defaultValue: "Choose someone to message privately" })}
-        </Text>
-        {snapshot.participants.filter((person) => !person.removedAt && person.userId !== snapshot.userId).map((person, index) => <Pressable
-          ref={index === 0 ? firstRosterPersonRef : undefined}
-          testID={`meeting-roster-person-${person.userId}`}
-          key={person.userId}
-          accessibilityRole="button"
-          accessibilityLabel={[person.displayName, person.role === "host" ? t("meetingWorkspace.host", { defaultValue: "Host" }) : null, person.speaking ? t("meetingWorkspace.speakingState", { defaultValue: "Speaking" }) : null, person.present ? t("meetingWorkspace.present", { defaultValue: "Present" }) : t("meetingWorkspace.notConnected", { defaultValue: "Not connected" })].filter(Boolean).join(", ")}
-          onPress={() => { workspace.selectRecipient(person.userId); setRosterOpen(false); focusForAccessibility(composerRef); }}
-          style={{ minHeight: 44, justifyContent: "center" }}
-        >
-          <Text style={{ color: brand.primary, fontWeight: "700" }}>
-            {person.displayName}{person.role === "host" ? ` · ${t("meetingWorkspace.host", { defaultValue: "Host" })}` : ""} · {person.present
-              ? t("meetingWorkspace.present", { defaultValue: "Present" })
-              : t("meetingWorkspace.notConnected", { defaultValue: "Not connected" })}
-          </Text>
-        </Pressable>)}
-        <Pressable accessibilityRole="button" accessibilityLabel={t("meetingWorkspace.closeAttendees", { defaultValue: "Close attendees" })} onPress={() => { setRosterOpen(false); focusForAccessibility(rosterTriggerRef); }} style={{ minHeight: 44, justifyContent: "center" }}>
-          <Text style={{ color: "#ffffff", fontWeight: "700" }}>{t("meetingWorkspace.close", { defaultValue: "Close" })}</Text>
-        </Pressable>
-      </View>}
-
-      <View testID="meeting-divider" style={{ height: 1, backgroundColor: brand.primary, opacity: 0.7 }} />
-      <View testID="meeting-timer" style={{ gap: 7 }}>
-        <Text selectable style={{ color: "#ffffff", fontVariant: ["tabular-nums"] }}>
+      {<MeetingVideoNative occurrenceId={occurrenceId} data={snapshot} joined={!!companion?.audio?.joined&&!companion.audio.sourceDeviceId}/>}
+      <View testID="meeting-timer" style={{gap:7,marginVertical:12}}>
+        <Text selectable style={{color:"#ececec",fontFamily:"Inter_400Regular",fontSize:12,fontVariant:["tabular-nums"]}}>
           {t("meetingWorkspace.elapsed", { defaultValue: "Elapsed" })} {meetingClock(timing.elapsedMs)}
           {timing.targetMs > 0 ? ` · ${t("meetingWorkspace.target", { defaultValue: "Target" })} ${meetingClock(timing.targetMs)}` : ""}
           {timing.overtimeMs > 0 ? ` · ${t("meetingWorkspace.overtime", { defaultValue: "Overtime" })} +${meetingClock(timing.overtimeMs)}` : ""}
         </Text>
-        {timing.targetMs > 0 && <View
+        {!embedded&&timing.targetMs > 0 && <View
           accessibilityRole="progressbar"
           accessibilityLabel={t("meetingWorkspace.duration", { defaultValue: "Meeting duration" })}
           aria-valuetext={timing.overtimeMs > 0
@@ -255,37 +194,20 @@ export default function MeetingWorkspace({ occurrenceId }: { occurrenceId: strin
             ? `${t("meetingWorkspace.overtime", { defaultValue: "Overtime" })} +${meetingClock(timing.overtimeMs)}`
             : `${meetingClock(timing.elapsedMs)} ${t("meetingWorkspace.elapsed", { defaultValue: "elapsed" })}` }}
           testID="meeting-progress"
-          style={{ height: 8, borderRadius: 4, overflow: "hidden", backgroundColor: "#27292d" }}
+          style={{height:4,borderRadius:3,overflow:"hidden",backgroundColor:"#63676e",marginTop:7}}
         >
           <View style={{ width: `${timing.progress}%`, height: "100%", backgroundColor: timing.warning ? WARNING : brand.primary }} />
         </View>}
       </View>
 
-      <View accessibilityRole="toolbar" style={{ flexDirection: "row", alignItems: "center", gap: 14 }}>
-          <Pressable
-            ref={rosterTriggerRef}
-            testID="meeting-roster-trigger"
-            accessibilityRole="button"
-            accessibilityLabel={`${t("meetingWorkspace.privateMessage", { defaultValue: "Private Message" })} +${presentAttendeeCount}`}
-            accessibilityState={{ expanded: rosterOpen }}
-            onPress={() => setRosterOpen((open) => !open)}
-            style={{ minHeight: 44, justifyContent: "center", paddingHorizontal: 10 }}
-          >
-            <Ionicons name="chatbubble-ellipses-outline" size={22} color={brand.primary} />
-          </Pressable>
-        {companion?.audio && !ended && <Pressable accessibilityRole="button" accessibilityLabel={companion.audio.label} disabled={companion.audio.disabled} onPress={companion.audio.toggle} style={{ minWidth: 44, minHeight: 44, justifyContent: "center", alignItems: "center" }}><Ionicons name={companion.audio.muted ? "mic-off-outline" : "mic-outline"} size={22} color={brand.primary} /></Pressable>}
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t("meetingWorkspace.meetingTools", { defaultValue: "Meeting Tools" })}
-          accessibilityState={{ expanded: toolsOpen }}
-          onPress={() => setToolsOpen((open) => !open)}
-          style={{ minHeight: 44, justifyContent: "center" }}
-        >
-          <Ionicons name="construct-outline" size={22} color={brand.primary} />
-        </Pressable>
-        {!ended && <Pressable accessibilityRole="button" accessibilityLabel="Leave meeting" onPress={() => { companion?.audio?.leave(); companion?.clear(); router.replace("/work-hub/chat?view=meetings"); }} style={{ minWidth: 44, minHeight: 44, justifyContent: "center", alignItems: "center" }}><Ionicons name="exit-outline" size={22} color={colors.destructive} /></Pressable>}
-        {snapshot.canManage && !ended && <Pressable accessibilityRole="button" accessibilityLabel={t("meetingWorkspace.endMeeting", { defaultValue: "End meeting" })} onPress={workspace.requestEndConfirmation} style={{ minWidth: 44, minHeight: 44, justifyContent: "center", alignItems: "center" }}><Ionicons name="stop-circle-outline" size={22} color={colors.destructive} /></Pressable>}
-      </View>
+      {ended&&<MeetingReplayWorkspace occurrenceId={occurrenceId} meeting={snapshot}/>}
+      {viewOnly && !ended && <View accessibilityLiveRegion="polite" style={embedded?{backgroundColor:"#50545a",borderWidth:1,borderColor:"#f59e0b",borderRadius:5,padding:10,marginVertical:10,gap:8}:{backgroundColor:colors.card,borderRadius:14,borderCurve:"continuous",padding:14,gap:10}}>
+        <Text selectable style={{ color: "#ffffff" }}>{t("meetingWorkspace.participationAuthorization", { defaultValue: "You are viewing this meeting. Accept the work participation authorization to speak, post, and share files. Transcription begins automatically under your company policy." })}</Text>
+        <TogglePillButton height={32} textStyle={{fontFamily:"Inter_400Regular",fontSize:12,fontWeight:"400"}} color="brand" disabled={workspace.managementPending} onPress={() => void workspace.acceptParticipationAuthorization()}>{t("meetingWorkspace.acceptAndParticipate", { defaultValue: "Accept and participate" })}</TogglePillButton>
+      </View>}
+      {snapshot.occurrence.askvInvitedAt&&!ended&&!(snapshot.streamingCaptureAvailable||snapshot.nativeCaptureAvailable)&&<Text style={{padding:10,backgroundColor:'#50545a',borderWidth:1,borderColor:WARNING,borderRadius:5,marginVertical:10,color:'#ececec'}}>{t('meetingWorkspace.captureUnavailable',{defaultValue:'Transcription is unavailable. Your microphone is not being transcribed.'})}</Text>}
+      {!!companion?.audio?.error&&<View style={{padding:10,borderWidth:1,borderColor:WARNING,borderRadius:6,marginVertical:10}}><Text accessibilityRole="alert" style={{color:'#ececec'}}>{companion.audio.error}</Text>{companion.audio.joined&&!companion.audio.muted&&snapshot.transcription&&<Pressable onPress={companion.audio.retryTranscription} style={{marginTop:8,minHeight:32,justifyContent:'center'}}><Text style={{color:'#ececec',textDecorationLine:'underline'}}>{t('meetingWorkspace.retryTranscription',{defaultValue:'Retry transcription'})}</Text></Pressable>}</View>}
+      {companion?.audio?.failoverCountdown!==null&&companion?.audio?.failoverCountdown!==undefined&&<View accessibilityLiveRegion="assertive" style={{padding:10,backgroundColor:'#50545a',borderWidth:1,borderColor:WARNING,borderRadius:5,marginVertical:10}}><Text style={{color:'#ececec'}}>{t('meetingWorkspace.failoverCountdown',{defaultValue:'Audio device disconnected. This microphone will turn on in {{count}} seconds.',count:companion.audio.failoverCountdown})}</Text><Pressable onPress={companion.audio.cancelFailover} style={{marginTop:8,minHeight:32,justifyContent:'center'}}><Text style={{color:'#ececec',textDecorationLine:'underline'}}>{t('meetingWorkspace.cancelFailover',{defaultValue:'Keep microphone off'})}</Text></Pressable></View>}
       {!!workspace.error && <Text selectable accessibilityRole="alert" style={{ color: colors.destructive, fontWeight: "700" }}>{workspace.error}</Text>}
       {!!workspace.managementNotice && <View accessibilityLiveRegion="polite" style={{ gap: 8 }}>
         <Text selectable style={{ color: workspace.managementRefreshFailed ? WARNING : "#ffffff", fontWeight: "700" }}>{workspace.managementNotice}</Text>
@@ -293,74 +215,14 @@ export default function MeetingWorkspace({ occurrenceId }: { occurrenceId: strin
           {t("meetingWorkspace.refresh", { defaultValue: "Refresh" })}
         </TogglePillButton>}
       </View>}
-      {latestAnswer && <View accessibilityLabel={t("meetingWorkspace.latestAnswer", { defaultValue: "V's latest answer" })} style={{ backgroundColor: colors.card, borderWidth: 2, borderColor: brand.primary, borderRadius: 14, borderCurve: "continuous", padding: 14, gap: 6 }}>
-        <Text selectable style={{ color: "#ffffff", fontWeight: "800" }}>V</Text>
+      {latestAnswer && <View accessibilityLabel={t("meetingWorkspace.latestAnswer", { defaultValue: "V's latest answer" })} style={embedded?{backgroundColor:"#50545a",borderWidth:1,borderColor:brand.primary,borderRadius:7,paddingVertical:10,paddingHorizontal:12,marginBottom:10,gap:6}:{backgroundColor:colors.card,borderWidth:2,borderColor:brand.primary,borderRadius:14,borderCurve:"continuous",padding:14,gap:6}}>
+        <View style={{flexDirection:"row",alignItems:"center",gap:12}}><Text selectable style={{color:"#fff",fontSize:12,fontFamily:"Inter_700Bold"}}>V</Text>{latestAnswer.recipientUserId!==null&&<Text style={{color:"#d2d5da",fontSize:11}}>{t("meetingWorkspace.privateWith",{defaultValue:"Private with {{name}}",name:snapshot.participants.find(person=>person.userId===(latestAnswer.userId===snapshot.userId?latestAnswer.recipientUserId:latestAnswer.userId))?.displayName})}</Text>}</View>
         <Text selectable style={{ color: "#ffffff" }}>{latestAnswer.text}</Text>
-        <Text selectable style={{ color: "#d8dbe0", fontSize: 12 }}>{t("meetingWorkspace.savedTranscript", { defaultValue: "Saved in the transcript" })}</Text>
+        <Text selectable style={{ color: "#d8dbe0", fontSize:11 }}>{t("meetingWorkspace.savedTranscript", { defaultValue: "Saved in the transcript" })}</Text>
       </View>}
 
-      <View style={{ gap: 10 }}>
-        {toolsOpen && <View style={{ backgroundColor: colors.card, borderRadius: 14, borderCurve: "continuous", padding: 12, gap: 12 }}>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
-            {toolNames.map((name) => <TogglePillButton
-              key={name}
-              color="brand"
-              solid={tool === name}
-              accessibilityLabel={t(`meetingWorkspace.tools.${name}`, { defaultValue: name })}
-              accessibilityState={{ selected: tool === name }}
-              onPress={() => { setTool(current => current === name ? "" : name); setManageOpen(false); }}
-            >
-              {t(`meetingWorkspace.tools.${name}`, { defaultValue: name })}
-            </TogglePillButton>)}
-            {(snapshot.canManage || snapshot.canModerate) && !ended && <TogglePillButton
-              color="brand"
-              solid={manageOpen}
-              accessibilityLabel={t("meetingWorkspace.manageAttendees", { defaultValue: "Manage Attendees" })}
-              accessibilityState={{ selected: manageOpen }}
-              onPress={() => setManageOpen((open) => !open)}
-            >
-              {t("meetingWorkspace.manageAttendees", { defaultValue: "Manage Attendees" })}
-            </TogglePillButton>}
-
-          </ScrollView>
-          {(snapshot.canManage || snapshot.canModerate) && manageOpen && <View style={{ gap: 8 }}>
-            <Text selectable style={{ color: "#ffffff" }}>{t("meetingWorkspace.manageAttendeesHelp", { defaultValue: "Mute an attendee, or remove them if you are the host." })}</Text>
-            {snapshot.canManage && <MeetingInvitePeople occurrenceId={occurrenceId} onSaved={workspace.refresh} />}
-            {moderatableParticipants.map((person) => <View key={person.userId} style={{ gap: 6 }}>
-              <Pressable accessibilityRole="button" accessibilityLabel={`${person.displayName} · ${person.present ? t("meetingWorkspace.present", { defaultValue: "Present" }) : t("meetingWorkspace.notConnected", { defaultValue: "Not connected" })}`} accessibilityState={{ expanded: attendeeActionId === person.userId, disabled: !person.present || workspace.managementPending }} disabled={!person.present || workspace.managementPending} onPress={() => setAttendeeActionId(current => current === person.userId ? null : person.userId)} style={{ minHeight: 44, flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
-                <Text style={{ color: person.present ? brand.primary : colors.destructive, fontWeight: "700", flex: 1 }}>{person.displayName} · {person.present ? t("meetingWorkspace.present", { defaultValue: "Present" }) : t("meetingWorkspace.notConnected", { defaultValue: "Not connected" })}{person.hostMutedAt ? ` · ${t("meetingWorkspace.mutedByHost", { defaultValue: "Muted by host" })}` : ""}</Text>
-                <Ionicons name={attendeeActionId === person.userId ? "chevron-up" : "chevron-down"} size={16} color={person.present ? brand.primary : colors.destructive} />
-              </Pressable>
-              {attendeeActionId === person.userId && person.present && <View style={{ backgroundColor: colors.background, borderRadius: 8, paddingHorizontal: 12 }}>
-                <Pressable accessibilityRole="button" disabled={workspace.managementPending} onPress={() => { setAttendeeActionId(null); void workspace.moderateParticipant(person.userId, Boolean(person.hostMutedAt)); }} style={{ minHeight: 44, justifyContent: "center" }}><Text style={{ color: "#ffffff" }}>{person.hostMutedAt ? t("meetingWorkspace.releaseHostMute", { defaultValue: "Allow to speak" }) : t("meetingWorkspace.hostMute", { defaultValue: "Mute attendee" })}</Text></Pressable>
-                {snapshot.canManage && <Pressable accessibilityRole="button" disabled={workspace.managementPending} onPress={() => { setAttendeeActionId(null); workspace.requestRemoveConfirmation(person.userId); }} style={{ minHeight: 44, justifyContent: "center" }}><Text style={{ color: colors.destructive }}>{t("meetingWorkspace.confirmRemove", { defaultValue: "Remove {{name}}", name: person.displayName })}</Text></Pressable>}
-              </View>}
-            </View>)}
-          </View>}
-          {tool === "summary" && <Text selectable style={{ color: "#ffffff" }}>{typeof snapshot.recap?.summary === "string" ? snapshot.recap.summary : t("meetingWorkspace.emptySummary", { defaultValue: "The saved meeting summary will appear here when available." })}</Text>}
-          {tool === "actionItems" && <Text selectable style={{ color: "#ffffff" }}>{recapList(snapshot.recap?.actionItems) ?? t("meetingWorkspace.emptyActionItems", { defaultValue: "No action items have been published yet." })}</Text>}
-          {tool === "decisions" && <Text selectable style={{ color: "#ffffff" }}>{recapList(snapshot.recap?.decisions) ?? t("meetingWorkspace.emptyDecisions", { defaultValue: "No decisions have been published yet." })}</Text>}
-          {tool === "agenda" && <Text selectable style={{ color: "#ffffff" }}>{snapshot.meeting.agenda || t("meetingWorkspace.emptyAgenda", { defaultValue: "No agenda was added." })}</Text>}
-          {tool === "search" && <View style={{ gap: 10 }}>
-            <TextInput accessibilityLabel={t("meetingWorkspace.search", { defaultValue: "Search meeting" })} value={search} onChangeText={setSearch} placeholder={t("meetingWorkspace.searchPlaceholder", { defaultValue: "Search text, names, or filenames" })} placeholderTextColor="#c7cbd1" style={{ color: "#ffffff", backgroundColor: colors.background, borderRadius: 10, padding: 12 }} />
-            <Pressable accessibilityRole="button" accessibilityLabel={t("meetingWorkspace.everyone", { defaultValue: "Everyone" })} onPress={() => setSpeakerUserId(null)} style={{ minHeight: 44, justifyContent: "center" }}><Text style={{ color: speakerUserId === null ? brand.primary : "#ffffff" }}>{t("meetingWorkspace.everyone", { defaultValue: "Everyone" })}</Text></Pressable>
-            {snapshot.participants.map((person) => <Pressable key={person.userId} accessibilityRole="button" accessibilityLabel={t("meetingWorkspace.filterPerson", { defaultValue: "Filter {{name}}", name: person.displayName })} onPress={() => setSpeakerUserId(person.userId)} style={{ minHeight: 44, justifyContent: "center" }}><Text style={{ color: speakerUserId === person.userId ? brand.primary : "#ffffff" }}>{person.displayName}</Text></Pressable>)}
-          </View>}
-          {tool === "attendance" && snapshot.canViewAttendance && <View style={{ gap: 8 }}>{snapshot.participants.map((person) => {
-            const visits = snapshot.attendance.filter((visit) => visit.userId === person.userId);
-            const status = person.removedAt
-              ? t("meetingWorkspace.removedByHost", { defaultValue: "Removed by host" })
-              : person.present
-                ? t("meetingWorkspace.present", { defaultValue: "Present" })
-                : visits.length
-                  ? t("meetingWorkspace.left", { defaultValue: "Left" })
-                  : t("meetingWorkspace.neverJoined", { defaultValue: "Never joined" });
-            return <Text key={person.userId} selectable style={{ color: "#ffffff" }}>{person.displayName} · {status}{visits.map((visit) => ` · ${new Date(visit.joinedAt).toLocaleTimeString()} – ${visit.leftAt ? new Date(visit.leftAt).toLocaleTimeString() : t("meetingWorkspace.connected", { defaultValue: "Connected" })}`).join("")}</Text>;
-          })}</View>}
-        </View>}
-      </View>
-
       <MeetingTimeline
+        sourceSurface={embedded}
         snapshot={snapshot}
         recipientUserId={workspace.recipientUserId}
         search={search}
@@ -370,9 +232,8 @@ export default function MeetingWorkspace({ occurrenceId }: { occurrenceId: strin
         onOpenFile={(file) => void workspace.openFile(file)}
       />
 
-      {ended && <MeetingReplayWorkspace occurrenceId={occurrenceId} meeting={snapshot} />}
 
-      <View accessibilityRole="summary" style={{ minHeight: 22, gap: 4 }}>
+      <View accessibilityRole="summary" style={embedded?{minHeight:20,flexDirection:"row",flexWrap:"wrap",gap:14,paddingVertical:3,paddingHorizontal:4}:{minHeight:22,gap:4}}>
         {scopedActivity.map((activity) => <Text key={`${activity.userId}:${activity.recipientUserId}`} selectable style={{ color: "#ffffff" }}>
           {snapshot.participants.find((person) => person.userId === activity.userId)?.displayName ?? t("meetingWorkspace.attendee", { defaultValue: "An attendee" })} {activity.kind === "file"
             ? t("meetingWorkspace.addingFile", { defaultValue: "is adding a file…" })
@@ -381,117 +242,8 @@ export default function MeetingWorkspace({ occurrenceId }: { occurrenceId: strin
       </View>
 
 
-      {workspace.managementConfirmation && <View style={{ backgroundColor: colors.card, borderRadius: 14, borderCurve: "continuous", padding: 14, gap: 12 }}>
-        <Text selectable style={{ color: "#ffffff", fontWeight: "800" }}>
-          {workspace.managementConfirmation.kind === "remove"
-            ? t("meetingWorkspace.removeTitle", { defaultValue: "Remove {{name}}?", name: workspace.managementConfirmation.displayName })
-            : t("meetingWorkspace.endTitle", { defaultValue: "End this meeting?" })}
-        </Text>
-        <Text selectable style={{ color: "#ffffff" }}>
-          {workspace.managementConfirmation.kind === "remove"
-            ? t("meetingWorkspace.removeBody", { defaultValue: "Removal ends {{name}}'s live access. Their prior contributions stay in the meeting record.", name: workspace.managementConfirmation.displayName })
-            : t("meetingWorkspace.endBody", { defaultValue: "This ends the meeting for everyone. The saved meeting record is retained." })}
-        </Text>
-        <View style={{ flexDirection: "row", gap: 10 }}>
-          <TogglePillButton color="brand" accessibilityLabel={t("meetingWorkspace.cancel", { defaultValue: "Cancel" })} disabled={workspace.managementPending} onPress={workspace.cancelManagement} style={{ flex: 1 }}>
-            {t("meetingWorkspace.cancel", { defaultValue: "Cancel" })}
-          </TogglePillButton>
-          <TogglePillButton
-            color="red"
-            solid
-            accessibilityLabel={workspace.managementConfirmation.kind === "remove"
-              ? t("meetingWorkspace.confirmRemove", { defaultValue: "Remove {{name}}", name: workspace.managementConfirmation.displayName })
-              : t("meetingWorkspace.confirmEnd", { defaultValue: "End meeting for everyone" })}
-            disabled={workspace.managementPending}
-            loading={workspace.managementPending}
-            onPress={() => void workspace.confirmManagement()}
-            style={{ flex: 1 }}
-          >
-            {workspace.managementConfirmation.kind === "remove"
-              ? t("meetingWorkspace.confirmRemove", { defaultValue: "Remove {{name}}", name: workspace.managementConfirmation.displayName })
-              : t("meetingWorkspace.confirmEnd", { defaultValue: "End meeting for everyone" })}
-          </TogglePillButton>
-        </View>
-      </View>}
-    </ScrollView>
-      {!ended && <View style={{ backgroundColor: colors.card, borderRadius: 14, borderCurve: "continuous", padding: 12, gap: 10 }}>
-        <View testID="meeting-composer-actions" style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: 10 }}>
-          <Text selectable style={{ color: "#ffffff", fontWeight: "800" }}>
-            {workspace.recipientUserId === null ? t("meetingWorkspace.messageMeeting", { defaultValue: "Message the meeting" }) : t("meetingWorkspace.privateTo", { defaultValue: "Private message to {{name}}", name: selectedPerson?.displayName ?? t("meetingWorkspace.attendee", { defaultValue: "An attendee" }) })}
-          </Text>
-          {workspace.recipientUserId !== null && <Pressable accessibilityRole="button" onPress={() => workspace.selectRecipient(null)} style={{ minHeight: 44, justifyContent: "center" }}>
-            <Text style={{ color: brand.primary, fontWeight: "700" }}>{t("meetingWorkspace.backMeeting", { defaultValue: "Back to meeting" })}</Text>
-          </Pressable>}
+    </MeetingScrollContent>
+      {!ended&&<EmbeddedMeetingComposer sourceSurface={embedded} workspace={workspace} inputRef={composerRef}/>}
 
-        </View>
-        {fileMenuOpen && <View accessibilityLabel={t("meetingWorkspace.fileChoices", { defaultValue: "Choose file source" })} style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-          {(["camera", "photos", "files"] as const).map((source) => <TogglePillButton
-            key={source}
-            color="brand"
-            accessibilityLabel={source === "camera"
-              ? t("meetingWorkspace.camera", { defaultValue: "Camera" })
-              : source === "photos"
-                ? t("meetingWorkspace.photoLibrary", { defaultValue: "Photo Library" })
-                : t("meetingWorkspace.files", { defaultValue: "Files" })}
-            onPress={() => { setFileMenuOpen(false); void workspace.chooseFile(source); }}
-          >{source === "camera"
-            ? t("meetingWorkspace.camera", { defaultValue: "Camera" })
-            : source === "photos"
-              ? t("meetingWorkspace.photoLibrary", { defaultValue: "Photo Library" })
-              : t("meetingWorkspace.files", { defaultValue: "Files" })}</TogglePillButton>)}
-          <TogglePillButton color="brand" accessibilityLabel={t("meetingWorkspace.cancel", { defaultValue: "Cancel" })} onPress={() => setFileMenuOpen(false)}>
-            {t("meetingWorkspace.cancel", { defaultValue: "Cancel" })}
-          </TogglePillButton>
-        </View>}
-        {!!workspace.fileError && <View accessibilityLiveRegion="polite" style={{ gap: 8 }}>
-          <Text selectable accessibilityRole="alert" style={{ color: colors.destructive, fontWeight: "700" }}>{workspace.fileError}</Text>
-          {workspace.fileRetryAvailable && <TogglePillButton color="brand" accessibilityLabel={t("meetingWorkspace.retryFile", { defaultValue: "Retry file" })} disabled={workspace.fileBusy} loading={workspace.fileBusy} onPress={() => void workspace.retryFile()}>
-            {t("meetingWorkspace.retryFile", { defaultValue: "Retry file" })}
-          </TogglePillButton>}
-        </View>}
-        {!!workspace.fileNotice && <View accessibilityLiveRegion="polite" style={{ gap: 8 }}>
-          <Text selectable style={{ color: workspace.fileRefreshFailed ? WARNING : "#ffffff", fontWeight: "700" }}>{workspace.fileNotice}</Text>
-          {workspace.fileRefreshFailed && <TogglePillButton color="brand" accessibilityLabel={t("meetingWorkspace.refresh", { defaultValue: "Refresh" })} onPress={() => void workspace.refresh()}>
-            {t("meetingWorkspace.refresh", { defaultValue: "Refresh" })}
-          </TogglePillButton>}
-        </View>}
-        <View style={{ flexDirection: "row", alignItems: "flex-end", gap: 8 }}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={t("meetingWorkspace.addFile", { defaultValue: "Add File" })}
-            accessibilityState={{ expanded: fileMenuOpen, busy: workspace.fileBusy, disabled: workspace.fileBusy || viewOnly }}
-            aria-busy={workspace.fileBusy}
-            disabled={workspace.fileBusy || viewOnly}
-            onPress={() => setFileMenuOpen((open) => !open)}
-            style={{ minHeight: 44, justifyContent: "center", paddingHorizontal: 8 }}
-          >
-            <Text style={{ color: brand.primary, fontWeight: "800" }}>+</Text>
-          </Pressable>
-        <TextInput
-          ref={composerRef}
-          testID="meeting-composer-input"
-          accessibilityLabel={workspace.recipientUserId === null ? t("meetingWorkspace.messageMeeting", { defaultValue: "Message the meeting" }) : t("meetingWorkspace.privateTo", { defaultValue: "Private message to {{name}}", name: selectedPerson?.displayName ?? t("meetingWorkspace.attendee", { defaultValue: "An attendee" }) })}
-          value={workspace.draft}
-          editable={!viewOnly}
-          onChangeText={workspace.updateDraft}
-          multiline
-          scrollEnabled
-          placeholder={workspace.recipientUserId === null ? t("meetingWorkspace.messagePlaceholder", { defaultValue: "Message the meeting…" }) : t("meetingWorkspace.privatePlaceholder", { defaultValue: "Private message to {{name}}…", name: selectedPerson?.displayName ?? t("meetingWorkspace.attendee", { defaultValue: "An attendee" }) })}
-          placeholderTextColor="#c7cbd1"
-          style={{ flex: 1, minHeight: 44, maxHeight: 120, color: "#ffffff", backgroundColor: colors.background, borderWidth: 1, borderColor: brand.primary, borderRadius: 12, padding: 12, textAlignVertical: "top" }}
-        />
-        <TogglePillButton
-          solid
-          color="brand"
-          accessibilityLabel={t("meetingWorkspace.send", { defaultValue: "Send" })}
-          disabled={viewOnly || !workspace.draft.trim() || workspace.sending}
-          loading={workspace.sending}
-          onPress={() => void workspace.send()}
-          style={{ width: 44, minHeight: 44 }}
-        >↑</TogglePillButton>
-        </View>
-      </View>}
-
-  </KeyboardAvoidingView>;
+  </KeyboardAvoidingView></>;
 }
-

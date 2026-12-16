@@ -26,6 +26,9 @@ public final class WorkHubMeetingModule: Module, WorkHubMeetingSessionDelegate {
 
   public func definition() -> ModuleDefinition {
     Name("WorkHubMeeting")
+    AsyncFunction("copyMeetingLink") { (url: String) in
+      UIPasteboard.general.string = url
+    }.runOnQueue(.main)
     Events("onMeetingSignal", "onMeetingPCMFrame", "onMeetingError", "onMeetingTranscriptionError")
     OnCreate { self.observeLifecycle() }
     AsyncFunction("createSession") { (options: WorkHubCreateOptions) in

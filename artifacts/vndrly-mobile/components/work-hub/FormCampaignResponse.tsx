@@ -1,4 +1,6 @@
-import { ModalTextInput as TextInput } from "@/components/ModalDraft";
+import WorkHubIcon from './WorkHubIcon';
+import BrandedCheckbox from '../BrandedCheckbox';
+import { ModalTextInput as TextInput, ModalPressable as Pressable } from "@/components/ModalDraft";
 import { useTranslation } from "react-i18next";
 import { captureAuthScope, isAuthScopeCurrent } from "@/lib/auth";
 import { downloadAndShareProtectedFile } from "@/lib/meeting-files";
@@ -10,11 +12,17 @@ import {
 } from "@workspace/api-zod";
 import { useColors } from "@/hooks/useColors";
 import { useFormCampaigns } from "@/lib/use-form-campaigns";
-import TogglePillButton from "../TogglePillButton";
+import TogglePillButton from "./WorkHubMiniCardButton";
 export default function FormCampaignResponse({
   instanceId,
+  onSubmitted,
+  hideResults = false,
+  policySigning = false,
 }: {
   instanceId: string;
+  onSubmitted?: () => void;
+  hideResults?: boolean;
+  policySigning?: boolean;
 }) {
   const { t } = useTranslation();
 
@@ -50,14 +58,14 @@ export default function FormCampaignResponse({
     );
   }, [api.data?.response?.version]);
   const card = {
-      borderWidth: 2,
+      borderWidth: policySigning?0:2,
       borderColor: colors.primary,
       borderRadius: 14,
-      padding: 16,
+      padding: policySigning?0:16,
       gap: 12,
-      backgroundColor: colors.card,
+      backgroundColor:policySigning?'transparent':colors.card,
     },
-    label = { color: colors.text };
+    label = { color: colors.text,fontFamily:'Inter_400Regular',fontSize:policySigning?12:14,lineHeight:policySigning?18:20 };
   if (!api.data)
     return (
       <View style={card}>
@@ -90,14 +98,14 @@ export default function FormCampaignResponse({
       setNotice(
         `Saved ${String(r.resource.submittedAt)}${r.resource.late ? " · Late acknowledgement" : ""}`,
       );
+      onSubmitted?.();
     } catch {}
   };
   return (
     <View style={{ gap: 12 }}>
       <View style={card}>
-        <Text style={{ ...label, fontSize: 20, fontWeight: "700" }}>
-          {c.title}
-        </Text>
+<View style={{flexDirection:'row',alignItems:'flex-start',gap:8,paddingRight:policySigning?40:0}}><WorkHubIcon name={policySigning?"file-text":"vote"} color={colors.primary}/><Text accessibilityRole="header" style={{...label,fontFamily:'Inter_700Bold',fontSize:17,lineHeight:22,fontWeight:'700',flex:1}}>{c.title}</Text></View>
+        <View style={policySigning ? {marginTop:12,borderTopWidth:1,borderTopColor:'#ffffff26',paddingTop:12,gap:10} : {gap:12}}>
         {!!c.description && <Text style={label}>{c.description}</Text>}
         {c.kind === "poll" && !!c.question && (
           <Text style={{ ...label, fontSize: 17, fontWeight: "600" }}>
@@ -165,10 +173,10 @@ export default function FormCampaignResponse({
           </>
         ) : c.kind === "acknowledgement" ? (
           <>
-            <Text style={label}>
+            {!policySigning&&<Text style={label}>
               {t("formCampaignLabels.c015")}
               {c.policyVersion}
-            </Text>
+            </Text>}
             <Text selectable style={label}>
               {c.policyText}
             </Text>
@@ -199,24 +207,7 @@ export default function FormCampaignResponse({
                 {t("formCampaignLabels.c034")}
               </TogglePillButton>
             )}
-            <View
-              style={{
-                flexDirection: "row",
-                alignItems: "center",
-                justifyContent: "space-between",
-                gap: 12,
-              }}
-            >
-              <Text style={[label, { flex: 1 }]}>
-                {t("formCampaignLabels.c036")}
-              </Text>
-              <Switch
-                accessibilityLabel={t("formCampaignLabels.c035")}
-                value={ack}
-                onValueChange={setAck}
-                disabled={!canSubmit || api.busy || api.uncertain}
-              />
-            </View>
+            <BrandedCheckbox label={policySigning ? "I have read and agree to this company policy" : t("formCampaignLabels.c035")} caption={policySigning ? "I have read and agree to this company policy" : t("formCampaignLabels.c036")} checked={ack} onChange={setAck} disabled={!canSubmit||api.busy||api.uncertain}/>
           </>
         ) : (
           <>
@@ -254,14 +245,15 @@ export default function FormCampaignResponse({
         )}
         {data.response && (
           <Text style={label}>
-            {t("formCampaignLabels.c093")}{" "}
+            {policySigning ? "Signed: " : t("formCampaignLabels.c093")}{" "}
             {new Date(data.response.submittedAt).toLocaleString()}
-            {t("formCampaignLabels.c039")} {data.response.version}
+            {!policySigning && <>{t("formCampaignLabels.c039")} {data.response.version}</>}
           </Text>
         )}
         {canSubmit && (
           <TogglePillButton
             color="brand"
+            style={policySigning ? {alignSelf:'flex-end'} : undefined}
             disabled={
               api.busy ||
               api.uncertain ||
@@ -273,7 +265,7 @@ export default function FormCampaignResponse({
             }
             onPress={() => void send()}
           >
-            {data.response
+            {policySigning ? "Sign policy" : data.response
               ? t("formCampaignLabels.e018")
               : c.kind === "poll"
                 ? t("formCampaignLabels.e019")
@@ -303,8 +295,9 @@ export default function FormCampaignResponse({
             {t("formCampaignLabels.c000")}
           </TogglePillButton>
         )}
+        </View>
       </View>
-      {data.totals && (
+      {!hideResults && data.totals && (
         <View style={card}>
           <Text style={{ ...label, fontWeight: "700" }}>
             {t("formCampaignLabels.c094")}

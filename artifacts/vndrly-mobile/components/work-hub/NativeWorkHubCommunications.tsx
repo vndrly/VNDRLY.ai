@@ -1,5 +1,10 @@
-import React from "react";
-import {Text,View,ScrollView} from "react-native";
+import React, { useEffect } from "react";
+import { useCommsSeen } from "@/lib/comms-seen";
+import { useWorkHubFullscreen } from "./WorkHubFullscreen";
+import { activeOverviewPoll } from "../../../vndrly/src/components/work-hub/poll-visibility";
+import {Text,View,ScrollView,Platform,useWindowDimensions} from "react-native";
+import { communicationsCardHeight } from "@/lib/communications-card-height";
+import { isIPhoneCommunications } from "../../../vndrly/src/lib/communications-device";
 import {ModalPressable as Pressable} from "@/components/ModalDraft";
 import {attentionItems,communicationsAttentionHref,type AttentionItem} from "@/lib/communications-attention";
 import type {Message} from "../../../vndrly/src/components/work-hub/attention-items";
@@ -13,7 +18,7 @@ import HomeCommunicationsCard, { type CommunicationsCardRow } from "./HomeCommun
 import type { Provider } from "./ProviderLogo";
 
 type TitledRow = { id?: string | number; title?: string | null; name?: string | null };
-export type CommunicationsChannel = TitledRow & { id: string; contextKind: string; contextId?: string | null; unreadCount?: number; lastMessageBody?: string | null };
+export type CommunicationsChannel = TitledRow & { id: string; contextKind: string; visibility?:string; createdById?:number; contextId?: string | null; unreadCount?: number; lastMessageBody?: string | null;lastMessageAuthorName?:string|null;directContactUserId?:number };
 export const isDirectChat = (row: CommunicationsChannel) => row.contextKind === "chat" && !String(row.contextId ?? "").startsWith("group:");
 type Call = TitledRow & {
   incoming?: boolean;
@@ -48,14 +53,18 @@ export default function NativeWorkHubCommunications({ onNavigate, overviewCounte
   attentionOnly?:boolean;
 }) {
   const { i18n } = useTranslation();
+  const { height: viewportHeight } = useWindowDimensions();
+  const phone = Platform.OS === "ios" ? !Platform.isPad : Platform.OS === "web" && isIPhoneCommunications();
   const es = i18n.language.startsWith("es");
   const c = (english: string, spanish: string) => es ? spanish : english;
   const { user, identity, home, notices } = useWorkHubHomeSources();
+  const frame = useWorkHubFullscreen();
+  const pollSeen = useCommsSeen(`${user?.id}:${user?.activeMembershipId}`, "polls"), callSeen = useCommsSeen(`${user?.id}:${user?.activeMembershipId}`, "calls");
   const enabled = Boolean(user);
   const hasCompany = Boolean(user?.vendorId || user?.partnerId);
   const channels = useQuery({
     queryKey: ["work-hub", "home-channels", ...identity],
-    queryFn: ({ signal }) => apiFetch<CommunicationsChannel[]>("/api/work-hub/channels", { signal }),
+    queryFn: ({ signal }) => apiFetch<CommunicationsChannel[]>("/api/work-hub/channels?limit=100", { signal }),
     enabled, staleTime: 15000, refetchInterval: 15000,
   });
   const calls = useQuery({
@@ -140,9 +149,11 @@ export default function NativeWorkHubCommunications({ onNavigate, overviewCounte
   const chatRows = channels.data?.filter(isDirectChat);
   const unreadMessages = (rows?: CommunicationsChannel[]) => [...new Map(rows?.map(row => [row.id, row])).values()]
     .reduce((sum, row) => sum + Math.max(0, Number(row.unreadCount) || 0), 0);
-  const unreadPolls = polls.data?.filter(poll => poll.instanceId).length;
-  const unreadCalls = (calls.data?.filter(call => call.incoming && missedStatuses.has(call.status ?? "")).length ?? 0)
+  const unreadPolls = polls.data?.filter(poll => activeOverviewPoll(poll) && poll.instanceId && !pollSeen.seen.includes(poll.campaignId)).length;
+  const unreadCalls = (calls.data?.filter(call => call.incoming && missedStatuses.has(call.status ?? "") && !callSeen.seen.includes(String(call.id))).length ?? 0)
     + (voicemail.data?.filter(mail => !mail.readAt).length ?? 0);
+  const unreadTotal = unreadMessages(channels.data) + (unreadPolls ?? 0) + unreadCalls + (notices.data?.filter(notice => !notice.isRead).length ?? 0) + inboxes.reduce((sum, inbox) => sum + (inbox.data?.unread ?? 0), 0);
+  useEffect(() => { frame?.setUnread(unreadTotal); }, [frame?.setUnread, unreadTotal]);
   const meetingRows = overviewCounters
     ? invitations.data?.meetings?.map(({ item }) => ({ id: item.occurrence.id, title: item.meeting.title }))
     : home.data?.meetings?.map(({ meeting, occurrence }) => ({ id: occurrence.id, title: meeting?.title }));
@@ -169,6 +180,7 @@ export default function NativeWorkHubCommunications({ onNavigate, overviewCounte
     })),
   ];
   return <HomeCommunicationsCard title={c("Communications", "Comunicaciones")}
+    height={panel ? communicationsCardHeight(viewportHeight, phone, fullscreen) : undefined}
     subtitle={c("Stay connected with multi-role communications", "Manténgase conectado con comunicaciones entre roles")}
     rows={rows} overviewCounters={overviewCounters} controls={controls} panel={attentionOnly?<ScrollView accessibilityLabel="Needs Attention items" nestedScrollEnabled style={{flex:1,minHeight:0}} contentContainerStyle={{gap:8}}>{attention.map(item=><Pressable key={item.id} accessibilityRole="link" accessibilityLabel={item.title} onPress={()=>openAttention(item)} style={{minHeight:48,paddingVertical:12,borderTopWidth:1,borderTopColor:"#3a3a3a"}}><Text style={{color:"#ececec",fontWeight:"700"}}>{item.title}</Text><Text style={{color:"#a3a3a3"}}>{item.reason}</Text></Pressable>)}{!attention.length&&<Text style={{color:"#a3a3a3",padding:12}}>{attentionPending?c("Loading attention items…","Cargando elementos…"):c("Nothing needs your attention right now.","Nada requiere su atención ahora.")}</Text>}</ScrollView>:panel?.({ channels, polls, invitations })} search={search} fullscreen={fullscreen} conversationOnly={conversationOnly} />;
 }

@@ -3,7 +3,7 @@ import { mobileCommandEnvelope, type mobileOwner } from "./work-hub-mobile";
 
 export const projectTimelineContext = z.object({
   start: z.iso.datetime(), end: z.iso.datetime(), workerUserId: z.number().int().positive().optional(),
-  filters: z.object({ search: z.string(), site: z.string(), kind: z.string(), status: z.string() }),
+  filters: z.object({ search: z.string(), employee:z.string().optional(), site: z.string(), kind: z.string(), status: z.string() }),
 });
 export type ProjectTimelineContext = z.infer<typeof projectTimelineContext>;
 
@@ -33,6 +33,7 @@ export function readProjectMilestones(value: unknown, context: ProjectTimelineCo
     })
     .filter(({ item, site, searchable }) =>
       (!needle || searchable.includes(needle)) &&
+      (!context.filters.employee || context.filters.employee === 'all' || (Array.isArray(item.assigneeUserIds) && item.assigneeUserIds.includes(Number(context.filters.employee))) || item.assigneeUserId === Number(context.filters.employee) || item.workerUserId === Number(context.filters.employee)) &&
       (context.filters.site === "all" || context.filters.site === site) &&
       (context.filters.kind === "all" || context.filters.kind === "Shift") &&
       (context.filters.status === "all" || context.filters.status === String(item.milestoneStatus ?? item.status ?? "")))

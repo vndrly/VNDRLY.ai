@@ -1,21 +1,27 @@
+import * as ImagePicker from 'expo-image-picker';
+import {File} from 'expo-file-system';
+import {useQueryClient} from '@tanstack/react-query';
+import {captureAuthScope,isAuthScopeCurrent} from '@/lib/auth';
 import { ModalTextInput as TextInput } from "@/components/ModalDraft";
 import ProfileMiniCardButton from "@/components/ProfileMiniCardButton";
 import { Feather } from "@expo/vector-icons";
 import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
-  Alert,
+  Alert,Platform,
   StyleSheet,
   Text,
   TouchableOpacity,
   View,
+  useWindowDimensions,
 } from "react-native";
 
 import { GateRow } from "@/components/gate/GateChrome";
+import WorkHubIcon from './work-hub/WorkHubIcon';
 import ProfilePhotoImage from "@/components/ProfilePhotoImage";
 import { useColors } from "@/hooks/useColors";
-import { apiFetch, refreshAuthMe } from "@/lib/api";
-import { captureAndUploadImage, pickAndUploadImage } from "@/lib/photos";
+import { apiFetch, refreshAuthMe,getApiBase } from "@/lib/api";
+
 
 type FieldMe = {
   employeeId: number;
@@ -46,6 +52,9 @@ export default function EditProfileForm({ inline = false, fieldsExpanded = true,
   onPhotoChanged?: () => void;
 }) {
   const colors = useColors();
+  const {width}=useWindowDimensions();
+  const pair=(first:React.ReactNode,second?:React.ReactNode)=><View style={{flexDirection:width>600?'row':'column',gap:width>600?16:12}}><View style={{flex:width>600?1:undefined,minWidth:0}}>{first}</View>{second?<View style={{flex:width>600?1:undefined,minWidth:0}}>{second}</View>:width>600?<View style={{flex:1}}/>:null}</View>;
+  const heading=(title:string)=><View style={{flexDirection:'row',alignItems:'flex-start',gap:8}}><WorkHubIcon name="panels-top-left" color={colors.primary}/><Text accessibilityRole="header" style={{color:'#ececec',fontFamily:'Inter_700Bold',fontWeight:'700',fontSize:17,lineHeight:22}}>{title}</Text></View>;
   const { t } = useTranslation();
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -56,6 +65,7 @@ export default function EditProfileForm({ inline = false, fieldsExpanded = true,
 
   const [photoPath, setPhotoPath] = useState<string | null>(null);
   const [directPhotoUrl, setDirectPhotoUrl] = useState<string | null>(null);
+  const [failedPhotoUrl, setFailedPhotoUrl] = useState<string | null>(null);
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
   const [email, setEmail] = useState("");
@@ -87,19 +97,21 @@ export default function EditProfileForm({ inline = false, fieldsExpanded = true,
       .finally(() => setLoading(false));
   }, []);
 
+  const photoCache=useQueryClient();
   const uploadFrom = async (source: "camera" | "library") => {
     try {
-      const result =
-        source === "camera"
-          ? await captureAndUploadImage()
-          : await pickAndUploadImage();
-      if (!result) return;
-      const saved = await apiFetch<FieldMeFull>("/api/field/me", {
-        method: "PATCH",
-        body: JSON.stringify({ profilePhotoPath: result.objectPath }),
-      });
-      setPhotoPath(saved.profilePhotoPath);
-      setDirectPhotoUrl(saved.photoUrl ?? null);
+      const scope=captureAuthScope(),permission=source==='camera'?await ImagePicker.requestCameraPermissionsAsync():await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if(permission.status!=='granted')throw Error(source==='camera'?'Camera permission denied':'Photo library permission denied');
+      const result=source==='camera'?await ImagePicker.launchCameraAsync({quality:1,allowsEditing:false}):await ImagePicker.launchImageLibraryAsync({mediaTypes:['images'],quality:1,allowsEditing:false});
+      if(result.canceled||!result.assets?.[0]||!isAuthScopeCurrent(scope))return;
+      const file=result.assets[0],contentType=file.mimeType||'image/jpeg',presigned=await apiFetch<{uploadUrl:string;objectPath:string}>('/api/storage/upload-url',{method:'POST',body:JSON.stringify({filename:file.fileName||'photo.jpg',contentType})},scope),bytes=Platform.OS==='web'?new Uint8Array(await (await fetch(file.uri)).arrayBuffer()):await new File(file.uri).bytes();
+      if(!isAuthScopeCurrent(scope))return;
+      const uploadUrl=/^https?:/i.test(presigned.uploadUrl)?presigned.uploadUrl:getApiBase()+presigned.uploadUrl;
+      const put=await fetch(uploadUrl,{method:'PUT',headers:{'Content-Type':contentType},body:new Uint8Array(bytes).buffer});
+      if(!put.ok)throw Error('upload_failed');
+      const saved=await apiFetch<FieldMeFull>('/api/field/me',{method:'PATCH',body:JSON.stringify({profilePhotoPath:presigned.objectPath})},scope);
+      if(!isAuthScopeCurrent(scope))return;
+      setPhotoPath(saved.profilePhotoPath);setDirectPhotoUrl(null);void photoCache.invalidateQueries({queryKey:['account-next-steps']});setNotice(t('editProfile.photoSaved'));
       onPhotoChanged?.();
     } catch (e: unknown) {
       Alert.alert(
@@ -150,8 +162,7 @@ export default function EditProfileForm({ inline = false, fieldsExpanded = true,
           firstName: firstName.trim(),
           lastName: lastName.trim(),
           email: email.trim().toLowerCase(),
-          jobTitle: jobTitle.trim() || null,
-          phone: phone.trim() || null,
+          ...(employeeDetails ? { jobTitle: jobTitle.trim() || null, phone: phone.trim() || null } : {}),
         }),
       });
       await refreshAuthMe();
@@ -210,7 +221,8 @@ export default function EditProfileForm({ inline = false, fieldsExpanded = true,
     }
   };
 
-  const hasPhoto = !!(photoPath || directPhotoUrl);
+  const currentPhoto = directPhotoUrl || photoPath;
+  const hasPhoto = Boolean(currentPhoto && failedPhotoUrl !== currentPhoto);
 
   return (
     <>
@@ -226,12 +238,13 @@ export default function EditProfileForm({ inline = false, fieldsExpanded = true,
       <TouchableOpacity
         onPress={onChangePhoto}
         style={styles.avatarWrap}
-        disabled={loading || !employeeDetails}
+        disabled={loading}
       >
         {hasPhoto ? (
           <ProfilePhotoImage
             profilePhotoPath={photoPath}
             photoUrl={directPhotoUrl}
+            onError={() => setFailedPhotoUrl(currentPhoto)}
             style={styles.avatar}
           />
         ) : (
@@ -239,13 +252,13 @@ export default function EditProfileForm({ inline = false, fieldsExpanded = true,
             style={[
               styles.avatar,
               styles.avatarPlaceholder,
-              { backgroundColor: colors.accent },
+              { backgroundColor: inline ? '#303034' : colors.accent },
             ]}
           >
             <Feather
               name="user"
-              size={36}
-              color={colors.accentForeground}
+              size={inline ? 40 : 36}
+              color={inline ? '#b3b3b3' : colors.accentForeground}
             />
           </View>
         )}
@@ -263,137 +276,28 @@ export default function EditProfileForm({ inline = false, fieldsExpanded = true,
           />
         </View>
       </TouchableOpacity>
-      <Text style={[styles.tapHint, { color: colors.mutedForeground }]}>
+      <Text style={[styles.tapHint, inline && {marginTop:4,lineHeight:16}, { color: colors.mutedForeground }]}>
         {t("editProfile.tapToChange")}
       </Text>
     </View>
 
     {editToggle}
-    {fieldsExpanded && (
-      <>
-        <View
-          style={[
-            styles.section,
-              inline && styles.inlineSection,
-            { borderColor: colors.primary, backgroundColor: "#242426" },
-          ]}
-        >
-          <Text
-            style={styles.sectionTitle}
-          >
-            {t("editProfile.yourDetails")}
-          </Text>
-
-          <Field
-            label={t("editProfile.firstName")}
-            value={firstName}
-            onChangeText={setFirstName}
-            autoCapitalize="words"
-            colors={colors}
-            testID="input-first-name"
-          />
-          <Field
-            label={t("editProfile.lastName")}
-            value={lastName}
-            onChangeText={setLastName}
-            autoCapitalize="words"
-            colors={colors}
-            testID="input-last-name"
-          />
-          <Field
-            label={t("editProfile.email")}
-            value={email}
-            onChangeText={setEmail}
-            keyboardType="email-address"
-            autoCapitalize="none"
-            colors={colors}
-            testID="input-email"
-          />
-          {employeeDetails && (
-            <>
-              <Field
-                label={t("editProfile.jobTitle")}
-                value={jobTitle}
-                onChangeText={setJobTitle}
-                autoCapitalize="words"
-                placeholder={t("editProfile.jobTitlePlaceholder")}
-                colors={colors}
-                testID="input-job-title"
-              />
-              <Field
-                label={t("editProfile.phone")}
-                value={phone}
-                onChangeText={setPhone}
-                keyboardType="phone-pad"
-                placeholder={t("editProfile.phonePlaceholder")}
-                colors={colors}
-                testID="input-phone"
-              />
-            </>
-          )}
-          <ProfileMiniCardButton borderColor={colors.primary}
-            onPress={onSave}
-            loading={saving}
-            disabled={loading}
-            testID="button-save-profile"
-          >
-            {t("editProfile.saveChanges")}
-          </ProfileMiniCardButton>
-        </View>
-
-        <View
-          style={[
-            styles.section,
-              inline && styles.inlineSection,
-            { borderColor: colors.primary, backgroundColor: "#242426" },
-          ]}
-        >
-          <GateRow
-            label={t("editProfile.changePassword")}
-            icon={passwordOpen ? "chevron-down" : "chevron-right"}
-            expanded={passwordOpen}
-            showDivider={false}
-            onPress={() => setPasswordOpen(open => !open)}
-          />
-          {passwordOpen && (
-            <View>
-              <Field
-                label={t("editProfile.currentPw")}
-                value={currentPw}
-                onChangeText={setCurrentPw}
-                secureTextEntry
-                colors={colors}
-                testID="input-current-password"
-              />
-              <Field
-                label={t("editProfile.newPw")}
-                value={newPw}
-                onChangeText={setNewPw}
-                secureTextEntry
-                colors={colors}
-                testID="input-new-password"
-              />
-              <Field
-                label={t("editProfile.confirmPw")}
-                value={confirmPw}
-                onChangeText={setConfirmPw}
-                secureTextEntry
-                colors={colors}
-                testID="input-confirm-password"
-              />
-
-              <ProfileMiniCardButton borderColor={colors.primary}
-                onPress={onChangePassword}
-                loading={pwSaving}
-                testID="button-change-password"
-              >
-                {t("editProfile.updatePw")}
-              </ProfileMiniCardButton>
-            </View>
-          )}
-        </View>
-      </>
-    )}
+    {fieldsExpanded&&<>
+      <View style={[styles.section,inline&&styles.inlineSection,{borderColor:colors.primary,backgroundColor:'#242426'}]}>
+        {heading(t('editProfile.yourDetails'))}
+        {pair(<Field label={t('editProfile.firstName')} value={firstName} onChangeText={setFirstName} autoCapitalize="words" colors={colors} testID="input-first-name" editable={!loading}/>,<Field label={t('editProfile.lastName')} value={lastName} onChangeText={setLastName} autoCapitalize="words" colors={colors} testID="input-last-name" editable={!loading}/>)}
+        {pair(<Field label={t('editProfile.email')} value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" colors={colors} testID="input-email" editable={!loading}/>,employeeDetails?<Field label={t('editProfile.jobTitle')} value={jobTitle} onChangeText={setJobTitle} autoCapitalize="words" placeholder={t('editProfile.jobTitlePlaceholder')} colors={colors} testID="input-job-title" editable={!loading}/>:undefined)}
+        {employeeDetails&&pair(<Field label={t('editProfile.phone')} value={phone} onChangeText={setPhone} keyboardType="phone-pad" placeholder={t('editProfile.phonePlaceholder')} colors={colors} testID="input-phone" editable={!loading}/>)}
+        <View style={{alignSelf:'flex-end'}}><ProfileMiniCardButton borderColor={colors.primary} onPress={onSave} loading={saving} disabled={loading} testID="button-save-profile">{t('editProfile.saveChanges')}</ProfileMiniCardButton></View>
+      </View>
+      <GateRow label={t('editProfile.changePassword')} icon={passwordOpen?'chevron-down':'chevron-right'} expanded={passwordOpen} onPress={()=>setPasswordOpen(open=>!open)}/>
+      {passwordOpen&&<View style={[styles.section,inline&&styles.inlineSection,{borderColor:colors.primary,backgroundColor:'#242426'}]}>
+        {heading(t('editProfile.changePassword'))}
+        <Field label={t('editProfile.currentPw')} value={currentPw} onChangeText={setCurrentPw} secureTextEntry colors={colors} testID="input-current-password"/>
+        {pair(<Field label={t('editProfile.newPw')} value={newPw} onChangeText={setNewPw} secureTextEntry colors={colors} testID="input-new-password"/>,<Field label={t('editProfile.confirmPw')} value={confirmPw} onChangeText={setConfirmPw} secureTextEntry colors={colors} testID="input-confirm-password"/>)}
+        <View style={{alignSelf:'flex-end'}}><ProfileMiniCardButton borderColor={colors.primary} onPress={onChangePassword} loading={pwSaving} testID="button-change-password">{t('editProfile.updatePw')}</ProfileMiniCardButton></View>
+      </View>}
+    </>}
     </>
   );
 }
@@ -410,10 +314,11 @@ function Field(props: {
   autoCapitalize?: "none" | "sentences" | "words" | "characters";
   colors: ColorPalette;
   testID?: string;
+  editable?: boolean;
 }) {
   const { colors, label, ...rest } = props;
   return (
-    <View style={{ marginBottom: 12 }}>
+    <View style={{gap:4}}>
       <Text style={[styles.fieldLabel, { color: colors.mutedForeground }]}>
         {label}
       </Text>
@@ -456,30 +361,28 @@ const styles = StyleSheet.create({
   section: {
     marginHorizontal: 16,
     marginTop: 16,
-    padding: 14,
+    padding: 12,
+    gap: 12,
+    marginBottom: 12,
     borderRadius: 14,
     borderWidth: 2,
   },
-  inlineSection: { marginHorizontal: 0, borderWidth: 1 },
-  sectionTitle: {
-    color: "#fff",
-    fontFamily: "Inter_500Medium",
-    fontSize: 12,
-    textTransform: "uppercase",
-    letterSpacing: 1,
-    marginBottom: 12,
-  },
+  inlineSection: { marginHorizontal: 0, marginTop: 0, borderWidth: 1, borderRadius:12 },
   fieldLabel: {
     fontFamily: "Inter_500Medium",
-    fontSize: 12,
-    marginBottom: 4,
+    fontSize: 13,
+    lineHeight: 18,
   },
   input: {
+    height: 36,
+    minHeight: 36,
+    maxHeight: 36,
     borderWidth: 1,
     borderRadius: 22,
     paddingHorizontal: 12,
-    paddingVertical: 10,
+    paddingVertical: 4,
     fontFamily: "Inter_400Regular",
     fontSize: 14,
+    lineHeight: 20,
   },
 });

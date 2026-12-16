@@ -1,4 +1,6 @@
-import { ModalTextInput as TextInput } from "@/components/ModalDraft";
+import FleetChoiceField from '../FleetChoiceField';
+import WorkHubIcon from './WorkHubIcon';
+import { ModalTextInput as TextInput,ModalPressable as Pressable } from "@/components/ModalDraft";
 import DismissibleModal from "@/components/DismissibleModal";
 import { useTranslation } from "react-i18next";
 import React, { useEffect, useState } from "react";
@@ -39,6 +41,7 @@ export default function FormCampaignEditor({
   initialKind,
   campaignId,
   version,
+  policyOnly = false,
 }: {
   visible: boolean;
   onClose: () => void;
@@ -47,6 +50,7 @@ export default function FormCampaignEditor({
   initialKind?: FormCampaignConfig["kind"];
   campaignId?: string;
   version?: number;
+  policyOnly?: boolean;
 }) {
   const { t } = useTranslation();
 
@@ -150,14 +154,21 @@ export default function FormCampaignEditor({
     setEscalateHours(String(initial.escalation?.delayHours ?? 24));
   }, [campaignId, visible, api.contextKey]);
   const field = {
-      borderWidth: 2,
+      borderWidth: policyOnly?1:2,
       borderColor: colors.primary,
-      borderRadius: 10,
-      padding: 12,
+      borderRadius: policyOnly?8:10,
+      padding: policyOnly?8:12,
+      paddingVertical:policyOnly?8:10,
+      paddingHorizontal:12,
+      minHeight:policyOnly?36:undefined,
+      fontFamily:'Inter_400Regular',
+      fontSize:policyOnly?12:14,
+      lineHeight:policyOnly?18:20,
+      backgroundColor:policyOnly?'#303236':undefined,
       color: colors.text,
     },
-    label = { color: colors.text };
-  const toggle = (name: string, value: boolean, set: (v: boolean) => void) => (
+    label = {color:colors.text,fontFamily:'Inter_400Regular',fontSize:policyOnly?12:14,lineHeight:policyOnly?18:20};
+  const toggle = (name: string, value: boolean, set: (v: boolean) => void) => policyOnly?<Pressable accessibilityRole="checkbox" accessibilityLabel={name} accessibilityState={{checked:value,disabled:api.busy||api.uncertain}} disabled={api.busy||api.uncertain} onPress={()=>set(!value)} style={{flexDirection:'row',alignItems:'flex-start',gap:8}}><View style={{width:18,height:18,borderWidth:1,borderColor:colors.primary,alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:12,lineHeight:14,color:'#ececec'}}>{value?'✓':''}</Text></View><Text style={[label,{flex:1}]}>{name}</Text></Pressable>:(
     <View
       style={{
         flexDirection: "row",
@@ -206,6 +217,7 @@ export default function FormCampaignEditor({
               .filter(Boolean)
               .map((label, i) => ({ id: String.fromCharCode(97 + i), label }))
           : [];
+      if(policyOnly&&!policy.trim()&&!attachmentId)throw Error('Enter policy wording or choose an attachment.');
       const config = FormCampaignConfigSchema.parse({
         kind,
         sourceTemplateId,
@@ -225,10 +237,10 @@ export default function FormCampaignEditor({
           userIds: all ? [] : selected,
           rolling,
         },
-        durationHours: Number(duration) * (kind === "poll" ? 1 : 24),
+        durationHours:policyOnly?720:Number(duration) * (kind === "poll" ? 1 : 24),
         timezone,
         reminderHours: reminders ? Number(reminderHours) : null,
-        briefing: { enabled: brief, hour, minute, push: briefPush },
+        briefing: { enabled: brief, hour, minute, push:policyOnly?false:briefPush },
         escalation: escalate
           ? { userId: escalate, delayHours: Number(escalateHours) }
           : null,
@@ -256,11 +268,11 @@ export default function FormCampaignEditor({
     } catch {}
   };
   return (
-    <DismissibleModal draftValue={{kind,sourceTemplateId,title,description,question,policy,policyVersion,attachmentId,choiceText,multiple,anonymous,edits,liveResults,all,selected,rolling,duration,timezone,reminders,reminderHours,brief,briefTime,briefPush,escalate,escalateHours}} dismissDisabled={api.busy}
+    <DismissibleModal transparentSurface draftValue={{kind,sourceTemplateId,title,description,question,policy,policyVersion,attachmentId,choiceText,multiple,anonymous,edits,liveResults,all,selected,rolling,duration,timezone,reminders,reminderHours,brief,briefTime,briefPush,escalate,escalateHours}} dismissDisabled={api.busy}
       contentHasCloseControl
       visible={visible}
       transparent
-      animationType="fade"
+      animationType={policyOnly?'none':'fade'}
       onRequestClose={() => {
         if (!api.busy) onClose();
       }}
@@ -268,7 +280,7 @@ export default function FormCampaignEditor({
       <View
         style={{
           flex: 1,
-          backgroundColor: "rgba(0,0,0,.65)",
+          backgroundColor: "#000b",
           justifyContent: "center",
           padding: 16,
         }}
@@ -279,17 +291,15 @@ export default function FormCampaignEditor({
             borderWidth: 2,
             borderColor: colors.primary,
             borderRadius: 14,
-            padding: 16,
+            padding: policyOnly?12:16,
             width: "100%",
-            maxWidth: 680,
-            maxHeight: "92%",
+            maxWidth:policyOnly?672:680,
+            maxHeight:policyOnly?"90%":"92%",
             alignSelf: "center",
             gap: 12,
           }}
         >
-          <Text style={{ ...label, fontSize: 20, fontWeight: "700" }}>
-            {t("formCampaignLabels.c001")}
-          </Text>
+<View style={{flexDirection:'row',alignItems:'flex-start',gap:8}}>{policyOnly&&<WorkHubIcon name="file-text" color={colors.primary}/>} <Text accessibilityRole="header" style={{...label,fontFamily:'Inter_700Bold',fontSize:17,lineHeight:22,fontWeight:'700',flex:1}}>{kind==='acknowledgement'?(campaignId?'Edit policy':'Create policy'):campaignId?'Edit poll':kind==='poll'?t('formCampaignLabels.createNewPoll'):t('formCampaignLabels.c001')}</Text></View>
           <ScrollView
             showsVerticalScrollIndicator
             persistentScrollbar
@@ -298,37 +308,36 @@ export default function FormCampaignEditor({
           >
             {review ? (
               <View style={{ gap: 12 }}>
-                <Text style={[label, { fontSize: 18, fontWeight: "700" }]}>{review.title}</Text>
+                <Text style={[label, { fontFamily:"Inter_700Bold",fontSize:17,lineHeight:22,fontWeight:"700" }]}>{review.title}</Text>
                 {!!review.description && <Text style={label}>{review.description}</Text>}
                 {review.kind === "poll" && <>
                   <Text style={[label, { fontWeight: "700" }]}>{review.question}</Text>
                   {review.choices.map((choice) => <Text key={choice.id} style={label}>○ {choice.label}</Text>)}
                 </>}
                 {review.kind === "acknowledgement" && <>
-                  <Text style={label}>Version {review.policyVersion}</Text>
                   <Text style={label}>{review.policyText}</Text>
                   {!!review.policyAttachmentId && <Text style={label}>Attached policy file</Text>}
                 </>}
                 <Text style={label}>
                   {review.audience.mode === "all_active"
-                    ? t("formCampaignLabels.e007")
+                    ? t("formCampaignLabels.e003")
                     : `${review.audience.userIds.length} selected employees`}{" "}
-                  · {review.durationHours}{t("formCampaignLabels.c062")}
+                  · {review.durationHours}{" "}{t("formCampaignLabels.c002")}
                 </Text>
-                <Text style={label}>
+                {!policyOnly && <Text style={label}>
                   {t("formCampaignLabels.c063")}{" "}
                   {review.briefing.enabled ? `${briefTime} ${review.timezone}` : "Off"}{" "}
                   {t("formCampaignLabels.c064")}{" "}
                   {review.reminderHours ? `${review.reminderHours} hours` : "Off"}
-                </Text>
+                </Text>}
                 {review.kind === "acknowledgement" && !review.policyText.trim() && !review.policyAttachmentId && (
                   <Text style={label}>{t("formCampaignLabels.c066")}</Text>
                 )}
               </View>
             ) : (
               <View style={{ gap: 12 }}>
-                <View style={{ flexDirection: "row", gap: 8 }}>
-                  {(["acknowledgement", "poll", "form"] as const).map((k) => (
+                {!policyOnly&&<View style={{ flexDirection: "row", gap: 8 }}>
+                  {(policyOnly ? ["acknowledgement"] as const : ["acknowledgement", "poll", "form"] as const).map((k) => (
                     <ProfileMiniCardButton
                       key={k}
                       borderColor={colors.primary}
@@ -345,7 +354,7 @@ export default function FormCampaignEditor({
                           : t("formCampaignLabels.e026")}
                     </ProfileMiniCardButton>
                   ))}
-                </View>
+                </View>}
                 {kind === "form" && (
                   <View>
                     <Text style={label}>{t("formCampaignLabels.c011")}</Text>
@@ -366,15 +375,15 @@ export default function FormCampaignEditor({
                   placeholder={t("formCampaignLabels.c067")}
                   value={title}
                   onChangeText={setTitle}
-                  style={field}
+                  style={[field,{height:40,minHeight:40,borderRadius:999}]}
                 />
                 <TextInput
                   accessibilityLabel={t("formCampaignLabels.c013")}
-                  placeholder={t("formCampaignLabels.c068")}
+                  placeholder={t("formCampaignLabels.c014")}
                   multiline
                   value={description}
                   onChangeText={setDescription}
-                  style={field}
+                  style={[field,policyOnly&&{minHeight:54}]}
                 />
                 {kind === "poll" && (
                   <TextInput
@@ -388,40 +397,22 @@ export default function FormCampaignEditor({
                 )}
                 {kind === "acknowledgement" ? (
                   <>
-                    <TextInput
+{!policyOnly&&<TextInput
                       accessibilityLabel={t("formCampaignLabels.c015")}
                       placeholder={t("formCampaignLabels.c015")}
                       value={policyVersion}
                       onChangeText={setPolicyVersion}
                       style={field}
-                    />
+                    />}
                     <TextInput
                       accessibilityLabel={t("formCampaignLabels.c016")}
-                      placeholder={t("formCampaignLabels.c069")}
+                      placeholder={t("formCampaignLabels.c017")}
                       multiline
                       value={policy}
                       onChangeText={setPolicy}
-                      style={[field, { minHeight: 140 }]}
+                      style={[field, { minHeight:policyOnly?108:140 }]}
                     />
-                    <Text style={label}>{t("formCampaignLabels.c070")}</Text>
-                    <ProfileMiniCardButton
-                      borderColor={colors.primary}
-                      selected={!attachmentId}
-                      onPress={() => setAttachmentId(null)}
-                    >
-                      {t("formCampaignLabels.c020")}
-                    </ProfileMiniCardButton>
-                    {api.data?.files.map((file) => (
-                      <ProfileMiniCardButton
-                        key={file.id}
-                        borderColor={colors.primary}
-                        selected={attachmentId === file.id}
-                        onPress={() => setAttachmentId(file.id)}
-                      >
-                        {file.fileName}
-                      </ProfileMiniCardButton>
-                    ))}
-                    <Text style={label}>{t("formCampaignLabels.c071")}</Text>
+<FleetChoiceField compact compactHeight={36} label={t('formCampaignLabels.c018')} value={attachmentId??''} options={[{id:'',label:t('formCampaignLabels.c020')},...(api.data?.files??[]).map(file=>({id:file.id,label:file.fileName}))]} onChange={value=>setAttachmentId(value||null)} disabled={api.busy||api.uncertain}/>
                   </>
                 ) : kind === "poll" ? (
                   <>
@@ -431,7 +422,7 @@ export default function FormCampaignEditor({
                       multiline
                       value={choiceText}
                       onChangeText={setChoiceText}
-                      style={[field, { minHeight: 100 }]}
+                      style={[field, { minHeight:policyOnly?80:100 }]}
                     />
                     {toggle(
                       t("formCampaignLabels.e027"),
@@ -451,7 +442,7 @@ export default function FormCampaignEditor({
                     )}
                   </>
                 ) : null}
-                <Text style={label}>
+{policyOnly?<Text style={label}>Employees have 30 days to sign. Overdue policies remain available to sign.</Text>:<>                <Text style={label}>
                   {kind === "poll"
                     ? t("formCampaignLabels.e029")
                     : t("formCampaignLabels.e030")}
@@ -469,7 +460,7 @@ export default function FormCampaignEditor({
                   onChangeText={setTimezone}
                   style={field}
                 />
-                {toggle(t("formCampaignLabels.e007"), all, setAll)}
+</>}                {toggle(t("formCampaignLabels.e007"), all, setAll)}
                 {toggle(t("formCampaignLabels.e008"), rolling, setRolling)}
                 {!all && (
                   <>
@@ -518,17 +509,17 @@ export default function FormCampaignEditor({
                     style={field}
                   />
                 )}
-                {toggle(t("formCampaignLabels.e010"), brief, setBrief)}
+                {toggle(policyOnly?'Notify me daily about policy acknowledgments':t('formCampaignLabels.e010'),brief,setBrief)}
                 {brief && (
                   <>
                     <TextInput
-                      accessibilityLabel={t("formCampaignLabels.c076")}
+                      accessibilityLabel={t("formCampaignLabels.c027")}
                       placeholder={t("formCampaignLabels.c077")}
                       value={briefTime}
                       onChangeText={setBriefTime}
                       style={field}
                     />
-                    {toggle(
+                    {!policyOnly&&toggle(
                       t("formCampaignLabels.e011"),
                       briefPush,
                       setBriefPush,
@@ -537,29 +528,9 @@ export default function FormCampaignEditor({
                 )}
                 {kind === "acknowledgement" && (
                   <View style={{ gap: 8 }}>
-                    <Text style={label}>{t("formCampaignLabels.c078")}</Text>
-                    <ProfileMiniCardButton
-                      borderColor={colors.primary}
-                      selected={!escalate}
-                      onPress={() => setEscalate(null)}
-                    >
-                      {t("formCampaignLabels.c030")}
-                    </ProfileMiniCardButton>
-                    {api.data?.people
-                      .filter((p) => p.role === "admin")
-                      .map((p) => (
-                        <ProfileMiniCardButton
-                          key={p.userId}
-                          borderColor={colors.primary}
-                          selected={escalate === p.userId}
-                          onPress={() => setEscalate(p.userId)}
-                        >
-                          {p.name ?? "Administrator"}
-                        </ProfileMiniCardButton>
-                      ))}
-                    {escalate && (
+<FleetChoiceField compact compactHeight={36} label={t('formCampaignLabels.c028')} value={String(escalate??'')} options={[{id:'',label:t('formCampaignLabels.c030')},...(api.data?.people??[]).filter(person=>person.role==='admin').map(person=>({id:String(person.userId),label:person.name??'Administrator'}))]} onChange={value=>setEscalate(value?Number(value):null)} disabled={api.busy||api.uncertain}/>                    {escalate && (
                       <TextInput
-                        accessibilityLabel={t("formCampaignLabels.c079")}
+                        accessibilityLabel={t("formCampaignLabels.c031")}
                         keyboardType="numeric"
                         value={escalateHours}
                         onChangeText={setEscalateHours}
@@ -601,22 +572,24 @@ export default function FormCampaignEditor({
             )}
           </ScrollView>
           <View style={{ flexDirection: "row", justifyContent: "flex-end", flexWrap: "wrap", gap: 8 }}>
+            {policyOnly && <ProfileMiniCardButton inHeader borderColor={colors.primary} disabled={api.busy} onPress={onClose}>Close</ProfileMiniCardButton>}
+            {review && (
+              <ProfileMiniCardButton inHeader borderColor={colors.primary} disabled={api.busy} onPress={() => setReview(null)}>
+                {t("formCampaignLabels.c004")}
+              </ProfileMiniCardButton>
+            )}
             <ProfileMiniCardButton inHeader borderColor={colors.primary} disabled={api.loading || api.busy || api.uncertain} onPress={review ? () => { if (savedId) { onSaved(savedId); onClose(); } } : () => void inspect()}>
               {review ? "Save" : "Review"}
             </ProfileMiniCardButton>
-            {review && (
+            {review&&review.kind!=="poll" && (
               <ProfileMiniCardButton inHeader borderColor={colors.primary} disabled={api.busy || api.uncertain} onPress={() => void publish()}>
                 Publish
               </ProfileMiniCardButton>
             )}
-            {review && (
-              <ProfileMiniCardButton inHeader borderColor={colors.primary} disabled={api.busy} onPress={() => setReview(null)}>
-                Edit
-              </ProfileMiniCardButton>
-            )}
-            <ProfileMiniCardButton inHeader borderColor={colors.primary} disabled={api.busy} onPress={onClose}>
+
+            {!policyOnly && <ProfileMiniCardButton inHeader borderColor={colors.primary} disabled={api.busy} onPress={onClose}>
               {t("formCampaignLabels.c061")}
-            </ProfileMiniCardButton>
+            </ProfileMiniCardButton>}
           </View>
         </View>
       </View>

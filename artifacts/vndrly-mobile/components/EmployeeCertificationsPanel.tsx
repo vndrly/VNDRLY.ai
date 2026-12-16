@@ -1,15 +1,20 @@
 import {uploadCredentialDocument,openCredentialDocument} from '@/lib/credential-documents';
 import StatusShield from './StatusShield';
+import CredentialExpiryIndicator from './profile/CredentialExpiryIndicator';
+import WorkHubIcon from './work-hub/WorkHubIcon';
+import ImagePill from './ImagePill';
 import { expirationShield } from '@workspace/api-zod/profile-status';
 import { ModalPressable as Pressable } from "@/components/ModalDraft";
 import DismissibleModal from "@/components/DismissibleModal";
+import EmployeeDialogContent from "@/components/EmployeeDialogContent";
+import CredentialPhotoCapture from "@/components/CredentialPhotoCapture";
+import EmployeeCredentialRenewal from './profile/EmployeeCredentialRenewal';
 import { useRouter } from 'expo-router';
 import { certificationProgram } from '@workspace/api-zod/certification-program-links';
 import {
   CREDENTIAL_HOLDER_FIELD,
   credentialRequiresRecordNumber,
   EXTERNAL_CERTIFICATION_CATALOG,
-  searchExternalCredentials,
 } from "@workspace/api-zod/external-certification-catalog";
 import { Feather } from "@expo/vector-icons";
 import React, { useCallback, useEffect, useState } from "react";
@@ -17,22 +22,34 @@ import { useTranslation } from "react-i18next";
 import {
   ActivityIndicator,
   Alert,
+  Platform,
+  Image,
   ScrollView,
   StyleSheet,
   Text,
   TouchableOpacity,
   View,
+  useWindowDimensions,
 } from "react-native";
 
 import { BrandedOnboardingField, BrandedOnboardingSelect } from "@/components/OnboardingControls";
 import BrandedDateField from '@/components/BrandedDateField';
 import { GateCard } from "@/components/gate/GateCard";
+import { GateRow } from "@/components/gate/GateChrome";
 import ProfileMiniCardButton from "@/components/ProfileMiniCardButton";
 import AuthedImage from "@/components/AuthedImage";
 import { useColors } from "@/hooks/useColors";
 import { apiFetch } from "@/lib/api";
 import { captureAndUploadImage } from "@/lib/photos";
 import { resolveStoragePath } from "@/lib/profile-photo";
+
+const ProfileLicenses=React.lazy(()=>import("@/components/profile/ProfileLicenses"));
+const isSafeCredentialUrl=(url:string|null|undefined)=>!!url&&(url.startsWith('/api/storage/')||url.startsWith('/objects/'));
+function credentialAlert(title:string,message?:string,buttons?:import('react-native').AlertButton[]){
+  if(Platform.OS!=='web'){Alert.alert(title,message,buttons);return;}
+  if(buttons?.some(button=>button.style==='destructive')){if(window.confirm(message??title))buttons.find(button=>button.style==='destructive')?.onPress?.();}
+  else window.alert([title,message].filter(Boolean).join('\n\n'));
+}
 
 type Cert = {
   id: number;
@@ -43,6 +60,7 @@ type Cert = {
   expirationDate: string | null;
   documentUrl: string | null;
   documentPath?: string | null;
+  vendorVerifiedAt?: string | null;
   qualificationDetails?: Record<string, string> | null;
 };
 
@@ -72,23 +90,29 @@ type Props = {
   employeeId: number;
   onChanged?: () => void;
   defaultCertificationName?: string;
+  profileTraining?: {assigned:React.ReactNode;completed:React.ReactNode;completedCount:number};
+  programStatuses?: Record<string,'unassigned'|'assigned'|'completed'>;
 };
 
-export default function EmployeeCertificationsPanel({ employeeId, onChanged, defaultCertificationName }: Props) {
+export default function EmployeeCertificationsPanel({ employeeId, onChanged, defaultCertificationName, profileTraining, programStatuses={} }: Props) {
   const router = useRouter();
   const colors = useColors();
+  const pairedDates=useWindowDimensions().width>=640;
   const { t } = useTranslation();
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [certs, setCerts] = useState<Cert[]>([]);
+  const [renewing,setRenewing]=useState<Cert|null>(null);
+  const [catalogNames,setCatalogNames]=useState<string[]>([]);
   const [editingId, setEditingId] = useState<number | null>(null);
   const [formOpen, setFormOpen] = useState(false);
+  const [industryOpen,setIndustryOpen]=useState(false);
   const [form, setForm] = useState<FormState>(blankForm);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [credentialSearch, setCredentialSearch] = useState("");
   const credential = EXTERNAL_CERTIFICATION_CATALOG.find(item => item.name === form.name);
   const fields = credential ? [CREDENTIAL_HOLDER_FIELD, ...credential.fields] : [];
-  const options = pickerOpen ? searchExternalCredentials(credentialSearch) : [];
+  const options = pickerOpen ? catalogNames.filter(name=>name.toLocaleLowerCase().includes(credentialSearch.toLocaleLowerCase().trim())&&!certs.some(cert=>cert.name===name&&cert.id!==editingId)).map(name=>({name})) : [];
   const [uploading, setUploading] = useState(false);
   const [previewPhoto, setPreviewPhoto] = useState<string | null>(null);
 
@@ -97,8 +121,9 @@ export default function EmployeeCertificationsPanel({ employeeId, onChanged, def
     try {
       const rows = await apiFetch<Cert[]>(`/api/field-employees/${employeeId}/certifications`);
       setCerts(rows ?? []);
+      setRenewing(current=>current?(rows??[]).find(row=>row.id===current.id)??current:null);
     } catch (e) {
-      Alert.alert(t("common.error"), e instanceof Error ? e.message : t("employees.certifications.loadFailed"));
+      credentialAlert(t("common.error"), e instanceof Error ? e.message : t("employees.certifications.loadFailed"));
     } finally {
       setLoading(false);
     }
@@ -107,6 +132,7 @@ export default function EmployeeCertificationsPanel({ employeeId, onChanged, def
   useEffect(() => {
     void load();
   }, [load]);
+  useEffect(()=>{let active=true;void apiFetch<string[]>('/api/certification-names').then(names=>{if(active)setCatalogNames(names);}).catch(()=>{if(active)setCatalogNames([]);});return()=>{active=false;};},[]);
 
   const startAdd = () => {
     setEditingId(null);
@@ -134,11 +160,11 @@ export default function EmployeeCertificationsPanel({ employeeId, onChanged, def
 
   const save = async () => {
     if (!form.name.trim()) {
-      Alert.alert(t("common.error"), t("employees.certifications.nameRequired"));
+      credentialAlert(t("common.error"), t("employees.certifications.nameRequired"));
       return;
     }
-    if (credentialRequiresRecordNumber(form.name) && !form.certNumber.trim() && !editingId) {
-      Alert.alert(t("common.error"), t("employees.certifications.numberRequired", { defaultValue: "Enter the certificate number or credential identifier." }));
+    if (credentialRequiresRecordNumber(form.name) && !form.certNumber.trim() ) {
+      credentialAlert(t("common.error"), t("employees.certifications.numberRequired", { defaultValue: "Enter the certificate number or credential identifier." }));
       return;
     }
     setSaving(true);
@@ -170,7 +196,7 @@ export default function EmployeeCertificationsPanel({ employeeId, onChanged, def
       await load();
       onChanged?.();
     } catch (e) {
-      Alert.alert(t("common.error"), e instanceof Error ? e.message : t("employees.certifications.saveFailed"));
+      credentialAlert(t("common.error"), e instanceof Error ? e.message : t("employees.certifications.saveFailed"));
     } finally {
       setSaving(false);
     }
@@ -179,17 +205,23 @@ export default function EmployeeCertificationsPanel({ employeeId, onChanged, def
   const attachDocument = async (kind: 'Award document'|'Completion document') => {
     setUploading(true);
     try { const url=await uploadCredentialDocument();if(url)setForm(current=>({...current,qualificationDetails:{...current.qualificationDetails,[kind]:url}})); }
-    catch(e){Alert.alert(t('common.error'),e instanceof Error?e.message:'Upload failed');}
+    catch(e){credentialAlert(t('common.error'),e instanceof Error?e.message:'Upload failed');}
     finally{setUploading(false);}
   };
-  const viewDocument = (url:string) => {void openCredentialDocument(url).catch(e=>Alert.alert(t('common.error'),String(e.message)));};
+  const attachSupportingDocument = async () => {
+    setUploading(true);
+    try { const url=await uploadCredentialDocument();if(url)setForm(current=>({...current,documentUrl:url,documentPath:""})); }
+    catch(e){credentialAlert(t('common.error'),e instanceof Error?e.message:'Upload failed');}
+    finally{setUploading(false);}
+  };
+  const viewDocument = (url:string) => {void openCredentialDocument(url).catch(e=>credentialAlert(t('common.error'),String(e.message)));};
   const takeCredentialPhoto = async () => {
     setUploading(true);
     try {
       const uploaded = await captureAndUploadImage({ maxBytes: 10 * 1024 * 1024 });
       if (uploaded) setForm((current) => ({ ...current, documentPath: uploaded.objectPath }));
     } catch (e) {
-      Alert.alert(
+      credentialAlert(
         t("common.error"),
         e instanceof Error ? e.message : t("employees.certifications.photoFailed"),
       );
@@ -199,7 +231,7 @@ export default function EmployeeCertificationsPanel({ employeeId, onChanged, def
   };
 
   const remove = (c: Cert) => {
-    Alert.alert(
+    credentialAlert(
       t("employees.certifications.removeTitle"),
       t("employees.certifications.removeConfirm", { name: c.name }),
       [
@@ -216,7 +248,7 @@ export default function EmployeeCertificationsPanel({ employeeId, onChanged, def
                 await load();
                 onChanged?.();
               } catch (e) {
-                Alert.alert(t("common.error"), e instanceof Error ? e.message : t("employees.certifications.deleteFailed"));
+                credentialAlert(t("common.error"), e instanceof Error ? e.message : t("employees.certifications.deleteFailed"));
               }
             })();
           },
@@ -227,12 +259,14 @@ export default function EmployeeCertificationsPanel({ employeeId, onChanged, def
 
 
   return (
-    <GateCard
-      title={`${t("employees.certifications.title")} (${certs.length})`}
-      subtitle={!loading && certs.length === 0 ? t("employees.certifications.empty") : undefined}
+    <>{profileTraining?.assigned}<GateCard
+      title={profileTraining ? `Certifications & Training (${certs.length+profileTraining.completedCount})` : `${t("employees.certifications.title")} (${certs.length})`}
+      subtitle={!profileTraining && !loading && certs.length === 0 ? t("employees.certifications.empty") : undefined}
+      style={profileTraining?{borderWidth:0,paddingHorizontal:0,paddingTop:0,paddingBottom:0,gap:0}:undefined}
       icon="award"
+      headingIcon={profileTraining?<WorkHubIcon name="shield-check" color={colors.primary}/>:undefined}
       testID="employee-certifications-panel"
-      headerAction={
+      headerAction={!profileTraining ?
         <ProfileMiniCardButton
           borderColor={colors.primary}
           inHeader
@@ -241,91 +275,38 @@ export default function EmployeeCertificationsPanel({ employeeId, onChanged, def
         >
           {t("common.add")}
         </ProfileMiniCardButton>
-      }
+      : undefined}
     >
 
-      {loading ? (
+      {profileTraining && <View style={{flexDirection:"row",alignItems:"center"}}><View style={{flex:1}}><GateRow label={`Industry certifications (${loading ? "—" : certs.length})`} expanded={industryOpen} onPress={()=>setIndustryOpen(value=>!value)}/></View><Pressable accessibilityRole="button" accessibilityLabel="Add industry certification" onPress={startAdd} style={{height:32,minWidth:32,alignItems:"center",justifyContent:"center"}}><Text style={{color:colors.primary,fontSize:20}}>+</Text></Pressable></View>}
+      {(!profileTraining || industryOpen) && (loading ? (
         <ActivityIndicator color={colors.primary} style={{ marginVertical: 12 }} />
       ) : (
-        certs.map((c) => (
-          <View key={c.id} style={{ borderColor: colors.primary, borderWidth: 2, borderRadius: 14, padding: 16, backgroundColor: "#242426", gap: 10 }}>
-            <Pressable accessibilityRole="button" accessibilityLabel={`Open ${c.name} in edit mode`} onPress={() => startEdit(c)} style={{ gap: 6 }}>
+        certs.length===0?<Text style={styles.profileCertMeta}>{profileTraining?'No certifications yet. Use + to add a record.':'No certifications yet. Choose one from the dropdown above.'}</Text>:certs.map((c) => (
+          <View key={c.id} style={{ borderColor: colors.primary, borderWidth: 2, borderRadius: 14, padding: profileTraining?12:16, backgroundColor: "#242426", gap: profileTraining?8:10 }}>
+            <Pressable accessibilityRole="button" accessibilityLabel={`Open ${c.name}`} onPress={() => setRenewing(c)} style={{ gap: 6 }}>
               <View style={{ flexDirection: "row", justifyContent: "space-between", gap: 8 }}>
                 <Text style={[styles.certName, { color: colors.foreground, flex: 1 }]}>{c.name}</Text>
-                <StatusShield status={expirationShield(c.expirationDate)} label={c.expirationDate ? "Expires " + c.expirationDate : "No expiration"} />
+                {profileTraining?<CredentialExpiryIndicator expires={c.expirationDate}/>:<StatusShield status={expirationShield(c.expirationDate)} label={c.expirationDate ? "Expires " + c.expirationDate : "No expiration"} />}
               </View>
               {!!c.issuer && <Text style={[styles.certMeta, { color: colors.mutedForeground }]}>{c.issuer}</Text>}
+              {profileTraining&&c.issuedDate&&<Text style={styles.profileCertMeta}>Issued: {c.issuedDate}</Text>}
+              {profileTraining&&c.expirationDate&&<Text style={[styles.profileCertMeta,{color:expirationShield(c.expirationDate)==='red'?'#ef4444':expirationShield(c.expirationDate)==='yellow'?'#fbbf24':'#00db8b'}]}>Expires: {c.expirationDate}</Text>}
               {Object.entries(c.qualificationDetails ?? {}).filter(([label, value]) => value && !['Award document', 'Completion document'].includes(label)).map(([label, value]) => <Text key={label} style={[styles.certMeta, { color: colors.foreground }]}>{label}: {value}</Text>)}
             </Pressable>
+            {profileTraining&&<>{Object.entries(c.qualificationDetails??{}).filter(([label,value])=>isSafeCredentialUrl(value)&&['Award document','Completion document'].includes(label)).map(([label,value])=><Pressable key={label} accessibilityRole="link" onPress={()=>viewDocument(value)}><Text style={[styles.profileCertMeta,{textDecorationLine:'underline'}]}>View {label.toLowerCase()}</Text></Pressable>)}{isSafeCredentialUrl(c.documentUrl)&&<Pressable accessibilityRole="link" onPress={()=>viewDocument(c.documentUrl!)}><Text style={[styles.profileCertMeta,{textDecorationLine:'underline'}]}>View supporting document</Text></Pressable>}{!!c.certNumber&&<Text style={styles.profileCertMeta}>Certificate number: {c.certNumber}</Text>}{!c.vendorVerifiedAt&&<ImagePill accessibilityLabel="Unverified" color="amber">Unverified</ImagePill>}</>}
             <View style={{ flexDirection: "row", gap: 8 }}>
               <ProfileMiniCardButton inHeader borderColor={colors.primary} onPress={() => startEdit(c)}>{t("common.edit")}</ProfileMiniCardButton>
               <ProfileMiniCardButton inHeader borderColor={colors.primary} onPress={() => remove(c)}>{t("common.remove")}</ProfileMiniCardButton>
             </View>
           </View>
         ))
-      )}
+      ))}
 
+      {renewing&&<EmployeeCredentialRenewal employeeId={employeeId} credential={renewing} onClose={()=>setRenewing(null)} onEditDetails={()=>{const selected=renewing;setRenewing(null);startEdit(selected);}} onSaved={()=>{void load();onChanged?.();}}/>}
       {formOpen ? (
-        <View style={[styles.form, { borderColor: colors.primary, backgroundColor: "#242426" }]}>
-          <Text style={[styles.formTitle, { color: colors.foreground }]}>
-            {editingId ? t("employees.certifications.editTitle") : t("employees.certifications.addTitle")}
-          </Text>
-          {editingId ? (
-            <Text style={{ color: colors.foreground }}>{form.name}</Text>
-          ) : (
-          <BrandedOnboardingSelect
-            onPress={() => { setCredentialSearch(defaultCertificationName === "PEC" && !form.name ? "PEC" : ""); setPickerOpen(true); }}
-            testID="input-cert-name"
-            label={t('common.name', {defaultValue: 'Name'})}
-            value={form.name || t("employees.certifications.chooseType", { defaultValue: "Choose credential type" })}
-            expanded={pickerOpen}
-          />
-          )}
-          {editingId && !credential && (
-            <Text style={{ color: colors.mutedForeground }}>
-              {t("employees.certifications.unmapped", { defaultValue: "This saved credential has no catalog match." })}
-            </Text>
-          )}
-          <BrandedOnboardingField
-            label={t("employees.certifications.issuerLabel")}
-            value={form.issuer}
-            onChangeText={(v) => setForm({ ...form, issuer: v })}
-          />
-          <BrandedOnboardingField
-            label={credential?.recordNumberOptional
-              ? t("employees.certifications.optionalRecordNumber", { defaultValue: "Record number (if shown)" })
-              : t("employees.certifications.numberLabel") + " *"}
-            testID="input-cert-number"
-            value={form.certNumber}
-            onChangeText={(v) => setForm({ ...form, certNumber: v })}
-          />
-          <BrandedDateField
-            label={t("employees.certifications.issuedLabel")}
-            value={form.issuedDate}
-            onChange={(v) => setForm({ ...form, issuedDate: v })}
-          />
-          <BrandedDateField
-            label={t("employees.certifications.expiresLabel")}
-            value={form.expirationDate}
-            onChange={(v) => setForm({ ...form, expirationDate: v })}
-          />
-          {credential?.nonExpiring && (
-            <Text style={{ color: colors.mutedForeground }}>
-              {t("employees.certifications.noIssuerExpiry", { defaultValue: "The issuer does not set an expiry. Leave Expires blank unless your credential shows one." })}
-            </Text>
-          )}
-          {fields.map(field => /date$/i.test(field) ? <BrandedDateField key={field} label={field} value={form.qualificationDetails[field] ?? ''}
-            onChange={value => setForm(current => ({...current, qualificationDetails: {...current.qualificationDetails, [field]: value}}))} /> : (
-            <BrandedOnboardingField
-              key={field}
-              label={field}
-              value={form.qualificationDetails[field] ?? ""}
-              onChangeText={value => setForm(current => ({
-                ...current,
-                qualificationDetails: { ...current.qualificationDetails, [field]: value },
-              }))}
-            />
-          ))}
+        <EmployeeDialogContent visible bodyGap={12} title={editingId ? t("employees.certifications.editTitle") : t("employees.certifications.addTitle")} onClose={()=>setFormOpen(false)} busy={saving||uploading} draftValue={form} footer={<><ProfileMiniCardButton inHeader borderColor={colors.primary} onPress={()=>setFormOpen(false)} disabled={saving||uploading}>{t("common.cancel")}</ProfileMiniCardButton><ProfileMiniCardButton inHeader borderColor={colors.primary} onPress={save} loading={saving}>{editingId?t("common.save"):t("common.add")}</ProfileMiniCardButton></>}>
+          {profileTraining?<CredentialPhotoCapture disabled={uploading||saving} onCapture={url=>setForm(current=>({...current,documentUrl:url,documentPath:""}))}/>:<>
           <ProfileMiniCardButton
             borderColor={colors.primary}
             onPress={() => void takeCredentialPhoto()}
@@ -338,33 +319,76 @@ export default function EmployeeCertificationsPanel({ employeeId, onChanged, def
                 ? t("employees.certifications.photoAttached")
                 : t("employees.certifications.takePhoto")}
           </ProfileMiniCardButton>
-          {(form.documentPath || form.documentUrl) && <ProfileMiniCardButton borderColor={colors.primary} onPress={() => viewDocument(form.documentPath ? `/api/storage${form.documentPath}` : form.documentUrl)}>View supporting document</ProfileMiniCardButton>}
+          </>}
           {(['Award document','Completion document'] as const).map(kind=><View key={kind}>
             <ProfileMiniCardButton borderColor={colors.primary} disabled={uploading||saving} onPress={()=>void attachDocument(kind)}>{'Attach '+kind.toLowerCase()+' (photo / PDF)'}</ProfileMiniCardButton>
-            {form.qualificationDetails[kind]&&<ProfileMiniCardButton borderColor={colors.primary} onPress={()=>viewDocument(form.qualificationDetails[kind])}>{'View '+kind.toLowerCase()}</ProfileMiniCardButton>}
+            {!!form.qualificationDetails[kind]&&<ProfileMiniCardButton borderColor={colors.primary} onPress={()=>viewDocument(form.qualificationDetails[kind])}>{'View '+kind.toLowerCase()}</ProfileMiniCardButton>}
           </View>)}
-          <View style={styles.formActions}>
-            <ProfileMiniCardButton
-              borderColor={colors.primary}
-              onPress={() => {
-                setFormOpen(false);
-                setEditingId(null);
-                setForm(blankForm);
-              }}
-            >
-              {t("common.cancel")}
-            </ProfileMiniCardButton>
-            <ProfileMiniCardButton borderColor={colors.primary} onPress={save} loading={saving}>
-              {t("common.save")}
-            </ProfileMiniCardButton>
-          </View>
-        </View>
-      ) : null}
-
+          {editingId ? (
+            <Text style={{ color: colors.foreground }}>{form.name}</Text>
+          ) : (
+          <BrandedOnboardingSelect
+            compact compactHeight={40}
+            onPress={() => { setCredentialSearch(defaultCertificationName === "PEC" && !form.name ? "PEC" : ""); setPickerOpen(true); }}
+            testID="input-cert-name"
+            label="Name *"
+            value={form.name || t("employees.certifications.chooseType", { defaultValue: "Choose credential type" })}
+            expanded={pickerOpen}
+          />
+          )}
+          {editingId && !credential && (
+            <Text style={{ color: colors.mutedForeground }}>
+              {t("employees.certifications.unmapped", { defaultValue: "This saved credential has no catalog match." })}
+            </Text>
+          )}
+          <BrandedOnboardingField compact compactHeight={40}
+            label={credential?.recordNumberOptional
+              ? t("employees.certifications.optionalRecordNumber", { defaultValue: "Record number (if shown)" })
+              : t("employees.certifications.numberLabel") + " *"}
+            testID="input-cert-number"
+            value={form.certNumber}
+            onChangeText={(v) => setForm({ ...form, certNumber: v })}
+          />
+          <BrandedOnboardingField compact compactHeight={40}
+            label={t("employees.certifications.issuerLabel")}
+            placeholder="Optional"
+            value={form.issuer}
+            onChangeText={(v) => setForm({ ...form, issuer: v })}
+          />
+          {fields.map(field => /date$/i.test(field) ? <BrandedDateField compact compactHeight={40} key={field} label={field} value={form.qualificationDetails[field] ?? ''}
+            onChange={value => setForm(current => ({...current, qualificationDetails: {...current.qualificationDetails, [field]: value}}))} /> : (
+            <BrandedOnboardingField compact compactHeight={40}
+              key={field}
+              label={field}
+              value={form.qualificationDetails[field] ?? ""}
+              onChangeText={value => setForm(current => ({
+                ...current,
+                qualificationDetails: { ...current.qualificationDetails, [field]: value },
+              }))}
+            />
+          ))}
+          {credential?.nonExpiring && (
+            <Text style={{ color: colors.mutedForeground }}>
+              {t("employees.certifications.noIssuerExpiry", { defaultValue: "The issuer does not set an expiry. Leave Expires blank unless your credential shows one." })}
+            </Text>
+          )}
+          <View style={{flexDirection:pairedDates?"row":"column",gap:12}}><View style={{flex:1}}><BrandedDateField compact compactHeight={40}
+            label="Issued (optional)"
+            value={form.issuedDate}
+            onChange={(v) => setForm({ ...form, issuedDate: v })}
+          />
+          </View><View style={{flex:1}}><BrandedDateField compact compactHeight={40}
+            label="Expires"
+            value={form.expirationDate}
+            onChange={(v) => setForm({ ...form, expirationDate: v })}
+          />
+          </View></View><View style={{gap:8}}><Text style={{color:colors.foreground,fontFamily:'Inter_400Regular',fontSize:14}}>Certification card / document</Text><ProfileMiniCardButton borderColor={colors.primary} disabled={uploading||saving} onPress={()=>void attachSupportingDocument()}>Choose file</ProfileMiniCardButton>
+          {!!(form.documentPath || form.documentUrl) && <ProfileMiniCardButton borderColor={colors.primary} onPress={() => viewDocument(form.documentPath ? `/api/storage${form.documentPath}` : form.documentUrl)}>View supporting document</ProfileMiniCardButton>}
+</View>
       <DismissibleModal visible={pickerOpen} transparent onRequestClose={() => setPickerOpen(false)}>
         <View style={styles.photoBackdrop}>
           <View style={[styles.picker, { borderColor: colors.primary }]}>
-            <BrandedOnboardingField
+            <BrandedOnboardingField compact={!!profileTraining}
               label={t("employees.certifications.searchTypes", { defaultValue: "Search credential types" })}
               value={credentialSearch}
               onChangeText={setCredentialSearch}
@@ -372,6 +396,7 @@ export default function EmployeeCertificationsPanel({ employeeId, onChanged, def
             <ScrollView keyboardShouldPersistTaps="handled">
               {options.map(option => {
                 const program = certificationProgram(option.name);
+                const status=program?programStatuses[program.id]??'unassigned':'unassigned';
                 return <View key={option.name} style={styles.pickerRow}>
                 <Pressable
                   accessibilityRole="button"
@@ -381,10 +406,10 @@ export default function EmployeeCertificationsPanel({ employeeId, onChanged, def
                   onPress={() => {
                     setForm(current => {
                       if (option.name === current.name) return current;
-                      const holder = current.qualificationDetails[CREDENTIAL_HOLDER_FIELD];
+
                       return {
                         ...current, name: option.name,
-                        qualificationDetails: holder ? { [CREDENTIAL_HOLDER_FIELD]: holder } : {},
+                        qualificationDetails: {},
                       };
                     });
                     setPickerOpen(false);
@@ -394,8 +419,7 @@ export default function EmployeeCertificationsPanel({ employeeId, onChanged, def
                 </Pressable>
                 {program && <Pressable accessibilityRole="link" accessibilityLabel={`VNDRLY/U Cert: ${program.title}`}
                   style={styles.programLink} onPress={() => { setPickerOpen(false); setFormOpen(false); router.push(`/work-hub/bundle/${program.id}` as never); }}>
-                  <Text style={{ color: colors.primary, textAlign: 'right', fontSize: 12, lineHeight: 16 }}>{'VNDRLY/U\nCert'}</Text>
-                  <Feather name="external-link" size={12} color={colors.primary} />
+                  <Image source={status==='completed'?require('@/assets/images/vndrly-u-completed.png'):status==='assigned'?require('@/assets/images/vndrly-u-assigned.png'):require('@/assets/images/vndrly-u-unassigned.png')} accessibilityLabel={status==='completed'?'Completed':status==='assigned'?'Assigned, incomplete':'Unassigned'} resizeMode="contain" style={{width:112,height:24,maxWidth:'100%'}}/>
                 </Pressable>}
                 </View>;
               })}
@@ -404,6 +428,8 @@ export default function EmployeeCertificationsPanel({ employeeId, onChanged, def
           </View>
         </View>
       </DismissibleModal>
+
+      </EmployeeDialogContent>) : null}
 
       <DismissibleModal
         visible={!!previewPhoto}
@@ -434,23 +460,26 @@ export default function EmployeeCertificationsPanel({ employeeId, onChanged, def
           </TouchableOpacity>
         </Pressable>
       </DismissibleModal>
-    </GateCard>
+    </GateCard>{profileTraining&&<><React.Suspense fallback={null}><ProfileLicenses employeeId={employeeId} inlineAdd/></React.Suspense>{profileTraining.completed}</>}</>
   );
 }
 
 const styles = StyleSheet.create({
   picker: { width: "92%", maxWidth: 600, maxHeight: "80%", padding: 16, gap: 10, borderWidth: 1, borderRadius: 14, backgroundColor: "#242426" },
   pickerRow: { flexDirection: 'row', minWidth: 0, maxWidth: '100%', alignItems: 'stretch' },
-  programLink: { width: 96, flexShrink: 0, flexDirection: 'row', gap: 4, alignItems: 'center', justifyContent: 'flex-end', padding: 8 },
+  programLink: { width: 128, flexShrink: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', padding: 8 },
   pickerOption: { flex: 1, minWidth: 0, minHeight: 56, justifyContent: "center", borderBottomWidth: 1, paddingVertical: 8 },
   certRow: { flexDirection: "row", alignItems: "center", borderWidth: 1, borderRadius: 8, padding: 10, gap: 4 },
   certName: { fontFamily: "Inter_600SemiBold", fontSize: 14 },
   certMeta: { fontFamily: "Inter_400Regular", fontSize: 12, marginTop: 2 },
+  profileCertMeta: {fontFamily:'Inter_400Regular',fontSize:14,lineHeight:20,color:'#ececec'},
   iconBtn: { padding: 6 },
   form: { minWidth: 0, maxWidth: '100%', borderWidth: 1, borderRadius: 10, padding: 12, gap: 6, marginTop: 4 },
-  formTitle: { fontFamily: "Inter_600SemiBold", fontSize: 15, marginBottom: 4 },
+  formTitle: { fontFamily: "Inter_700Bold", fontWeight:'700',fontSize:17,lineHeight:22,marginBottom:4 },
   formActions: { flexDirection: "row", gap: 8, marginTop: 8, alignItems: "center" },
   photoBackdrop: { flex: 1, backgroundColor: "rgba(0,0,0,0.92)", alignItems: "center", justifyContent: "center", padding: 20 },
   photoPreview: { width: "100%", height: "78%" },
   photoClose: { position: "absolute", top: 48, right: 20, width: 40, height: 40, alignItems: "center", justifyContent: "center" },
 });
+
+

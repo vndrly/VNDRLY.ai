@@ -104,7 +104,7 @@ export function GateRow({
   const colors = useColors();
   const standardTreatment = React.useContext(StandardDashboardCompactContext) !== null;
   const density = useGateDashboardRow();
-  const rowStyle = [gateStyle.row, standardTreatment && { minHeight: density.minHeight, paddingTop: 0, paddingBottom: showDivider ? 1 : 0, gap: 11 },
+  const rowStyle = [gateStyle.row, standardTreatment && { minHeight: density.minHeight, paddingTop: 0, paddingBottom: showDivider ? 1 : 0, gap: 8 },
     compactHeight !== undefined && { minHeight: compactHeight, maxHeight: compactHeight }];
   const row = (
     <Pressable
@@ -115,7 +115,7 @@ export function GateRow({
       disabled={disabled}
       onPress={onPress}
       style={({ pressed }) => [
-        trailing ? { flex: 1, flexDirection: "row", alignItems: "center", gap: standardTreatment ? 11 : 10, alignSelf: "stretch" } : rowStyle,
+        trailing ? { flex: 1, flexDirection: "row", alignItems: "center", gap: standardTreatment ? 8 : 10, alignSelf: "stretch" } : rowStyle,
         !showDivider && { borderTopWidth: 0 },
         { opacity: disabled ? 0.45 : pressed ? 0.7 : 1 },
       ]}

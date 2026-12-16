@@ -1,5 +1,5 @@
 import React, { createContext, useContext } from "react";
-import { ActivityIndicator, Text, View, useWindowDimensions } from "react-native";
+import { ActivityIndicator, Text, View, useWindowDimensions,type AccessibilityRole } from "react-native";
 import { ModalPressable as Pressable } from "@/components/ModalDraft";
 import { useColors } from "@/hooks/useColors";
 import type { TogglePillButtonProps } from "@/components/TogglePillButton";
@@ -7,7 +7,7 @@ export type { TogglePillButtonProps } from "@/components/TogglePillButton";
 export const CompactSurfaceButtons = createContext(false);
 
 /** The Work Hub mini-card action keeps the pill button's children and action contract. */
-export default function WorkHubMiniCardButton({ children, compactOnTablet, onPress, disabled, loading, style, textStyle, testID, accessibilityLabel, accessibilityState, solid, inactive }: TogglePillButtonProps) {
+export default function WorkHubMiniCardButton({ children, compactOnTablet, onPress, disabled, loading, style, textStyle, testID, accessibilityLabel, accessibilityState, solid, inactive,accessibilityRole="button" }: TogglePillButtonProps&{accessibilityRole?:AccessibilityRole}) {
   const { primary } = useColors();
   const compactSurface = useContext(CompactSurfaceButtons);
   const { width } = useWindowDimensions();
@@ -15,7 +15,7 @@ export default function WorkHubMiniCardButton({ children, compactOnTablet, onPre
   const plainLabel = labelParts.every(part => typeof part === "string" || typeof part === "number") ? labelParts.join("") : undefined;
   const isDisabled = Boolean(disabled || loading);
   return <Pressable
-    accessibilityRole="button"
+    accessibilityRole={accessibilityRole}
     accessibilityLabel={accessibilityLabel ?? plainLabel}
     accessibilityState={{ ...accessibilityState, disabled: isDisabled, busy: Boolean(loading || accessibilityState?.busy) }}
     disabled={isDisabled}

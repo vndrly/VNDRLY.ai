@@ -51,7 +51,7 @@ export default function CalendarTaskFlyout({ owner, canAssign, triggerLabel = "A
     onSuccess: (results) => {
       setOpen(false); setTask(emptyTask()); setAttachTicket(false); setTicket(null); attempts.current.clear();
       if (ticket) { void qc.invalidateQueries({ queryKey: ["ticket-linked-tasks", ticket.ticketId] }); navigate(`/tickets/${ticket.ticketId}`); }
-      for (const key of ["calendar", "tasks", "dashboard-tasks", "dashboard-task-summary", "dashboard-unassigned", "home"]) void qc.invalidateQueries({ queryKey: ["work-hub", key] });
+      for (const key of ["calendar", "tasks", "dashboard-tasks", "dashboard-task-summary", "home"]) void qc.invalidateQueries({ queryKey: ["work-hub", key] });
     },
   });
   const close = () => { if (!createTask.isPending) { setOpen(false); setTask(emptyTask()); setAttachTicket(false);setTicket(null); attempts.current.clear();createTask.reset(); } };
@@ -66,7 +66,6 @@ export default function CalendarTaskFlyout({ owner, canAssign, triggerLabel = "A
             <label className="grid gap-1">Due (optional)<TicketDateInput type="datetime-local" value={task.dueAt} onChange={event => setTask({ ...task, dueAt: event.target.value })} /></label>
             <label className="grid gap-1">Priority<SiteComSelect aria-label="Priority" value={task.priority} onChange={event => setTask({ ...task, priority: event.target.value })}>{["low", "normal", "high", "urgent"].map(value => <option key={value} value={value}>{value[0].toUpperCase() + value.slice(1)}</option>)}</SiteComSelect></label>
           </div>
-          <p className="hub-task-flyout-hint">{canAssign ? "Assignment is optional. Leave crews and individuals unselected to add this task to the Unassigned Task Hopper." : "Your task will be added to the Unassigned Task Hopper for your company."}</p>
           {canAssign && <details className="hub-task-assignees"><summary>Assign crew or individuals (optional)</summary>
             {people.isError || crews.isError ? <p role="alert">Assignments could not load. You can still add this task unassigned.</p> : <Picker people={people.data ?? []} crews={crews.data ?? []} userIds={task.userIds} crewIds={task.crewIds} onUsers={userIds => setTask({ ...task, userIds })} onCrews={crewIds => setTask({ ...task, crewIds })} />}
           </details>}

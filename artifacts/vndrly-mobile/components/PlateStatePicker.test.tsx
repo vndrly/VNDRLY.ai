@@ -80,9 +80,11 @@ function tap(element: HTMLElement) {
 }
 
 describe("PlateStatePicker", () => {
-  it("puts preferred states first, followed by one alphabetical catalog remainder", () => {
+  it("puts preferred states first, followed by one alphabetical catalog remainder", async () => {
     renderPicker();
     tap(screen.getByRole("button", { name: "Select plate state" }));
+
+    await screen.findByRole("searchbox", { name: "Search states" });
 
     const options = screen.getAllByRole("button", { name: /state option$/i });
     const labels = options.map((option) => option.textContent);
@@ -103,10 +105,10 @@ describe("PlateStatePicker", () => {
     expect(screen.getByText("All states")).toBeTruthy();
   });
 
-  it("filters Texas from the accessible search field and reports the chosen code", () => {
+  it("filters Texas from the accessible search field and reports the chosen code", async () => {
     const { props } = renderPicker();
     tap(screen.getByRole("button", { name: "Select plate state" }));
-    fireEvent.change(screen.getByRole("searchbox", { name: "Search states" }), {
+    fireEvent.change(await screen.findByRole("searchbox", { name: "Search states" }), {
       target: { value: "tex" },
     });
 
@@ -126,28 +128,31 @@ describe("PlateStatePicker", () => {
     expect(props.onChange).not.toHaveBeenCalled();
   });
 
-  it("uses the current dark trigger, menu and search surfaces", () => {
+  it("uses the current dark trigger, menu and search surfaces", async () => {
     expect(PLATE_STATE_PICKER_VISUALS).toEqual({
       compactHeight: 36,
       pillRadius: 999,
-      borderWidth: 2,
-      surface: "#303236",
+      borderWidth: 1,
+      surface: "#303034",
     });
     renderPicker();
     tap(screen.getByRole("button", { name: "Select plate state" }));
-    expect(getComputedStyle(screen.getByTestId("plate-state-picker-trigger")).backgroundColor).toBe("rgb(48, 50, 54)");
-    expect(getComputedStyle(screen.getByRole("dialog", {name:"State issuing tag"})).backgroundColor).toBe("rgb(28, 28, 30)");
-    expect(getComputedStyle(screen.getByRole("searchbox", {name:"Search states"})).backgroundColor).toBe("rgb(48, 50, 54)");
-    expect(screen.getByTestId("modal-safe-close")).toBeTruthy();
+    await screen.findByRole("searchbox", {name:"Search states"});
+    expect(getComputedStyle(screen.getByTestId("plate-state-picker-trigger")).backgroundColor).toBe("rgb(48, 48, 52)");
+    expect(getComputedStyle(screen.getByRole("dialog", {name:"State issuing tag"})).backgroundColor).toBe("rgb(48, 48, 52)");
+    expect(getComputedStyle(screen.getByRole("searchbox", {name:"Search states"})).backgroundColor).toBe("rgb(48, 48, 52)");
+    expect(screen.queryByTestId("modal-safe-close")).toBeNull();
     expect(screen.queryByRole("button", {name:"Close plate state picker"})).toBeNull();
-    expect(screen.getByTestId("modal-safe-cancel")).toBeTruthy();
+    expect(screen.queryByTestId("modal-safe-cancel")).toBeNull();
+    tap(screen.getByLabelText("Dismiss State issuing tag"));
+    expect(screen.queryByRole("dialog", {name:"State issuing tag"})).toBeNull();
   });
 
-  it("gives the open picker an accessible dialog and search control", () => {
+  it("gives the open picker an accessible dialog and search control", async () => {
     renderPicker();
     tap(screen.getByRole("button", { name: "Select plate state" }));
 
-    expect(screen.getByRole("dialog", { name: "State issuing tag" })).toBeTruthy();
+    expect(await screen.findByRole("dialog", { name: "State issuing tag" })).toBeTruthy();
     expect(screen.getByRole("searchbox", { name: "Search states" })).toBeTruthy();
   });
 
@@ -173,11 +178,11 @@ describe("PlateStatePicker", () => {
     consoleError.mockRestore();
   });
 
-  it("closes an open picker and blocks changes when it becomes disabled", () => {
+  it("closes an open picker and blocks changes when it becomes disabled", async () => {
     const onChange = vi.fn();
     const { rerender } = renderPicker({ onChange });
     tap(screen.getByRole("button", { name: "Select plate state" }));
-    fireEvent.change(screen.getByRole("searchbox", { name: "Search states" }), {
+    fireEvent.change(await screen.findByRole("searchbox", { name: "Search states" }), {
       target: { value: "tex" },
     });
 
@@ -202,6 +207,7 @@ describe("PlateStatePicker", () => {
     renderPicker();
 
     tap(screen.getByRole("button", { name: "Seleccionar estado de la placa" }));
+    await screen.findByRole("searchbox", { name: "Buscar estados" });
 
     expect(screen.getByRole("dialog", { name: "Estado emisor de la placa" })).toBeTruthy();
     expect(screen.getByText("Estados preferidos")).toBeTruthy();

@@ -1321,7 +1321,7 @@ function TasksModule({ management = false, assignmentsOnly = false, tasksCardOnl
       </Card>);
   if (tasksCardOnly) return assignmentsCard;
   if (assignmentsOnly) return <>
-    {linkedTask && tasks.data?.some(row => row.id === linkedTask && row.gateHopper && row.assigneeUserId === user?.userId) && <GateTaskHopper taskId={linkedTask} allowCreate={false} personalOnly />}
+    {linkedTask && tasks.data?.some(row => row.id === linkedTask && row.gateHopper && row.assigneeUserId === user?.userId) && <GateTaskHopper taskId={linkedTask} personalOnly />}
     {assignmentsCard}{requiredActionsCard}
     {canManage && <Dialog open={modifyOpen} onOpenChange={setModifyOpen}>
       <VendorEditFlyout className="managed-crews-dialog" title="Modify checklists" logoSrc={brand.logoSquareUrl || brand.logoUrl || undefined} logoAlt={`${brand.name} logo`} onClose={() => setModifyOpen(false)}>
@@ -1331,7 +1331,7 @@ function TasksModule({ management = false, assignmentsOnly = false, tasksCardOnl
   </>;
   return (
     <div className="space-y-4" data-testid={management ? "work-hub-task-management" : "work-hub-personal-tasks"}>
-      {!management && linkedTask && tasks.data?.some(row => row.id === linkedTask && row.gateHopper && row.assigneeUserId === user?.userId) && <GateTaskHopper taskId={linkedTask} allowCreate={false} personalOnly />}
+      {!management && linkedTask && tasks.data?.some(row => row.id === linkedTask && row.gateHopper && row.assigneeUserId === user?.userId) && <GateTaskHopper taskId={linkedTask} personalOnly />}
       {!management && <div className="flex gap-2">{[false,true].map(value=><button key={String(value)} aria-pressed={showCompleted===value} className={showCompleted===value?"font-bold text-primary":"text-foreground"} onClick={()=>setShowCompleted(value)}>{value?"| ":""}{t(value?"workHubLibrary.complete":"workHubLibrary.incomplete")}</button>)}</div>}
       {!management && <AssignedCards completed={showCompleted}/>}
       {!management && <FormCampaignsArea management={false} completed={showCompleted}/>}

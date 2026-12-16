@@ -1,5 +1,6 @@
+import {useConversationTools} from './ConversationTools';
 import React, { useState } from "react";
-import { ScrollView, View } from "react-native";
+import { View } from "react-native";
 import { ModalPressable as Pressable } from "@/components/ModalDraft";
 import { useColors } from "@/hooks/useColors";
 import SphereBackButton from "@/components/SphereBackButton";
@@ -24,20 +25,22 @@ export default function CommunicationsDrawer({ open, onHome, fullscreen, onFulls
   search: string; onSearch: (value: string) => void; section?: string;
 }) {
   const { primary } = useColors();
+  const conversationTools=useConversationTools();
   const [searching, setSearching] = useState(false);
   const select = (view?: string) => { setSearching(false); onSearch(""); if (view) open(`/work-hub/chat?view=${view}`); else onHome(); };
   const tool = (name: WorkHubIconName, label: string, onPress: () => void, selected: boolean) => <Pressable key={label} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected }} onPress={onPress}
-    style={{ width: 32, height: 32, alignItems: "center", justifyContent: "center" }}><WorkHubIcon name={name} color={selected ? primary : "#ececec"} /></Pressable>;
-  return <View testID="communications-drawer" style={{ gap: 8, paddingBottom: 8 }}>
-    <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+    style={{ width: 32, height: 28, alignItems: "center", justifyContent: "center" }}><View style={{ top: -4 }}><WorkHubIcon name={name} color={selected ? primary : "#ececec"} /></View></Pressable>;
+  return <View testID="communications-drawer" style={{ gap: 4, paddingBottom: 0,marginHorizontal:-4 }}>
+    <View style={{ height: 32, flexDirection: "row", alignItems: "center", gap: 8 }}>
       <WorkHubIcon name="radio" color={primary} /><Text accessibilityRole="header" style={{ color: "#ececec", flex: 1, fontFamily: "Inter_700Bold", fontSize: 17, lineHeight: 22 }}>Comms</Text>
-      <SphereBackButton size={33} accessibilityLabel={searching ? "Hide Work Hub search" : "Show Work Hub search"} accessibilityState={{ expanded: searching }} onPress={() => { setSearching(value => !value); if (searching) onSearch(""); }} overlay={<WorkHubIcon name="search" color="#fff" />} />
+      {!section&&<SphereBackButton size={33} accessibilityLabel={searching ? "Hide Work Hub search" : "Show Work Hub search"} accessibilityState={{ expanded: searching }} onPress={() => { setSearching(value => !value); if (searching) onSearch(""); }} overlay={<WorkHubIcon name="search" color="#fff" />} />}
       <SphereBackButton size={33} accessibilityLabel={fullscreen ? "Exit full screen" : "Expand Communications to full screen"} accessibilityState={{ selected: fullscreen }} onPress={onFullscreen} overlay={<WorkHubIcon name={fullscreen ? "minimize-2" : "maximize-2"} color="#fff" />} />
     </View>
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled"><View accessibilityRole="toolbar" accessibilityLabel="Comms menu" style={{ flexDirection: "row", alignItems: "center", gap: 8, borderBottomWidth: 1, borderBottomColor: primary }}>
+    <View accessibilityRole="toolbar" accessibilityLabel="Comms menu" style={{width:'100%', minHeight:28, flexDirection: "row",flexWrap:'wrap', alignItems: "center", gap: 8, borderBottomWidth: 1, borderBottomColor: primary }}>
       {tool("list-todo", "Workspace", () => select(), !section)}
       {sections.map(([view, icon, label]) => tool(icon, label, () => select(view), section === view))}
-    </View></ScrollView>
-    {searching && <WorkHubSearch embedded quiet onOpen={openSearchResult} />}
+      {conversationTools?.tools}
+    </View>
+    {!section&&searching && <WorkHubSearch embedded quiet onOpen={openSearchResult} />}
   </View>;
 }

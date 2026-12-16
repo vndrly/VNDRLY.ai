@@ -10,6 +10,7 @@ vi.mock('@/lib/askv-client-tools',()=>({registerAskVControlAliases:()=>()=>{}}))
 vi.mock('./NativeWorkHubToday',()=>({default:()=>null}));
 vi.mock('./NativeCommunicationsWorkspace',()=>({CommunicationsOverview:()=> <div data-testid="communications-card">Communications</div>}));
 vi.mock('./NativeCalendarPage',()=>({default:()=>null}));
+vi.mock('@/app/(tabs)/profile',()=>({WorkHubProfileCard:()=>null}));
 vi.mock('./MyTasksCard',()=>({default:()=>null}));
 vi.mock('./CreateTaskButton',()=>({default:()=>null}));
 vi.mock('./HomeWorkforce',()=>({default:()=>null}));

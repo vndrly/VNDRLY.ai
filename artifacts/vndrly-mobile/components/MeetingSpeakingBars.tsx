@@ -50,7 +50,6 @@ export default function MeetingSpeakingBars({ active, color }: { active: boolean
     };
   }, [active, foreground, levels, reducedMotion]);
 
-  if (!active) return null;
   return <View accessible={false} style={{ flexDirection: "row", alignItems: "center", gap: 3 }}>
     {REST_HEIGHTS.map((restHeight, index) => <AnimatedBar
       key={index}
@@ -58,7 +57,7 @@ export default function MeetingSpeakingBars({ active, color }: { active: boolean
       dataSet={{ restHeight: String(restHeight) }}
       style={{
         width: 3,
-        height: reducedMotion === false && foreground
+        height: active && reducedMotion === false && foreground
           ? levels[index].interpolate({ inputRange: [0, 1], outputRange: [Math.max(4, restHeight - 2), restHeight + 3] })
           : restHeight,
         borderRadius: 2,

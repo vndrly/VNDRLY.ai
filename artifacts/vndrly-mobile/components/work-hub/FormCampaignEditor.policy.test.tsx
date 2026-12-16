@@ -1,0 +1,32 @@
+import React from 'react';
+import {cleanup,fireEvent,render,screen,waitFor} from '@testing-library/react';
+import {afterEach,expect,it,vi} from 'vitest';
+import {FormCampaignConfigSchema} from '@workspace/api-zod';
+import en from '@/lib/locales/en.json';
+const send=vi.hoisted(()=>vi.fn());
+vi.mock('@/lib/use-form-campaigns',()=>({useFormCampaigns:()=>({data:{forms:[],files:[],people:[]},loading:false,busy:false,uncertain:false,contextKey:'synthetic',send})}));
+vi.mock('@/hooks/useColors',()=>({useColors:()=>({primary:'#00bdd5',text:'#ececec',card:'#242426'})}));
+vi.mock('react-i18next',()=>({useTranslation:()=>({t:(key:string)=>key.split('.').reduce((value:any,part)=>value?.[part],en)??key})}));
+vi.mock('@/components/DismissibleModal',()=>({default:({visible,children}:any)=>visible?<div role="dialog">{children}</div>:null}));
+vi.mock('@/components/ModalDraft',()=>({ModalTextInput:({accessibilityLabel,multiline,value,onChangeText,placeholder}:any)=>multiline?<textarea aria-label={accessibilityLabel} placeholder={placeholder} value={value} onChange={event=>onChangeText(event.target.value)}/>:<input aria-label={accessibilityLabel} placeholder={placeholder} value={value} onChange={event=>onChangeText(event.target.value)}/>,ModalPressable:({children,accessibilityRole,accessibilityLabel,accessibilityState,onPress}:any)=><button role={accessibilityRole} aria-label={accessibilityLabel} aria-checked={accessibilityState?.checked} onClick={onPress}>{children}</button>}));
+vi.mock('../FleetChoiceField',()=>({default:({label,value,options,onChange}:any)=><select aria-label={label} value={value} onChange={event=>onChange(event.target.value)}>{options.map((row:any)=><option key={row.id} value={row.id}>{row.label}</option>)}</select>}));
+vi.mock('../ProfileMiniCardButton',()=>({default:({children,disabled,onPress}:any)=><button disabled={disabled} onClick={onPress}>{children}</button>}));
+import Editor from './FormCampaignEditor';
+afterEach(()=>{cleanup();send.mockReset();});
+it('keeps policy creation policy-only and rejects an empty policy before saving',async()=>{
+ render(<Editor visible policyOnly initial={FormCampaignConfigSchema.parse({kind:'acknowledgement',title:'Safety policy',policyVersion:'1'})} onClose={()=>{}} onSaved={()=>{}}/>);
+ expect(screen.getByRole('heading',{name:'Create policy'})).toBeTruthy();
+ expect(screen.queryByRole('button',{name:'Poll'})).toBeNull();
+ expect(screen.getByText('Employees have 30 days to sign. Overdue policies remain available to sign.')).toBeTruthy();
+ fireEvent.click(screen.getByRole('button',{name:'Review'}));
+ await screen.findByText('Enter policy wording or choose an attachment.');expect(send).not.toHaveBeenCalled();
+});
+it('saves the reviewed draft with the same fixed policy duration and non-push briefing as web',async()=>{
+ send.mockResolvedValue({resource:{campaignId:'10000000-0000-4000-8000-000000000001',state:{version:1}}});
+ render(<Editor visible policyOnly initial={FormCampaignConfigSchema.parse({kind:'acknowledgement',title:'Safety policy',policyVersion:'1',policyText:'Read the site procedure.',durationHours:24,briefing:{enabled:true,hour:8,minute:0,push:true}})} onClose={()=>{}} onSaved={()=>{}}/>);
+ fireEvent.click(screen.getByRole('button',{name:'Review'}));
+ await waitFor(()=>expect(send).toHaveBeenCalledOnce());
+ expect(send.mock.calls[0][0]).toBe('/api/work-hub/form-campaigns');
+ expect(send.mock.calls[0][1]).toMatchObject({kind:'acknowledgement',durationHours:720,policyText:'Read the site procedure.',briefing:{enabled:true,push:false}});
+ await screen.findByRole('button',{name:'Publish'});expect(send.mock.calls.some(([path])=>path.endsWith('/publish'))).toBe(false);
+});

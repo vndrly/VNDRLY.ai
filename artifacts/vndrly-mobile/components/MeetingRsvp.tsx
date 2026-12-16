@@ -1,279 +1,77 @@
-import React, { useEffect, useRef, useState } from "react";
-import { Text, View } from "react-native";
-import { useTranslation } from "react-i18next";
-import * as Crypto from "expo-crypto";
-import {
-  WorkHubCalendarResponseInputSchema,
-  WorkHubCalendarResponseObservationSchema,
-  type WorkHubCalendarResponseObservation,
-} from "@workspace/api-zod";
-import { useAuth } from "@/hooks/use-auth";
-import { apiFetch } from "@/lib/api";
-import {
-  captureAuthScope,
-  isAuthScopeCurrent,
-  subscribeUser,
-  subscribeToken,
-} from "@/lib/auth";
-import {
-  makeRsvpAttempt,
-  submitRsvpAttempt,
-  type RsvpAttempt,
-} from "@/lib/meeting-rsvp";
-import TogglePillButton from "@/components/TogglePillButton";
-import { useColors } from "@/hooks/useColors";
-const copy = {
+import React,{useEffect,useRef,useState} from 'react';
+import {Platform,Text,View} from 'react-native';
+import * as Crypto from 'expo-crypto';
+import * as SecureStore from 'expo-secure-store';
+import {useTranslation} from 'react-i18next';
+import {WorkHubCalendarResponseInputSchema,WorkHubCalendarResponseObservationSchema,WorkHubCalendarResponseResultSchema,type WorkHubCalendarResponseInput,type WorkHubCalendarResponseObservation} from '@workspace/api-zod';
+import {useAuth} from '@/hooks/use-auth';
+import {apiFetch} from '@/lib/api';
+import {captureAuthScope,isAuthScopeCurrent} from '@/lib/auth';
+import TogglePillButton from '@/components/TogglePillButton';
+import {useColors} from '@/hooks/useColors';
+const words = {
   en: {
     title: "Invitation response",
-    accept: "Accept invitation",
-    decline: "Decline invitation",
-    retry: "Check original response",
-    refresh: "Refresh response",
-    error: "Response unavailable. Refresh to review.",
-    unknown: "Not verified for the current schedule",
-    accepted: "Accepted for the current schedule",
-    declined: "Declined for the current schedule",
-    pending: "No saved response",
-    saved: "Response saved. Refresh to view current schedule.",
-    host: "Participant responses",
-    boundary:
-      "RSVP does not verify attendance, microphone use, recording consent, or invitation delivery.",
+    mandatory: "Mandatory attendance",
+    acknowledgement: "Acknowledgement required",
+    refresh: "Read current invitation",
+    accept: "Review acceptance",
+    decline: "Review decline",
+    confirm: "Save my reviewed response",
+    retry: "Check saved response and retry",
+    reReview: "Review changed invitation as a new request",
+    unknown:
+      "Response unverified. Keep this exact request; check its saved result before retrying.",
+    saved:
+      "Your response was recorded. This does not join audio or grant recording consent.",
+    unavailable: "Invitation response is unavailable in this current account.",
+    review: "Review your response to this exact schedule:",
+    scope:
+      "Only recorded responses to this schedule are verified. Attendance and external invitation delivery are separate.",
+    accepted: "Accepted",
+    declined: "Declined",
+    pending: "Pending",
+    unknownResponse: "Unknown",
+    host: "Current participants' recorded responses",
+    own: "Your recorded response",
   },
   es: {
     title: "Respuesta a la invitación",
-    accept: "Aceptar invitación",
-    decline: "Rechazar invitación",
-    retry: "Consultar respuesta original",
-    refresh: "Actualizar respuesta",
-    error: "Respuesta no disponible. Actualiza para revisar.",
-    unknown: "No verificada para el horario actual",
-    accepted: "Aceptada para el horario actual",
-    declined: "Rechazada para el horario actual",
-    pending: "Sin respuesta guardada",
-    saved: "Respuesta guardada. Actualiza para ver el horario actual.",
-    host: "Respuestas de participantes",
-    boundary:
-      "La respuesta no verifica asistencia, uso del micrófono, consentimiento de grabación ni entrega de la invitación.",
+    mandatory: "Asistencia obligatoria",
+    acknowledgement: "Confirmación de recepción obligatoria",
+    refresh: "Leer invitación actual",
+    accept: "Revisar aceptación",
+    decline: "Revisar rechazo",
+    confirm: "Guardar mi respuesta revisada",
+    retry: "Consultar respuesta guardada y reintentar",
+    reReview: "Revisar invitación modificada como solicitud nueva",
+    unknown:
+      "Respuesta sin verificar. Conserve esta solicitud exacta y consulte el resultado antes de reintentar.",
+    saved:
+      "Su respuesta fue guardada. Esto no inicia audio ni autoriza grabación.",
+    unavailable: "La respuesta no está disponible en esta cuenta actual.",
+    review: "Revise su respuesta a este horario exacto:",
+    scope:
+      "Solo se verifican respuestas guardadas para este horario. Asistencia y entrega externa son independientes.",
+    accepted: "Aceptada",
+    declined: "Rechazada",
+    pending: "Pendiente",
+    unknownResponse: "Desconocida",
+    host: "Respuestas guardadas de participantes actuales",
+    own: "Su respuesta guardada",
   },
 };
-export default function MeetingRsvp({
-  occurrenceId,
-}: {
-  occurrenceId: string;
-}) {
-  const { user } = useAuth();
-  const key = [
-    occurrenceId,
-    user?.id,
-    user?.activeMembershipId,
-    user?.vendorId,
-    user?.partnerId,
-  ].join(":");
-  return user ? (
-    <Panel key={key} occurrenceId={occurrenceId} actor={user} />
-  ) : null;
-}
-function Panel({
-  occurrenceId,
-  actor,
-}: {
-  occurrenceId: string;
-  actor: NonNullable<ReturnType<typeof useAuth>["user"]>;
-}) {
-  const { i18n } = useTranslation(),
-    c = copy[i18n.language.startsWith("es") ? "es" : "en"],
-    colors = useColors();
-  const [observation, setObservation] =
-      useState<WorkHubCalendarResponseObservation | null>(null),
-    [error, setError] = useState(false),
-    [busy, setBusy] = useState(false),
-    [attempt, setAttempt] = useState<RsvpAttempt | null>(null),
-    [saved, setSaved] = useState(false);
-  const sending = useRef(false);
-  const generation = useRef(0),
-    mounted = useRef(true);
-  useEffect(() => {
-    mounted.current = true;
-    const invalidate = () => {
-      generation.current++;
-      setObservation(null);
-      setAttempt(null);
-      setSaved(false);
-      setError(true);
-    };
-    const u = subscribeUser(invalidate),
-      t = subscribeToken(invalidate);
-    return () => {
-      mounted.current = false;
-      generation.current++;
-      u();
-      t();
-    };
-  }, []);
-  async function refresh() {
-    const n = ++generation.current,
-      scope = captureAuthScope();
-    setObservation(null);
-    setError(false);
-    setBusy(true);
-    try {
-      const parsed = WorkHubCalendarResponseObservationSchema.parse(
-        await apiFetch(
-          `/api/work-hub/calendar-response/${occurrenceId}/snapshot`,
-          undefined,
-          scope,
-        ),
-      );
-      if (
-        !mounted.current ||
-        n !== generation.current ||
-        !isAuthScopeCurrent(scope)
-      )
-        return;
-      const owner =
-        parsed.snapshot.ownerType === "vendor"
-          ? actor.vendorId
-          : actor.partnerId;
-      if (
-        parsed.actorUserId !== actor.id ||
-        parsed.snapshot.occurrenceId !== occurrenceId ||
-        owner !== parsed.snapshot.ownerId ||
-        (!parsed.canManage &&
-          parsed.responses.some((r) => r.userId !== actor.id))
-      )
-        throw Error("Snapshot identity mismatch");
-      setObservation(parsed);
-    } catch {
-      if (mounted.current && n === generation.current) setError(true);
-    } finally {
-      if (mounted.current && n === generation.current) setBusy(false);
-    }
-  }
-  useEffect(() => {
-    void refresh();
-  }, [occurrenceId]);
-  async function respond(response: "accepted" | "declined", retry = false) {
-    if (sending.current || busy || (!retry && (!observation || attempt)))
-      return;
-    sending.current = true;
-    const n = generation.current,
-      scope = captureAuthScope(),
-      current = () =>
-        mounted.current &&
-        n === generation.current &&
-        isAuthScopeCurrent(scope);
-    setBusy(true);
-    setError(false);
-    try {
-      let exact = attempt;
-      if (!retry) {
-        const input = WorkHubCalendarResponseInputSchema.parse({
-          operationId: Crypto.randomUUID(),
-          occurrenceId,
-          expectedFingerprint: observation!.fingerprint,
-          response,
-        });
-        const hash = await Crypto.digestStringAsync(
-          Crypto.CryptoDigestAlgorithm.SHA256,
-          JSON.stringify({ input, actorUserId: actor.id }),
-        );
-        if (!current()) return;
-        exact = makeRsvpAttempt(input, actor.id, hash);
-        setAttempt(exact);
-      }
-      if (!exact) throw Error("Missing original response");
-      await submitRsvpAttempt(
-        exact,
-        retry,
-        (path, init) => apiFetch(path, init, scope),
-        current,
-      );
-      if (!current()) return;
-      setAttempt(null);
-      setObservation(null);
-      setSaved(true);
-    } catch {
-      if (current()) setError(true);
-    } finally {
-      sending.current = false;
-      if (current()) setBusy(false);
-    }
-  }
-  const own = observation?.responses.find((r) => r.userId === actor.id),
-    label = (r: NonNullable<typeof own>) =>
-      r.scheduleResponseVerified
-        ? r.response === "accepted"
-          ? c.accepted
-          : c.declined
-        : r.response === "pending"
-          ? c.pending
-          : c.unknown;
-  return (
-    <View style={{ gap: 8, paddingVertical: 12 }}>
-      <Text style={{ color: colors.foreground, fontWeight: "700" }}>
-        {c.title}
-      </Text>
-      <Text style={{ color: colors.foreground }}>{c.boundary}</Text>
-      {error && (
-        <Text accessibilityRole="alert" style={{ color: colors.destructive }}>
-          {c.error}
-        </Text>
-      )}
-      {saved && <Text style={{ color: colors.foreground }}>{c.saved}</Text>}
-      {observation && (
-        <Text selectable style={{ color: colors.foreground }}>
-          {observation.snapshot.title}
-          {" · "}
-          {observation.snapshot.startsAt}
-          {" → "}
-          {observation.snapshot.endsAt ?? "—"}
-          {" · "}
-          {observation.snapshot.timezone}
-        </Text>
-      )}
-      {own && <Text style={{ color: colors.foreground }}>{label(own)}</Text>}
-      {observation?.canManage && (
-        <View>
-          <Text style={{ color: colors.foreground }}>{c.host}</Text>
-          {observation.responses.map((r) => (
-            <Text key={r.userId} style={{ color: colors.foreground }}>
-              {r.userId}: {label(r)}
-            </Text>
-          ))}
-        </View>
-      )}
-      {observation &&
-        observation.snapshot.status === "scheduled" &&
-        observation.snapshot.participantUserIds.includes(actor.id) && (
-          <View style={{ flexDirection: "row", gap: 8 }}>
-            <TogglePillButton
-              disabled={busy || !!attempt}
-              onPress={() => void respond("accepted")}
-              color="green"
-            >
-              {c.accept}
-            </TogglePillButton>
-            <TogglePillButton
-              disabled={busy || !!attempt}
-              onPress={() => void respond("declined")}
-              color="red"
-            >
-              {c.decline}
-            </TogglePillButton>
-          </View>
-        )}
-      {attempt ? (
-        <TogglePillButton
-          disabled={busy}
-          onPress={() => void respond(attempt.input.response, true)}
-        >
-          {c.retry}
-        </TogglePillButton>
-      ) : (
-        <TogglePillButton disabled={busy} onPress={() => void refresh()}>
-          {c.refresh}
-        </TogglePillButton>
-      )}
-    </View>
-  );
+
+type Reviewed={input:WorkHubCalendarResponseInput;title:string;startsAt:string;endsAt:string|null;timezone:string};
+export default function MeetingRsvp({occurrenceId,mandatoryAttendance}:{occurrenceId:string;mandatoryAttendance?:boolean}){const {user}=useAuth();if(!user?.id||!user.activeMembershipId||!['vendor','partner','field_employee'].includes(user.role))return null;const identity=JSON.stringify([user.id,user.role,user.activeMembershipId,user.vendorId,user.partnerId]);return <Panel key={identity+occurrenceId} identity={identity} occurrenceId={occurrenceId} actor={user} mandatoryAttendance={mandatoryAttendance}/>;}
+function Panel({identity,occurrenceId,actor,mandatoryAttendance}:{identity:string;occurrenceId:string;actor:NonNullable<ReturnType<typeof useAuth>['user']>;mandatoryAttendance?:boolean}){
+ const {i18n}=useTranslation(),c=words[i18n.language.startsWith('es')?'es':'en'],colors=useColors(),[data,setData]=useState<WorkHubCalendarResponseObservation|null>(null),[attempt,setAttempt]=useState<Reviewed|null>(null),[canReviewAgain,setCanReviewAgain]=useState(false),[busy,setBusy]=useState(false),[message,setMessage]=useState('');const alive=useRef(true),reviewedRef=useRef<Reviewed|null>(null),sending=useRef(false),scope=useRef(captureAuthScope()),storageKey=useRef('');const current=()=>alive.current&&isAuthScopeCurrent(scope.current);
+ async function persist(value:Reviewed|null){if(!storageKey.current)return;if(Platform.OS==='web'){if(value)sessionStorage.setItem(storageKey.current,JSON.stringify(value));else sessionStorage.removeItem(storageKey.current);}else if(value)await SecureStore.setItemAsync(storageKey.current,JSON.stringify(value));else await SecureStore.deleteItemAsync(storageKey.current);}
+ useEffect(()=>{alive.current=true;void(async()=>{storageKey.current='meeting-response.'+await Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA256,identity+':'+occurrenceId);try{const raw=Platform.OS==='web'?sessionStorage.getItem(storageKey.current):await SecureStore.getItemAsync(storageKey.current);if(raw){const parsed=JSON.parse(raw) as Reviewed;parsed.input=WorkHubCalendarResponseInputSchema.parse(parsed.input);if(current()&&parsed.input.occurrenceId===occurrenceId&&typeof parsed.title==='string'&&typeof parsed.startsAt==='string'&&typeof parsed.timezone==='string'){reviewedRef.current=parsed;setAttempt(parsed);}}}catch{}if(current())await load();})();return()=>{alive.current=false;};},[]);
+ async function load(){try{const value=WorkHubCalendarResponseObservationSchema.parse(await apiFetch('/api/work-hub/calendar-response/'+occurrenceId+'/snapshot',undefined,scope.current));if(value.actorUserId!==actor.id||value.snapshot.occurrenceId!==occurrenceId||value.snapshot.ownerType!==(actor.role==='partner'?'partner':'vendor')||value.snapshot.ownerId!==(actor.role==='partner'?actor.partnerId:actor.vendorId)||!value.snapshot.participantUserIds.includes(actor.id)||!value.canManage&&value.responses.some(row=>row.userId!==actor.id))throw Error('Account mismatch');if(current()){setData(value);return value;}}catch{if(current()){setData(null);setMessage(c.unavailable);}}return null;}
+ async function prepare(response:WorkHubCalendarResponseInput['response']){if(!data||reviewedRef.current||sending.current||busy||data.snapshot.status!=='scheduled')return;const next:Reviewed={input:WorkHubCalendarResponseInputSchema.parse({operationId:Crypto.randomUUID(),occurrenceId,expectedFingerprint:data.fingerprint,response}),title:data.snapshot.title,startsAt:data.snapshot.startsAt,endsAt:data.snapshot.endsAt,timezone:data.snapshot.timezone};reviewedRef.current=next;setAttempt(next);setMessage('');await persist(next);}
+ async function validateResult(value:unknown,input:WorkHubCalendarResponseInput){const result=WorkHubCalendarResponseResultSchema.parse(value),r=result.receipt;if(!r)return null;const hash=await Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA256,JSON.stringify({input:WorkHubCalendarResponseInputSchema.parse(input),actorUserId:actor.id}));if(r.operationId!==input.operationId||r.occurrenceId!==input.occurrenceId||r.actorUserId!==actor.id||r.response!==input.response||r.scheduleFingerprint!==input.expectedFingerprint||r.commandFingerprint!==hash)throw Error('Receipt mismatch');return r;}
+ async function save(){if(!attempt||sending.current||busy)return;sending.current=true;setBusy(true);setCanReviewAgain(false);const input=attempt.input;try{const receipt=await validateResult(await apiFetch('/api/work-hub/calendar-response/readback',{method:'POST',body:JSON.stringify(input)},scope.current),input);if(!current())return;if(!receipt){const latest=await load();if(!current())return;if(!latest)throw Error('Invitation unavailable');if(latest.fingerprint!==input.expectedFingerprint||latest.snapshot.status!=='scheduled'){setCanReviewAgain(true);throw Error('Schedule changed');}const saved=await validateResult(await apiFetch('/api/work-hub/calendar-response/execute',{method:'POST',body:JSON.stringify(input)},scope.current),input);if(!saved)throw Error('Missing saved receipt');}if(!current())return;await persist(null);reviewedRef.current=null;setAttempt(null);setData(null);setMessage(c.saved);await load();}catch{if(current())setMessage(c.unknown);}finally{sending.current=false;if(current())setBusy(false);}}
+ const text={color:colors.foreground,fontFamily:'Inter_400Regular',fontSize:14,lineHeight:20} as const,heading={...text,fontFamily:'Inter_700Bold',fontSize:17,lineHeight:22} as const;const button=(label:string,action:()=>void)=><TogglePillButton height={32} textStyle={{fontFamily:'Inter_400Regular',fontSize:12,fontWeight:'400'}} disabled={busy} onPress={action}>{label}</TogglePillButton>;
+ return <View accessibilityLabel={c.title} style={{marginTop:16,gap:12,borderWidth:1,borderColor:colors.border,borderRadius:8,padding:16}}><Text accessibilityRole="header" style={heading}>{c.title}</Text>{mandatoryAttendance&&<Text style={text}>{c.mandatory}</Text>}{data?.snapshot.attendanceConfirmationRequired&&<Text style={text}>{c.acknowledgement}</Text>}<Text style={text}>{c.scope}</Text>{button(c.refresh,()=>void load())}{data&&<><Text accessibilityRole="header" style={heading}>{data.canManage?c.host:c.own}</Text>{data.responses.map(row=><Text key={row.userId} style={text}>{row.userId===actor.id?c.own:'#'+row.userId} · {row.scheduleResponseVerified?row.response==='accepted'?c.accepted:c.declined:row.response==='pending'?c.pending:c.unknownResponse}</Text>)}{!attempt&&data.snapshot.status==='scheduled'&&<View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}>{button(c.accept,()=>void prepare('accepted'))}{button(c.decline,()=>void prepare('declined'))}</View>}</>}{attempt&&<View style={{gap:8}}><Text style={text}>{c.review} {attempt.title} · {attempt.input.response==='accepted'?c.accepted:c.declined} · {attempt.startsAt} – {attempt.endsAt??''} ({attempt.timezone})</Text>{button(message===c.unknown?c.retry:c.confirm,()=>void save())}</View>}{canReviewAgain&&button(c.reReview,()=>{void persist(null);reviewedRef.current=null;setAttempt(null);setCanReviewAgain(false);setMessage('');})}{!!message&&<Text accessibilityLiveRegion="polite" style={text}>{message}</Text>}</View>;
 }

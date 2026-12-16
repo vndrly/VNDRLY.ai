@@ -9,8 +9,8 @@ import { GateActivityWatchRows } from "./GateDashboardWatchCard";
 type Gate = { id: string; siteId: number; siteName: string };
 
 /** The website Gate Map's activity panel (gate-map-activity-panel.tsx): the chosen gate, or every site once. */
-export default function GateMapActivityPanelNative({ gates, selectedGateId, userId, membershipId, es, loadingMap, mapError, leading, contentOnly = false }: {
-  gates: Gate[]; selectedGateId: string | null; userId: number; membershipId?: number | null; es: boolean; loadingMap: boolean; mapError: boolean; leading?: React.ReactNode; contentOnly?: boolean;
+export default function GateMapActivityPanelNative({ gates, selectedGateId, userId, membershipId, es, loadingMap, mapError, leading, contentOnly = false, onHandoff }: {
+  gates: Gate[]; selectedGateId: string | null; userId: number; membershipId?: number | null; es: boolean; loadingMap: boolean; mapError: boolean; leading?: React.ReactNode; contentOnly?: boolean; onHandoff?: () => void;
 }) {
   // Fetch each authorized site, then count each explicit parallel group once.
   const selected = gates.find(gate => gate.id === selectedGateId);
@@ -23,7 +23,7 @@ export default function GateMapActivityPanelNative({ gates, selectedGateId, user
   const states = Array.isArray(activity.data) ? activity.data : [];
   const current = states.find(state => state.station.id === selectedGateId) ?? states[0];
   const watchLeading = <>
-    <GateActivityWatchRows stationId={current?.station.id ?? selected?.id ?? ""} current={current} liveScope={selected?.id ? `gate-station:${selected.id}` : undefined} />
+    <GateActivityWatchRows stationId={current?.station.id ?? selected?.id ?? ""} current={current} liveScope={selected?.id ? `gate-station:${selected.id}` : undefined} onHandoff={onHandoff} />
     {leading}
   </>;
   if (loadingMap || mapError) {

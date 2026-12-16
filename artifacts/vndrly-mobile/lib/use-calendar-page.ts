@@ -10,11 +10,12 @@ import type { ProjectTimelineContext } from "./calendar-project-timeline";
 export const calendarKinds = ["Meeting", "Shift", "Task", "Event", "Field Ticket", "Fleet Run"] as const;
 export type CalendarKind = typeof calendarKinds[number];
 type RecordFields = {
-  id: string | number; title?: string | null; startsAt?: string | null; endsAt?: string | null; timezone?: string | null;
+  id: string | number; title?: string | null; startsAt?: string | null; endsAt?: string | null; timezone?: string | null; allDay?:boolean; timeBasis?:string; linkedTicketId?:number|null;
   siteName?: string | null; locationName?: string | null; employeeName?: string | null; crewName?: string | null;
   subcontractorName?: string | null; status?: string | null; milestoneStatus?: string | null;
   projectName?: string | null; instructions?: string | null; description?: string | null;
   gateStationId?: string | null; siteLocationId?: number | null; priority?: string | null; urgent?: boolean;
+  assigneeUserId?:number|null;assigneeUserIds?:number[];workerUserId?:number|null;assignees?:{userId:number;name:string}[];assignmentStatuses?:string[];scheduleStatus?:string|null;
 };
 export type CalendarRecord = RecordFields & { kind: CalendarKind; route?: string; milliseconds?: number; recorded?: boolean };
 type CalendarResponse = {
@@ -23,7 +24,7 @@ type CalendarResponse = {
   meetings: { item: { occurrence: RecordFields; meeting: { title?: string | null; calendarEvent?: boolean; agenda?: string | null } } }[];
 };
 export type CalendarChannel = { id: string; name?: string; channelName?: string; unreadCount?: number };
-export const defaultCalendarFilters: ProjectTimelineContext["filters"] = { search: "", site: "all", kind: "all", status: "all" };
+export const defaultCalendarFilters: ProjectTimelineContext["filters"] = { search: "", employee:'all', site: "all", kind: "all", status: "all" };
 
 export function filterCalendarRecords(items: CalendarRecord[], filters: ProjectTimelineContext["filters"]) {
   const needle = filters.search.trim().toLowerCase();
@@ -31,8 +32,9 @@ export function filterCalendarRecords(items: CalendarRecord[], filters: ProjectT
     const site = item.siteName ?? item.locationName ?? "";
     const searchable = [item.title, item.projectName, item.employeeName, item.crewName, item.subcontractorName, site].filter(Boolean).join(" ").toLowerCase();
     return (!needle || searchable.includes(needle)) && (filters.site === "all" || filters.site === site)
+      && (!filters.employee || filters.employee==='all' || item.assigneeUserIds?.includes(Number(filters.employee)) || item.assigneeUserId===Number(filters.employee) || item.workerUserId===Number(filters.employee))
       && (filters.kind === "all" || filters.kind === item.kind)
-      && (filters.status === "all" || filters.status === (item.milestoneStatus ?? item.status));
+      && (filters.status === "all" || filters.status === (item.scheduleStatus ?? item.status ?? item.milestoneStatus) || item.assignmentStatuses?.includes(filters.status));
   });
 }
 
@@ -109,7 +111,7 @@ export function useCalendarPage(range: { start: string; end: string }, employeeV
   const items: CalendarRecord[] = authorized ? [
     ...(workday.data?.shifts ?? []).map(shift => ({
       id: `workday-${shift.id}`, kind: "Shift" as const, startsAt: shift.startedAt, endsAt: shift.endedAt,
-      timezone: shift.timezone, status: shift.state, recorded: true, milliseconds: shift.milliseconds,
+      timezone: shift.timezone, status: shift.state, recorded: true, milliseconds: shift.milliseconds, workerUserId:clockId, employeeName:employeeView?employee.data?.employee.name:user?.displayName,
       title: employeeView ? `${employee.data?.employee.name ?? ""} — recorded shift` : "My recorded shift",
     })),
     ...(calendar.data?.shifts ?? []).map(({ item }) => ({ ...item, kind: "Shift" as const })),
@@ -118,7 +120,7 @@ export function useCalendarPage(range: { start: string; end: string }, employeeV
       description: item.gateHopper?.completionNote ?? item.description,
     })),
     ...(calendar.data?.meetings ?? []).map(({ item }) => ({
-      ...item.occurrence, kind: (item.meeting.calendarEvent ? "Event" : "Meeting") as CalendarKind,
+      ...item.occurrence, kind: "Meeting" as CalendarKind,
       title: item.meeting.title, description: item.meeting.agenda,
     })),
     ...(operations.data?.items ?? []).map(item => ({

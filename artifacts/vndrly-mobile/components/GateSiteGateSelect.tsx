@@ -179,10 +179,10 @@ export default function GateSiteGateSelect({
           testID="site-gate-selector"
           style={{
             minHeight: selectorHeight,
-            borderWidth: 2,
+            borderWidth: gatePage ? 1 : 2,
             borderColor: colors.primary,
             borderRadius: selectorHeight / 2,
-            backgroundColor: gatePage ? "#303236" : undefined,
+            backgroundColor: gatePage ? "#303034" : undefined,
             paddingHorizontal: 12,
             justifyContent: "center",
           }}
@@ -293,7 +293,7 @@ export default function GateSiteGateSelect({
           }}
         >
           <View
-            style={anchored ? { position: "absolute", left: anchored.x, width: anchored.width, top: anchored.y + anchored.height + dropdownHeight + 4 <= viewport.height ? anchored.y + anchored.height + 4 : Math.max(0, anchored.y - dropdownHeight - 4), maxHeight: dropdownHeight, borderRadius: 8, borderWidth: 1, borderColor: colors.primary, backgroundColor: "#303236", paddingVertical: 2 } : {
+            style={anchored ? { position: "absolute", left: anchored.x, width: anchored.width, top: anchored.y + anchored.height + dropdownHeight + 4 <= viewport.height ? anchored.y + anchored.height + 4 : Math.max(0, anchored.y - dropdownHeight - 4), maxHeight: dropdownHeight, borderRadius: 8, borderWidth: 1, borderColor: colors.primary, backgroundColor: "#303034", paddingVertical: 2 } : {
               width: 375,
               maxWidth: "100%",
               maxHeight: "70%",

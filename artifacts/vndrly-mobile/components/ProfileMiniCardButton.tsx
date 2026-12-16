@@ -1,11 +1,12 @@
 import { ModalPressable as Pressable } from "@/components/ModalDraft";
 import React, { useContext } from "react";
 import { CompactSurfaceButtons } from "@/components/work-hub/WorkHubMiniCardButton";
-import { ActivityIndicator, StyleSheet, Text } from "react-native";
+import { ActivityIndicator, StyleSheet, Text, type StyleProp, type ViewStyle,type AccessibilityState } from "react-native";
 
-export default function ProfileMiniCardButton({ children, borderColor, onPress, loading = false, disabled, testID, inHeader = false, numberOfLines, accessibilityLabel, selected, icon }: {
+export default function ProfileMiniCardButton({ children, borderColor, onPress, loading = false, disabled, testID, inHeader = false, numberOfLines, accessibilityLabel, selected, icon, style,accessibilityState }: {
   children: string;
   icon?: React.ReactNode;
+  style?:StyleProp<ViewStyle>;
   borderColor: string;
   onPress: () => void;
   loading?: boolean;
@@ -15,13 +16,14 @@ export default function ProfileMiniCardButton({ children, borderColor, onPress, 
   numberOfLines?: number;
   accessibilityLabel?: string;
   selected?: boolean;
+  accessibilityState?:AccessibilityState;
 }) {
   const compactSurface = useContext(CompactSurfaceButtons);
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? children}
-      accessibilityState={{ busy: loading, disabled: disabled || loading, selected }}
+      accessibilityState={{...accessibilityState, busy: loading, disabled: disabled || loading, selected }}
       aria-pressed={selected}
       disabled={disabled || loading}
       onPress={onPress}
@@ -33,6 +35,7 @@ export default function ProfileMiniCardButton({ children, borderColor, onPress, 
         selected && { backgroundColor: "#3a3d42" },
         pressed && { backgroundColor: "#353539" },
         compactSurface && { height: 32, minHeight: 32, maxHeight: 32, paddingVertical: 0 },
+        style,
       ]}
     >
       {loading && <ActivityIndicator size="small" color={borderColor} />}

@@ -1,13 +1,22 @@
 import React, {useState} from "react";
 import { cleanup, fireEvent, render } from "@testing-library/react";
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import DismissibleModal from "./DismissibleModal";
 import GateIncidentReportNative, { type GateIncidentReportData } from "./gate/GateIncidentReportNative";
-import { Alert } from "react-native";
+import { Alert, Platform } from "react-native";
 import { ModalTextInput, ModalPressable } from "./ModalDraft";
 import { overlayOwner, setWebOverlayOwner } from "@/lib/overlay-owner";
 vi.mock("expo-router", () => ({router:{push:vi.fn()}}));
-afterEach(cleanup);
+const originalOS=Platform.OS;
+beforeEach(()=>{Object.defineProperty(Platform,'OS',{value:'ios',configurable:true,writable:true});});
+afterEach(()=>{cleanup();Object.defineProperty(Platform,'OS',{value:originalOS,configurable:true,writable:true});vi.restoreAllMocks();});
+it('keeps an edited preview draft on cancel and closes only after browser confirmation',()=>{
+ Object.defineProperty(Platform,'OS',{value:'web',configurable:true,writable:true});
+ const confirm=vi.spyOn(window,'confirm').mockReturnValue(false),close=vi.fn();
+ const view=render(<DismissibleModal visible hasUnsavedChanges onRequestClose={close}/>);
+ fireEvent.click(view.getByTestId('modal-safe-close'));expect(confirm).toHaveBeenCalledOnce();expect(close).not.toHaveBeenCalled();
+ confirm.mockReturnValue(true);fireEvent.click(view.getByTestId('modal-safe-close'));expect(close).toHaveBeenCalledOnce();
+});
 it("protects picker-only drafts as well as typed text",()=>{
  const alert=vi.spyOn(Alert,'alert').mockImplementation(()=>{}),close=vi.fn();
  function Form(){const[value,setValue]=useState('First');return <DismissibleModal visible draftValue={value} onRequestClose={close}><ModalPressable onPress={()=>setValue('Second')}>Choose second</ModalPressable></DismissibleModal>}

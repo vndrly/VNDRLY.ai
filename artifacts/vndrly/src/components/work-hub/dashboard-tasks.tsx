@@ -2,11 +2,11 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { Link, useLocation, useSearch } from "wouter";
-import { Bell, CheckCircle2, CheckSquare2, ChevronRight, CirclePause, ClipboardList, ClockAlert, PlayCircle } from "lucide-react";
+import { Bell, CheckCircle2, CheckSquare2, ChevronRight, CirclePause, ClockAlert, PlayCircle } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import CalendarTaskFlyout from "./calendar-task-flyout";
 import { isWorkHubAdmin, ownerForUser, workHubRequest } from "@/lib/work-hub-client";
-import { dashboardTaskGroup, dashboardTasksForGroup, isStaleDashboardTask, isUnassignedDashboardTask, readDashboardTaskSummary, readDashboardTasks, readDashboardUnassigned, taskElapsed, type DashboardTaskGroup } from "@/lib/dashboard-tasks";
+import { dashboardTaskGroup, dashboardTasksForGroup, isStaleDashboardTask, isUnassignedDashboardTask, readDashboardTaskSummary, readDashboardTasks, taskElapsed, type DashboardTaskGroup } from "@/lib/dashboard-tasks";
 import DashboardTaskAssignment from "./dashboard-task-assignment";
 import DashboardTaskCompletion from "./dashboard-task-completion";
 import { DashboardTaskTicketLink } from "./dashboard-task-ticket-link";
@@ -35,12 +35,9 @@ export default function DashboardTasks({ liveScope, taskPath = "/work-hub/tasks"
     queryFn: ({ signal }) => readDashboardTasks(path => workHubRequest(path, { signal, cache: "no-store" })),
     enabled: Boolean(user && (selectedTaskId || taskPanel || summary.data === null)), retry: false, refetchInterval: selectedTaskId || taskPanel || summary.data === null ? refreshInterval : false });
   const company = summary.data?.scope === "company" || summary.data === null && tasks.data?.scope === "company";
-  const hopper = useQuery({ queryKey: ["work-hub", "dashboard-unassigned", user?.userId, user?.activeMembershipId, user?.vendorId, user?.partnerId, user?.role, user?.vendorRole],
-    queryFn: ({ signal }) => readDashboardUnassigned(path => workHubRequest(path, { signal, cache: "no-store" })),
-    enabled: Boolean(user && (summary.data?.scope === "self" || summary.data === null && tasks.data?.scope !== "company")), retry: false, refetchInterval: refreshInterval });
   useEffect(() => setPanel(null), [user?.userId, user?.activeMembershipId, user?.vendorId, user?.partnerId, user?.role, user?.vendorRole]);
   useEffect(() => { const timer = setInterval(() => setNow(Date.now()), 30000); return () => clearInterval(timer); }, []);
-  const allTasks = [...new Map([...(tasks.data?.tasks ?? []), ...(hopper.data ?? [])].map(task => [task.id, task])).values()];
+  const allTasks = tasks.data?.tasks ?? [];
   const selectedTask = selectedTaskId ? allTasks.find(task => task.id === selectedTaskId) : undefined;
   const selectedGroup = selectedTask && dashboardTaskGroup(selectedTask, company, now);
   const keepUnassigned = panel === "unassigned" && selectedTask && isUnassignedDashboardTask(selectedTask);
@@ -53,7 +50,6 @@ export default function DashboardTasks({ liveScope, taskPath = "/work-hub/tasks"
   }, [openedTaskId, activePanel]);
   const rows = [
     { key: "new" as const, icon: Bell, label: c("New", "Nuevas") },
-    { key: "unassigned" as const, icon: ClipboardList, label: c("Unassigned", "Sin asignar") },
     { key: "unstarted" as const, icon: CirclePause, label: c("Unstarted", "Sin iniciar") },
     { key: "progress" as const, icon: PlayCircle, label: c("In Progress", "En curso") },
     { key: "stale" as const, icon: ClockAlert, label: c("Stale", "Estancadas") },
@@ -70,21 +66,17 @@ export default function DashboardTasks({ liveScope, taskPath = "/work-hub/tasks"
     setPanel(activePanel === next ? null : next);
   };
   return <WorkspacePanel title={c("Tasks", "Tareas")} subtitle={c("Work assignments, standalone or linked to an existing ticket", "Asignaciones de trabajo, independientes o vinculadas a un ticket existente")} icon={CheckSquare2} className="hub-task-overview" actions={actions ?? (ownerForUser(user) ? <CalendarTaskFlyout owner={ownerForUser(user)!} canAssign={isWorkHubAdmin(user) || user?.vendorRole === "office" || user?.vendorRole === "both"} triggerLabel={c("Create task", "Crear tarea")} /> : undefined)}>
-    {rows.filter(row => !["unassigned"].includes(row.key)).map(row => {
-      const needsHopper = row.key === "unassigned" || row.key === "stale";
-      const selfScope = summary.data?.scope === "self" || summary.data === null && tasks.data?.scope === "self";
-      const selfHopperPending = selfScope && needsHopper && !hopper.data;
-      const failed = summary.isError || summary.data === null && tasks.isError || selfScope && needsHopper && hopper.isError;
-      const group = tasks.data && (!needsHopper || company || hopper.data) ? dashboardTasksForGroup(allTasks, row.key, Boolean(company), now) : undefined;
+    {rows.map(row => {
+      const failed = summary.isError || summary.data === null && tasks.isError;
+      const group = tasks.data ? dashboardTasksForGroup(allTasks, row.key, Boolean(company), now) : undefined;
       const legacyMine = group?.filter(task => (task.gateHopper?.completedById ?? task.assigneeUserId) === user?.userId).length ?? 0;
       const legacyUnassigned = group?.filter(isUnassignedDashboardTask).length ?? 0;
-      const hopperGroup = selfScope && hopper.data ? dashboardTasksForGroup(hopper.data, row.key, false, now) : [];
       const saved = summary.data?.groups[row.key];
-      const total = saved ? saved.total + hopperGroup.length : group?.length;
-      const mine = saved ? saved.mine + hopperGroup.filter(task => (task.gateHopper?.completedById ?? task.assigneeUserId) === user?.userId).length : legacyMine;
-      const unassigned = saved ? saved.unassigned + hopperGroup.filter(isUnassignedDashboardTask).length : legacyUnassigned;
-      const loading = !saved && !group || selfHopperPending && !hopper.isError;
-      const value = failed ? ((typeof window !== "undefined" && /^\/gate(?:\/(?:change-over|map|history|shift-notes))?\/?$/.test(window.location.pathname)) ? "" : ((typeof window !== "undefined" && /^\/work-hub\/?$/.test(window.location.pathname)) ? "" : c("Unavailable", "No disponible"))) : loading || total === undefined ? ((typeof window !== "undefined" && /^\/gate(?:\/(?:change-over|map|history|shift-notes))?\/?$/.test(window.location.pathname)) ? "" : ((typeof window !== "undefined" && /^\/work-hub\/?$/.test(window.location.pathname)) ? "" : c("Loading…", "Cargando…"))) : row.key === "unassigned" ? <span className="hub-task-unassigned-total">{total} {c("total", "total")}</span> : <>
+      const total = saved ? saved.total : group?.length;
+      const mine = saved ? saved.mine : legacyMine;
+      const unassigned = saved ? saved.unassigned : legacyUnassigned;
+      const loading = !saved && !group;
+      const value = failed ? ((typeof window !== "undefined" && /^\/gate(?:\/(?:change-over|map|history|shift-notes))?\/?$/.test(window.location.pathname)) ? "" : ((typeof window !== "undefined" && /^\/work-hub\/?$/.test(window.location.pathname)) ? "" : c("Unavailable", "No disponible"))) : loading || total === undefined ? ((typeof window !== "undefined" && /^\/gate(?:\/(?:change-over|map|history|shift-notes))?\/?$/.test(window.location.pathname)) ? "" : ((typeof window !== "undefined" && /^\/work-hub\/?$/.test(window.location.pathname)) ? "" : c("Loading…", "Cargando…"))) : <>
         {company && <><span className="hub-task-mine">{mine} {c("mine", "mías")}</span> | </>}{total}{company || row.key === "stale" ? ` ${c("total", "total")}` : ""}
 </>;
       return <div data-gate-native-task-group={row.key} className={`hub-task-group${row.key === "stale" ? " hub-task-group-stale" : ""}`} key={row.key}>
@@ -144,7 +136,7 @@ export default function DashboardTasks({ liveScope, taskPath = "/work-hub/tasks"
             </div></div>;
           })}
           {failed ? <>{!(typeof window !== "undefined" && /^\/gate(?:\/(?:change-over|map|history|shift-notes))?\/?$/.test(window.location.pathname)) && <>{!(typeof window !== "undefined" && /^\/work-hub\/?$/.test(window.location.pathname)) && <p role="status">{c("Task records are unavailable.", "Los registros de tareas no están disponibles.")}</p>}</>}</>
-            : tasks.isPending || selfHopperPending ? <>{!(typeof window !== "undefined" && /^\/gate(?:\/(?:change-over|map|history|shift-notes))?\/?$/.test(window.location.pathname)) && <>{!(typeof window !== "undefined" && /^\/work-hub\/?$/.test(window.location.pathname)) && <p role="status">{c("Loading task records…", "Cargando registros de tareas…")}</p>}</>}</>
+            : tasks.isPending ? <>{!(typeof window !== "undefined" && /^\/gate(?:\/(?:change-over|map|history|shift-notes))?\/?$/.test(window.location.pathname)) && <>{!(typeof window !== "undefined" && /^\/work-hub\/?$/.test(window.location.pathname)) && <p role="status">{c("Loading task records…", "Cargando registros de tareas…")}</p>}</>}</>
             : group?.length === 0 && <>{!(typeof window !== "undefined" && /^\/work-hub\/?$/.test(window.location.pathname)) && <p>{c("No tasks in this status.", "No hay tareas con este estado.")}</p>}</>}
         </div>}
       </div>;

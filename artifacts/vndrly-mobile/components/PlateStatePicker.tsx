@@ -1,7 +1,7 @@
 import { ModalPressable as Pressable } from "@/components/ModalDraft";
 import {Feather} from "@expo/vector-icons";
-import SelectionPopup from "./SelectionPopup";
-import React, { useEffect, useId, useMemo, useState } from "react";
+import SelectionPopup, { type SelectionAnchor } from "./SelectionPopup";
+import React, { useEffect, useId, useMemo, useRef, useState } from "react";
 import {
   ScrollView,
   TextInput,
@@ -21,7 +21,7 @@ import { useTranslation } from "react-i18next";
 import { useColors } from "@/hooks/useColors";
 import { brandFocusRing } from "@/lib/brand-focus-ring";
 
-export const PLATE_STATE_PICKER_VISUALS = { compactHeight: 36, pillRadius: 999, borderWidth: 2, surface: "#303236" } as const;
+export const PLATE_STATE_PICKER_VISUALS = { compactHeight: 36, pillRadius: 999, borderWidth: 1, surface: "#303034" } as const;
 
 export interface PlateStatePickerProps {
   value: PlateStateCode | null;
@@ -44,6 +44,8 @@ export function PlateStatePicker({
   const colors = useColors();
   const errorId = useId();
   const [open, setOpen] = useState(false);
+  const [anchor, setAnchor] = useState<SelectionAnchor | null>(null);
+  const triggerRef = useRef<View>(null);
   const [query, setQuery] = useState("");
   const selectedState = useMemo(
     () => US_PLATE_STATES.find((state) => state.code === value) ?? null,
@@ -100,9 +102,12 @@ export function PlateStatePicker({
         accessibilityState={{ disabled, expanded: open }}
         disabled={disabled}
         onPress={() => {
-          if (!disabled) setOpen(true);
+          if (!disabled) triggerRef.current?.measureInWindow((x, y, width, height) => {
+            setAnchor({ x, y, width, height }); setOpen(true);
+          });
         }}
         testID="plate-state-picker-trigger"
+        ref={triggerRef}
         style={[
           styles.trigger,
           {
@@ -117,9 +122,7 @@ export function PlateStatePicker({
             ? `${selectedState.name} (${selectedState.code})`
             : emptyLabel ?? selectLabel}
         </Text>
-        <Text accessibilityElementsHidden style={[styles.chevron, { color: colors.mutedForeground }]}>
-          ▾
-        </Text>
+        <Feather name="chevron-down" size={16} color={colors.primary} />
       </Pressable>
       {error ? (
         <Text
@@ -132,7 +135,7 @@ export function PlateStatePicker({
       ) : null}
 
       {open ? (
-        <SelectionPopup visible label={t("plateStatePicker.label")} onClose={close}>
+        <SelectionPopup visible label={t("plateStatePicker.label")} anchor={anchor} onClose={close}>
               <TextInput
                 role="searchbox"
                 accessibilityLabel={t("plateStatePicker.search")}
@@ -242,10 +245,10 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     justifyContent: "space-between",
     minHeight: PLATE_STATE_PICKER_VISUALS.compactHeight,
-    paddingHorizontal: 14,
+    paddingHorizontal: 12,
+    gap: 8,
   },
-  triggerText: { flex: 1, fontFamily: "Inter_400Regular", fontSize: 16 },
-  chevron: { fontSize: 18, marginLeft: 12 },
+  triggerText: { flex: 1, fontFamily: "Inter_400Regular", fontSize: 14, lineHeight: 20 },
   error: { fontFamily: "Inter_400Regular", fontSize: 13, lineHeight: 18 },
   emptyText: { fontFamily: "Inter_400Regular", fontSize: 15, paddingVertical: 18, textAlign: "center" },
   groupLabel: { fontFamily: "Inter_600SemiBold", fontSize: 13, paddingHorizontal: 12, paddingVertical: 8 },

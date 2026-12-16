@@ -22,7 +22,7 @@ import {
   QueryClient,
   QueryClientProvider,
 } from "@tanstack/react-query";
-import { Navigator, Slot, router, usePathname, useSegments } from "expo-router";
+import { Slot, router, usePathname, useSegments } from "expo-router";
 import {
   rememberMeetingDestination,
   pendingMeetingDestination,
@@ -43,7 +43,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import SafeKeyboardProvider from "@/components/SafeKeyboardProvider";
 import SplashLogo from "@/components/SplashLogo";
-import { AuthProvider } from "@/hooks/use-auth";
+import { AuthProvider, useAuth } from "@/hooks/use-auth";
 import { AskVVoiceProvider } from "@/hooks/use-askv-voice-session";
 import { BrandProvider } from "@/hooks/use-brand";
 import ContextPickerModal from "@/components/ContextPickerModal";
@@ -110,6 +110,17 @@ const queryClient = new QueryClient({
     },
   }),
 });
+
+function AuthScreenLayout({ children }: { children: React.ReactNode }) {
+  const { user } = useAuth();
+  return user && user.role !== "guest" ? <GateAppShell>{children}</GateAppShell> : <>{children}</>;
+}
+
+// Slot forwards navigation-builder options. Keep the navigator itself mounted
+// while applying authenticated chrome inside each screen's navigation boundary.
+const RootSlot = Slot as React.ComponentType<React.ComponentProps<typeof Slot> & {
+  screenLayout: (props: { children: React.ReactNode }) => React.ReactNode;
+}>;
 
 function AuthGate() {
   useEffect(
@@ -402,15 +413,7 @@ function AuthGate() {
   }
 
   return (
-    <Navigator>
-      {hasAuth && role !== "guest" ? (
-        <GateAppShell>
-          <Slot />
-        </GateAppShell>
-      ) : (
-        <Slot />
-      )}
-    </Navigator>
+    <RootSlot screenLayout={AuthScreenLayout} />
   );
 }
 

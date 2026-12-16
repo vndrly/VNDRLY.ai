@@ -1,27 +1,160 @@
-import React,{useRef,useState} from "react";
-import {ScrollView,Text,View} from "react-native";
-import {Ionicons} from "@expo/vector-icons";
-import {useMutation,useQueryClient} from "@tanstack/react-query";
-import {ModalPressable as Pressable,ModalTextInput as TextInput} from "@/components/ModalDraft";
-import DismissibleModal from "@/components/DismissibleModal";
-import ProfileMiniCardButton from "@/components/ProfileMiniCardButton";
-import {useColors} from "@/hooks/useColors";
-import {apiFetch} from "@/lib/api";
-import {mobileCommandEnvelope} from "@/lib/work-hub-mobile";
-import {randomUUID} from "expo-crypto";
-type Match={id:number;siteName:string;owner:{type:"vendor"|"partner";id:number};taskVersion:number};
-export default function TaskTicketLink({taskId,title,linked}:{taskId:string;title:string;linked?:boolean}){
- const colors=useColors(),cache=useQueryClient();
- const [open,setOpen]=useState(false),[number,setNumber]=useState(""),[hours,setHours]=useState(""),[minutes,setMinutes]=useState("0"),[saved,setSaved]=useState(false);
- const attempt=useRef<{fingerprint:string;operationId:string}|null>(null),path=`/api/work-hub/tasks/${encodeURIComponent(taskId)}/ticket-link`;
- const find=useMutation({mutationFn:()=>apiFetch<Match>(`${path}?number=${encodeURIComponent(number.trim())}`)});
- const total=Number(hours)*60+Number(minutes),valid=/^\d+$/.test(hours)&&/^\d+$/.test(minutes)&&Number(minutes)<60&&Number.isSafeInteger(total);
- const link=useMutation({mutationFn:()=>{const ticket=find.data!;const fingerprint=JSON.stringify([ticket.id,ticket.taskVersion,total]);if(attempt.current?.fingerprint!==fingerprint)attempt.current={fingerprint,operationId:randomUUID()};return apiFetch(path,{method:"POST",body:JSON.stringify(mobileCommandEnvelope(ticket.owner,{ticketId:ticket.id,minutesWorked:total},ticket.taskVersion,{kind:"organization",id:ticket.owner.id},attempt.current.operationId))});},onSuccess:()=>{setSaved(true);setOpen(false);void cache.invalidateQueries({queryKey:["work-hub"]});}});
- const input=(label:string,value:string,change:(s:string)=>void,numeric=false)=><View style={{gap:5}}><Text style={{color:"#fff"}}>{label}</Text><TextInput accessibilityLabel={label} value={value} onChangeText={change} keyboardType={numeric?"number-pad":"default"} editable={!link.isPending} style={{minHeight:44,borderWidth:1,borderColor:colors.primary,borderRadius:22,paddingHorizontal:12,color:"#fff"}}/></View>;
- return <><Pressable accessibilityRole="button" accessibilityLabel={`Link task to ticket: ${title}`} disabled={linked||saved} onPress={event=>{event.stopPropagation();setOpen(true);}} style={{width:28,height:28,alignItems:"center",justifyContent:"center",opacity:linked||saved?0.5:1}}><Ionicons name="add" size={18} color={colors.primary}/></Pressable>
- <DismissibleModal visible={open} transparent onRequestClose={()=>{if(!link.isPending)setOpen(false);}} dismissDisabled={link.isPending}><View style={{flex:1,justifyContent:"center",padding:16,backgroundColor:"#0008"}}><ScrollView keyboardShouldPersistTaps="handled" style={{maxHeight:"100%",borderRadius:14,borderWidth:2,borderColor:colors.primary,backgroundColor:"#242426"}} contentContainerStyle={{padding:16,gap:12}}><Text accessibilityRole="header" style={{color:"#ececec",fontSize:18,fontWeight:"700"}}>Link task to ticket</Text>
- {input("Ticket number",number,v=>{setNumber(v);find.reset();})}
- {find.data&&<><Text style={{color:"#fff"}}>{find.data.siteName}</Text>{input("Hours worked",hours,setHours,true)}{input("Minutes",minutes,setMinutes,true)}</>}
- <ProfileMiniCardButton borderColor={colors.primary} disabled={find.data?!valid||link.isPending:!number.trim()||find.isPending} onPress={()=>find.data?link.mutate():find.mutate()}>{find.data?"Link ticket":"Find ticket"}</ProfileMiniCardButton>
- </ScrollView></View></DismissibleModal></>;
+import React, { useRef, useState } from "react";
+import { Text, View, useWindowDimensions } from "react-native";
+import { Feather } from "@expo/vector-icons";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { randomUUID } from "expo-crypto";
+import { ModalPressable as Pressable } from "@/components/ModalDraft";
+import { useAuth } from "@/hooks/use-auth";
+import { useColors } from "@/hooks/useColors";
+import { apiFetch } from "@/lib/api";
+import { captureAuthScope, isAuthScopeCurrent } from "@/lib/auth";
+import { mobileCommandEnvelope, mobileOwner } from "@/lib/work-hub-mobile";
+import TaskTicketPicker, { type TaskTicketSelection } from "./TaskTicketPicker";
+import TaskActionPopover, { type TaskActionAnchor } from "./TaskActionPopover";
+import WorkHubMiniCardButton from "./WorkHubMiniCardButton";
+
+type Props = { taskId: string; title: string; linked?: boolean };
+export default function TaskTicketLink(props: Props) {
+  const { user, activeMembershipId } = useAuth();
+  return (
+    <TicketLink
+      key={JSON.stringify([
+        user?.id,
+        activeMembershipId,
+        user?.vendorId,
+        user?.partnerId,
+        props.taskId,
+      ])}
+      {...props}
+    />
+  );
+}
+function TicketLink({ taskId, title, linked }: Props) {
+  const { width } = useWindowDimensions(),
+    [contentWidth, setContentWidth] = useState(0);
+  const { user } = useAuth(),
+    owner = mobileOwner(user),
+    colors = useColors(),
+    cache = useQueryClient();
+  const [scope] = useState(captureAuthScope),
+    [anchor, setAnchor] = useState<TaskActionAnchor | null>(null),
+    [saved, setSaved] = useState(false),
+    [selection, setSelection] = useState<TaskTicketSelection | null>(null);
+  const trigger = useRef<View>(null),
+    attempt = useRef<{ fingerprint: string; operationId: string } | null>(null);
+  const path = `/api/work-hub/tasks/${encodeURIComponent(taskId)}/ticket-link`;
+  const link = useMutation({
+    mutationFn: async () => {
+      if (!selection?.serviceIds.length)
+        throw Error("Select the ticket services for this task.");
+      const ticket = await apiFetch<{
+        owner: { type: "vendor" | "partner"; id: number };
+        taskVersion: number;
+      }>(`${path}?number=${selection.ticketId}`, {}, scope);
+      const payload = { ...selection, minutesWorked: 0 },
+        fingerprint = JSON.stringify([payload, ticket.taskVersion]);
+      if (attempt.current?.fingerprint !== fingerprint)
+        attempt.current = { fingerprint, operationId: randomUUID() };
+      return apiFetch(
+        path,
+        {
+          method: "POST",
+          body: JSON.stringify(
+            mobileCommandEnvelope(
+              ticket.owner,
+              payload,
+              ticket.taskVersion,
+              { kind: "organization", id: ticket.owner.id },
+              attempt.current.operationId,
+            ),
+          ),
+        },
+        scope,
+      );
+    },
+    onSuccess: () => {
+      if (!isAuthScopeCurrent(scope)) return;
+      setSaved(true);
+      setAnchor(null);
+      void cache.invalidateQueries({
+        queryKey: ["work-hub", "dashboard-tasks"],
+      });
+      void cache.invalidateQueries({
+        queryKey: ["ticket-linked-tasks", selection?.ticketId],
+      });
+    },
+  });
+  const label =
+    linked || saved ? "Task already linked to a ticket" : "Link task to ticket";
+  return (
+    <>
+      <View ref={trigger} collapsable={false}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`${label}: ${title}`}
+          disabled={linked || saved || !owner}
+          onPress={(event) => {
+            event.stopPropagation();
+            trigger.current?.measureInWindow((x, y, width, height) =>
+              setAnchor({ x, y, width, height }),
+            );
+          }}
+          style={{
+            width: 24,
+            height: 24,
+            alignItems: "center",
+            justifyContent: "center",
+            opacity: linked || saved || !owner ? 0.5 : 1,
+          }}
+        >
+          <Feather name="plus" size={16} color={colors.primary} />
+        </Pressable>
+      </View>
+      <TaskActionPopover
+        anchor={anchor}
+        label={label}
+        padding={10}
+        assignmentWidth={Math.min(
+          width - 24,
+          contentWidth ? contentWidth + 24 : 332,
+        )}
+        alignStart
+        busy={link.isPending}
+        onClose={() => {
+          if (!link.isPending) setAnchor(null);
+        }}
+      >
+        {owner && (
+          <TaskTicketPicker
+            owner={owner}
+            value={selection}
+            onChange={setSelection}
+            disabled={link.isPending}
+            onContentWidth={setContentWidth}
+          />
+        )}
+        {!!link.error && (
+          <Text
+            accessibilityRole="alert"
+            style={{
+              color: "#fca5a5",
+              fontFamily: "Inter_400Regular",
+              fontSize: 13,
+              lineHeight: 20,
+            }}
+          >
+            {link.error.message}
+          </Text>
+        )}
+        <View style={{ marginTop: 12, alignItems: "flex-end" }}>
+          <WorkHubMiniCardButton
+            disabled={!selection?.serviceIds.length || link.isPending}
+            onPress={() => link.mutate()}
+          >
+            Attach to ticket
+          </WorkHubMiniCardButton>
+        </View>
+      </TaskActionPopover>
+    </>
+  );
 }

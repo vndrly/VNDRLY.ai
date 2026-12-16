@@ -1,3 +1,4 @@
+import CallAddPersonNative from './work-hub/CallAddPersonNative';
 import type { MeetingSnapshot } from "@workspace/api-client-react/meeting-workspace";
 import { ModalPressable as Pressable } from "@/components/ModalDraft";
 import ProfileMiniCardButton from "@/components/ProfileMiniCardButton";
@@ -25,6 +26,7 @@ type Session = {
   moveAudio: (sourceDeviceId: string) => void;
   disconnect: () => void;
   cancelFailover: () => void;
+  retryTranscription:()=>void;
 };
 type MeetingPeer = { userId: number; deviceId: string; connectionId: string };
 type MeetingIdentity = { deviceId: string; connectionId: string };
@@ -59,10 +61,10 @@ function newConnectionId() {
   return `${hex.slice(0, 4).join("")}-${hex.slice(4, 6).join("")}-${hex.slice(6, 8).join("")}-${hex.slice(8, 10).join("")}-${hex.slice(10).join("")}`;
 }
 
-export type MeetingAudioControls = { label: string; muted: boolean; joined: boolean; disabled: boolean; toggle: () => void; leave: () => void };
+export type MeetingAudioControls = {retryTranscription:()=>void;recording:boolean;error:string;sourceDeviceId:string|null;handoffBusy:boolean;disconnecting:boolean;failoverCountdown:number|null;moveHere:()=>void;disconnect:()=>void;cancelFailover:()=>void; label: string; muted: boolean; joined: boolean; disabled: boolean; toggle: () => void; leave: () => void };
 
 /** Audio stays on the existing VNDRLY signaling service and native WebRTC. */
-export default function WorkHubAudioRoom({ occurrenceId, callId, autoStartCall = false, hostMuted = false, hostMuteGeneration = 0, onControls, onEndCall, onAdd, compact = false }: { compact?: boolean; onControls?: (controls: MeetingAudioControls | null) => void; onEndCall?: () => void; onAdd?: () => void; occurrenceId: string; callId?: string; autoStartCall?: boolean; hostMuted?: boolean; hostMuteGeneration?: number }) {
+export default function WorkHubAudioRoom({ occurrenceId, callId, autoStartCall = false, hostMuted = false, hostMuteGeneration = 0, onControls, onEndCall, onAdd, compact = false,inlineCallControls=false,callExclude=[] }: { inlineCallControls?:boolean;callExclude?:number[];compact?: boolean; onControls?: (controls: MeetingAudioControls | null) => void; onEndCall?: () => void; onAdd?: () => void; occurrenceId: string; callId?: string; autoStartCall?: boolean; hostMuted?: boolean; hostMuteGeneration?: number }) {
   const { t } = useTranslation();
   const colors = useColors();
   const [joined, setJoined] = useState(false);
@@ -171,7 +173,7 @@ export default function WorkHubAudioRoom({ occurrenceId, callId, autoStartCall =
     const peerConnectionByUser = new Map<number, MeetingPeer>();
     let nativeTranscribing = false, nativeTranscriptionPending = false;
     const trackListeners: Array<() => void> = [];
-    const session: Session = { valid: true, token: getCachedToken() ?? undefined, stop: () => {}, toggle: () => {}, forceMute: () => {}, consent: () => {}, moveAudio: () => {}, disconnect: () => {}, cancelFailover: () => {} };
+    const session: Session = { valid: true, token: getCachedToken() ?? undefined, stop: () => {}, toggle: () => {}, forceMute: () => {}, consent: () => {}, moveAudio: () => {}, disconnect: () => {}, cancelFailover: () => {},retryTranscription:()=>{} };
     current.current = session;
     const live = () => session.valid && current.current === session && mounted.current;
     const check = () => { if (!live()) throw cancelled(); };
@@ -202,7 +204,8 @@ export default function WorkHubAudioRoom({ occurrenceId, callId, autoStartCall =
           if (message) setError(message);
         }
       };
-      session.toggle = () => {
+      session.retryTranscription=()=>{if(!live()||localMuted)return;speechFailed=false;setError("");setRecording(recordingActive);reconcileNativeTranscription();};
+    session.toggle = () => {
         localMuted = !localMuted;
         setMuted(localMuted);
         if (room) void room.localParticipant.setMicrophoneEnabled(!localMuted);
@@ -678,14 +681,15 @@ export default function WorkHubAudioRoom({ occurrenceId, callId, autoStartCall =
   const primaryLabel = busy ? t("meetingWorkspace.audio.joining")
     : joined ? hostMuted ? t("meetingWorkspace.mutedByHost", { defaultValue: "Muted by host" }) : muted ? t("meetingWorkspace.audio.unmute") : t("meetingWorkspace.audio.mute")
     : t("meetingWorkspace.audio.join");
-  const latestAction = useRef({ toggle: () => {}, leave: () => {} });
+  const latestAction = useRef({ toggle: () => {}, leave: () => {},moveHere:()=>{},disconnect:()=>{},cancelFailover:()=>{},retryTranscription:()=>{} });
   latestAction.current = {
     toggle: joined ? () => current.current?.toggle() : () => void join(undefined, autoStartCall),
     leave: () => current.current?.stop(undefined, true),
+    moveHere:()=>source?joined?current.current?.moveAudio(source):void join(source):undefined,disconnect:()=>current.current?.disconnect(),cancelFailover:()=>current.current?.cancelFailover(),retryTranscription:()=>current.current?.retryTranscription(),
   };
   useEffect(() => {
-    onControls?.({ label: primaryLabel, muted, joined, disabled: busy || (joined && hostMuted), toggle: () => latestAction.current.toggle(), leave: () => latestAction.current.leave() });
-  }, [onControls, primaryLabel, muted, joined, busy, hostMuted]);
+    onControls?.({retryTranscription:()=>latestAction.current.retryTranscription(),recording,error,sourceDeviceId:source,handoffBusy,disconnecting,failoverCountdown,moveHere:()=>latestAction.current.moveHere(),disconnect:()=>latestAction.current.disconnect(),cancelFailover:()=>latestAction.current.cancelFailover(), label: primaryLabel, muted, joined, disabled: busy || (joined && hostMuted), toggle: () => latestAction.current.toggle(), leave: () => latestAction.current.leave() });
+  }, [onControls, primaryLabel, muted, joined, busy, hostMuted,recording,error,source,handoffBusy,disconnecting,failoverCountdown]);
   useEffect(() => () => onControls?.(null), [onControls]);
   const consentControl = !callId && joined && policy !== null ? (
     <Pressable accessibilityRole="button" accessibilityLabel={consentLabel}
@@ -694,21 +698,21 @@ export default function WorkHubAudioRoom({ occurrenceId, callId, autoStartCall =
       <Text style={{ color: colors.primary }}>{consentLabel}</Text>
     </Pressable>
   ) : null;
-  return <View style={{ gap: 10, flex: callId ? 1 : undefined }}>
-    {callId && <View style={{ flex: 1, minHeight: 280, overflow: "hidden", borderRadius: 16, backgroundColor: "#000" }}>
+  return <View style={{ gap:inlineCallControls?8:10,flex:callId&&!inlineCallControls?1:undefined }}>
+    {callId && !inlineCallControls&&<View style={{ flex: 1, minHeight: 280, overflow: "hidden", borderRadius: 16, backgroundColor: "#000" }}>
       {remoteVideo ? <CallVideo track={remoteVideo} /> : null}
       {localVideo && <View style={{ position: "absolute", right: 12, bottom: 12, width: 104, height: 156, overflow: "hidden", borderRadius: 12, borderWidth: 1, borderColor: "#fff" }}>
         <CallVideo track={localVideo} />
       </View>}
     </View>}
-    {callId && (held || remoteHeld) && <Text style={{ color: colors.text }}>On hold</Text>}
-    <Text style={{ color: colors.text }}>{callId ? (recording ? "Transcription on · company policy" : "Transcription off or paused") : t("meetingWorkspace.audio.status", {
+    {callId && !inlineCallControls&&(held || remoteHeld) && <Text style={{ color: colors.text }}>On hold</Text>}
+    {!inlineCallControls&&<Text style={{ color: colors.text }}>{callId ? (recording ? "Transcription on · company policy" : "Transcription off or paused") : t("meetingWorkspace.audio.status", {
       state: recording ? t("meetingWorkspace.audio.recordingActive") : t("meetingWorkspace.audio.recordingOff"),
-    })}</Text>
+    })}</Text>}
     {!!error && <Text accessibilityRole="alert" style={{ color: colors.destructive }}>{error}</Text>}
     {failoverCountdown !== null && <View accessibilityRole="alert"><Text style={{ color: colors.text }}>{t("meetingWorkspace.audio.failoverCountdown", { count: failoverCountdown, defaultValue: "Audio device disconnected. This microphone will turn on in {{count}} seconds." })}</Text><Pressable accessibilityRole="button" onPress={() => current.current?.cancelFailover()}><Text style={{ color: colors.destructive, padding: 10 }}>{t("meetingWorkspace.audio.cancelFailover", { defaultValue: "Keep microphone off" })}</Text></Pressable></View>}
     {consentControl}
-    <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 12 }}>
+    <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems:"center",gap:inlineCallControls?8:12 }}>
       {!compact && !callId && <Pressable accessibilityRole="button" accessibilityLabel={primaryLabel}
         accessibilityHint={t(joined ? "meetingWorkspace.audio.toggleHint" : "meetingWorkspace.audio.joinHint")}
         style={{ minHeight: 44, justifyContent: "center" }} disabled={busy || (joined && hostMuted)}
@@ -725,9 +729,10 @@ export default function WorkHubAudioRoom({ occurrenceId, callId, autoStartCall =
         {t(busy || handoffBusy ? "workHubDevices.takingOver" : "workHubDevices.takeOver")}
       </ProfileMiniCardButton>}
       {!!callId && <>
-        <WorkHubMiniCardButton color="blue" compactOnTablet accessibilityLabel={held ? "Resume" : "Hold"} onPress={() => callActions.current.hold()}>{held ? "Resume" : "Hold"}</WorkHubMiniCardButton>
-        <WorkHubMiniCardButton color="brand" compactOnTablet accessibilityLabel={videoOn ? "Stop video" : "Video"} onPress={() => callActions.current.video()}>{videoOn ? "Stop video" : "Video"}</WorkHubMiniCardButton>
-        {!!onAdd && <WorkHubMiniCardButton color="green" compactOnTablet accessibilityLabel="Add" onPress={onAdd}>Add</WorkHubMiniCardButton>}
+        <WorkHubMiniCardButton color="blue" compactOnTablet disabled={!joined||busy} accessibilityState={{selected:held}} accessibilityLabel={held ? "Resume" : "Hold"} onPress={() => callActions.current.hold()}>{held ? "Resume" : "Hold"}</WorkHubMiniCardButton>
+        <WorkHubMiniCardButton color="brand" compactOnTablet disabled={!joined||busy} accessibilityState={{selected:videoOn}} accessibilityLabel={videoOn ? "Stop video" : "Video"} onPress={() => callActions.current.video()}>{videoOn ? "Stop video" : "Video"}</WorkHubMiniCardButton>
+        {inlineCallControls&&<CallAddPersonNative callId={callId} exclude={callExclude}/>}
+        {!inlineCallControls&&!!onAdd && <WorkHubMiniCardButton color="green" compactOnTablet accessibilityLabel="Add" onPress={onAdd}>Add</WorkHubMiniCardButton>}
         {source && <ProfileMiniCardButton borderColor="#fff" loading={busy || handoffBusy}
           onPress={() => joined ? current.current?.moveAudio(source) : void join(source)}>
           {t(busy || handoffBusy ? "workHubDevices.takingOver" : "workHubDevices.takeOver")}

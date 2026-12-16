@@ -2,6 +2,7 @@ import path from "node:path";
 import Module from "node:module";
 import React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+vi.mock("@/components/gate/GateAppShell", () => ({ default: ({ children }: React.PropsWithChildren) => <div data-testid="authenticated-shell">{children}</div> }));
 vi.mock("@/components/work-hub/NativeAutoflows", () => ({ NativeAutoflowsProvider: ({ children }: { children: React.ReactNode }) => children }));
 vi.mock("@/lib/notificationBadge", () => ({ useUnreadNotificationCount: () => 0, syncAppIconBadge: vi.fn() }));
 // This shell test exercises layout, not native task/storage registration.
@@ -61,15 +62,17 @@ vi.mock("expo-router", () => {
       return typeof cleanup === "function" ? cleanup : undefined;
     }, [cb]);
   };
-  const Slot = () => ReactLib.createElement("div", { "data-testid": "router-slot" });
+  const Slot = ({ screenLayout }: { screenLayout?: React.ComponentType<React.PropsWithChildren> }) => {
+    const content = ReactLib.createElement("div", { "data-testid": "router-slot" });
+    return screenLayout ? ReactLib.createElement(screenLayout, null, content) : content;
+  };
   return {
     Tabs,
     Stack,
     Slot,
-    Navigator: ({ children }: { children: React.ReactNode }) => children,
     router: { push: vi.fn(), replace: vi.fn(), back: vi.fn() },
     useFocusEffect,
-    usePathname: () => "/(tabs)",
+    usePathname: () => "/work-hub",
     useSegments: () => [],
   };
 });
@@ -132,6 +135,7 @@ vi.mock("@/hooks/use-askv-voice-session", () => ({
 
 vi.mock("@/hooks/use-auth", () => ({
   useAuth: () => ({
+    user: { id: 1, role: "field_employee" },
     availableMemberships: [
       { id: 1, orgType: "vendor", orgName: "Acme Vendor" },
       { id: 2, orgType: "partner", orgName: "Globex Partner" },
@@ -247,9 +251,10 @@ vi.mock("@/lib/sentry", () => ({
 
 vi.mock("@/lib/i18n", () => ({}));
 
-import { render, screen } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 
 beforeEach(() => {
+  cleanup();
   tabsCalls.length = 0;
   stackCalls.length = 0;
 });
@@ -266,6 +271,8 @@ describe("ActiveOrgIndicator wiring (Task #186)", () => {
   it("keeps the root layout Slot-based so the global page background stays visible", async () => {
     const RootLayout = (await import("../_layout")).default;
     render(<RootLayout />);
+    expect(await screen.findByTestId("authenticated-shell", {}, { timeout: 5000 })).toBeTruthy();
+    expect(screen.getByTestId("router-slot")).toBeTruthy();
     expect(tabsCalls).toEqual([]);
     expect(stackCalls).toEqual([]);
   // Like the tab shell above, this includes a cold dynamic import of the real

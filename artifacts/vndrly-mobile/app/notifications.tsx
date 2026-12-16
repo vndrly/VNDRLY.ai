@@ -1,3 +1,8 @@
+import NotificationTreeNative from '@/components/work-hub/NotificationTreeNative';
+import CommsUnreadIconNative from '@/components/work-hub/CommsUnreadIconNative';
+import CommsNotificationDetail from '@/components/work-hub/CommsNotificationDetail';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import {useAuth} from '@/hooks/use-auth';
 import { Feather, Ionicons } from "@expo/vector-icons";
 import { pageSideInset } from "@/lib/screen-insets";
 import { router, Stack, useFocusEffect, useLocalSearchParams, usePathname } from "expo-router";
@@ -23,6 +28,8 @@ import GateStaffingAlerts from "@/components/GateStaffingAlerts";
 import NotificationSendToModal from "@/components/NotificationSendToModal";
 import PortalPageHeader from "@/components/PortalPageHeader";
 import NotificationCategoryCarousel from "@/components/NotificationCategoryCarousel";
+import WorkHubIcon from '@/components/work-hub/WorkHubIcon';
+import {NOTIFICATION_CATEGORY_IDS} from '../../vndrly/src/lib/notification-categories';
 import {useNativeNotificationDemo} from "@/hooks/use-notification-demo";
 import { useNotificationInbox } from "@/hooks/use-notification-inbox";
 import { useColors } from "@/hooks/useColors";
@@ -40,17 +47,22 @@ import {
 // Task 7 supplies localized gate labels and empty copy; defaults keep the staged UI readable.
 const CATEGORY_LABELS: Record<string, string> = { all: "All", schedule: "Calendar", gate_crew: "Gate Crew", messages: "Messages", handoffs: "Handoffs", tasks: "Tasks", compliance: "Compliance", alerts: "Alerts" };
 
-export default function NotificationsScreen({ embedded = false, onBack, popup = false }: { embedded?: boolean; onBack?: () => void; popup?: boolean }) {
+export default function NotificationsScreen({ embedded = false, onBack, popup = false, comms=false }: { embedded?: boolean; onBack?: () => void; popup?: boolean;comms?:boolean }) {
   const colors = useColors();
   const { t } = useTranslation();
   const pathname = usePathname();
   const { width } = useWindowDimensions();
   const { category: categoryParam } = useLocalSearchParams<{ category?: string }>();
-  const { generation, activeCategory, selectCategory, categories, isGate, items:realItems, setItems, loading, refreshing, loadingMore, loadError, rateLimited, retryAfterSeconds, refresh, loadMore, retry } = useNotificationInbox(categoryParam ?? "all");
+  const { generation, activeCategory, selectCategory, categories, isGate, items:realItems, setItems, loading, refreshing, loadingMore, loadError, rateLimited, retryAfterSeconds, refresh, loadMore, retry } = useNotificationInbox(comms ? 'all' : categoryParam ?? "all");
+  const {user}=useAuth(),archiveKey=`vndrly.archived-ticket-comments.${user?.id??0}.${user?.activeMembershipId??0}`;
+  const [archived,setArchived]=useState<number[]>([]);
+  useEffect(()=>{let active=true;setArchived([]);void AsyncStorage.getItem(archiveKey).then(value=>{if(active){try{const ids=JSON.parse(value??'[]');setArchived(Array.isArray(ids)?ids.filter(Number.isSafeInteger):[]);}catch{setArchived([]);}}}).catch(()=>{if(active)setArchived([]);});return()=>{active=false;};},[archiveKey]);
+  const archive=(id:number)=>{if(id<0){if(id===-1||id===-2){demo.remove(-1);demo.remove(-2);}else demo.remove(id);}else setArchived(ids=>{const next=[...new Set([...ids,id])];void AsyncStorage.setItem(archiveKey,JSON.stringify(next)).catch(()=>undefined);return next;});};
   const demo=useNativeNotificationDemo(generation);
-  const items=useMemo(()=>[...new Map([...realItems,...demo.rows].map(item=>[`${item.type}:${item.id}`,item])).values()],[realItems,demo.rows]);
+  const items=useMemo(()=>[...new Map([...realItems,...demo.rows].map(item=>[`${item.type}:${item.id}`,item])).values()].filter(item=>!archived.includes(item.id)),[realItems,demo.rows,archived]);
   const [selected, setSelected] = useState<NotificationRow | null>(null);
   const [sendToItem, setSendToItem] = useState<NotificationRow | null>(null);
+  const [expandedCategories,setExpandedCategories]=useState<string[]>([]);
   useEffect(() => { setSelected(null); setSendToItem(null); }, [generation]);
 
   function timeAgo(iso: string): string {
@@ -101,7 +113,8 @@ export default function NotificationsScreen({ embedded = false, onBack, popup = 
       await apiFetch(`/api/notifications/${id}/read`, { method: "POST" });
       updateItem(id, { isRead: true });
       void syncAppIconBadge();
-    } catch {
+    } catch (cause) {
+      if(comms)throw cause;
       Alert.alert(t("common.error"), t("notifications.actionFailed"));
     }
   };
@@ -160,7 +173,8 @@ export default function NotificationsScreen({ embedded = false, onBack, popup = 
   };
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container,comms&&{backgroundColor:'transparent'}]}>
+      {comms ? <NotificationTreeNative items={items} samples={!!demo.rows.length} onSelect={setSelected} onLoadMore={loadMore} loadingMore={loadingMore}/> : <>
       {!embedded && <Stack.Screen options={{ headerShown: false }} />}
       {!embedded && <PortalPageHeader
         title={t("notifications.title")}
@@ -252,8 +266,10 @@ export default function NotificationsScreen({ embedded = false, onBack, popup = 
         />
       </View>
 
+      </>}
+      {comms&&<CommsNotificationDetail key={generation} onPreviewChange={(id,patch)=>{demo.patch(id,patch);setSelected(current=>current?.id===id?{...current,...patch}:current);}} item={selected} onClose={()=>setSelected(null)} onMarkRead={markRead} onArchive={archive}/>}
       <NotificationActionModal
-        visible={selected !== null}
+        visible={!comms&&selected !== null}
         item={selected}
         typeLabel={selected ? notificationTypeLabel(selected, t) : ""}
         timeAgoLabel={selected ? timeAgo(selected.createdAt) : ""}

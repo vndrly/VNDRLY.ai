@@ -1,3 +1,4 @@
+import WorkHubIcon from './work-hub/WorkHubIcon';
 import TicketMiniCardButton from "./TicketMiniCardButton";
 import { ModalTextInput as TextInput } from "@/components/ModalDraft";
 import { Feather } from "@expo/vector-icons";
@@ -26,12 +27,13 @@ type Props = {
   ticketId: number;
   ticketStatus: string;
   userRole: string | undefined;
+  preview?:boolean;
 };
 
 export default function TicketNudgePanel({
   ticketId,
   ticketStatus,
-  userRole,
+  userRole,preview=false,
 }: Props) {
   const colors = useColors();
   const { t } = useTranslation();
@@ -58,11 +60,12 @@ export default function TicketNudgePanel({
   }, [ticketId]);
 
   useEffect(() => {
-    if (!visible) return;
+    if (!visible||preview) return;
     void loadHistory();
-  }, [visible, loadHistory]);
+  }, [visible, preview, loadHistory]);
 
   const send = async (direction: NudgeDirection) => {
+    if(preview)return;
     setBusy(direction);
     try {
       const body = await apiFetch<{ notifiedCount?: number }>(
@@ -105,7 +108,7 @@ export default function TicketNudgePanel({
       testID="ticket-nudge-panel"
     >
       <View style={styles.header}>
-        <Feather name="bell" size={18} color={colors.primary} />
+        <WorkHubIcon name="bell-ring" size={20} color={colors.primary} />
         <Text style={[styles.title, { color: colors.foreground }]}>
           {t("ticketDetail.nudge.title")}
         </Text>
@@ -130,10 +133,10 @@ export default function TicketNudgePanel({
         testID="input-nudge-message"
       />
       <View style={styles.row}>
-        <TicketMiniCardButton
-          height={40}
+        {directions.up&&<TicketMiniCardButton
+          height={32}
           onPress={() => void send("up")}
-          disabled={!directions.up || busy !== null}
+          disabled={preview || !directions.up || busy !== null}
           inactive={!directions.up}
           loading={busy === "up"}
           style={styles.btn}
@@ -145,11 +148,11 @@ export default function TicketNudgePanel({
               ? t("ticketDetail.nudge.sending")
               : t("ticketDetail.nudge.up")}
           </Text>
-        </TicketMiniCardButton>
-        <TicketMiniCardButton
-          height={40}
+        </TicketMiniCardButton>}
+        {directions.down&&<TicketMiniCardButton
+          height={32}
           onPress={() => void send("down")}
-          disabled={!directions.down || busy !== null}
+          disabled={preview || !directions.down || busy !== null}
           inactive={!directions.down}
           loading={busy === "down"}
           style={styles.btn}
@@ -161,11 +164,9 @@ export default function TicketNudgePanel({
               ? t("ticketDetail.nudge.sending")
               : t("ticketDetail.nudge.down")}
           </Text>
-        </TicketMiniCardButton>
+        </TicketMiniCardButton>}
       </View>
-      {loadingHistory ? (
-        <ActivityIndicator color={colors.primary} style={{ marginTop: 8 }} />
-      ) : history.length > 0 ? (
+      {!loadingHistory && history.length > 0 ? (
         <View style={styles.history} testID="nudge-history">
           <Text style={[styles.historyTitle, { color: colors.mutedForeground }]}>
             {t("ticketDetail.nudge.recent")}
@@ -208,8 +209,8 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   title: {
-    fontFamily: "Inter_600SemiBold",
-    fontSize: 16,
+    fontFamily:"Inter_700Bold",
+    fontSize:17,lineHeight:22,
   },
   sub: {
     fontFamily: "Inter_400Regular",
@@ -229,12 +230,11 @@ const styles = StyleSheet.create({
   },
   row: {
     flexDirection: "row",
-    gap: 10,
-    marginTop: 10,
+    gap:8,flexWrap:"wrap",
+    marginTop:12,
   },
   btn: {
-    flex: 1,
-    minWidth: 0,
+    minWidth:0,
   },
   btnText: {
     color: "#fff",

@@ -1,11 +1,14 @@
 import { ModalPressable as Pressable, ModalTextInput as TextInput } from "@/components/ModalDraft";
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { ScrollView, Text, View } from "react-native";
+import { ScrollView, Text, View, useWindowDimensions } from "react-native";
 import { Audio } from "expo-av";
 import { useTranslation } from "react-i18next";
 import type { MeetingSnapshot } from "@workspace/api-client-react/meeting-workspace";
 
 import TogglePillButton from "@/components/TogglePillButton";
+import GateSelectField from "@/components/GateSelectField";
+import NativeAudioRange from "@/components/work-hub/NativeAudioRange";
+import LocalDateTimeField from "@/components/work-hub/LocalDateTimeField";
 import { useBrand } from "@/hooks/use-brand";
 import { useColors } from "@/hooks/useColors";
 import { apiFetch, getApiBase } from "@/lib/api";
@@ -62,6 +65,8 @@ function absoluteUrl(path: string) {
 
 export default function MeetingReplayWorkspace({ occurrenceId, meeting }: { occurrenceId: string; meeting: MeetingSnapshot }) {
   const colors = useColors();
+  const {width,height}=useWindowDimensions();
+  const [assignOpen,setAssignOpen]=useState(false);
   const { t } = useTranslation();
   const brand = useBrand();
   const [manifest, setManifest] = useState<ReplayManifest | null>(null);
@@ -180,6 +185,13 @@ export default function MeetingReplayWorkspace({ occurrenceId, meeting }: { occu
     setPlaying(true);
   }
 
+  async function seekReplay(next:number) {
+    const position=Math.round(next/250)*250;
+    playheadRef.current=position;setPlaying(false);await soundRef.current?.pauseAsync();
+    if(chunk&&position>=chunk.startsAtMs&&position<chunk.endsAtMs)await soundRef.current?.setPositionAsync(Math.max(0,position-chunk.startsAtMs));
+    setPlayhead(position);
+  }
+
   async function assign() {
     if (assignee === null) return;
     try {
@@ -218,45 +230,34 @@ export default function MeetingReplayWorkspace({ occurrenceId, meeting }: { occu
   const progress = myAssignment ? Math.min(100, Math.round(myAssignment.watchedMs / manifest.occurrence.durationMs * 100)) : null;
   const inGap = manifest.gaps.some((gap) => playhead >= gap.startsAtMs && playhead < gap.endsAtMs);
 
-  return <View accessibilityLabel={t("meetingReplay.label", { defaultValue: "Timed meeting replay" })} style={{ gap: 12, backgroundColor: colors.background }}>
-    <View style={{ backgroundColor: colors.card, borderColor: brand.primary, borderWidth: 1, borderRadius: 14, padding: 12, gap: 8 }}>
-      <Text accessibilityRole="header" selectable style={{ color: "#ffffff", fontWeight: "800", fontSize: 18 }}>{t("meetingReplay.title", { defaultValue: "Watch meeting replay" })}</Text>
+  return <View accessibilityLabel={t("meetingReplay.label", { defaultValue: "Timed meeting replay" })} style={{ marginTop:12,padding:12,borderWidth:1,borderColor:brand.primary,borderRadius:8,backgroundColor:"#3a3d42" }}>
+    <View style={{gap:8}}>
+      <Text accessibilityRole="header" selectable style={{ color: "#ffffff", fontFamily:"Inter_700Bold",fontWeight:"700",fontSize:17,lineHeight:22 }}>{t("meetingReplay.title", { defaultValue: "Watch meeting replay" })}</Text>
       <Text selectable style={{ color: "#ffffff" }}>{manifest.complete ? t("meetingReplay.completeRecording", { defaultValue: "Complete recording" }) : t("meetingReplay.hasGaps", { defaultValue: "Replay includes clearly marked gaps" })}</Text>
       {myAssignment && <Text selectable style={{ color: "#ffffff", fontWeight: "700" }}>{myAssignment.requirement === "required" ? t("meetingReplay.required", { defaultValue: "Required" }) : t("meetingReplay.optional", { defaultValue: "Optional" })} · {myAssignment.status === "completed" ? t("meetingReplay.completed", { defaultValue: "Completed" }) : `${progress}%`}</Text>}
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-        <TogglePillButton color="brand" solid accessibilityLabel={playing ? t("meetingReplay.pause", { defaultValue: "Pause" }) : t("meetingReplay.play", { defaultValue: "Play" })} onPress={() => void togglePlayback()} style={{ flex: 0 }}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 12,marginVertical:12 }}>
+        <TogglePillButton color="brand" solid accessibilityLabel={playing ? t("meetingReplay.pause", { defaultValue: "Pause" }) : t("meetingReplay.play", { defaultValue: "Play" })} onPress={() => void togglePlayback()} style={{ flex:0,height:32,minHeight:32 }}>
           {playing ? t("meetingReplay.pause", { defaultValue: "Pause" }) : t("meetingReplay.play", { defaultValue: "Play" })}
         </TogglePillButton>
         <Text selectable style={{ color: "#ffffff", fontVariant: ["tabular-nums"] }}>{clock(playhead)} / {clock(manifest.occurrence.durationMs)}</Text>
       </View>
-      <View accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: manifest.occurrence.durationMs, now: playhead }} style={{ height: 8, borderRadius: 4, backgroundColor: "#27292d", overflow: "hidden" }}>
-        <View style={{ height: "100%", width: `${Math.min(100, playhead / manifest.occurrence.durationMs * 100)}%`, backgroundColor: brand.primary }} />
-      </View>
+      <NativeAudioRange label={t("meetingReplay.timeline",{defaultValue:"Replay timeline"})} value={playhead} maximum={manifest.occurrence.durationMs} color={brand.primary} onChange={next=>void seekReplay(next)}/>
       {inGap && <Text accessibilityLiveRegion="polite" selectable style={{ color: "#ffffff" }}>{t("meetingReplay.gap", { defaultValue: "This portion of the meeting has no recorded audio." })}</Text>}
       {!!error && <Text accessibilityRole="alert" selectable style={{ color: "#ffffff" }}>{error}</Text>}
     </View>
 
-    <ScrollView accessibilityLabel={t("meetingReplay.events", { defaultValue: "Meeting replay events" })} style={{ maxHeight: 360 }} contentContainerStyle={{ gap: 8 }}>
+    <ScrollView accessibilityLabel={t("meetingReplay.events", { defaultValue: "Meeting replay events" })} style={{ height:Math.max(180,Math.min(height*.45,480)),minHeight:180 }} contentContainerStyle={{ gap: 8 }}>
       {visibleEvents.map((event) => {
         const name = String(event.payload.displayName ?? (event.type === "askv_answer" ? "V" : t("meetingReplay.attendee", { defaultValue: "Attendee" })));
         const text = String(event.payload.text ?? event.payload.body ?? event.payload.fileName ?? event.payload.reason ?? "");
-        return <View key={event.key} style={{ backgroundColor: colors.card, borderRadius: 12, padding: 10, gap: 4 }}>
-          <View style={{ flexDirection: "row", justifyContent: "space-between", gap: 8 }}><Text selectable style={{ color: name === "V" ? "#ffffff" : brand.primary, fontWeight: "800" }}>{name}</Text><Text selectable style={{ color: "#ffffff" }}>{clock(event.offsetMs)}</Text></View>
-          <Text selectable style={{ color: "#ffffff" }}>{text}</Text>
-          {event.type === "file" && typeof event.payload.downloadPath === "string" && <TogglePillButton color="brand" accessibilityLabel={t("meetingReplay.openFile", { defaultValue: "Open shared file" })} onPress={() => void openReplayFile(event)}>{t("meetingReplay.openFile", { defaultValue: "Open shared file" })}</TogglePillButton>}
+        return <View key={event.key} style={{ backgroundColor:"#454548",borderRadius:16,paddingVertical:10,paddingHorizontal:12,maxWidth:width<=640?"95%":"88%", gap: 4 }}>
+          <View style={{ flexDirection: "row", justifyContent: "space-between", gap: 8 }}><Text selectable style={{ color: name === "V" ? "#ffffff" : brand.primary, fontWeight:"700",fontFamily:"Inter_700Bold",fontSize:12 }}>{name}</Text><Text selectable style={{ color:"#aeb3bb",fontSize:10 }}>{clock(event.offsetMs)}</Text></View>
+          <Text selectable style={{color:"#ececec",fontSize:14,lineHeight:20.3,fontFamily:"Inter_400Regular"}}>{text}</Text>
+          {event.type === "file" && typeof event.payload.downloadPath === "string" && <Pressable accessibilityRole="link" onPress={()=>void openReplayFile(event)}><Text style={{color:brand.primary,textDecorationLine:"underline"}}>{t("meetingReplay.openFile",{defaultValue:"Open shared file"})}</Text></Pressable>}
         </View>;
       })}
     </ScrollView>
 
-    {meeting.canManage && <View style={{ backgroundColor: colors.card, borderRadius: 14, padding: 12, gap: 10 }}>
-      <Text accessibilityRole="header" selectable style={{ color: "#ffffff", fontWeight: "800" }}>{t("meetingReplay.assignCatchUp", { defaultValue: "Assign catch-up" })}</Text>
-      {meeting.participants.filter((person) => person.role !== "host" && !person.removedAt).map((person) => <Pressable key={person.userId} accessibilityRole="button" accessibilityLabel={t("meetingReplay.selectAttendee", { defaultValue: "Select {{name}}", name: person.displayName })} accessibilityState={{ selected: assignee === person.userId }} onPress={() => setAssignee(person.userId)} style={{ minHeight: 44, justifyContent: "center" }}><Text style={{ color: assignee === person.userId ? brand.primary : "#ffffff", fontWeight: "700" }}>{person.displayName}</Text></Pressable>)}
-      <View style={{ flexDirection: "row", gap: 8 }}>
-        {(["required", "optional"] as const).map((value) => <TogglePillButton key={value} color="brand" solid={requirement === value} accessibilityLabel={value === "required" ? t("meetingReplay.required", { defaultValue: "Required" }) : t("meetingReplay.optional", { defaultValue: "Optional" })} accessibilityState={{ selected: requirement === value }} onPress={() => setRequirement(value)} style={{ flex: 1 }}>{value === "required" ? t("meetingReplay.required", { defaultValue: "Required" }) : t("meetingReplay.optional", { defaultValue: "Optional" })}</TogglePillButton>)}
-      </View>
-      <TextInput accessibilityLabel={t("meetingReplay.dueDate", { defaultValue: "Due date" })} value={dueAt} onChangeText={setDueAt} placeholder="YYYY-MM-DD HH:mm" placeholderTextColor="#c7cbd1" style={{ color: "#ffffff", backgroundColor: colors.background, borderRadius: 10, padding: 12 }} />
-      <TogglePillButton color="brand" solid accessibilityLabel={t("meetingReplay.assign", { defaultValue: "Assign" })} disabled={assignee === null} onPress={() => void assign()}>{t("meetingReplay.assign", { defaultValue: "Assign" })}</TogglePillButton>
-      {assignments.map((row) => <Text key={row.id} selectable style={{ color: "#ffffff" }}>{meeting.participants.find((person) => person.userId === row.assigneeUserId)?.displayName ?? t("meetingReplay.attendee", { defaultValue: "Attendee" })} · {row.requirement} · {row.status}</Text>)}
-    </View>}
+    {meeting.canManage && <View style={{marginTop:12,padding:12}}><Pressable accessibilityRole="button" accessibilityState={{expanded:assignOpen}} onPress={()=>setAssignOpen(value=>!value)}><Text style={{color:'#ececec',fontFamily:'Inter_700Bold',fontSize:14}}>{assignOpen?'▾':'▸'} {t('meetingReplay.assignCatchUp',{defaultValue:'Assign catch-up'})}</Text></Pressable>{assignOpen&&<><View style={{flexDirection:'row',flexWrap:'wrap',gap:8,marginTop:10}}><View style={{minWidth:160,flex:1}}><GateSelectField label={t('meetingReplay.assignee',{defaultValue:'Attendee'})} value={assignee===null?'':String(assignee)} onChange={value=>setAssignee(value?Number(value):null)} options={[{value:'',label:t('meetingReplay.chooseAttendee',{defaultValue:'Choose attendee'})},...meeting.participants.filter(person=>person.role!=='host'&&!person.removedAt).map(person=>({value:String(person.userId),label:person.displayName}))]}/></View><View style={{minWidth:120}}><GateSelectField label={t('meetingReplay.requirement',{defaultValue:'Requirement'})} value={requirement} onChange={value=>setRequirement(value as 'required'|'optional')} options={[{value:'required',label:t('meetingReplay.required',{defaultValue:'Required'})},{value:'optional',label:t('meetingReplay.optional',{defaultValue:'Optional'})}]}/></View><LocalDateTimeField hideLabel label={t('meetingReplay.dueDate',{defaultValue:'Due date'})} value={dueAt} onChange={setDueAt}/><TogglePillButton color="brand" solid style={{height:32,minHeight:32}} disabled={assignee===null} onPress={()=>void assign()}>{t('meetingReplay.assign',{defaultValue:'Assign'})}</TogglePillButton></View><View style={{marginTop:10}}>{assignments.map(row=><Text key={row.id} style={{color:'#e1e3e7',fontSize:12}}>• {meeting.participants.find(person=>person.userId===row.assigneeUserId)?.displayName??t('meetingReplay.attendee',{defaultValue:'Attendee'})} · {row.requirement} · {row.status}{row.dueAt?' · '+new Date(row.dueAt).toLocaleString():''}</Text>)}</View></>}</View>}
   </View>;
 }

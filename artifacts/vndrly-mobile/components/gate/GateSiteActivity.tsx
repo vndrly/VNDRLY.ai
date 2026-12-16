@@ -7,7 +7,7 @@ import type { LiveCoverage } from "@/lib/gate-live-map";
 import GateMapActivityPanelNative from "./GateMapActivityPanelNative";
 
 /** The existing activity card reads its authorized coverage independently of the map. */
-export default function GateSiteActivity({ stationId }: { stationId: string }) {
+export default function GateSiteActivity({ stationId, onHandoff }: { stationId: string; onHandoff?: () => void }) {
   const { user, activeMembershipId } = useAuth();
   const { i18n } = useTranslation();
   const coverage = useQuery({
@@ -17,5 +17,5 @@ export default function GateSiteActivity({ stationId }: { stationId: string }) {
   });
   if (!user) return null;
   return <GateMapActivityPanelNative contentOnly gates={coverage.data?.gates ?? []} selectedGateId={stationId} userId={user.id}
-    membershipId={activeMembershipId} es={i18n.language.startsWith("es")} loadingMap={coverage.isPending} mapError={coverage.isError} />;
+    membershipId={activeMembershipId} es={i18n.language.startsWith("es")} loadingMap={coverage.isPending} mapError={coverage.isError} onHandoff={onHandoff} />;
 }

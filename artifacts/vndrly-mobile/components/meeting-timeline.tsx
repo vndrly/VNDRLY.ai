@@ -5,10 +5,12 @@ import {
   ScrollView,
   Text,
   View,
+  useWindowDimensions,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
 } from "react-native";
 import type { MeetingSnapshot } from "@workspace/api-client-react/meeting-workspace";
+import ProtectedConversationImage from "@/components/work-hub/ProtectedConversationImage";
 import ProfilePhotoImage from "@/components/ProfilePhotoImage";
 import { useColors } from "@/hooks/useColors";
 
@@ -105,6 +107,7 @@ export function activeMeetingEntryIds(
 }
 
 type Props = {
+  sourceSurface?:boolean;
   snapshot: MeetingSnapshot;
   recipientUserId: number | null;
   search: string;
@@ -115,6 +118,7 @@ type Props = {
 };
 
 export default function MeetingTimeline({
+  sourceSurface=false,
   snapshot,
   recipientUserId,
   search,
@@ -124,6 +128,7 @@ export default function MeetingTimeline({
   onOpenFile,
 }: Props) {
   const { t } = useTranslation();
+  const {width,height}=useWindowDimensions();
   const colors = useColors();
   const scrollRef = useRef<ScrollView>(null);
   const [following, setFollowing] = useState(true);
@@ -151,19 +156,20 @@ export default function MeetingTimeline({
   };
 
   return <View style={{ gap: 8 }}>
-    <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
-      <Text selectable style={{ color: "#ffffff", fontWeight: "700" }}>
+    <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap:12,...sourceSurface?{marginTop:12,marginBottom:8}:{}}}>
+      <Text selectable style={sourceSurface?{color:"#d2d5da",fontSize:11,fontFamily:"Inter_400Regular"}:{color:"#ffffff",fontWeight:"700"}}>
         {recipientUserId === null
           ? t("meetingWorkspace.liveTranscript", { defaultValue: "Live transcript" })
           : t("meetingWorkspace.privateWith", { defaultValue: "Private with {{name}}", name: selectedPerson?.displayName ?? t("meetingWorkspace.attendee", { defaultValue: "An attendee" }) })}
       </Text>
+      {following&&sourceSurface&&<Text style={{color:"#d2d5da",fontSize:11,fontFamily:"Inter_400Regular"}}>{t("meetingWorkspace.scrollFullMeeting",{defaultValue:"Scroll for full meeting"})}</Text>}
       {!following && <Pressable
         accessibilityRole="button"
         accessibilityLabel={t("meetingWorkspace.jumpLatest", { defaultValue: "Jump to latest" })}
         onPress={() => { setFollowing(true); scrollRef.current?.scrollToEnd({ animated: true }); }}
         style={{ minHeight: 44, justifyContent: "center" }}
       >
-        <Text style={{ color: brandPrimary, fontWeight: "700" }}>{t("meetingWorkspace.jumpLatest", { defaultValue: "Jump to latest" })}</Text>
+        <Text style={{color:brandPrimary,fontFamily:"Inter_400Regular",fontSize:11}}>{t("meetingWorkspace.jumpLatest", { defaultValue: "Jump to latest" })}</Text>
       </Pressable>}
     </View>
     <ScrollView
@@ -175,11 +181,11 @@ export default function MeetingTimeline({
       onScroll={onScroll}
       scrollEventThrottle={100}
       onContentSizeChange={() => { if (following) scrollRef.current?.scrollToEnd({ animated: false }); }}
-      style={{ maxHeight: 420, minHeight: 180 }}
-      contentContainerStyle={{ gap: 10, paddingVertical: 4 }}
+      style={sourceSurface?{height:Math.max(160,Math.min(height*.32,360)),minHeight:160,maxHeight:360}:{height:Math.min(height*.57,620),maxHeight:620,minHeight:220}}
+      contentContainerStyle={sourceSurface?{gap:8,paddingRight:6}:{gap:8,paddingRight:6}}
       keyboardShouldPersistTaps="handled"
     >
-      {visible.length === 0 && <Text selectable style={{ color: "#c7cbd1", paddingVertical: 24, textAlign: "center" }}>
+      {!sourceSurface&&visible.length === 0 && <Text selectable style={{ color: "#c7cbd1", paddingVertical: 24, textAlign: "center" }}>
         {normalizedSearch
           ? t("meetingWorkspace.noMatches", { defaultValue: "No matching entries." })
           : recipientUserId === null
@@ -199,7 +205,7 @@ export default function MeetingTimeline({
           ? t("meetingWorkspace.privateLabel", { defaultValue: "Private · {{name}}", name: privateCounterpart(snapshot, entry, t("meetingWorkspace.attendee", { defaultValue: "An attendee" })) })
           : entry.type === "typed"
             ? t("meetingWorkspace.typed", { defaultValue: "Typed" })
-            : entry.type === "spoken" ? t("meetingWorkspace.spoken", { defaultValue: "Spoken" }) : "";
+            : "";
         return <View
           key={entry.id}
           testID={`entry-${entry.id}`}
@@ -209,14 +215,14 @@ export default function MeetingTimeline({
             : t("meetingWorkspace.otherMessage", { defaultValue: "Another participant's message" }) }}
           style={{
             alignSelf: own ? "flex-end" : "flex-start",
-            width: "88%",
-            borderWidth: activeIds.has(entry.id) ? 2 : 1,
+            ...(sourceSurface?{maxWidth:width<=640?"95%":"88%",minWidth:Math.min(220,width-56)}:{maxWidth:width<=640?"95%":"88%",minWidth:Math.min(220,width-56)}),
+            borderWidth:activeIds.has(entry.id)?2:0,
             borderColor: activeIds.has(entry.id) ? brandPrimary : "#686d75",
-            backgroundColor: colors.card,
-            borderRadius: 14,
+            backgroundColor:sourceSurface?own?"#15803d":"#454548":"#50545a",
+            borderRadius:sourceSurface?16:7,borderBottomRightRadius:sourceSurface&&own?4:undefined,
             borderCurve: "continuous",
-            padding: 12,
-            gap: 7,
+            paddingVertical:10,paddingHorizontal:12,
+            gap:4,
           }}
         >
           <View style={{ flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 7 }}>
@@ -226,31 +232,32 @@ export default function MeetingTimeline({
               photoUrl={photo}
               accessibilityLabel={t("meetingWorkspace.photo", { defaultValue: "{{name}} photo", name: participant?.displayName ?? t("meetingWorkspace.attendee", { defaultValue: "An attendee" }) })}
               onError={() => setFailedPhotos((current) => new Set(current).add(photo))}
-              style={{ width: 28, height: 28, borderRadius: 14 }}
+              style={{ width:23, height:sourceSurface?23:28, borderRadius:11.5 }}
             />}
             <Text
               selectable
               testID={`name-${entry.id}`}
-              style={{ color: own || isV ? "#ffffff" : brandPrimary, fontWeight: "800" }}
+              style={{ color: own || isV ? "#ffffff" : brandPrimary, fontFamily:"Inter_700Bold",fontSize:12,fontWeight: "700" }}
             >{isV ? "V" : entry.name}</Text>
-            <Text selectable style={{ color: "#d8dbe0", fontSize: 12 }}>
+            <Text selectable style={{ color: "#d2d5da",fontFamily:"Inter_400Regular", fontSize:10 }}>
               {new Date(entry.time).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}
             </Text>
-            {!!label && <Text selectable style={{ color: "#d8dbe0", fontSize: 12 }}>{label}</Text>}
+            {!!label && <Text selectable style={{ color: "#d8dbe0", fontSize:sourceSurface?10:12 }}>{label}</Text>}
           </View>
-          {!!entry.text && <Text selectable style={{ color: "#ffffff", fontSize: 15, lineHeight: 21 }}>{entry.text}</Text>}
+          {!!entry.text && <Text selectable style={{ color: "#ffffff", fontFamily:"Inter_400Regular",fontSize:14,lineHeight:20.3 }}>{entry.text}</Text>}
           {entry.type === "attachment" && entry.attachment && (entry.attachment.removedAt || !onOpenFile ||
             (recipientUserId === null ? entry.recipientUserId !== null : entry.recipientUserId === null)
             ? <Text selectable style={{ color: "#ffffff", fontSize: 13 }}>
-              {`${entry.attachment.fileName} · ${entry.attachment.contentType} · ${Math.ceil(entry.attachment.byteSize / 1024)} KB${entry.attachment.removedAt
+              {`${entry.attachment.fileName} · ${Math.ceil(entry.attachment.byteSize / 1024)} KB${entry.attachment.removedAt
                 ? ` · ${t("meetingWorkspace.fileRemoved", { defaultValue: "File removed by host" })}` : ""}`}
             </Text>
             : <Pressable
               accessibilityRole="button"
               accessibilityLabel={t("meetingWorkspace.openFile", { defaultValue: "Open {{name}}", name: entry.attachment.fileName })}
               onPress={() => onOpenFile({ id: entry.id, recipientUserId: entry.recipientUserId, fileName: entry.attachment!.fileName, contentType: entry.attachment!.contentType, byteSize: entry.attachment!.byteSize })}
-              style={{ minHeight: 44, justifyContent: "center" }}
+              style={{marginTop:8,justifyContent:"center"}}
             >
+              {["image/jpeg","image/png","image/webp"].includes(entry.attachment.contentType)&&<ProtectedConversationImage uri={`/api/work-hub/meetings/${snapshot.occurrence.id}/files/${entry.id}`} accessibilityLabel={entry.attachment.fileName} resizeMode="contain" style={{height:200,maxWidth:"100%",borderRadius:5}}/>}
               <Text style={{ color: "#ffffff", fontSize: 13, textDecorationLine: "underline" }}>
                 {`${entry.attachment.fileName} · ${entry.attachment.contentType} · ${Math.ceil(entry.attachment.byteSize / 1024)} KB`}
               </Text>

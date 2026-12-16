@@ -3,11 +3,12 @@ import {apiFetch, apiFetchRaw, getApiBase} from './api';
 import {captureAuthScope,isAuthScopeCurrent} from './auth';
 import type {MeetingFileSource} from './meeting-files';
 
-export async function uploadCredentialDocument(source:MeetingFileSource='files'):Promise<string|null>{
+export async function uploadCredentialDocument(source:MeetingFileSource='files',provided?:{bytes:Uint8Array;name:string;type:string}):Promise<string|null>{
  const scope=captureAuthScope();
  const current=()=>{if(!isAuthScopeCurrent(scope))throw Error('Account changed. Reopen the form.');};
  let blob:Blob,name:string,type:string;
- if(Platform.OS==='web'){
+ if(provided){blob=new Blob([new Uint8Array(provided.bytes).buffer],{type:provided.type});name=provided.name;type=provided.type;}
+ else if(Platform.OS==='web'){
   const file=await new Promise<globalThis.File|null>(resolve=>{const input=document.createElement('input');input.type='file';input.accept=source==='files'?'image/*,application/pdf':'image/*';input.onchange=()=>resolve(input.files?.[0]??null);input.oncancel=()=>resolve(null);input.click();});
   if(!file)return null;blob=file;name=file.name;type=file.type;
  }else{
@@ -16,7 +17,8 @@ export async function uploadCredentialDocument(source:MeetingFileSource='files')
  }
  current();
  if(!type.startsWith('image/')&&type!=='application/pdf')throw Error('Choose a photo or PDF.');
- if(!blob.size||blob.size>10*1024*1024)throw Error('Choose a file smaller than 10 MB.');
+ const limit=provided?25:10;
+ if(!blob.size||blob.size>limit*1024*1024)throw Error(`Choose a file smaller than ${limit} MB.`);
  const receipt=await apiFetch<{uploadURL:string;objectPath:string}>('/api/storage/uploads/request-url',{method:'POST',body:JSON.stringify({name,size:blob.size,contentType:type})},scope);
  current();const url=/^https?:\/\//.test(receipt.uploadURL)?receipt.uploadURL:getApiBase().replace(/\/$/,'')+receipt.uploadURL;
  const response=await fetch(url,{method:'PUT',headers:{'Content-Type':type},body:blob});current();if(!response.ok)throw Error('Upload failed.');

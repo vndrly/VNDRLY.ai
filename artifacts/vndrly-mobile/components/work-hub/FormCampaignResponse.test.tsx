@@ -26,7 +26,8 @@ vi.mock("@/lib/meeting-files", () => ({
   downloadAndShareProtectedFile: vi.fn(),
 }));
 vi.mock("@/hooks/useColors", () => ({ useColors: () => ({}) }));
-vi.mock("../TogglePillButton", () => ({
+vi.mock("@/components/ModalDraft",()=>({ModalPressable:({children,onPress,accessibilityRole,accessibilityLabel,accessibilityState,disabled}:any)=><button role={accessibilityRole} aria-label={accessibilityLabel} aria-checked={accessibilityState?.checked} disabled={disabled} onClick={onPress}>{children}</button>,ModalTextInput:({accessibilityLabel,onChangeText,value}:any)=><input aria-label={accessibilityLabel} value={value} onChange={event=>onChangeText(event.target.value)}/>}));
+vi.mock("./WorkHubMiniCardButton", () => ({
   default: ({ children, onPress, disabled }: any) => (
     <button disabled={disabled} onClick={onPress}>
       {children}
@@ -103,6 +104,15 @@ it("opening a policy does not acknowledge it; explicit checkbox submits exact re
       0,
     ),
   );
+});
+it("uses the web policy signing action and submits only after explicit agreement",async()=>{
+  setup();render(<Form policySigning hideResults instanceId="assigned"/>);
+  const submit=screen.getByRole("button",{name:"Sign policy"});
+  expect((submit as HTMLButtonElement).disabled).toBe(true);
+  expect(m.send).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole("checkbox",{name:"I have read and agree to this company policy"}));
+  fireEvent.click(submit);
+  await waitFor(()=>expect(m.send).toHaveBeenCalledWith("/api/work-hub/form-campaigns/instances/assigned/respond",{acknowledged:true},0));
 });
 it("does not offer submission for a closed poll", () => {
   setup("poll");

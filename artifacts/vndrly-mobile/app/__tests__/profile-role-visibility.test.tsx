@@ -7,7 +7,7 @@ vi.mock("@/components/work-hub/NativeRepository", () => ({
 import React from "react";
 import { cleanup, render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
-import ProfileScreen from "../(tabs)/profile";
+import ProfileScreen, { WorkHubProfileCard } from "../(tabs)/profile";
 import GateAdminScreen from "../gate-admin";
 import { apiFetch } from "@/lib/api";
 import CompanyOperationsChoice from "@/components/CompanyOperationsChoice";
@@ -98,7 +98,10 @@ vi.mock("@/components/ScreenSafeArea", () => ({
     <div>{children}</div>
   ),
 }));
-vi.mock("@/components/SphereBackButton", () => ({ default: () => null }));
+vi.mock("@/components/SphereBackButton", () => ({ default: ({accessibilityLabel,onPress}:any) => <button onClick={onPress}>{accessibilityLabel}</button> }));
+vi.mock("@/components/work-hub/EmailConnectionWizard", () => ({ default: () => <button>Connect account</button> }));
+vi.mock("@/components/profile/ProfileCredentials",()=>({default:({employeeId}:any)=><div data-testid="inline-profile-credentials">{employeeId}</div>}));
+vi.mock("@/components/work-hub/CompanyPolicies", () => ({ default: ({children}:any) => children(<button>Company Policies</button>,null) }));
 vi.mock("@/components/LayeredPillButton", () => ({
   default: ({
     children,
@@ -160,4 +163,18 @@ it("requires the single combined checkbox before initial SMS enrollment", () => 
   render(<ProfileScreen />); fireEvent.click(screen.getByText("SMS Enrollment"));
   expect(screen.getByRole("checkbox", {name: "Use this as Work Phone and agree to SMS Enrollment"})).toBeTruthy();
   expect((screen.getByRole("button", {name: "Save"}) as HTMLButtonElement).disabled).toBe(true);
+});
+
+it("renders the dashboard identity card without nesting another profile page", () => {
+  render(<WorkHubProfileCard />);
+  expect(screen.getByText("Profile & Settings")).toBeTruthy();
+  expect(screen.getByRole("button", {name:"Connect account"})).toBeTruthy();
+  expect(screen.getByRole("button", {name:"Company Policies"})).toBeTruthy();
+  expect(screen.getByRole("button", {name:"Platform Agreements and Settings"})).toBeTruthy();
+  expect(getComputedStyle(screen.getByTestId("profile-identity-card")).gap).toBe("0px");
+  expect(getComputedStyle(screen.getByTestId("profile-user-info")).gap).toBe("0px");
+  expect(screen.getByText("Edit Profile & Update Password")).toBeTruthy();
+  expect(screen.getByText("My credentials and compliance card")).toBeTruthy();
+  expect(screen.queryByText("My Profile")).toBeNull();
+  expect(screen.queryByText("Sign out")).toBeNull();
 });

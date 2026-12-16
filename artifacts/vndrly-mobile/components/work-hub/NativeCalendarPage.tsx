@@ -1,3 +1,7 @@
+import CalendarSelectedDayNative from './CalendarSelectedDayNative';
+import CalendarCreateCardsNative from './CalendarCreateCardsNative';
+import DayAgendaDialogNative from './DayAgendaDialogNative';
+import VendorEditFlyoutNative from '../VendorEditFlyoutNative';
 import React, { useState } from "react";
 import { Feather } from "@expo/vector-icons";
 import { router, useLocalSearchParams } from "expo-router";
@@ -75,6 +79,7 @@ function CalendarPage({ params, linked, dashboard }: { params: Parameters; linke
   const [agenda, setAgenda] = useState(false);
   const [kinds, setKinds] = useState<CalendarKind[]>([...calendarKinds]);
   const [focusedRecord, setFocusedRecord] = useState<CalendarRecord>();
+  const [shiftBusy,setShiftBusy]=useState(false);
   const [showShift, setShowShift] = useState(Boolean(params.stationId && !params.shiftId));
   const [create, setCreate] = useState<"Task" | "Event">();
   const range = calendarMonthRange(month);
@@ -144,59 +149,29 @@ function CalendarPage({ params, linked, dashboard }: { params: Parameters; linke
         <StaffingNote error>Some schedules could not load. Counts reflect available records.</StaffingNote>
         <ProfileMiniCardButton borderColor={primary} onPress={() => void refresh()}>Retry</ProfileMiniCardButton>
       </View>}
-      <CalendarMonthCard expanded={expanded} month={month} selected={selected} items={items} allItems={state.items} filters={filters}
+      <CalendarMonthCard personal={false} expanded={expanded} month={month} selected={selected} items={items} allItems={state.items} filters={filters}
         nextScheduled={dashboard ? <CalendarNextScheduled items={items} unavailable={state.calendar.isPending || state.calendar.isError} /> : undefined}
         onFilters={setFilters} onMonth={next => { setMonth(next); setSelected(localCalendarDay(next)); }} onDay={openDay}
         actions={<ActionContainer>
           {!employee.requested && state.owner && state.manages && <SphereBackButton size={33} accessibilityLabel="Add Task" overlay={<WorkHubIcon name="square-check" color="#fff" />} onPress={() => setCreate("Task")} />}
-          {canSchedule && state.owner && <SphereBackButton size={33} accessibilityLabel="Shift scheduler" overlay={<WorkHubIcon name="eye" color="#fff" />} onPress={() => setShowShift(true)} />}
+          {canSchedule && state.owner && <SphereBackButton size={33} accessibilityLabel="Shift scheduler" overlay={<WorkHubIcon name="eye" color="#fff" />} onPress={() => setShowShift(state.gateOnly?true:!showShift)} />}
           {!employee.requested && state.owner && <SphereBackButton size={33} accessibilityLabel="Add Event" overlay={<WorkHubIcon name="calendar-plus" color="#fff" />} onPress={() => setCreate("Event")} />}
           {dashboard && frame && <SphereBackButton size={33} accessibilityLabel={expanded ? "Exit Calendar full screen" : "Expand Calendar to full screen"} accessibilityState={{ selected: expanded }} overlay={<WorkHubIcon name={expanded ? "minimize-2" : "maximize-2"} color="#fff" />} onPress={() => frame.setActive(expanded ? null : "calendar")} />}
         </ActionContainer>} />
-      {(employee.requested || !dashboard && state.personal || initialDay || linkedRecord) && <View style={{ gap: 8 }}>
-        <StaffingNote>{dayDate(selected).toLocaleDateString(undefined, { dateStyle: "full" })} · {dayItems.length} scheduled records</StaffingNote>
-        {!employee.requested && state.personal && user?.id && user.vendorId &&
-          <CalendarRequestShiftOff key={selected} day={selected} owner={{ type: "vendor", id: user.vendorId }} userId={user.id} />}
-        {dayItems.map(record => <WorkspaceRow key={`${record.kind}:${record.id}`} icon="calendar"
-          label={record.title ?? record.kind} value={record.kind} onPress={() => openRecord(record)} />)}
-      </View>}
+      {(employee.requested||state.personal||initialDay||linkedRecord)&&<CalendarSelectedDayNative key={selected} day={selected} items={dayItems} unavailable={state.unavailable} onOpenDay={()=>setAgenda(true)} personalShifts={!employee.requested&&state.personal&&user?.id&&user.vendorId?<CalendarRequestShiftOff day={selected} owner={{type:'vendor',id:user.vendorId}} userId={user.id}/>:undefined}/>}
+      {showShift&&canSchedule&&!state.gateOnly&&state.owner&&<CalendarCreateCardsNative owner={state.owner}/>}
       {!dashboard && !employee.requested && <CalendarAwayRepliesCard width={width} onHeight={noLayout} />}
       {!dashboard && !employee.requested && <CalendarProjectTimelineCard width={width}
         context={{ ...range, filters, workerUserId: state.workerId }} onHeight={noLayout} onCreated={() => void refresh()} />}
       {!dashboard && !employee.requested && state.admin && <CalendarStaffingCard width={width} onHeight={noLayout}
         context={{ gateOnly: state.gateOnly, siteId: params.siteId, shiftId: params.shiftId, day: initialDay ?? undefined, employee: params.employee }} />}
     </View>
-    {create && state.owner && <CalendarCreationForm kind={create} owner={state.owner} selectedDay={selected}
+    {create && state.owner && <CalendarCreationForm kind={create} owner={state.owner} selectedDay={selected} canAssign={state.manages}
       onClose={() => setCreate(undefined)} onSaved={() => void refresh()} />}
-    {showShift && canSchedule && <DismissibleModal visible transparent onRequestClose={() => setShowShift(false)}>
-      <ScrollView contentContainerStyle={{ padding: 16, gap: 12 }} keyboardShouldPersistTaps="handled">
-        <Text accessibilityRole="header" style={gateDashboardCardTitle}>Add/Edit Shifts</Text>
-        {state.gateOnly && state.owner?.type === "vendor" ? <CalendarGateDefinitions owner={state.owner} day={selected}
-          stationId={params.stationId} onDay={day => { setShowShift(false); openDay(day); }}
-          onSaved={() => { setShowShift(false); void refresh(); }} /> : <ShiftScheduling onSaved={refresh} />}
-      </ScrollView>
-    </DismissibleModal>}
-    {(agenda || focusedRecord) && <DismissibleModal visible transparent dismissLabel="close"
-      onRequestClose={() => { if (focusedRecord) setFocusedRecord(undefined); else setAgenda(false); }}>
-      <ScrollView contentContainerStyle={{ padding: 16, gap: 12 }}>
-        <Text accessibilityRole="header" style={gateDashboardCardTitle}>{focusedRecord?.title ?? dayDate(selected).toLocaleDateString(undefined, { dateStyle: "full" })}</Text>
-        {focusedRecord ? <>
-          <StaffingNote>{formatDate(focusedRecord.startsAt)}{focusedRecord.endsAt ? ` – ${formatDate(focusedRecord.endsAt)}` : ""}</StaffingNote>
-          <StaffingNote>{[focusedRecord.siteName, focusedRecord.timezone, focusedRecord.status?.replaceAll("_", " ")].filter(Boolean).join(" · ")}</StaffingNote>
-          {focusedRecord.milliseconds !== undefined && <StaffingNote>Recorded hours: {formatRecordedHours(focusedRecord.milliseconds)}</StaffingNote>}
-          {!!(focusedRecord.instructions ?? focusedRecord.description) && <StaffingNote>{focusedRecord.instructions ?? focusedRecord.description}</StaffingNote>}
-          {focusStaffing && <GateStaffingCalendarShift context={focusStaffing} />}
-        </> : <>
-          <StaffingNote>Include in this day</StaffingNote>
-          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 12 }}>
-            {calendarKinds.map(kind => <StaffingCheck key={kind} label={kind} caption={kind} checked={kinds.includes(kind)}
-              onPress={() => setKinds(current => current.includes(kind) ? current.filter(value => value !== kind) : [...current, kind])} />)}
-          </View>
-          {dayItems.filter(item => kinds.includes(item.kind)).map(item => <WorkspaceRow key={`${item.kind}:${item.id}`} icon="calendar"
-            label={item.title ?? item.kind} detail={`${item.kind} · ${formatDate(item.startsAt)}`} onPress={() => openRecord(item)} />)}
-          {!dayItems.some(item => kinds.includes(item.kind)) && <StaffingNote>No scheduled records for this day.</StaffingNote>}
-        </>}
-      </ScrollView>
-    </DismissibleModal>}
+    {showShift && canSchedule && state.gateOnly && <VendorEditFlyoutNative calendar showDefaultFooter visible title="Shift scheduler" busy={shiftBusy} onClose={()=>{if(!shiftBusy)setShowShift(false);}}>
+      {state.gateOnly && state.owner?.type === "vendor" ? <CalendarGateDefinitions owner={state.owner} day={selected} stationId={params.stationId} onBusyChange={setShiftBusy} onDay={day=>{setShowShift(false);openDay(day);}} onSaved={()=>{setShowShift(false);void refresh();}}/>:<ShiftScheduling onSaved={refresh}/>}
+    </VendorEditFlyoutNative>}
+    {agenda&&<DayAgendaDialogNative key={selected} day={selected} items={dayItems} staffingOwner={state.gateOnly&&canSchedule&&state.owner?.type==='vendor'?state.owner:undefined} onClose={()=>setAgenda(false)} onOpen={item=>{setAgenda(false);openRecord(item);}}/>}
+    {focusedRecord&&<VendorEditFlyoutNative visible title={focusedRecord.title??focusedRecord.kind} onClose={()=>setFocusedRecord(undefined)}><View style={{gap:12}}><StaffingNote>{formatDate(focusedRecord.startsAt)}{focusedRecord.endsAt?' – '+formatDate(focusedRecord.endsAt):''}</StaffingNote><StaffingNote>{[focusedRecord.siteName,focusedRecord.timezone,focusedRecord.status?.replaceAll('_',' ')].filter(Boolean).join(' · ')}</StaffingNote>{focusedRecord.milliseconds!==undefined&&<StaffingNote>Recorded hours: {formatRecordedHours(focusedRecord.milliseconds)}</StaffingNote>}{!!(focusedRecord.instructions??focusedRecord.description)&&<StaffingNote>{focusedRecord.instructions??focusedRecord.description}</StaffingNote>}{focusStaffing&&<GateStaffingCalendarShift context={focusStaffing}/>}</View></VendorEditFlyoutNative>}
   </CalendarContainer>;
 }

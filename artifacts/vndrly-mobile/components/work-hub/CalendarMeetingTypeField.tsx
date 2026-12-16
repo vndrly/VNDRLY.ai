@@ -1,0 +1,8 @@
+import React,{useState} from 'react';
+import {ScrollView,Text,View} from 'react-native';
+import {useColors} from '@/hooks/useColors';
+import {ModalPressable as Pressable,ModalTextInput as TextInput} from '../ModalDraft';
+export default function CalendarMeetingTypeField({value,onChange,options,disabled}:{value:string;onChange:(value:string)=>void;options:string[];disabled:boolean}){
+ const {primary}=useColors(),[open,setOpen]=useState(false),choices=options.filter(option=>option.toLowerCase().includes(value.toLowerCase())),text={fontFamily:'Inter_400Regular',fontSize:14,lineHeight:20,color:'#ececec'} as const;
+ return <View style={{gap:4,position:'relative',zIndex:20}}><Text style={text}>Meeting Type</Text><TextInput accessibilityRole="combobox" accessibilityLabel="Meeting Type" accessibilityState={{expanded:open&&!!choices.length,disabled}} value={value} editable={!disabled} placeholder="Type or create a meeting type" onFocus={()=>setOpen(true)} onBlur={()=>setTimeout(()=>setOpen(false),160)} onChangeText={onChange} style={{...text,height:36,borderWidth:1,borderColor:primary,borderRadius:999,paddingHorizontal:12,backgroundColor:'#303034'}}/>{open&&!!choices.length&&<View style={{position:'absolute',left:0,right:0,top:64,zIndex:20,borderWidth:1,borderColor:primary,borderRadius:8,padding:4,backgroundColor:'#242426'}}><ScrollView keyboardShouldPersistTaps="always" nestedScrollEnabled style={{maxHeight:208}}>{choices.map(option=><Pressable key={option} accessibilityRole="button" onPress={()=>{onChange(option);setOpen(false);}} style={{paddingHorizontal:10,paddingVertical:6}}><Text style={text}>{option}</Text></Pressable>)}</ScrollView></View>}</View>;
+}

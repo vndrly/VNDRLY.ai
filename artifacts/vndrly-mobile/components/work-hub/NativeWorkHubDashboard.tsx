@@ -9,6 +9,7 @@ import CreateTaskButton from "./CreateTaskButton";
 import MyTasksCard from "./MyTasksCard";
 import NativeCalendarPage from "./NativeCalendarPage";
 import { useWorkHubFullscreen } from "./WorkHubFullscreen";
+import { WorkHubProfileCard } from "@/app/(tabs)/profile";
 
 export default function NativeWorkHubDashboard() {
   const { user } = useAuth();
@@ -22,8 +23,9 @@ export default function NativeWorkHubDashboard() {
   const column = wide || fullscreen?.active ? { flex: 1, minWidth: 0 } : undefined;
   const row = { flexDirection: wide ? "row" : "column", gap: 12 } as const;
 
-  return <StandardDashboardCompactContext.Provider value={wide}><View testID="work-hub-native-dashboard" onLayout={event => setViewportWidth(event.nativeEvent.layout.width)}
+  return <StandardDashboardCompactContext.Provider value={true}><View testID="work-hub-native-dashboard" onLayout={event => setViewportWidth(event.nativeEvent.layout.width)}
     style={{ width: "100%", maxWidth: fullscreen?.active ? undefined : 1284, alignSelf: "center", paddingHorizontal: 2, paddingTop: fullscreen?.active ? 0 : wide ? 12 : 16, paddingBottom: fullscreen?.active ? 0 : 16, gap: 12 }}>
+    <View style={fullscreen?.active ? { display: "none" } : undefined}><WorkHubProfileCard /></View>
     <View style={[row, fullscreen?.active && { display: fullscreen.active === "comms" ? "flex" : "none", height: fullscreen.height }]}>
       <View style={column}><CommunicationsOverview inline /></View>
     </View>

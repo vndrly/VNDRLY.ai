@@ -6,6 +6,7 @@ import DismissibleModal from "@/components/DismissibleModal";
 import { ModalPressable as Pressable, ModalTextInput as TextInput } from "@/components/ModalDraft";
 import { Feather } from "@expo/vector-icons";
 import GateSelectField from "@/components/GateSelectField";
+import BrandedCheckbox from "@/components/BrandedCheckbox";
 import { PLATE_STATE_PICKER_VISUALS } from "@/components/PlateStatePicker";
 import { gateDashboardCardTitle } from "./gate-dashboard-density";
 import { useColors } from "@/hooks/useColors";
@@ -78,8 +79,8 @@ export default function GateIncidentReportNative({ data, onField, onEventType, o
           <TextInput accessibilityLabel={data.incidentTitleLabel} value={title} onChangeText={value => { setTitle(value); setLocalError(""); onField("title", value); }} editable={!data.submitting} style={field} />
           <Text style={{ color: "#ececec", fontFamily:"Inter_400Regular", fontSize:14 }}>{data.descriptionLabel}</Text>
           <TextInput accessibilityLabel={data.descriptionLabel} value={description} onChangeText={value => { setDescription(value); onField("description", value); }} editable={!data.submitting} multiline style={[field, { height: 112, minHeight: 112, borderRadius:12, paddingVertical: 8, textAlignVertical: "top" }]} />
-          <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: data.anonymous }} onPress={() => onField("anonymous")} style={action}><Text style={actionLabel}>{data.anonymous ? "☑" : "□"} {data.anonymousLabel}</Text></Pressable>
-          <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: data.stopWork }} onPress={() => onField("stopWork")} style={action}><Text style={actionLabel}>{data.stopWork ? "☑" : "□"} {data.stopWorkLabel}</Text></Pressable>
+          <BrandedCheckbox label={data.anonymousLabel} checked={data.anonymous} disabled={data.submitting} onChange={() => onField("anonymous")} />
+          <BrandedCheckbox label={data.stopWorkLabel} checked={data.stopWork} disabled={data.submitting} onChange={() => onField("stopWork")} />
           {(data.error || localError) && <GateFormNotice message={data.error || localError} />}
           <Pressable accessibilityRole="button" accessibilityLabel={data.submitLabel} accessibilityState={{ disabled: data.submitting }} disabled={data.submitting} onPress={submit} style={[action, { opacity:data.submitting?0.5:1 }]}><Text style={actionLabel}>{data.submitLabel}</Text></Pressable>
         </ScrollView>

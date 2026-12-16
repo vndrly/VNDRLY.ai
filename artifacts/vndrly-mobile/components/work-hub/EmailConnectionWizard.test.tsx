@@ -1,0 +1,37 @@
+import React from "react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+const env = vi.hoisted(() => ({ request: vi.fn(), open: vi.fn(), invalidate: vi.fn(), configured: { outlook: true, gmail: true } }));
+vi.mock("./connector-client", () => ({ request: env.request, useAccounts: () => ({ data: { accounts: [], configured: env.configured }, isPending: false, isError: false }) }));
+vi.mock("@tanstack/react-query", () => ({ useQueryClient: () => ({ invalidateQueries: env.invalidate }) }));
+vi.mock("@/hooks/use-brand", () => ({ useBrand: () => ({ primary: "#00bcd4" }) }));
+vi.mock("@expo/vector-icons", () => ({ Feather: () => null }));
+vi.mock("react-native", () => ({ useWindowDimensions:()=>({width:390,height:844}), Linking: { openURL: env.open }, View: ({ children }: React.PropsWithChildren) => <div>{children}</div>, ScrollView: ({ children }: React.PropsWithChildren) => <div>{children}</div>, Text: ({ children }: React.PropsWithChildren) => <span>{children}</span> }));
+vi.mock("@/components/SphereBackButton", () => ({ default: ({ onPress, accessibilityLabel }: any) => <button onClick={onPress}>{accessibilityLabel}</button> }));
+vi.mock("./WorkHubMiniCardButton", () => ({ default: ({ children, onPress, disabled, accessibilityLabel }: any) => <button aria-label={accessibilityLabel} disabled={disabled} onClick={onPress}>{children}</button> }));
+vi.mock("@/components/DismissibleModal", () => ({ default: ({ visible, children }: any) => visible ? <div>{children}</div> : null }));
+vi.mock("./ProviderLogo", () => ({ default: () => null }));
+import Wizard from "./EmailConnectionWizard";
+beforeEach(() => { vi.clearAllMocks(); env.configured = { outlook: true, gmail: true }; env.open.mockResolvedValue(undefined); });
+afterEach(cleanup);
+it.each([["Outlook / Microsoft 365", "outlook", "login.microsoftonline.com", "Microsoft"], ["Google / Gmail", "gmail", "accounts.google.com", "Google"]])("preserves the two-step %s authorization flow", async (label, provider, host, destination) => {
+  env.request.mockResolvedValue({ id: "attempt-1", authorizationUrl: `https://${host}/authorize` });
+  render(<Wizard />); fireEvent.click(screen.getByRole("button", { name: "Connect account" }));
+  fireEvent.click(screen.getByRole("button", { name: label }));
+  const next = await screen.findByRole("button", { name: `Continue to ${destination}` });
+  expect(env.request).toHaveBeenCalledWith(`/${provider}/connect`, {});
+  expect(env.open).not.toHaveBeenCalled();
+  fireEvent.click(next);
+  await waitFor(() => expect(env.open).toHaveBeenCalledWith(`https://${host}/authorize`));
+  expect(screen.getByText("Finish sign-in in the provider window. This updates automatically.")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Close" }));
+  expect(screen.queryByRole("button", { name: `Continue to ${destination}` })).toBeNull();
+});
+it("preserves unavailable provider and rejected authorization states", async () => {
+  env.configured.outlook = false; env.request.mockResolvedValue({ id: "bad", authorizationUrl: "https://example.invalid/authorize" });
+  render(<Wizard />); fireEvent.click(screen.getByRole("button", { name: "Connect account" }));
+  expect((screen.getByRole("button", { name: "Outlook / Microsoft 365" }) as HTMLButtonElement).disabled).toBe(true);
+  fireEvent.click(screen.getByRole("button", { name: "Google / Gmail" }));
+  expect(await screen.findByText("Invalid authorization address.")).toBeTruthy();
+  expect(env.open).not.toHaveBeenCalled();
+});

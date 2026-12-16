@@ -1,3 +1,7 @@
+# VNDRLY plugin 1.23.15
+
+Companion package for the React Native Work Hub and SiteCom conversion and task hopper removal. Existing MCP endpoint, tools, embedded views, skills, branding, plugin identity and grants are retained. Submission and public review status require separate evidence.
+
 # VNDRLY plugin 1.23.14
 
 Matches the Work Hub Autoflows workspace, assigned My Tasks, Admin Tasks & Crews, existing-ticket service contributions, work calendar, Inventory, and VNDRLY/U H2S training changes across web, iOS and V/Win. Existing plugin identity, MCP tools, embedded views, skills, branding and grants are retained. Submission and public review status require separate evidence.

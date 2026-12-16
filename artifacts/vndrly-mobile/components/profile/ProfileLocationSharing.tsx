@@ -1,113 +1,22 @@
+import React from 'react';
+import {Platform,Text,View} from 'react-native';
+import * as Location from 'expo-location';
+import {GateRow,gateStyle,useGateCopy} from '@/components/gate/GateChrome';
+import ProfileMiniCardButton from '@/components/ProfileMiniCardButton';
 import StatusShield from '../StatusShield';
-import React, { useEffect, useRef, useState } from "react";
-import { AppState, Text, View } from "react-native";
-import * as Location from "expo-location";
-import { GateRow, gateStyle, useGateCopy } from "@/components/gate/GateChrome";
-import ProfileMiniCardButton from "@/components/ProfileMiniCardButton";
-import { useColors } from "@/hooks/useColors";
-import { apiFetch } from "@/lib/api";
-import { captureAuthScope, isAuthScopeCurrent } from "@/lib/auth";
-import { acceptConsent, getDeviceConsentStatus, isConsentDeclined, revokeConsent, setConsentDeclined } from "@/lib/locationConsent";
-import { readNativeOperations, updateNativeConsent } from "@/lib/native-operations";
-import { startLiveLocationReporter, stopLiveLocationReporter } from "@/lib/liveLocationReporter";
+import {useGateQuery} from '@/hooks/use-gate-query';
+import {useColors} from '@/hooks/useColors';
+import {apiFetch} from '@/lib/api';
+import {captureAuthScope} from '@/lib/auth';
+import {acceptConsent,setConsentDeclined} from '@/lib/locationConsent';
+import {updateNativeConsent} from '@/lib/native-operations';
+import {startLiveLocationReporter,stopLiveLocationReporter} from '@/lib/liveLocationReporter';
 
-export default function ProfileLocationSharing({ open, onOpenChange, header, vendorContext, agreementVersion, agreementAccepted=false, onSaved }: {
-  open: "location" | "stop" | null;
-  onOpenChange: (panel: "location" | "stop" | null) => void;
-  header: (title: string) => React.ReactNode;
-  vendorContext: boolean;
-  agreementVersion?: string;
-  agreementAccepted?:boolean;
-  onSaved: () => Promise<unknown>;
-}) {
-  const c = useGateCopy(), colors = useColors();
-  const [sharing, setSharing] = useState<boolean | null>(null);
-  const [busy, setBusy] = useState(false), [error, setError] = useState("");
-  const [background, setBackground] = useState(false);
-  const mounted = useRef(true), saving = useRef(false);
-  const stoppedLocally = useRef(false);
-  const locationLabel = c("Location Sharing Agreement", "Acuerdo para compartir la ubicación");
-  const stopLabel = c("Stop sharing live location", "Dejar de compartir ubicación");
-
-  async function refresh() {
-    const [consent, permission, declined, native, backgroundPermission] = await Promise.all([
-      getDeviceConsentStatus(), Location.getForegroundPermissionsAsync(), isConsentDeclined(),
-      vendorContext ? readNativeOperations() : Promise.resolve(null),
-      Location.getBackgroundPermissionsAsync().catch(() => null),
-    ]);
-    if (!mounted.current || saving.current) return;
-    if (consent === "unavailable") throw new Error(c("Could not check saved location consent.", "No se pudo consultar el consentimiento de ubicación."));
-    setSharing(!stoppedLocally.current && consent === "accepted" && permission.status === "granted" && !declined && (!native || native.consent.locationSharing));
-    setBackground(backgroundPermission?.status === "granted");
-  }
-
-  useEffect(() => {
-    mounted.current = true;
-    const load = () => { void refresh().catch(cause => { if (mounted.current) setError(cause instanceof Error ? cause.message : String(cause)); }); };
-    load();
-    const listener = AppState.addEventListener("change", state => { if (state === "active") load(); });
-    return () => { mounted.current = false; listener.remove(); };
-  }, [vendorContext]);
-
-  async function changeSharing(enabled: boolean) {
-    if (saving.current) return;
-    saving.current = true; setBusy(true); setError("");
-    const scope = captureAuthScope();
-    const current = () => { if (!isAuthScopeCurrent(scope)) throw new Error(c("Your account changed. Reopen Profile.", "Su cuenta cambió. Vuelva a abrir Perfil.")); };
-    try {
-      if (enabled) {
-        let permission = await Location.getForegroundPermissionsAsync(); current();
-        if (permission.status !== "granted") { permission = await Location.requestForegroundPermissionsAsync(); current(); }
-        if (permission.status !== "granted") throw new Error(c("Allow location access in iPhone Settings to turn sharing on.", "Permita el acceso a la ubicación en Ajustes del iPhone para activarlo."));
-        let backgroundAllowed = false;
-        try { backgroundAllowed = (await Location.requestBackgroundPermissionsAsync()).status === "granted"; } catch { /* Foreground sharing remains available. */ }
-        current();
-        await acceptConsent(); current();
-        if (vendorContext) { await updateNativeConsent(true); current(); }
-        await setConsentDeclined(false); current();
-        if (agreementVersion) {
-          await apiFetch("/api/personal-agreements", { method: "POST", body: JSON.stringify({ document: "location_sharing", version: agreementVersion, accepted: true }) }, scope); current();
-        }
-        await startLiveLocationReporter(); current();
-        stoppedLocally.current = false;
-        if (mounted.current) { setSharing(true); setBackground(backgroundAllowed); }
-      } else {
-        // Stop this phone locally immediately, including while the server is unavailable.
-        stoppedLocally.current = true;
-        const stopped = stopLiveLocationReporter();
-        if (mounted.current) setSharing(false);
-        const results = await Promise.allSettled([
-          stopped, setConsentDeclined(true), revokeConsent(),
-          vendorContext ? updateNativeConsent(false) : Promise.resolve(),
-        ]);
-        current();
-        const failed = results.find(result => result.status === "rejected");
-        if (failed?.status === "rejected") throw failed.reason;
-      }
-      await onSaved();
-    } catch (cause) {
-      if (mounted.current) setError(cause instanceof Error ? cause.message : String(cause));
-    } finally {
-      saving.current = false;
-      if (mounted.current) { setBusy(false); void refresh().catch(() => undefined); }
-    }
-  }
-
-  const expanded = open === 'location';
-  return <>
-    <GateRow label={locationLabel} icon={expanded?'chevron-down':'chevron-right'} expanded={expanded}
-      onPress={()=>{setError('');onOpenChange(expanded?null:'location');}}
-      trailing={<StatusShield status={sharing===null?'grey':sharing?'green':'red'} label={sharing?c('Location sharing on','Ubicación activada'):c('Location sharing off','Ubicación desactivada')}/>}/>
-    {expanded&&<View testID="profile-location-details" style={{borderWidth:1,borderColor:colors.primary,borderRadius:12,padding:16,gap:16}}>
-      {header(locationLabel)}
-      <Text selectable style={gateStyle.text}>{c('Turn on to consent to sharing this phone’s work location with authorized operations staff during active work. VNDRLY uses location for site arrivals, departures and work activity, including in the background when iOS permits it. Turn off to stop sharing from this phone.','Active para consentir compartir la ubicación laboral de este teléfono con personal de operaciones autorizado durante el trabajo activo. VNDRLY usa la ubicación para llegadas, salidas y actividad laboral, incluso en segundo plano cuando iOS lo permite. Desactive para dejar de compartir desde este teléfono.')}</Text>
-      {agreementAccepted&&<Text style={gateStyle.muted}>{c('Agreement accepted. Turning sharing off preserves your acceptance record.','Acuerdo aceptado. Desactivar la ubicación conserva el registro de aceptación.')}</Text>}
-      <Text accessibilityLiveRegion="polite" style={gateStyle.text}>{sharing===null?c('Checking this phone’s location consent…','Consultando el consentimiento de ubicación…'):sharing?background?c('Sharing allowed during active work, including in the background.','Se permite compartir durante el trabajo activo, incluso en segundo plano.'):c('Sharing allowed while the app is open during active work.','Se permite compartir con la aplicación abierta durante el trabajo activo.'):c('Location sharing is stopped on this phone.','La ubicación compartida está desactivada en este teléfono.')}</Text>
-      {!!error&&<Text accessibilityRole="alert" style={gateStyle.text}>{error}</Text>}
-      <View style={{flexDirection:'row',flexWrap:'wrap',gap:12}}>
-        <ProfileMiniCardButton borderColor={colors.primary} disabled={busy} loading={busy} onPress={()=>void changeSharing(sharing!==true)}>{sharing?c('Turn sharing off','Desactivar ubicación compartida'):c('Turn sharing on','Activar ubicación compartida')}</ProfileMiniCardButton>
-        <ProfileMiniCardButton borderColor={colors.primary} onPress={()=>onOpenChange(null)}>{c('Close','Cerrar')}</ProfileMiniCardButton>
-      </View>
-    </View>}
-  </>;
+export default function ProfileLocationSharing({open,onOpenChange,header,vendorContext,agreementVersion,agreementAccepted=false,agreementAcceptedAt,compact=false,onSaved}:{open:'location'|'stop'|null;onOpenChange:(panel:'location'|'stop'|null)=>void;header:(title:string)=>React.ReactNode;vendorContext:boolean;agreementVersion?:string;agreementAccepted?:boolean;agreementAcceptedAt?:string;compact?:boolean;onSaved:()=>Promise<unknown>}){
+ const c=useGateCopy(),colors=useColors(),consents=useGateQuery<{consents:{deviceId:string;revokedAt:string|null}[]}>('/api/location-consents/me'),[busy,setBusy]=React.useState(false),[error,setError]=React.useState('');
+ const active=consents.data?.consents.filter(row=>!row.revokedAt)??[],sharing=consents.data?active.length>0:undefined,label=c('Location Sharing Agreement','Acuerdo para compartir la ubicación');
+ async function change(){if(busy)return;setBusy(true);setError('');const scope=captureAuthScope();try{if(sharing){await apiFetch('/api/location-consents',{method:'DELETE'},scope);await stopLiveLocationReporter();await setConsentDeclined(true);if(vendorContext)await updateNativeConsent(false);}else{let permission=await Location.getForegroundPermissionsAsync();if(permission.status!=='granted')permission=await Location.requestForegroundPermissionsAsync();if(permission.status!=='granted')throw Error(c('Location unavailable on this device.','Ubicación no disponible en este dispositivo.'));if(Platform.OS!=='web'&&(await Location.getBackgroundPermissionsAsync()).status!=='granted')await Location.requestBackgroundPermissionsAsync();await acceptConsent();if(vendorContext)await updateNativeConsent(true);await setConsentDeclined(false);await apiFetch('/api/personal-agreements',{method:'POST',body:JSON.stringify({document:'location_sharing',version:agreementVersion,accepted:true})},scope);await startLiveLocationReporter();await onSaved();}await consents.refetch({throwOnError:true});}catch(cause){setError(cause instanceof Error?cause.message:'Could not save.');}finally{setBusy(false);}}
+ return <><GateRow label={label} icon={open==='location'?'chevron-down':'chevron-right'} expanded={open==='location'} onPress={()=>{setError('');onOpenChange(open==='location'?null:'location');}} trailing={<StatusShield status={sharing===undefined?'grey':sharing?'green':'red'} label={c(sharing?'Location sharing on':'Location sharing off',sharing?'Ubicación activada':'Ubicación desactivada')}/>}/>
+ {open==='location'&&<View style={{borderWidth:1,borderColor:colors.primary,borderRadius:12,padding:12,gap:compact?8:12,marginTop:4,marginBottom:12}}>{header(label)}<Text style={[gateStyle.text,{fontFamily:'Inter_700Bold',fontWeight:'700'}]}>{c('On-duty location and notifications','Ubicación y notificaciones durante el turno')}</Text><Text selectable style={gateStyle.text}>{c('VNDRLY uses your location during active work to record site arrivals and departures, verify site activity, and share your work location with authorized operations staff. Browser location permissions control access on this device.','VNDRLY usa su ubicación durante el trabajo activo para registrar llegadas y salidas, verificar la actividad en el sitio y compartir su ubicación laboral con personal autorizado. Los permisos del navegador controlan el acceso en este dispositivo.')}</Text><Text selectable style={gateStyle.text}>{c('Accepting this agreement does not turn on location sharing, change notification settings, or enroll you in SMS.','Aceptar este acuerdo no activa el uso compartido de ubicación, cambia las notificaciones ni lo inscribe en SMS.')}</Text>{agreementAccepted&&<Text style={gateStyle.text}>{c('Accepted','Aceptado')}{agreementAcceptedAt?` · ${new Date(agreementAcceptedAt).toLocaleString()}`:''}</Text>}<Text style={gateStyle.text}>{c("Manage location sharing for your signed-in devices. You can change this browser's location permission in its site settings.","Administre la ubicación compartida por sus dispositivos. Puede cambiar el permiso de ubicación de este navegador en la configuración del sitio.")}</Text>{(error||consents.error)&&<Text accessibilityRole="alert" style={gateStyle.text}>{error||consents.error?.message}</Text>}{!active.length&&!consents.isPending&&!consents.isError&&<Text style={gateStyle.text}>{c('No devices are sharing location.','Ningún dispositivo comparte ubicación.')}</Text>}<View style={{alignItems:'flex-start'}}><ProfileMiniCardButton borderColor={colors.primary} disabled={busy||consents.isPending||consents.isError} onPress={()=>void change()}>{sharing?c('Turn sharing off','Desactivar ubicación compartida'):c('Turn sharing on','Activar ubicación compartida')}</ProfileMiniCardButton></View></View>}
+ </>;
 }

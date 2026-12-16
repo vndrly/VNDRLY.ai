@@ -68,9 +68,9 @@ export default function HomeCommunicationsCard({ title, subtitle, rows, height, 
   const query = search.trim().toLowerCase();
   const highlight = /^#[\da-f]{6}$/i.test(primary) ? `${primary}14` : "#283438";
   return <View testID="work-hub-native-communications" accessibilityLabel={title}
-    style={[{ backgroundColor: "#242426", borderColor: primary, borderWidth: 2, borderRadius: 16, minHeight: height },
-      Boolean(panel)&&{flex:1,minHeight:fullscreen ? 0 : 320}, fullscreen && { flexGrow: 1, borderWidth: 2, borderRadius: 16 }]}>
-    <View style={{ paddingHorizontal: 16, paddingTop: 16,...(panel?{flex:1,minHeight:0}:{}) }} onLayout={onHeight ? event => onHeight(event.nativeEvent.layout.height + 4) : undefined}>
+    style={[{ backgroundColor: "#242426", borderColor: primary, borderWidth: 2, borderRadius: 14, minHeight: height },
+      Boolean(panel)&&{flex:1,minHeight:0}, fullscreen && { flexGrow: 1, borderWidth: 0, borderRadius: 0 }, height !== undefined && {height,maxHeight:height,minHeight:height,flexGrow:0,flexShrink:0,flexBasis:"auto",overflow:"hidden"}]}>
+    <View style={{ paddingHorizontal: 16, paddingTop: panel ? 8 : 16,...(panel?{flex:1,minHeight:0}:{}) }} onLayout={onHeight ? event => onHeight(event.nativeEvent.layout.height + 4) : undefined}>
     {!conversationOnly && !controls && <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 8, paddingBottom: 12 }}>
       <View style={{ height: gateDashboardCardTitle.lineHeight, justifyContent: "center" }}><CommunicationIcon kind="heading" size={20} color={primary} /></View>
       <View style={{ flex: 1 }}>
@@ -81,7 +81,7 @@ export default function HomeCommunicationsCard({ title, subtitle, rows, height, 
     {controls && <View>
       {controls}
     </View>}
-    {panel ? <View style={{flex:1,minHeight:0}}>{panel}</View> : rows.filter(row => !row.provider).map(row => {
+    {panel ? <View style={{flex:1,minHeight:0,marginLeft:-8,paddingTop:4}}>{panel}</View> : rows.filter(row => !row.provider).map(row => {
       const matchingItems = row.items?.filter(item => !query || item.title.toLowerCase().includes(query));
       const matchingAccounts = emailAccounts.filter(account => !query || account.label.toLowerCase().includes(query));
       const hasMatches = row.key === "emails" ? matchingAccounts.length > 0 : Boolean(matchingItems?.length);

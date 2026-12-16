@@ -1,49 +1,185 @@
-import React,{useState} from 'react';
-import {Ionicons} from '@expo/vector-icons';
-import {View,Text,Modal,ScrollView,TextInput,Pressable,Switch} from 'react-native';
-import {useColors} from '@/hooks/useColors';
-import {useAuth} from '@/hooks/use-auth';
-import {useFormCampaigns} from '@/lib/use-form-campaigns';
-import CreateTaskButton from '@/components/work-hub/CreateTaskButton';
-import HomeDashboardTasks from '@/components/work-hub/HomeDashboardTasks';
-import MyTasksCard from '@/components/work-hub/MyTasksCard';
-type Row=Record<string,any>;
-export function ManagedCrews(){
- const colors=useColors(),{user}=useAuth();
- const member=user?.availableMemberships?.find(m=>m.id===user.activeMembershipId);
- const canManage=!user?.managedSubcontractor&&(user?.role==='admin'||member?.role==='admin'||user?.vendorRole==='office'||user?.vendorRole==='both');
- const crews=useFormCampaigns('/api/work-hub/work-crews',v=>v as {crews:Row[];workers:Row[];canManage:boolean});
- const tasks=useFormCampaigns('/api/work-hub/tasks',v=>v as Row[]);
- const required=useFormCampaigns('/api/work-hub/required-actions',v=>v as {checklists:{instance:Row;template:Row}[]});
- const [panel,setPanel]=useState<'modify'|'create'|'edit'|'crew'|'job'|'announce'|null>(null),[selected,setSelected]=useState<Row|null>(null),[actions,setActions]=useState(false),[notice,setNotice]=useState('');
- const [draft,setDraft]=useState({name:'',fields:'',workTypeId:''}),[crew,setCrew]=useState({name:'',purpose:'',userIds:[] as number[],noExpiry:false});
- const [selectedCrew,setSelectedCrew]=useState<Row|null>(null),[job,setJob]=useState({title:'',description:'',dueAt:''}),[announcement,setAnnouncement]=useState({title:'',body:'',crewId:'',acknowledgementRequired:true,urgency:'normal'});
- const card={backgroundColor:'#242426',borderWidth:2,borderColor:colors.primary,borderRadius:16,padding:16,gap:12};
- const text={color:'#ececec'};
- const button=(title:string,onPress:()=>void,disabled=false)=><Pressable accessibilityRole="button" disabled={disabled} onPress={onPress} style={{alignSelf:'flex-start',height:32,justifyContent:'center',borderWidth:1,borderColor:colors.primary,borderRadius:8,backgroundColor:'#2b2b2f',paddingHorizontal:12,paddingVertical:4,opacity:disabled ? 0.45 : 1}}><Text style={{...text,fontFamily:'Inter_400Regular',fontSize:12,fontWeight:'400'}}>{title}</Text></Pressable>;
- const heading=(title:string,action?:React.ReactNode)=><View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:8}}><View style={{flexDirection:'row',alignItems:'center',gap:8,flexGrow:1,minWidth:150}}><Ionicons name={title==='Current work crews'?'people-outline':title==='My Tasks'?'clipboard-outline':title==='My Checklists'?'checkbox-outline':'people-outline'} size={20} color={colors.primary}/><Text accessibilityRole="header" style={{...text,fontFamily:'Inter_700Bold',fontSize:17,lineHeight:22,fontWeight:'700'}}>{title}</Text></View>{action&&<View style={{maxWidth:'100%',marginLeft:'auto'}}>{action}</View>}</View>;
- const run=async(action:()=>Promise<unknown>)=>{setNotice('');try{await action();}catch(e){setNotice(e instanceof Error?e.message:'Unable to save');}};
- return <View testID="native-managed-crews-cards" style={{gap:12}}>
- <View style={card}>{heading('Current work crews',crews.data?.canManage&&<View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}>{button('Create crew',()=>setPanel('crew'))}{button('Crew alerts',()=>setPanel('announce'))}</View>)}
- <View style={{gap:10,paddingLeft:28}}>{crews.data?.crews.filter(c=>!c.expired).map(c=><View key={c.id} style={{borderWidth:1,borderColor:'#45484b',borderRadius:12,padding:12,flexDirection:'row',flexWrap:'wrap',alignItems:'center',gap:10}}><View style={{flex:1,minWidth:180}}><Text style={{...text,fontWeight:'700'}}>{c.name}</Text><Text style={{color:'#b3b3b3',fontSize:13}}>{c.members?.map((m:Row)=>m.name).join(', ')}</Text><Text style={{color:'#b3b3b3',fontSize:12}}>{c.noExpiry?'Does not expire':c.expiresAt?`Expires ${new Date(c.expiresAt).toLocaleDateString()}`:''}</Text></View>{crews.data?.canManage&&button('Assign job',()=>{setSelectedCrew(c);setPanel('job');})}</View>)}</View></View>
- <HomeDashboardTasks webCard action={canManage?<CreateTaskButton onSaved={()=>tasks.reload()}/>:undefined}/>
- <MyTasksCard/>
- <View style={card}>{heading('My Checklists',canManage&&button('Modify',()=>setPanel('modify')))}<View style={{flexDirection:'row',flexWrap:'wrap',gap:10}}>{required.data?.checklists?.map(({instance,template})=><View key={instance.id} style={{borderWidth:1,borderColor:colors.primary,borderRadius:12,padding:12,gap:4,flexGrow:1,minWidth:220}}><Text style={{color:'#b3b3b3',fontSize:12,textTransform:'uppercase'}}>Checklist · {instance.status}</Text><Text style={{...text,fontWeight:'700',fontSize:16}}>{template.name}</Text><Text style={{color:'#b3b3b3',fontSize:12}}>{instance.snapshot?.length??0} items · Due {instance.dueAt?new Date(instance.dueAt).toLocaleString():'Not set'}</Text>{instance.status!=='completed'&&button('Complete checklist',()=>void run(async()=>{await required.send(`/api/work-hub/checklists/${encodeURIComponent(instance.id)}/respond`,{responses:Object.fromEntries((instance.snapshot??[]).map((field:Row)=>[field.id,true])),complete:true});await required.reload();}))}</View>)}</View></View>
- 
- <Modal visible={!!panel} animationType="slide" presentationStyle="pageSheet" onRequestClose={()=>setPanel(null)}><ScrollView contentContainerStyle={{padding:20,gap:16,backgroundColor:colors.background,flexGrow:1}}>{heading(panel==='crew'?'Create work crew':panel==='job'?'Assign job':panel==='announce'?'Crew announcements':'Modify checklists',button('Close',()=>setPanel(null)))}
- {panel==='job'?<><Text style={text}>{selectedCrew?.name}</Text>{(['title','description','dueAt'] as const).map(key=><TextInput key={key} accessibilityLabel={key==='dueAt'?'Due date (ISO date and time)':key} placeholder={key==='dueAt'?'Due date (optional)':key} value={job[key]} onChangeText={value=>setJob({...job,[key]:value})} style={{...text,...card}}/>)}{button('Assign to whole crew',()=>void run(async()=>{await crews.send(`/api/work-hub/work-crews/${selectedCrew!.id}/assign`,{...job,dueAt:job.dueAt?new Date(job.dueAt).toISOString():null});await tasks.reload();await crews.reload();setPanel(null);setJob({title:'',description:'',dueAt:''});}),crews.busy||!job.title.trim())}</>:panel==='announce'?<>{crews.data?.crews.filter(c=>!c.expired).map(c=><Pressable key={c.id} accessibilityRole="radio" accessibilityState={{selected:announcement.crewId===c.id}} onPress={()=>setAnnouncement({...announcement,crewId:c.id})}><Text style={text}>{announcement.crewId===c.id?'● ':'○ '}{c.name}</Text></Pressable>)}{(['title','body'] as const).map(key=><TextInput key={key} accessibilityLabel={`Announcement ${key}`} placeholder={`Announcement ${key}`} value={announcement[key]} onChangeText={value=>setAnnouncement({...announcement,[key]:value})} style={{...text,...card}}/>)}<Text style={text}>Acknowledgement required</Text><Switch value={announcement.acknowledgementRequired} onValueChange={value=>setAnnouncement({...announcement,acknowledgementRequired:value})}/>{button('Publish',()=>void run(async()=>{await crews.send(`/api/work-hub/work-crews/${announcement.crewId}/announcements`,{title:announcement.title,body:announcement.body,urgency:announcement.urgency,acknowledgementRequired:announcement.acknowledgementRequired});setPanel(null);}),crews.busy||!announcement.crewId||!announcement.title.trim()||!announcement.body.trim())}</>:panel==='crew'?<><TextInput accessibilityLabel="Crew name" placeholder="Crew name" value={crew.name} onChangeText={name=>setCrew({...crew,name})} style={{...text,...card}}/><TextInput accessibilityLabel="Purpose" placeholder="Purpose" value={crew.purpose} onChangeText={purpose=>setCrew({...crew,purpose})} style={{...text,...card}}/>{crews.data?.workers.map(w=><Pressable key={w.userId} accessibilityRole="checkbox" accessibilityState={{checked:crew.userIds.includes(w.userId)}} onPress={()=>setCrew({...crew,userIds:crew.userIds.includes(w.userId)?crew.userIds.filter(id=>id!==w.userId):[...crew.userIds,w.userId]})}><Text style={text}>{crew.userIds.includes(w.userId)?'✓ ':'○ '}{w.name}</Text></Pressable>)}<Text style={text}>Do not expire</Text><Switch value={crew.noExpiry} onValueChange={noExpiry=>setCrew({...crew,noExpiry})}/>{button('Create work crew',()=>void run(async()=>{await crews.send('/api/work-hub/work-crews',crew);await crews.reload();setPanel(null);}),crews.busy||!crew.name.trim()||!crew.userIds.length)}</>:canManage&&<ChecklistManager panel={panel} setPanel={setPanel} selected={selected} setSelected={setSelected} actions={actions} setActions={setActions} draft={draft} setDraft={setDraft}/>}
- 
- </ScrollView></Modal>
- </View>;
+import React, { useState } from "react";
+import { View, Text, Pressable } from "react-native";
+import { useColors } from "@/hooks/useColors";
+import { useAuth } from "@/hooks/use-auth";
+import { useFormCampaigns } from "@/lib/use-form-campaigns";
+import ChecklistManagerNative from "@/components/work-hub/ChecklistManagerNative";
+import NativeWorkCrews from "@/components/work-hub/NativeWorkCrews";
+import CreateTaskButton from "@/components/work-hub/CreateTaskButton";
+import HomeDashboardTasks from "@/components/work-hub/HomeDashboardTasks";
+import MyTasksCard from "@/components/work-hub/MyTasksCard";
+import WorkHubIcon from "@/components/work-hub/WorkHubIcon";
+type Row = Record<string, any>;
+export function ManagedCrews() {
+  const { primary } = useColors(),
+    { user } = useAuth();
+  const member = user?.availableMemberships?.find(
+    (m) => m.id === user.activeMembershipId,
+  );
+  const canManage =
+    !user?.managedSubcontractor &&
+    (user?.role === "admin" ||
+      member?.role === "admin" ||
+      user?.vendorRole === "office" ||
+      user?.vendorRole === "both");
+  const tasks = useFormCampaigns("/api/work-hub/tasks", (v) => v as Row[]),
+    required = useFormCampaigns(
+      "/api/work-hub/required-actions",
+      (v) => v as { checklists: { instance: Row; template: Row }[] },
+    );
+  const [modifyOpen, setModifyOpen] = useState(false),
+    [notice, setNotice] = useState("");
+  const text = {
+    color: "#ececec",
+    fontFamily: "Inter_400Regular",
+    fontSize: 14,
+    lineHeight: 20,
+  } as const;
+  const button = (label: string, action: () => void, disabled = false) => (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      disabled={disabled}
+      onPress={action}
+      style={{
+        height: 32,
+        minHeight: 32,
+        paddingHorizontal: 12,
+        borderWidth: 1,
+        borderColor: primary,
+        borderRadius: 8,
+        alignItems: "center",
+        justifyContent: "center",
+        opacity: disabled ? 0.5 : 1,
+      }}
+    >
+      <Text style={[text, { fontSize: 12, lineHeight: 16, fontWeight: "400" }]}>
+        {label}
+      </Text>
+    </Pressable>
+  );
+  return (
+    <View testID="native-managed-crews-cards" style={{ gap: 12 }}>
+      <NativeWorkCrews />
+      <HomeDashboardTasks
+        webCard
+        ticketAttribution
+        action={
+          canManage ? (
+            <CreateTaskButton onSaved={() => tasks.reload()} />
+          ) : undefined
+        }
+      />
+      <MyTasksCard />
+      <View
+        style={{
+          padding: 16,
+          borderWidth: 2,
+          borderColor: primary,
+          borderRadius: 16,
+          backgroundColor: "#242426",
+          gap: 12,
+        }}
+      >
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+          <WorkHubIcon name="list-checks" color={primary} />
+          <Text
+            accessibilityRole="header"
+            style={[
+              text,
+              {
+                flex: 1,
+                fontFamily: "Inter_700Bold",
+                fontWeight: "700",
+                fontSize: 17,
+                lineHeight: 22,
+              },
+            ]}
+          >
+            My Checklists
+          </Text>
+          {canManage && button("Modify", () => setModifyOpen(true))}
+        </View>
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 12 }}>
+          {required.data?.checklists?.map(({ instance, template }) => (
+            <View
+              key={instance.id}
+              style={{
+                borderWidth: 1,
+                borderColor: "#3a3a3a",
+                borderRadius: 8,
+                padding: 16,
+                gap: 4,
+                flexGrow: 1,
+                minWidth: 220,
+              }}
+            >
+              <Text
+                style={[
+                  text,
+                  {
+                    color: "#b3b3b3",
+                    fontSize: 12,
+                    lineHeight: 18,
+                    textTransform: "uppercase",
+                  },
+                ]}
+              >
+                Checklist · {instance.status}
+              </Text>
+              <NativeCardHeading title={template.name} />
+              <Text style={[text, { fontSize: 12, lineHeight: 18 }]}>
+                {instance.snapshot?.length ?? 0} items · Due{" "}
+                {instance.dueAt
+                  ? new Date(instance.dueAt).toLocaleString()
+                  : "No date"}
+              </Text>
+              {instance.status !== "completed" &&
+                button(
+                  "Complete checklist",
+                  () => {
+                    setNotice("");
+                    void required
+                      .send(
+                        `/api/work-hub/checklists/${encodeURIComponent(instance.id)}/respond`,
+                        {
+                          responses: Object.fromEntries(
+                            (instance.snapshot ?? []).map((field: Row) => [
+                              field.id,
+                              true,
+                            ]),
+                          ),
+                          complete: true,
+                        },
+                      )
+                      .then(() => required.reload())
+                      .catch((error) => setNotice(error.message));
+                  },
+                  required.busy,
+                )}
+            </View>
+          ))}
+        </View>
+        {!required.loading &&
+          required.data &&
+          !required.data.checklists?.length && (
+            <Text style={[text, { color: "#b3b3b3" }]}>
+              No checklists assigned.
+            </Text>
+          )}
+        {!!notice && (
+          <Text accessibilityRole="alert" style={text}>
+            {notice}
+          </Text>
+        )}
+      </View>
+      {canManage && (
+        <ChecklistManagerNative
+          visible={modifyOpen}
+          onClose={() => setModifyOpen(false)}
+        />
+      )}
+    </View>
+  );
 }
-function ChecklistManager({panel,setPanel,selected,setSelected,actions,setActions,draft,setDraft}:any){
- const colors=useColors(),api=useFormCampaigns('/api/work-hub/admin/checklists',v=>v as {checklists:Row[];workTypes:Row[]}),[error,setError]=useState('');
- const text={color:colors.text},field={color:colors.text,borderWidth:1,borderColor:colors.primary,borderRadius:10,padding:10};
- const button=(title:string,action:()=>void,disabled=false)=><Pressable accessibilityRole="button" onPress={action} disabled={disabled} style={{alignSelf:'flex-start',minHeight:32,justifyContent:'center',borderWidth:1,borderColor:colors.primary,borderRadius:8,backgroundColor:'#2b2b2f',paddingHorizontal:12,paddingVertical:4,opacity:disabled ? 0.45 : 1}}><Text style={{color:'#ececec',fontSize:12,fontWeight:'600'}}>{title}</Text></Pressable>;
- const run=async(action:()=>Promise<void>)=>{setError('');try{await action();}catch(e){setError(String(e));}};
- return <View style={{gap:12}}><View style={{flexDirection:'row',justifyContent:'space-between',gap:8,flexWrap:'wrap'}}><Text style={{...text,fontWeight:'700'}}>Created checklists</Text>{button('Create checklist',()=>{setDraft({name:'',fields:'',workTypeId:''});setPanel('create');})}{button('Edit/Delete',()=>setActions(!actions),!selected||api.busy)}</View>
- {actions&&<View style={{flexDirection:'row',gap:8}}>{button('Edit',()=>{setDraft({name:selected.name,fields:selected.definition.map((f:Row)=>f.label).join('\n'),workTypeId:selected.workTypeId?String(selected.workTypeId):'other'});setPanel('edit');setActions(false);})}{button('Delete',()=>void run(async()=>{await api.send(`/api/work-hub/admin/checklists/${selected.id}`,{},undefined,'DELETE');setSelected(null);setActions(false);await api.reload();}))}</View>}
- {api.data?.checklists.map(c=><Pressable key={c.id} accessibilityRole="radio" accessibilityState={{selected:selected?.id===c.id}} onPress={()=>setSelected(c)}><Text style={text}>{selected?.id===c.id?'● ':'○ '}{c.name}</Text></Pressable>)}
- {(panel==='create'||panel==='edit')&&<View style={{gap:10}}><TextInput accessibilityLabel="Checklist name" placeholder="Checklist name" value={draft.name} onChangeText={name=>setDraft({...draft,name})} style={field}/><TextInput accessibilityLabel="Checklist items" placeholder="One checklist item per line" multiline value={draft.fields} onChangeText={fields=>setDraft({...draft,fields})} style={field}/><Text style={text}>Service</Text>{[...(api.data?.workTypes??[]),{id:'other',name:'Other'}].map(w=><Pressable key={w.id} accessibilityRole="radio" accessibilityState={{selected:draft.workTypeId===String(w.id)}} onPress={()=>setDraft({...draft,workTypeId:String(w.id)})}><Text style={text}>{draft.workTypeId===String(w.id)?'● ':'○ '}{w.name}</Text></Pressable>)}{button(panel==='edit'?'Save changes':'Create checklist',()=>void run(async()=>{await api.send(panel==='edit'?`/api/work-hub/admin/checklists/${selected.id}`:'/api/work-hub/admin/checklists',{name:draft.name,workTypeId:draft.workTypeId==='other'?null:Number(draft.workTypeId),definition:draft.fields.split('\n').filter(Boolean).map((label:string,i:number)=>({id:`field-${i+1}`,label,type:'checkbox',required:true}))},panel==='edit'?selected.currentVersion:undefined,panel==='edit'?'PATCH':'POST');await api.reload();setPanel('modify');}),api.busy||!draft.name.trim()||!draft.fields.trim()||!draft.workTypeId)}</View>}
- </View>;
-}
+import NativeCardHeading from "@/components/work-hub/NativeCardHeading";

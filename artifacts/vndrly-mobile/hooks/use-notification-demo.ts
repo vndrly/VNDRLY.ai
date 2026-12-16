@@ -12,5 +12,5 @@ export function useNativeNotificationDemo(authGeneration:number){
  if(generation!==authGeneration){generation=authGeneration;rows=enabled?createPreviewNotifications():[];}
  const current=useSyncExternalStore(subscribe,snapshot,snapshot);
  const change=(update:(items:NotificationRow[])=>NotificationRow[])=>{if(enabled&&generation===authGeneration){rows=update(rows);listeners.forEach(listener=>listener());}};
- return {rows:enabled?current:[],update:(id:number,read:boolean)=>change(items=>items.map(row=>row.id===id?{...row,isRead:read}:row)),remove:(id:number)=>change(items=>items.filter(row=>row.id!==id))};
+ return {rows:enabled?current:[],patch:(id:number,patch:Partial<NotificationRow>)=>change(items=>items.map(row=>row.id===id?{...row,...patch}:row)),update:(id:number,read:boolean)=>change(items=>items.map(row=>row.id===id?{...row,isRead:read}:row)),remove:(id:number)=>change(items=>items.filter(row=>row.id!==id))};
 }

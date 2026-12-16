@@ -50,7 +50,7 @@ export function useCalendarAwayReply(actorId: number, membershipId: number | nul
     } catch {
       if (signal.aborted) return;
       setSnapshot(undefined);
-      setNotice(copy("Could not load the away reply. Try again.", "No se pudo cargar la respuesta de ausencia. Inténtalo de nuevo."));
+      setNotice(copy("The current setting could not be read. Refresh before saving.", "No se pudo leer la configuración actual. Actualiza antes de guardar."));
     }
   }
 
@@ -110,8 +110,7 @@ export function useCalendarAwayReply(actorId: number, membershipId: number | nul
       await storage.remove(key);
       if (signal.aborted) return;
       setPending(undefined);
-      setNotice(command.action === "configure" ? copy("Away reply saved.", "Respuesta de ausencia guardada.")
-        : command.action === "pause" ? copy("Away reply paused.", "Respuesta de ausencia pausada.") : copy("Away reply turned off.", "Respuesta de ausencia desactivada."));
+      setNotice(copy("The exact request was saved. Replies depend on current conversation access; delivery is not verified.","Se guardó la solicitud exacta. Las respuestas dependen del acceso actual a la conversación; la entrega no está verificada."));
       await read(signal);
     } catch (error) {
       if (signal.aborted) return;
@@ -122,12 +121,12 @@ export function useCalendarAwayReply(actorId: number, membershipId: number | nul
           if (signal.aborted) return;
           setPending(undefined);
           await read(signal);
-          if (!signal.aborted) setNotice(copy("The setting changed. Review it before saving again.", "La configuración cambió. Revísala antes de guardar otra vez."));
+          if (!signal.aborted) setNotice(copy("The request was refused or the setting changed. Review the current setting before creating a new request.", "La solicitud fue rechazada o la configuración cambió. Revisa la configuración actual antes de crear otra solicitud."));
           return;
         } catch { /* Keep the retained request available for a safe retry. */ }
       }
       if (!signal.aborted) setNotice(retained
-        ? copy("The save could not be confirmed. Check the last save before retrying.", "No se pudo confirmar el guardado. Comprueba el último guardado antes de reintentar.")
+        ? copy("The result is unverified. Keep this exact request and check it before retrying.", "El resultado no está verificado. Conserva esta solicitud exacta y compruébala antes de reintentar.")
         : copy("Could not retain the request. No change was sent.", "No se pudo conservar la solicitud. No se envió ningún cambio."));
     } finally {
       if (!signal.aborted) { work.current = undefined; setBusy(false); }
@@ -145,7 +144,7 @@ export function useCalendarAwayReply(actorId: number, membershipId: number | nul
       });
       if (parsed.success) { void submit(parsed.data); return; }
     }
-    setNotice(copy("Enter a reply, select conversations, and choose a time window of up to 31 days.", "Escribe una respuesta, elige conversaciones y selecciona un período de hasta 31 días."));
+    setNotice(copy("Choose a future end, a window of up to 31 days, a reply, and at least one conversation.", "Elige un final futuro, un período de hasta 31 días, una respuesta y al menos una conversación."));
   }
   return {
     snapshot, channels, truncated, starts, ends, text, selected, approved, setApproved, pending, busy, notice, locked, save,

@@ -41,6 +41,10 @@ export default function DismissibleModal({ children, onRequestClose, dismissLabe
   const attempt = (action: () => void) => {
     if (dismissDisabled) return;
     if (!hasUnsavedChanges && !dirtyFields.current.size && (initial.current === undefined || initial.current === snapshot.current)) { action(); return; }
+    if (Platform.OS === 'web') {
+      if (window.confirm(t("common.discardUnsaved", {defaultValue:"Discard unsaved changes?"}))) action();
+      return;
+    }
     Alert.alert(t("common.unsavedChanges", {defaultValue:"Unsaved changes"}), t("common.discardUnsaved", {defaultValue:"Discard unsaved changes?"}), [
       {text:t("common.keepEditing", {defaultValue:"Keep editing"}),style:"cancel"},
       {text:t("common.discard", {defaultValue:"Discard"}),style:"destructive",onPress:action},

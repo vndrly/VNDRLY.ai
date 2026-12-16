@@ -1,3 +1,7 @@
+import AppModalHeaderNative from './work-hub/AppModalHeaderNative';
+import GateSelectField from './GateSelectField';
+import BrandedCheckbox from './BrandedCheckbox';
+import Button from './work-hub/WorkHubMiniCardButton';
 import { ModalTextInput as TextInput } from "@/components/ModalDraft";
 import { useTranslation } from "react-i18next";
 import React, { useEffect, useState } from "react";
@@ -5,13 +9,16 @@ import { View, Text, ScrollView } from "react-native";
 import { useColors } from "@/hooks/useColors";
 import { apiFetch } from "@/lib/api";
 import { captureAuthScope, isAuthScopeCurrent } from "@/lib/auth";
-import TogglePillButton from "./TogglePillButton";
+
+export type LiveMeetingDraft={title:string;agenda:string;mode:"company_open"|"host_approval";search:string;selected:number[]};
+export const emptyLiveMeetingDraft=():LiveMeetingDraft=>({title:'',agenda:'',mode:'host_approval',search:'',selected:[]});
 export default function MeetingStartNow({
   busy,
   onStart,
-  original,
+  original,onClose,feedback,draft,onDraftChange,
 }: {
-  busy: boolean;
+  draft?:LiveMeetingDraft;onDraftChange?:React.Dispatch<React.SetStateAction<LiveMeetingDraft>>;
+  busy: boolean;onClose?:()=>void;feedback?:React.ReactNode;
   original?:{title:string;agenda?:string;admissionMode:"company_open"|"host_approval";participantUserIds:number[]}|null;
   onStart: (p: {
     title: string;
@@ -22,20 +29,15 @@ export default function MeetingStartNow({
 }) {
   const { t } = useTranslation();
   const colors = useColors();
-  const [title, setTitle] = useState(""),
-    [agenda, setAgenda] = useState(""),
-    [mode, setMode] = useState<"company_open" | "host_approval">(
-      "host_approval",
-    ),
-    [search, setSearch] = useState(""),
-    [people, setPeople] = useState<
-      {
-        id: number;
-        displayName: string;
-        sameCompany: boolean;
-      }[]
-    >([]),
-    [selected, setSelected] = useState<number[]>([]);
+  const [localDraft,setLocalDraft]=useState(emptyLiveMeetingDraft);
+  const {title,agenda,mode,search,selected}=draft??localDraft;
+  const update=onDraftChange??setLocalDraft;
+  const setTitle=(title:string)=>update(current=>({...current,title}));
+  const setAgenda=(agenda:string)=>update(current=>({...current,agenda}));
+  const setMode=(mode:LiveMeetingDraft['mode'])=>update(current=>({...current,mode}));
+  const setSearch=(search:string)=>update(current=>({...current,search}));
+  const setSelected=(next:React.SetStateAction<number[]>)=>update(current=>({...current,selected:typeof next==='function'?next(current.selected):next}));
+  const [people,setPeople]=useState<{id:number;displayName:string;sameCompany:boolean}[]>([]);
   useEffect(() => {
     let active = true;
     const scope = captureAuthScope();
@@ -49,128 +51,7 @@ export default function MeetingStartNow({
       active = false;
     };
   }, []);
-  const input = {
-    // Restored from the frozen request when a response is uncertain.
-    borderWidth: 2,
-    borderColor: colors.primary,
-    borderRadius: 12,
-    padding: 12,
-    color: colors.text,
-  };
-  useEffect(()=>{if(original){setTitle(original.title);setAgenda(original.agenda??"");setMode(original.admissionMode);setSelected(original.participantUserIds);}},[original?.title,original?.agenda,original?.admissionMode]);
-  return (
-    <View style={{ gap: 12 }}>
-      <Text style={{ color: colors.text, fontSize: 20, fontWeight: "700" }}>
-        {t("liveMeetings.startNow", { defaultValue: "Start meeting now" })}
-      </Text>
-      <TextInput
-        accessibilityLabel={t("liveMeetings.title", {
-          defaultValue: "Meeting title",
-        })}
-        placeholder={t("liveMeetings.titleHint", {
-          defaultValue: "What are we meeting about?",
-        })}
-        value={title}
-        onChangeText={setTitle}
-        editable={!busy}
-        style={input}
-      />
-      <TextInput
-        accessibilityLabel={t("liveMeetings.description", {
-          defaultValue: "Meeting description",
-        })}
-        placeholder={t("liveMeetings.descriptionHint", {
-          defaultValue: "Description or agenda (optional)",
-        })}
-        multiline
-        value={agenda}
-        onChangeText={setAgenda}
-        editable={!busy}
-        style={input}
-      />
-      <Text style={{ color: colors.text }}>
-        {t("liveMeetings.who", { defaultValue: "Who can join?" })}
-      </Text>
-      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-        <TogglePillButton
-          color="brand"
-          solid={mode === "host_approval"}
-          disabled={busy}
-          onPress={() => setMode("host_approval")}
-        >
-          {t("liveMeetings.approval", { defaultValue: "Host approval" })}
-        </TogglePillButton>
-        <TogglePillButton
-          color="brand"
-          solid={mode === "company_open"}
-          disabled={busy}
-          onPress={() => setMode("company_open")}
-        >
-          {t("liveMeetings.members", { defaultValue: "Company members" })}
-        </TogglePillButton>
-      </View>
-      <Text style={{ color: colors.mutedForeground }}>
-        {mode === "host_approval"
-          ? t("liveMeetings.approvalHint", {
-              defaultValue:
-                "Members ask to join; the host or company admin admits them.",
-            })
-          : t("liveMeetings.openHint", {
-              defaultValue: "Current company members can join immediately.",
-            })}
-      </Text>
-      <TextInput
-        accessibilityLabel={t("liveMeetings.findInvitees", {
-          defaultValue: "Find people to invite",
-        })}
-        placeholder={t("liveMeetings.inviteHint", {
-          defaultValue: "Invite people (optional)",
-        })}
-        value={search}
-        onChangeText={setSearch}
-        style={input}
-      />
-      <ScrollView style={{ maxHeight: 180 }}>
-        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-          {people
-            .filter((p) =>
-              p.displayName.toLowerCase().includes(search.toLowerCase()),
-            )
-            .map((p) => (
-              <TogglePillButton
-                key={p.id}
-                color="brand"
-                solid={selected.includes(p.id)}
-                disabled={busy}
-                onPress={() =>
-                  setSelected((ids) =>
-                    ids.includes(p.id)
-                      ? ids.filter((id) => id !== p.id)
-                      : [...ids, p.id],
-                  )
-                }
-              >
-                {p.displayName}
-              </TogglePillButton>
-            ))}
-        </View>
-      </ScrollView>
-      <TogglePillButton
-        color="brand"
-        disabled={busy || !title.trim()}
-        onPress={() =>
-          onStart({
-            title: title.trim(),
-            agenda,
-            admissionMode: mode,
-            participantUserIds: selected,
-          })
-        }
-      >
-        {busy
-          ? t("liveMeetings.starting", { defaultValue: "Starting\u2026" })
-          : t("liveMeetings.start", { defaultValue: "Start meeting" })}
-      </TogglePillButton>
-    </View>
-  );
+  const text={color:'#ececec',fontFamily:'Inter_400Regular',fontSize:12,lineHeight:18} as const,input={...text,height:36,minHeight:36,borderWidth:1,borderColor:colors.primary,borderRadius:999,paddingHorizontal:12,backgroundColor:'#303034'};
+  const [peopleWidth,setPeopleWidth]=useState(0);
+  return <View style={{gap:12}}><AppModalHeaderNative compact title={t('liveMeetings.startNow',{defaultValue:'Start meeting now'})} style={{marginHorizontal:-12,marginTop:-12}}/><TextInput accessibilityLabel={t('liveMeetings.title',{defaultValue:'Meeting title'})} placeholder={t('liveMeetings.titleHint',{defaultValue:'What are we meeting about?'})} value={title} onChangeText={setTitle} style={input}/><View style={{gap:6}}><Text style={text}>Agenda</Text><TextInput accessibilityLabel="Agenda" placeholder="Type or paste the meeting agenda" multiline maxLength={50000} value={agenda} onChangeText={setAgenda} style={[input,{height:108,borderRadius:12,paddingVertical:8,textAlignVertical:'top'}]}/></View><View style={{gap:6}}><Text style={text}>Admission</Text><GateSelectField label="Meeting admission" value={mode} onChange={value=>setMode(value as typeof mode)} fontSize={12} options={[{value:'host_approval',label:t('liveMeetings.approval',{defaultValue:'Host approval'})},{value:'company_open',label:t('liveMeetings.members',{defaultValue:'Company members'})}]}/></View><TextInput accessibilityLabel={t('liveMeetings.findInvitees',{defaultValue:'Find people to invite'})} placeholder={t('liveMeetings.inviteHint',{defaultValue:'Invite people (optional)'})} value={search} onChangeText={setSearch} style={input}/><ScrollView nestedScrollEnabled accessibilityLabel="Choose meeting participants" onLayout={event=>setPeopleWidth(event.nativeEvent.layout.width)} style={{maxHeight:112,borderWidth:1,borderColor:colors.primary,borderRadius:12}} contentContainerStyle={{padding:12,flexDirection:'row',flexWrap:'wrap',columnGap:12,rowGap:4}}>{people.filter(person=>person.displayName.toLowerCase().includes(search.toLowerCase())).map(person=><View key={person.id} style={{width:peopleWidth?Math.max(0,(peopleWidth-24-12)/2):'100%',paddingVertical:6,paddingHorizontal:8}}><BrandedCheckbox label={person.displayName} checked={selected.includes(person.id)} onChange={checked=>setSelected(ids=>checked?[...ids,person.id]:ids.filter(id=>id!==person.id))}/></View>)}</ScrollView>{feedback}<View style={{flexDirection:'row',justifyContent:'flex-end',gap:8,paddingTop:8}}><Button disabled={busy||!title.trim()} onPress={()=>onStart({title:title.trim(),agenda,admissionMode:mode,participantUserIds:selected})}>{busy?t('liveMeetings.starting',{defaultValue:'Starting…'}):t('liveMeetings.start',{defaultValue:'Start meeting'})}</Button>{onClose&&<Button disabled={busy} onPress={onClose}>{t('liveMeetings.close',{defaultValue:'Close'})}</Button>}</View></View>;
 }

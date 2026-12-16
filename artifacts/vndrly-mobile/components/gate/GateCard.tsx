@@ -1,7 +1,7 @@
 import { ModalPressable as Pressable } from "@/components/ModalDraft";
 import { Feather } from "@expo/vector-icons";
 import React from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from "react-native";
 import { useColors } from "@/hooks/useColors";
 import { StandardDashboardCompactContext, gateDashboardCardTitle, gateDashboardTitleIcon } from "./gate-dashboard-density";
 
@@ -18,8 +18,8 @@ export const gateStyle = StyleSheet.create({
   },
   heading: { flexDirection: "row", alignItems: "center", gap: 9 },
   title: { fontSize: 17, fontWeight: "700", color: "#ececec", flex: 1 },
-  text: { color: "#ececec", fontSize: 14 },
-  muted: { color: "#b3b3b3", fontSize: 12 },
+  text: {color:"#ececec",fontFamily:"Inter_400Regular",fontSize:14,lineHeight:20},
+  muted: {color:"#b3b3b3",fontFamily:"Inter_400Regular",fontSize:12,lineHeight:16},
   input: {
     backgroundColor: "#303034",
     borderWidth: 1,
@@ -46,11 +46,14 @@ export function GateCard({
   title,
   subtitle,
   icon = "grid",
+  headingIcon,
   children,
   headerAction,
   onHeaderPress,
   expanded,
   testID,
+  style,
+  headerStyle,
 }: {
   title: string;
   subtitle?: string;
@@ -58,14 +61,17 @@ export function GateCard({
   onHeaderPress?: () => void;
   expanded?: boolean;
   testID?: string;
+  style?: StyleProp<ViewStyle>;
+  headerStyle?: StyleProp<ViewStyle>;
   icon?: React.ComponentProps<typeof Feather>["name"];
+  headingIcon?: React.ReactNode;
   children: React.ReactNode;
 }) {
   const colors = useColors();
   const standardTreatment = React.useContext(StandardDashboardCompactContext) !== null;
   const heading = (
     <View style={[gateStyle.heading, standardTreatment && { gap: 8 }]}>
-      <Feather name={icon} size={20} color={colors.primary} style={standardTreatment ? gateDashboardTitleIcon : undefined} />
+      {headingIcon??<Feather name={icon} size={20} color={colors.primary} style={standardTreatment ? gateDashboardTitleIcon : undefined} />}
       <Text accessibilityRole="header" style={[gateStyle.title, standardTreatment && gateDashboardCardTitle]}>
         {title}
       </Text>
@@ -79,10 +85,10 @@ export function GateCard({
     </Pressable>
   ) : heading;
   return (
-    <View style={[gateStyle.card, { borderColor: colors.primary }]} testID={testID}>
+    <View style={[gateStyle.card, { borderColor: colors.primary }, style]} testID={testID}>
       {headerAction ? (
-        <View style={gateStyle.heading}>
-          <View style={{ flex: 1, alignSelf: "flex-start", gap: gateStyle.card.gap }}>
+        <View style={[gateStyle.heading, headerStyle]}>
+          <View style={{ flex: 1, alignSelf: headerStyle ? "center" : "flex-start", gap: gateStyle.card.gap }}>
             {headerTitle}
             {subtitle && <Text style={gateStyle.muted}>{subtitle}</Text>}
           </View>

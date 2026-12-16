@@ -19,6 +19,7 @@ vi.mock("@expo/vector-icons", () => ({
 vi.mock('expo-router', () => ({ useRouter: () => ({ push }) }));
 vi.mock('@/hooks/use-auth', () => ({ useAuth: () => ({user: {userId:1, vendorId:1}}) }));
 vi.mock('@react-native-community/datetimepicker', () => ({default: () => null}));
+vi.mock('@/components/gate/GateChrome',()=>({GateRow:({label,onPress}:any)=><button onClick={onPress}>{label}</button>}));
 vi.mock("@/hooks/useColors", () => ({
   useColors: () => ({
     background: "#111111",
@@ -99,7 +100,7 @@ it("selects an exact credential and saves only its typed details", async () => {
   fireEvent.change(screen.getByLabelText("Name on credential"), { target: { value: "Sample Worker" } });
   fireEvent.change(screen.getByTestId("input-cert-number"), { target: { value: "TEST-1" } });
   fireEvent.change(screen.getByLabelText("Training provider"), { target: { value: "Sample Provider" } });
-  fireEvent.click(screen.getByRole("button", { name: "common.save" }));
+  fireEvent.click(screen.getAllByRole("button", { name: "common.add" }).at(-1)!);
   await waitFor(() => expect(apiFetch).toHaveBeenCalledWith("/api/field-employees/7/certifications", {
     method: "POST",
     body: expect.any(String),
@@ -131,6 +132,18 @@ it("reopens saved qualification details without renaming the credential", async 
     name: "Respirator Fit Test", certNumber: null,
     qualificationDetails: { "Legacy field": "keep", "Test date": "2026-11-01" },
   });
+});
+
+it('requires browser confirmation before removing only the selected certification',async()=>{
+ const confirm=vi.spyOn(window,'confirm').mockReturnValue(false);
+ try{
+  apiFetch.mockResolvedValue([{id:22,name:'Respirator Fit Test',qualificationDetails:{}}]);
+  render(<EmployeeCertificationsPanel employeeId={7}/>);
+  fireEvent.click(await screen.findByLabelText('common.remove'));
+  expect(apiFetch.mock.calls.some(([,options])=>options?.method==='DELETE')).toBe(false);
+  confirm.mockReturnValue(true);fireEvent.click(screen.getByLabelText('common.remove'));
+  await waitFor(()=>expect(apiFetch).toHaveBeenCalledWith('/api/field-employees/7/certifications/22',{method:'DELETE'}));
+ }finally{confirm.mockRestore();}
 });
 
 it('keeps the completion document when replacing an award attachment',async()=>{

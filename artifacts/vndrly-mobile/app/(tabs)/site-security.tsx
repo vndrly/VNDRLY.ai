@@ -2407,7 +2407,7 @@ function GatekeeperWorkspace() {
                 <View style={{ marginLeft: 12, marginRight: -6, marginTop: -6 }}><AskVPttButton testID="gate-activity-ptt" scale={1.5} /></View>
               </View>
             </View>
-            <ScrollView nestedScrollEnabled style={{ flex: 1, minHeight: 0 }}><GateSiteActivity stationId={selectedGate?.id ?? ""} /></ScrollView>
+            <ScrollView nestedScrollEnabled style={{ flex: 1, minHeight: 0 }}><GateSiteActivity stationId={selectedGate?.id ?? ""} onHandoff={() => { setSiteActivityOpen(false); setHandoffOpen(true); }} /></ScrollView>
           </View>}
           {handoffOpen ? <GateStationStatus key={`handoff:${selectedGate?.id ?? ""}`} stationId={selectedGate?.id} handoff fullscreen={panelFullscreen} onToggleFullscreen={togglePanelFullscreen} cardHeight={panelFullscreen ? panelHeight : entryCardHeight} onCloseHandoff={() => setHandoffOpen(false)} /> : null}
           {!handoffOpen && siteLogOpen ? <GateLogScreen embedded masterSelection={{ siteId: selectedSiteId ?? 0, stationId: selectedGate?.id ?? "" }} minHeight={panelFullscreen ? panelHeight : entryCardHeight} switcher={cardSwap(visibleCard)} fullscreen={panelFullscreen} onToggleFullscreen={togglePanelFullscreen} onClose={() => setSiteLogOpen(false)} /> : null}
@@ -2486,9 +2486,9 @@ const styles = StyleSheet.create({
   entryPtt: { minHeight: 44, minWidth: 64, paddingHorizontal: 10, borderWidth: 1, borderRadius: 8, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6 },
   miniCardLabel: { color: "#ececec", fontFamily: "Inter_400Regular", fontSize: 12, fontWeight: "400" },
   brandField: {
-    backgroundColor: "#303236",
+    backgroundColor: "#303034",
     borderRadius: 999,
-    borderWidth: 2,
+    borderWidth: 1,
     fontFamily: "Inter_400Regular",
     fontSize: 14,
     minHeight: 36,

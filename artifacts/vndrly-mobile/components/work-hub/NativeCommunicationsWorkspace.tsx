@@ -1,3 +1,4 @@
+import {ConversationToolsProvider} from './ConversationTools';
 import NativeAutoflows from "./NativeAutoflows";
 import React, { useEffect, useState } from "react";
 import { pageSideInset } from "@/lib/screen-insets";
@@ -18,6 +19,7 @@ import WorkHubCalls from "@/components/WorkHubCalls";
 import NativeWorkHubCommunications from "@/components/work-hub/NativeWorkHubCommunications";
 import { useColors } from "@/hooks/useColors";
 import { iosPageLayout } from "@/lib/ios-page-layout";
+import { isIPhoneCommunications } from "../../../vndrly/src/lib/communications-device";
 import { useWorkHubFullscreen } from "./WorkHubFullscreen";
 import FullscreenAssistant from "./FullscreenAssistant";
 
@@ -48,9 +50,9 @@ export function CommunicationsOverview({ initialSection, initialChannel, inline 
   const params=useLocalSearchParams();
   const [accountId,setAccountId]=useState(typeof params.accountId==="string"?params.accountId:undefined);
   const { width } = useWindowDimensions();
-  const phoneLayout = Platform.OS === "ios" ? !Platform.isPad : width <= 1000;
+  const phoneLayout = Platform.OS === "ios" ? !Platform.isPad : Platform.OS === "web" && isIPhoneCommunications();
   // iPhone uses list/detail in both orientations; iPad and desktop keep their layout.
-  const chatLayout = phoneLayout && (section === "chat" || section === "channels") ? "portrait" : undefined;
+  const chatLayout = section === "chat" || section === "channels" ? phoneLayout ? "portrait" : "landscape" : undefined;
   const conversationOnly = chatLayout === "portrait" && Boolean(channel);
   const setShellFullscreen = useGateHeaderActions()?.setMapFullscreen;
   useEffect(() => {
@@ -74,9 +76,9 @@ export function CommunicationsOverview({ initialSection, initialChannel, inline 
     router.push(href as Href);
   };
 
-  return <ScrollView testID="ios-communications-overview" scrollEnabled={!inline && !section} keyboardShouldPersistTaps="handled"
+  return <ConversationToolsProvider><ScrollView testID="ios-communications-overview" scrollEnabled={!inline && !section} keyboardShouldPersistTaps="handled"
     style={{ ...(inline && !fullscreen ? {} : {flex: 1}), backgroundColor: fullscreen ? "#242426" : "#3a3d42" }}
-    contentContainerStyle={inline && !fullscreen ? {minHeight:320} : section?{flexGrow:1,height:"100%",paddingHorizontal:fullscreen?0:pageSideInset(4),paddingBottom:fullscreen?0:8,gap:8}:fullscreen ? { flexGrow: 1 } : { paddingHorizontal: pageSideInset(4), paddingBottom: 16, gap: 12 }}>
+    contentContainerStyle={inline && !fullscreen ? {} : section?{flexGrow:1,height:"100%",paddingHorizontal:fullscreen?0:pageSideInset(4),paddingBottom:fullscreen?0:8,gap:8}:fullscreen ? { flexGrow: 1 } : { paddingHorizontal: pageSideInset(4), paddingBottom: 16, gap: 12 }}>
     {!inline && !fullscreen && !conversationOnly && <InPageHeader title={spanish ? "Comunicaciones" : "Communications"} onBack={() => {
       if (channel) setChannel(undefined);
       else if (section) home();
@@ -84,9 +86,9 @@ export function CommunicationsOverview({ initialSection, initialChannel, inline 
       else router.replace("/work-hub");
     }} right={<View style={{ flexShrink: 0 }}><AskVPttButton logo testID="communications-askv" /></View>} />}
     <NativeWorkHubCommunications onNavigate={open} attentionOnly={section === "attention"} overviewCounters search={search} fullscreen={fullscreen} conversationOnly={conversationOnly}
-      panel={({ channels, polls }) => !section ? <NativeAutoflows /> : section === "meetings" ? <CommunicationsMeetingsPanel/> : section === "connected" ? <CommunicationsEmailPanel accountId={accountId}/> : section === "calls" ? <WorkHubCalls embedded/> : section === "notifications" ? <View style={{flex:1,minHeight:0}}><NotificationsScreen embedded onBack={home}/></View> : section === "polls" ? <CommunicationsPollsPanel polls={polls} search={search} onSearch={setSearch} /> :
-        <CommunicationsConversationsPanel section={section === "attention" ? "chat" : section} channels={channels} selected={channel} onSelect={setChannel} search={search} fullscreen={fullscreen} layout={chatLayout} />}
+      panel={({ channels, polls }) => !section ? <NativeAutoflows /> : section === "meetings" ? <CommunicationsMeetingsPanel/> : section === "connected" ? <CommunicationsEmailPanel accountId={accountId}/> : section === "calls" ? <WorkHubCalls embedded/> : section === "notifications" ? <View style={{flex:1,minHeight:0}}><NotificationsScreen embedded comms onBack={home}/></View> : section === "polls" ? <CommunicationsPollsPanel polls={polls} search={search} onSearch={setSearch} /> :
+        <CommunicationsConversationsPanel section={section === "attention" ? "chat" : section} channels={channels} selected={channel} onSelect={setChannel} search={search} onSearch={setSearch} fullscreen={fullscreen} layout={chatLayout} />}
       controls={<>{fullscreen && <FullscreenAssistant title="Communications" />}<CommunicationsDrawer section={section} open={open} onHome={home} fullscreen={fullscreen} onFullscreen={() => setFullscreen(value => !value)} search={search} onSearch={setSearch} /></>} />
 
-  </ScrollView>;
+  </ScrollView></ConversationToolsProvider>;
 }

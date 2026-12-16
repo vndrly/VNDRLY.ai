@@ -1,4 +1,6 @@
 /* Work Hub Profile follows SiteCom's card and action contracts. */
+.portal-layout[data-work-hub=true] [data-testid="gate-profile"] .gate-profile-edit > section.bg-card { background:#242426!important;border:1px solid var(--brand-primary)!important;color:#ececec;box-shadow:none!important; }
+.portal-layout[data-work-hub=true] [data-testid="gate-profile"] .gate-profile-edit input:not([type=checkbox]):not([type=file]) { background:#303034!important;color:#ececec!important; }
 .portal-layout[data-work-hub=true] [data-testid="gate-profile"] { --profile-row-height:32px;gap:12px;font:400 14px/20px Inter,sans-serif;color:#ececec; }
 .portal-layout[data-work-hub=true] [data-testid="gate-profile"] .gate-profile-card { padding:12px!important;border:2px solid var(--brand-primary);border-radius:14px;background:#242426;box-shadow:none!important; }
 .portal-layout[data-work-hub=true] [data-testid="gate-profile"] :is(.gate-profile-panel,.profile-credential-record) { padding:12px;gap:8px;box-shadow:none; }

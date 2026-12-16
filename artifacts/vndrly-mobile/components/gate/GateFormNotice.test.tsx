@@ -12,7 +12,6 @@ vi.mock("@/lib/askv-client-tools", () => ({ subscribeAskVDataChanged: () => () =
 vi.mock("@/lib/auth", () => ({ captureAuthScope: () => ({ generation: 1 }) }));
 vi.mock("@/lib/photos", () => ({ uploadAsset: vi.fn() }));
 vi.mock("@/lib/credential-documents", () => ({ openCredentialDocument: vi.fn() }));
-vi.mock("./GateTaskHopperNative", () => ({ default: () => null }));
 vi.mock("./gate-dashboard-density", () => ({ gateDashboardCardTitle: {}, gateDashboardRowTitle: {}, gateDashboardTitleIcon: {}, useGateDashboardRow: () => ({ minHeight: 32 }) }));
 vi.mock("@/components/AskVPttButton", () => ({ default: () => null }));
 vi.mock("@/components/SphereBackButton", () => ({ default: ({accessibilityLabel,onPress,disabled}:any) => <button aria-label={accessibilityLabel} onClick={onPress} disabled={disabled}/> }));

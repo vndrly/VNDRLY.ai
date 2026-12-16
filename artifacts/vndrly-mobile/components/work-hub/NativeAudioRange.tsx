@@ -1,0 +1,7 @@
+import React,{useState} from 'react';
+import {View,type StyleProp,type ViewStyle} from 'react-native';
+export default function NativeAudioRange({label,value,maximum,onChange,color,style}:{label:string;value:number;maximum:number;onChange:(value:number)=>void;color:string;style?:StyleProp<ViewStyle>}){
+ const [width,setWidth]=useState(0),fraction=Math.min(1,Math.max(0,value/maximum));
+ const change=(x:number)=>{if(width>0)onChange(Math.min(maximum,Math.max(0,x/width*maximum)));};
+ return <View accessibilityRole="adjustable" accessibilityLabel={label} accessibilityValue={{min:0,max:maximum,now:Math.min(maximum,value)}} accessibilityActions={[{name:'increment'},{name:'decrement'}]} onAccessibilityAction={event=>onChange(Math.min(maximum,Math.max(0,value+(event.nativeEvent.actionName==='increment'?1:-1)*maximum/100)))} onLayout={event=>setWidth(event.nativeEvent.layout.width)} onStartShouldSetResponder={()=>true} onMoveShouldSetResponder={()=>true} onResponderGrant={event=>change(event.nativeEvent.locationX)} onResponderMove={event=>change(event.nativeEvent.locationX)} style={[{height:32,justifyContent:'center'},style]}><View pointerEvents="none" style={{height:4,borderRadius:4,backgroundColor:'#66666c'}}><View style={{width:width*fraction,height:4,borderRadius:4,backgroundColor:color}}/><View style={{position:'absolute',width:12,height:12,top:-4,left:Math.max(0,(width-12)*fraction),borderRadius:6,backgroundColor:color}}/></View></View>;
+}

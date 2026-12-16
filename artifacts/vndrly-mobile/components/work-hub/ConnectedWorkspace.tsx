@@ -1,3 +1,10 @@
+import {useWorkHubFullscreen} from './WorkHubFullscreen';
+import * as DocumentPicker from 'expo-document-picker';
+import GateSelectField from '../GateSelectField';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import BrandedCheckbox,{BrandedCheckboxMark} from '../BrandedCheckbox';
+import {isIPhoneCommunications} from '../../../vndrly/src/lib/communications-device';
+import WorkHubIcon,{type WorkHubIconName} from './WorkHubIcon';
 import SphereBackButton from "@/components/SphereBackButton";
 import { pageSideInset } from "@/lib/screen-insets";
 import { Ionicons } from "@expo/vector-icons";
@@ -6,7 +13,7 @@ import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from
 import { AppState, Platform, ScrollView, Text, TextInput, View, StyleSheet } from "react-native";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import * as Crypto from "expo-crypto";
-import { pickMeetingFile } from "@/lib/meeting-files";
+
 import Button from "@/components/ProfileMiniCardButton";
 import { ModalPressable as Pressable } from "@/components/ModalDraft";
 import { useBrand } from "@/hooks/use-brand";
@@ -333,7 +340,7 @@ function FolderRow({
 }
 export default function ConnectedWorkspace({
   onBack,
-  selection,
+  selection: selected,
   onSelect,
   emptyMailLabel = "Connect Outlook or Gmail below to open your email.",
 }: {
@@ -343,24 +350,28 @@ export default function ConnectedWorkspace({
   emptyMailLabel?: string;
 }) {
   const [expandedAccount, setExpandedAccount] = useState<string>();
+  const [phonePane,setPhonePane]=useState<'folders'|'messages'>('folders');
+  const selectMail=(next:Selection)=>{setPhonePane(next.folder||next.message?'messages':'folders');onSelect(next);};
   const folderScroll=useRef<ScrollView>(null),folderOffset=useRef(0);
-  useLayoutEffect(()=>{if(!selection){const frame=requestAnimationFrame(()=>folderScroll.current?.scrollTo({y:folderOffset.current,animated:false}));return()=>cancelAnimationFrame(frame);}},[selection]);
+  useLayoutEffect(()=>{if(!selected){const frame=requestAnimationFrame(()=>folderScroll.current?.scrollTo({y:folderOffset.current,animated:false}));return()=>cancelAnimationFrame(frame);}},[selected]);
   const accounts = useAccounts(),
     brand = useBrand(),
     colors = useColors();
   const mail =
     accounts.data?.accounts.filter((a) =>
-      ["outlook", "gmail"].includes(a.provider),
+      a.status === "connected" && ["outlook", "gmail"].includes(a.provider),
     ) || [];
+  const account=mail.find(row=>row.id===selected?.account.id)??mail[0];
+  const selection:Selection|null=selected&&selected.kind!=="email"?selected:account?(selected?.account.id===account.id?selected:{account,kind:"email"}):null;
   const content = (
       <View
         style={{
           flex: selection?.kind === "email" ? 1 : undefined,
           minHeight: 0,
           borderColor: brand.primary,
-          borderWidth: 2,
-          borderRadius: 14,
-          padding: 14,
+          borderWidth: 0,
+          borderRadius: 0,
+          padding: 0,
           gap: 12,
           backgroundColor: colors.card,
         }}
@@ -385,7 +396,7 @@ export default function ConnectedWorkspace({
               <Label>{selection.account.label}</Label>
             </View>}
             {selection.kind === "email" ? (
-              <EmailPanel selection={selection} onSelect={onSelect} onBack={onBack} />
+              <EmailPanel accounts={mail} selection={selection} onSelect={selectMail} onBack={onBack} phonePane={phonePane} onFoldersBack={()=>setPhonePane('folders')}/>
             ) : (
               <ChatPanel selection={selection} />
             )}
@@ -394,20 +405,22 @@ export default function ConnectedWorkspace({
       </View>
   );
   return selection?.kind === "email"
-    ? <View style={{ flex: 1, minHeight: 0, padding: 8 }}>{content}</View>
-    : <ScrollView ref={folderScroll} onScroll={event=>{folderOffset.current=event.nativeEvent.contentOffset.y;}} scrollEventThrottle={16} style={{ flex: 1 }} contentContainerStyle={{ padding: 8, paddingHorizontal: pageSideInset(8), gap: 12 }}>{content}</ScrollView>;
+    ? <View style={{ flex: 1, minHeight: 0 }}>{content}</View>
+    : <ScrollView ref={folderScroll} onScroll={event=>{folderOffset.current=event.nativeEvent.contentOffset.y;}} scrollEventThrottle={16} style={{ flex: 1 }} contentContainerStyle={{ padding: 0, gap: 12 }}>{content}</ScrollView>;
 }
 function EmailPanel({
+  accounts,phonePane,onFoldersBack,
   onBack,
   selection,
   onSelect,
 }: {
+  accounts:Account[];phonePane:'folders'|'messages';onFoldersBack:()=>void;
   onBack?: () => void;
   selection: Selection;
   onSelect: (s: Selection) => void;
 }) {
-  const brand = useBrand();
-  const phone = Platform.OS === "ios" && !Platform.isPad;
+  const brand = useBrand(),fullscreen=useWorkHubFullscreen()?.active==='comms',[splitWidth,setSplitWidth]=useState(0),[paneWidth,setPaneWidth]=useState(0);
+  const phone = (Platform.OS === "ios" && !Platform.isPad)||isIPhoneCommunications();
   const { account } = selection,
     folder = selection.folder ?? { id: account.provider === "gmail" ? "INBOX" : "inbox", name: "Inbox" },
     scope = useConnectorScope(),
@@ -478,7 +491,7 @@ function EmailPanel({
     } else onSelect(next);
   };
   const [busy, setBusy] = useState(false);
-  const [moveOpen, setMoveOpen] = useState(false);
+  const [destination,setDestination]=useState("");
   const destinations = useQuery({queryKey:["comms-folders", scope, `${base}/folders?`], queryFn:({signal})=>request<{items:Row[]}>(`${base}/folders?`,undefined,signal)});
   const rows = list.data?.items || [];
   useEffect(()=>setChecked(new Set()),[query,folder.id,page]);
@@ -550,15 +563,15 @@ function EmailPanel({
         attachments,
         mode,
         to:
-          mode === "reply"
+          ["reply","replyAll"].includes(mode)
             ? emails(m.from || "").join(", ")
             : mode === "new"
               ? (m.to || []).flatMap(emails).join(", ")
               : "",
-        cc: mode === "new" ? (m.cc || []).flatMap(emails).join(", ") : "",
+        cc: mode === "new" ? (m.cc || []).flatMap(emails).join(", ") : mode === "replyAll" ? [...new Set([...(m.to||[]).flatMap(emails),...(m.cc||[]).flatMap(emails)])].filter(value=>value.toLowerCase()!==account.label.toLowerCase()).join(", ") : "",
         bcc: mode === "new" ? (m.bcc || []).flatMap(emails).join(", ") : "",
         subject:
-          mode === "reply"
+          ["reply","replyAll"].includes(mode)
             ? `Re: ${m.subject}`
             : mode === "forward"
               ? `Fwd: ${m.subject}`
@@ -592,6 +605,8 @@ function EmailPanel({
       setError((e as Error).message);
     }
   }
+  const mailAccounts=<View accessibilityLabel="Email accounts" style={{gap:8}}>{accounts.map(row=><View key={row.id}><Pressable accessibilityRole="button" accessibilityLabel={row.label} accessibilityState={{expanded:row.id===account.id}} onPress={()=>onSelect({account:row,kind:'email'})} style={{minHeight:32,flexDirection:'row',alignItems:'center',gap:8}}><ProviderLogo provider={row.provider} size={16}/><Text style={{color:'#ececec',fontFamily:'Inter_600SemiBold',fontSize:14,flex:1}}>{row.label}</Text></Pressable>{row.id===account.id&&<FolderTree account={row} kind="email" onSelect={selectFolder} expandable={false} activeFolderId={folder.id}/>}</View>)}</View>;
+  if(phone&&phonePane==='folders'&&!compose&&!selected)return <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{gap:8}}><View style={{flexDirection:'row',alignItems:'center',gap:8}}><WorkHubIcon name="mail" color={brand.primary}/><Text accessibilityRole="header" style={{color:'#ececec',fontFamily:'Inter_700Bold',fontSize:17,lineHeight:22}}>Email</Text></View>{mailAccounts}</ScrollView>;
   if (compose)
     return (
       <ScrollView nestedScrollEnabled showsVerticalScrollIndicator={false} style={{ flex: 1 }}>
@@ -609,25 +624,20 @@ function EmailPanel({
     );
   return (
     <>
-      <View style={{ flexDirection: "row", flexWrap:"wrap", alignItems: "center", gap: 8 }}>
-        <SphereBackButton size={28} accessibilityLabel="Back to email folders" onPress={onBack} />
-        <ProviderLogo provider={account.provider} size={16} />
-        <Text style={{ color: "#eee", flex: 1, fontSize: 14, fontWeight: "600" }}>{account.label}</Text>
-        {selected && m && <View style={{flexDirection:"row", flexWrap:"wrap", alignItems:"center"}}>
-          {(selected.draftId ? [{label:"Edit draft", icon:"create-outline" as const, run:()=>composeFrom("new")}] : [
-            {label:"Reply", icon:"arrow-undo-outline" as const, run:()=>composeFrom("reply")},
-            {label:"Forward", icon:"arrow-redo-outline" as const, run:()=>composeFrom("forward")},
-          ]).map(({label,icon,run})=><Pressable key={label} accessibilityRole="button" accessibilityLabel={label} onPress={run} style={{padding:10}}><Ionicons name={icon} size={18} color={brand.primary}/></Pressable>)}
-          <Pressable accessibilityRole="button" accessibilityLabel={m.unread ? "Mark read" : "Mark unread"} onPress={()=>void act(m.unread ? "read" : "unread")} style={{padding:10}}><Ionicons name={m.unread ? "mail-open-outline" : "mail-outline"} size={18} color={brand.primary}/></Pressable>
-          <Pressable accessibilityRole="button" accessibilityLabel="Archive" onPress={()=>void act("archive")} style={{padding:10}}><Ionicons name="archive-outline" size={18} color={brand.primary}/></Pressable>
-          <Pressable accessibilityRole="button" accessibilityLabel="Move to deleted" onPress={()=>void act("trash")} style={{padding:10}}><Ionicons name="trash-outline" size={18} color={brand.primary}/></Pressable>
+      <View style={{ flexDirection: "row", flexWrap:"wrap", alignItems: "center", justifyContent:"flex-end",gap:4,minHeight:28 }}>
+        <WorkHubIcon name="mail" color={brand.primary}/><Text accessibilityRole="header" style={{color:'#ececec',fontFamily:'Inter_700Bold',fontSize:17,lineHeight:22,flex:1}}>Email</Text>
+        {selected && m && <View accessibilityLabel="Message actions" style={{flexDirection:"row", flexWrap:"wrap", alignItems:"center",gap:8}}>
+          {(selected.draftId ? [{label:"Edit draft", icon:"square-pen" as const, run:()=>composeFrom("new")}] : [
+            {label:"Reply", icon:"reply" as const, run:()=>composeFrom("reply")},
+            {label:"Reply all", icon:"reply-all" as const, run:()=>composeFrom("replyAll")},
+            {label:"Forward", icon:"forward" as const, run:()=>composeFrom("forward")},
+          ]).map(({label,icon,run})=><Pressable key={label} accessibilityRole="button" accessibilityLabel={label} onPress={run} style={{width:32,height:28,alignItems:"center",justifyContent:"center"}}><WorkHubIcon name={icon as WorkHubIconName} size={16} color={brand.primary}/></Pressable>)}
+          <Pressable accessibilityRole="button" accessibilityLabel={m.unread ? "Mark read" : "Mark unread"} onPress={()=>void act(m.unread ? "read" : "unread")} style={{width:28,height:28,alignItems:"center",justifyContent:"center"}}><WorkHubIcon name={m.unread?"mail-open":"mail"} size={16} color={brand.primary}/></Pressable>
+          <Pressable accessibilityRole="button" accessibilityLabel="Archive" onPress={()=>void act("archive")} style={{width:28,height:28,alignItems:"center",justifyContent:"center"}}><WorkHubIcon name="archive" size={16} color={brand.primary}/></Pressable>
+          <Pressable accessibilityRole="button" accessibilityLabel="Move to deleted" onPress={()=>void act("trash")} style={{width:28,height:28,alignItems:"center",justifyContent:"center"}}><WorkHubIcon name="trash-2" size={16} color={brand.primary}/></Pressable>
         </View>}
-        <Pressable accessibilityRole="button" accessibilityLabel="Toggle email search" accessibilityState={{expanded:searchOpen}} onPress={() => { if(searchOpen) closeSearch(); else {setSearchOpen(true);setSelected(undefined);} }} style={{padding:10}}><Ionicons name="search-outline" size={18} color={brand.primary} /></Pressable>
-        <Pressable accessibilityRole="button" accessibilityLabel="Compose" onPress={() => setCompose(cache.getQueryData(["native-mail-draft",scope,account.id])??{})} style={{ padding: 10 }}><Ionicons name="create-outline" size={18} color={brand.primary} /></Pressable>
-        <Pressable accessibilityRole="button" accessibilityLabel="Refresh email" onPress={() => {
-          setCursor(undefined); setPage(0); setPages([undefined]);
-          void cache.invalidateQueries({queryKey:["comms-mail",scope,account.id]});
-        }} style={{ padding: 10 }}><Ionicons name="refresh-outline" size={18} color={brand.primary} /></Pressable>
+        {!selected&&<BrandedCheckbox label="Select all visible messages" caption="Select all" checked={!!rows.length&&rows.every(row=>checked.has(row.id))} disabled={busy||!rows.length} onChange={all=>setChecked(all?new Set(rows.map(row=>row.id)):new Set())}/>}
+        <SphereBackButton size={33} accessibilityLabel="Toggle email search" accessibilityState={{expanded:searchOpen}} onPress={()=>{if(searchOpen)closeSearch();else{setSearchOpen(true);setSelected(undefined);}}} overlay={<WorkHubIcon name="search" size={16} color="#fff"/>}/><SphereBackButton size={33} accessibilityLabel="Compose" onPress={()=>setCompose({})} overlay={<WorkHubIcon name="square-pen" size={16} color="#fff"/>}/><SphereBackButton size={33} accessibilityLabel="Refresh email" onPress={()=>{setCursor(undefined);setPage(0);setPages([undefined]);void cache.invalidateQueries({queryKey:['comms-mail',scope,account.id]});}} overlay={<WorkHubIcon name="refresh-cw" size={16} color="#fff"/>}/>
       </View>
           {searchOpen && folder && !selected && (
             <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
@@ -654,21 +664,12 @@ function EmailPanel({
             </View>
           )}
       
-      {!selected && <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 8 }}>
-        {!phone && <View style={{ width: "40%", maxWidth: 220, minWidth: 108, flexShrink: 0 }} />}
-        <View style={{ flex: 1, minWidth: 0, flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
-        <Pressable accessibilityRole="checkbox" accessibilityLabel="Select all visible messages" accessibilityState={{ checked: !!rows.length && rows.every(row => checked.has(row.id)) }} disabled={busy || !rows.length} onPress={() => setChecked(rows.every(row => checked.has(row.id)) ? new Set() : new Set(rows.map(row => row.id)))} style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-          <Ionicons name={rows.length && rows.every(row => checked.has(row.id)) ? "checkbox-outline" : "square-outline"} size={18} color={brand.primary} />
-          <Label>Select all</Label>
-        </Pressable>
-
-        </View>
+      <View onLayout={event=>setSplitWidth(event.nativeEvent.layout.width)} style={{ flex: 1, minHeight: 0, flexDirection: "row", flexWrap: "nowrap", alignItems: "stretch", gap: 0 }}>
+      {!phone && <View style={{ width:fullscreen?Math.max(180,splitWidth*.28):Math.max(splitWidth<=600?130:220,splitWidth*(splitWidth<=600 ? .36 : .32)),flexShrink:0,borderRightWidth:1,borderRightColor:brand.primary,paddingRight:8 }}>
+        {mailAccounts}
       </View>}
-      <View style={{ flex: 1, minHeight: 0, flexDirection: "row", flexWrap: "nowrap", alignItems: "stretch", gap: 8 }}>
-      {!phone && <View style={{ width: "40%", maxWidth: 220, minWidth: 108, flexShrink: 0, borderRightWidth: 1, borderRightColor: brand.primary, paddingRight: 8 }}>
-        <FolderTree account={account} kind="email" onSelect={selectFolder} expandable activeFolderId={folder.id} expandedFolderId={folderOpen ? folder.id : undefined} onToggleFolder={toggleFolder} paneMode />
-      </View>}
-      <ScrollView ref={messageScroll} onScroll={event=>{if(!selected)listOffset.current=event.nativeEvent.contentOffset.y;}} scrollEventThrottle={16} nestedScrollEnabled showsVerticalScrollIndicator={false} style={{ flex: 1, minWidth: 0, flexShrink: 1 }}>
+      <View onLayout={event=>setPaneWidth(event.nativeEvent.layout.width)} style={{flex:1,minWidth:0,minHeight:0,paddingLeft:8}}><ScrollView ref={messageScroll} onScroll={event=>{if(!selected)listOffset.current=event.nativeEvent.contentOffset.y;}} scrollEventThrottle={16} nestedScrollEnabled showsVerticalScrollIndicator={false} style={{ flex: 1, minWidth: 0, flexShrink: 1 }}>
+      {phone&&!selected&&<Pressable accessibilityRole="button" accessibilityLabel="Back to email folders" onPress={onFoldersBack} style={{flexDirection:'row',alignItems:'center',gap:8,marginBottom:8}}><SphereBackButton size={28} onPress={onFoldersBack}/><Text style={{color:'#ececec',fontFamily:'Inter_400Regular',fontSize:14}}>Folders</Text></Pressable>}
       {!folderOpen ? <Label>Select a mailbox to view messages.</Label> : selected ? (
         <>
           <View style={{flexDirection:"row", alignItems:"center", gap:8}}>
@@ -677,10 +678,10 @@ function EmailPanel({
           </View>
           
           
-          {m && (
+          <ErrorText error={detail.error}/>{detail.isLoading&&<Label>Loading message…</Label>}{m && (
             <>
               <Label>{m.from}</Label>
-              <Label>To: {m.to?.join(", ")}</Label>
+              <Label>To: {m.to?.join(", ")}</Label><Text style={{color:"#ececec",fontFamily:"Inter_400Regular",fontSize:12}}>{new Date(m.date).toLocaleString()}</Text>
               <Text selectable style={{ color: "white", lineHeight: 22 }}>
                 {m.text}
               </Text>
@@ -697,35 +698,41 @@ function EmailPanel({
         <>
           
           
-          {!!checked.size && <View style={{flexDirection:"row",alignItems:"center",gap:8}}><Label>{checked.size} selected</Label><Action disabled={busy} onPress={()=>setMoveOpen(!moveOpen)}>Move selected</Action><Pressable accessibilityLabel="Delete selected messages" disabled={busy} onPress={()=>void manage(rows.filter(r=>checked.has(r.id)).map(r=>r.id),"trash")}><Ionicons name="trash-outline" size={18} color={brand.primary}/></Pressable></View>}
-          {moveOpen && !!checked.size && destinations.data?.items.filter(f=>f.id!==folder.id).map(f=><Action key={f.id} disabled={busy} onPress={()=>{setMoveOpen(false);void manage(rows.filter(r=>checked.has(r.id)).map(r=>r.id),"move",f.id);}}>{f.name || f.id}</Action>)}
-          {rows.map(row=><View key={row.id} style={[styles.row,{flexDirection:"row",flexWrap:"wrap",alignItems:"flex-start",gap:8}]}>
-            <Pressable accessibilityRole="checkbox" style={{height:24,justifyContent:"center"}} accessibilityLabel={`Select ${row.subject}`} accessibilityState={{checked:checked.has(row.id)}} disabled={busy} onPress={()=>toggleChecked(row.id)}><Ionicons name={checked.has(row.id)?"checkbox-outline":"square-outline"} size={18} color={brand.primary}/></Pressable>
-            <Pressable style={{height:24,justifyContent:"center"}} accessibilityLabel={`${row.starred?"Unstar":"Star"} ${row.subject}`} disabled={busy} onPress={()=>void manage([row.id],row.starred?"unstar":"star")}><Ionicons name={row.starred?"star":"star-outline"} size={18} color={brand.primary}/></Pressable>
-            <Pressable style={{flex:1,minWidth:80}} onPress={()=>setSelected(row)}><Text style={{color:brand.primary,lineHeight:24,fontWeight:row.unread?"700":"400"}}>{row.subject}</Text><Label>{row.from}</Label></Pressable>
-            {row.date && !Number.isNaN(Date.parse(row.date)) && <Text accessibilityLabel="Received date and time" style={{color:"#aaa",fontSize:12,lineHeight:24,textAlign:"right"}}>{new Date(row.date).toLocaleString(undefined,{month:"short",day:"numeric",year:"numeric",hour:"numeric",minute:"2-digit"})}</Text>}
-            <Pressable style={{height:24,justifyContent:"center"}} accessibilityLabel={`Delete ${row.subject}`} disabled={busy} onPress={()=>void manage([row.id],"trash")}><Ionicons name="trash-outline" size={18} color={brand.primary}/></Pressable>
-          </View>)}
+          {!!checked.size && <View accessibilityLabel="Bulk email actions" style={{flexDirection:"row",alignItems:"center",flexWrap:"wrap",gap:8}}><Label>{checked.size} selected</Label><View style={{flex:1,minWidth:100}}><GateSelectField label="Move selected messages to" value={destination} disabled={busy} onChange={setDestination} options={[{value:"",label:"Choose folder"},...(destinations.data?.items.filter(f=>f.id!==folder.id).map(f=>({value:f.id,label:f.name||f.id}))??[])]}/></View><Action disabled={busy||!destination} onPress={()=>void manage(rows.filter(r=>checked.has(r.id)).map(r=>r.id),"move",destination)}>Move selected</Action><Pressable accessibilityRole="button" accessibilityLabel="Delete selected messages" disabled={busy} onPress={()=>void manage(rows.filter(r=>checked.has(r.id)).map(r=>r.id),"trash")}><WorkHubIcon name="trash-2" size={16} color={brand.primary}/></Pressable></View>}
+          {list.isLoading&&<Label>Loading email…</Label>}<ErrorText error={list.error}/>{list.data&&!rows.length&&<Label>No messages in this view.</Label>}
+          {rows.map(row=>{const compact=!fullscreen,narrow=compact?paneWidth<=450:splitWidth<=1100,iconWidth=compact?24:32,gap=compact?6:8;return <View key={row.id} style={{flexDirection:'row',alignItems:'flex-start',gap,paddingVertical:compact?6:12,minHeight:compact?48:undefined,borderBottomWidth:1,borderBottomColor:'#ffffff26'}}>
+            <Pressable accessibilityRole="checkbox" style={{width:compact?16:18,marginTop:8,alignItems:'center'}} accessibilityLabel={'Select '+row.subject} accessibilityState={{checked:checked.has(row.id)}} disabled={busy} onPress={()=>toggleChecked(row.id)}><BrandedCheckboxMark checked={checked.has(row.id)}/></Pressable>
+            <Pressable accessibilityRole="button" accessibilityState={{selected:!!row.starred}} style={{width:iconWidth,height:24,padding:3,alignItems:'center',justifyContent:'center'}} accessibilityLabel={(row.starred?'Unstar':'Star')+' '+row.subject} disabled={busy} onPress={()=>void manage([row.id],row.starred?'unstar':'star')}><WorkHubIcon name="star" size={compact?17:16} fill={row.starred?brand.primary:'none'} color={brand.primary}/></Pressable>
+            <View style={{flex:1,minWidth:0,gap:compact?0:2}}><Pressable accessibilityRole="button" onPress={()=>setSelected(row)}><Text numberOfLines={compact?1:undefined} style={{color:brand.primary,fontFamily:row.unread?'Inter_700Bold':'Inter_400Regular',fontSize:compact?13:14,lineHeight:compact?18:20}}>{row.subject}</Text><Text numberOfLines={compact?1:undefined} style={{color:'#ececec',fontFamily:'Inter_400Regular',fontSize:compact?11:12,lineHeight:compact?16:20}}>{row.from}</Text></Pressable>{narrow&&row.date&&!Number.isNaN(Date.parse(row.date))&&<Text accessibilityLabel="Received date and time" style={{color:'#b3b3b3',fontFamily:'Inter_400Regular',fontSize:compact?11:12,lineHeight:compact?18:20}}>{new Date(row.date).toLocaleString(undefined,{month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit'})}</Text>}</View>
+            {!narrow&&row.date&&!Number.isNaN(Date.parse(row.date))&&<Text accessibilityLabel="Received date and time" style={{width:compact?148:undefined,color:'#b3b3b3',fontFamily:'Inter_400Regular',fontSize:compact?11:12,lineHeight:compact?18:20,textAlign:'right'}}>{new Date(row.date).toLocaleString(undefined,{month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit'})}</Text>}
+            <Pressable accessibilityRole="button" style={{width:iconWidth,height:24,padding:3,alignItems:'center',justifyContent:'center'}} accessibilityLabel={'Delete '+row.subject} disabled={busy} onPress={()=>void manage([row.id],'trash')}><WorkHubIcon name="trash-2" size={compact?17:16} color={brand.primary}/></Pressable>
+          </View>;})}
           
         </>
       )}
       </ScrollView>
-      </View>
-      {!selected && <View testID="native-email-pagination" style={{flexDirection:"row",alignItems:"center",justifyContent:"space-between",gap:8,paddingTop:10,paddingBottom:10}}>
+      {!selected && <View testID="native-email-pagination" style={{flexDirection:"row",alignItems:"center",justifyContent:"space-between",gap:8,minHeight:38,paddingTop:10,paddingBottom:0}}>
         <SphereBackButton size={28} accessibilityLabel="Previous email page" disabled={busy || list.isFetching || page===0} onPress={()=>turnPage(page-1)}/>
         <Text numberOfLines={1} style={{color:"#eee",fontSize:12,flex:1,textAlign:"center"}}>Emails {rows.length?`${page*50+1}–${page*50+rows.length}`:"0"}{!query && totals.data?.[folder.id]!==undefined?` of ${totals.data[folder.id]}`:""}</Text>
         <SphereBackButton size={28} direction="right" accessibilityLabel="Next email page" disabled={busy || list.isFetching || !list.data?.next} onPress={()=>turnPage(page+1)}/>
-      </View>}
+      </View>}</View></View>
     </>
   );
 }
-function Composer({
+function Composer(props:{initial:any;base:string;account:Account;close:()=>void;saved:()=>void}){
+ const scope=useConnectorScope(),[restored,setRestored]=useState<any>(undefined);
+ const key=JSON.stringify(["mail-draft",scope,props.base,props.initial.draftId||props.initial.replyId||"new",props.initial.mode||"new"]);
+ useEffect(()=>{let active=true;void (Platform.OS==="web"?Promise.resolve(localStorage.getItem(key)):AsyncStorage.getItem(key)).then(raw=>{if(active){try{setRestored(raw?JSON.parse(raw):null);}catch{setRestored(null);}}}).catch(()=>{if(active)setRestored(null);});return()=>{active=false;};},[key]);
+ return restored===undefined?null:<ComposerBody {...props} restored={restored} draftKey={key}/>;
+}
+function ComposerBody({
   initial,
   base,
   account,
   close,
-  saved,
+  saved,restored,draftKey:initialDraftKey,
 }: {
+  restored:any;draftKey:string;
   initial: any;
   base: string;
   account: Account;
@@ -736,10 +743,10 @@ function Composer({
   const draftCache=useQueryClient(),draftScope=useConnectorScope();
   const accounts=useAccounts();
   const [sender,setSender]=useState<Account>(initial.sender??account);
-  const [fromOpen,setFromOpen]=useState(false);
-  const [blind,setBlind]=useState(Boolean(initial.bcc&&!initial.cc));
-  const dual=Boolean(initial.cc&&initial.bcc);
-  const [form, setForm] = useState({
+  const draftKey=JSON.stringify(["mail-draft",draftScope,`/accounts/${sender.id}`,initial.draftId||initial.replyId||"new",initial.mode||"new",...(sender.id===account.id?[]:["from",base])]);
+  const [blind,setBlind]=useState(restored?.copyMode==="bcc"||Boolean(initial.bcc&&!initial.cc));
+  const [dual]=useState(Boolean((restored?.form?.cc??initial.cc)&&(restored?.form?.bcc??initial.bcc)));
+  const [form, setForm] = useState<{to:string;cc:string;bcc:string;subject:string;text:string}>(restored?.form??{
       to: initial.to || "",
       cc: initial.cc || "",
       bcc: initial.bcc || "",
@@ -748,32 +755,16 @@ function Composer({
     }),
     [attachments, setAttachments] = useState<
       { name: string; type: string; data: string }[]
-    >(initial.attachments || []),
+    >(restored?.attachments??initial.attachments??[]),
     [busy, setBusy] = useState(false),
     [error, setError] = useState("");
-  useEffect(()=>{draftCache.setQueryData(["native-mail-draft",draftScope,account.id],{...initial,...form,attachments,sender});},[form,attachments,sender,draftCache,draftScope,account.id]);
+  const [draftStatus,setDraftStatus]=useState(restored?"Recovered draft saved on this device":"Draft saved on this device");
+  const persist=async()=>{try{const data=JSON.stringify({form,attachments,copyMode:blind?"bcc":"cc",attempt:attempt.current});if(Platform.OS==="web")localStorage.setItem(draftKey,data);else await AsyncStorage.setItem(draftKey,data);setDraftStatus("Draft saved on this device");}catch{setDraftStatus("Unable to autosave on this device. Use Save draft before leaving.");}};
+  useEffect(()=>{void persist();},[form,attachments,blind,draftKey]);
   const attempt = useRef<{ signature: string; id: string } | undefined>(
-    undefined,
+    restored?.attempt,
   );
-  async function attach() {
-    try {
-      const f = await pickMeetingFile("files");
-      if (!f) return;
-      if (
-        f.size + attachments.reduce((n, a) => n + a.data.length * 0.75, 0) >
-        2000000
-      )
-        throw new Error("Attachments must total 2 MB or less.");
-      let binary = "";
-      for (const byte of f.bytes) binary += String.fromCharCode(byte);
-      setAttachments((a) => [
-        ...a,
-        { name: f.name, type: f.type, data: btoa(binary) },
-      ]);
-    } catch (e) {
-      setError((e as Error).message);
-    }
-  }
+  async function attach(){try{let values:{name:string;type:string;data:string}[]=[];const encode=(bytes:Uint8Array)=>{let body='';for(let i=0;i<bytes.length;i+=8192)body+=String.fromCharCode(...bytes.subarray(i,i+8192));return btoa(body);};if(Platform.OS==='web'){const files=await new Promise<globalThis.File[]>(resolve=>{const input=document.createElement('input');input.type='file';input.multiple=true;input.onchange=()=>resolve(Array.from(input.files??[]));input.oncancel=()=>resolve([]);input.click();});values=await Promise.all(files.map(async file=>({name:file.name,type:file.type||'application/octet-stream',data:encode(new Uint8Array(await file.arrayBuffer()))})));}else{const result=await DocumentPicker.getDocumentAsync({type:'*/*',multiple:true,copyToCacheDirectory:true});if(result.canceled)return;const {File}=await import('expo-file-system');values=await Promise.all(result.assets.map(async file=>({name:file.name,type:file.mimeType||'application/octet-stream',data:encode(await new File(file.uri).bytes())})));}if([...attachments,...values].reduce((total,file)=>total+file.data.length*.75,0)>2000000)throw Error('Attachments must total 2 MB or less.');setAttachments(old=>[...old,...values]);}catch(cause){setError((cause as Error).message);}}
   async function save(draft: boolean) {
     setBusy(true);
     setError("");
@@ -783,6 +774,7 @@ function Composer({
           .split(/[,;]+/)
           .map((s) => s.trim())
           .filter(Boolean);
+      if(!accounts.data?.accounts.some(row=>row.id===sender.id&&row.status==="connected"))throw Error("Sending account is no longer connected.");
       const mail = {
         ...form,
         to: recipients(form.to),
@@ -799,12 +791,13 @@ function Composer({
           "Check the previous delivery in Sent before changing and resending this draft.",
         );
       attempt.current ??= { signature, id: Crypto.randomUUID() };
+      await persist();
       await request(`/accounts/${sender.id}/mail`, {
         operationId: attempt.current.id,
         draft,
         mail,
       });
-      draftCache.removeQueries({queryKey:["native-mail-draft",draftScope,account.id],exact:true});
+      if(Platform.OS==="web")localStorage.removeItem(draftKey);else await AsyncStorage.removeItem(draftKey);
       saved();
     } catch (e) {
       setError((e as Error).message);
@@ -815,25 +808,23 @@ function Composer({
   const field=(key:"to"|"cc"|"bcc"|"subject"|"text",label:string,privacy=false)=><View key={key} style={{gap:5}}>
     <Label>{label}</Label>
     <View style={{position:"relative"}}>
-      <TextInput accessibilityLabel={key} style={[styles.input,{width:"100%",borderRadius:key==="text"?14:24,paddingRight:privacy?44:12},key==="text"&&{minHeight:180,textAlignVertical:"top"}]} multiline={key==="text"} autoCapitalize={["to","cc","bcc"].includes(key)?"none":"sentences"} value={form[key]} editable={!busy} onChangeText={value=>setForm(f=>({...f,[key]:value}))}/>
-      {privacy&&<Pressable accessibilityRole="button" accessibilityLabel="Use BCC instead of CC" accessibilityState={{selected:blind}} disabled={busy} onPress={()=>{const value=blind?form.bcc:form.cc;setForm(f=>({...f,cc:blind?value:"",bcc:blind?"":value}));setBlind(!blind);}} style={{position:"absolute",right:8,top:8,padding:4}}><Ionicons name={blind?"eye-off-outline":"eye-outline"} size={20} color={brand.primary}/></Pressable>}
+      <TextInput accessibilityLabel={key==="text"?"Email message":label} style={{width:"100%",minHeight:key==="text"?180:38,borderWidth:2,borderColor:brand.primary,borderRadius:key==="text"?16:999,backgroundColor:"#303236",color:"#ececec",fontFamily:"Inter_400Regular",fontSize:13,lineHeight:20,paddingVertical:8,paddingHorizontal:10,paddingRight:privacy?44:10,...(key==="text"?{textAlignVertical:"top" as const}:{})}} multiline={key==="text"} autoCapitalize={["to","cc","bcc"].includes(key)?"none":"sentences"} value={form[key]} editable={!busy} onChangeText={value=>setForm(f=>({...f,[key]:value}))}/>
+      {privacy&&<Pressable accessibilityRole="button" accessibilityLabel="Use BCC for copy recipients" accessibilityState={{selected:blind}} disabled={busy||!!attempt.current} onPress={()=>{const value=blind?form.bcc:form.cc;setForm(f=>({...f,cc:blind?value:"",bcc:blind?"":value}));setBlind(!blind);}} style={{position:"absolute",right:8,top:8,padding:4}}><WorkHubIcon name={blind?"eye-off":"eye"} size={18} color={brand.primary}/></Pressable>}
     </View>
   </View>;
   return <View testID="native-email-compose" style={{gap:5}}>
     <View style={{gap:5}}><Label>From</Label>
-      <Pressable accessibilityRole="button" accessibilityLabel="Choose sending account" accessibilityState={{expanded:fromOpen}} disabled={busy} onPress={()=>setFromOpen(!fromOpen)} style={[styles.input,{borderRadius:24,flexDirection:"row",alignItems:"center",gap:8}]}>
-        <ProviderLogo provider={sender.provider} size={18}/><Text numberOfLines={1} style={{color:"#fff",flex:1}}>{sender.label}</Text><Ionicons name="chevron-down" size={16} color={brand.primary}/>
-      </Pressable>
-      {fromOpen&&accounts.data?.accounts.filter(a=>["gmail","outlook"].includes(a.provider)&&a.status==="connected").map(a=><Pressable key={a.id} accessibilityRole="button" accessibilityLabel={`Send from ${a.label}`} disabled={busy} onPress={()=>{setSender(a);setFromOpen(false);}} style={{flexDirection:"row",gap:8,padding:8,minHeight:40,alignItems:"center"}}><ProviderLogo provider={a.provider} size={18}/><Text style={{color:"#fff"}}>{a.label}</Text></Pressable>)}
+      <View style={{flexDirection:'row',gap:8,alignItems:'center'}}><ProviderLogo provider={sender.provider} size={20}/><View style={{flex:1,minWidth:0}}><GateSelectField label="Sending account" value={sender.id} disabled={busy||!!attempt.current} onChange={id=>{if(busy||attempt.current)return;void persist();const next=accounts.data?.accounts.find(row=>row.id===id);if(next)setSender(next);}} options={(accounts.data?.accounts??[]).filter(row=>row.status==='connected'&&['gmail','outlook'].includes(row.provider)).map(row=>({value:row.id,label:row.label+' ('+(row.provider==='gmail'?'Gmail':'Outlook')+')'}))}/></View></View>
     </View>
     {field("to","To")}
     {dual?<>{field("cc","CC")}{field("bcc","BCC")}</>:field(blind?"bcc":"cc",blind?"BCC":"CC",true)}
     {field("subject","Subject")}
-    <View style={{gap:5}}><Label>Attachments</Label><View style={[styles.input,{borderRadius:24,flexDirection:"row",gap:8,alignItems:"center",flexWrap:"wrap"}]}>
-      <Pressable accessibilityRole="button" accessibilityLabel="Add attachment (2 MB total)" disabled={busy} onPress={()=>void attach()} style={{padding:5}}><Ionicons name="add" size={22} color={brand.primary}/></Pressable>
-      {attachments.map((a,i)=><View key={i} style={{flexDirection:"row",alignItems:"center",gap:4,maxWidth:"100%"}}><Text numberOfLines={1} style={{color:"#fff",flexShrink:1}}>{a.name}</Text><Pressable accessibilityRole="button" accessibilityLabel={`Remove ${a.name}`} disabled={busy} onPress={()=>setAttachments(v=>v.filter((_,n)=>n!==i))}><Ionicons name="close" size={16} color={brand.primary}/></Pressable></View>)}
+    <View style={{gap:5}}><Label>Attachments (2 MB total)</Label><View style={{minHeight:40,borderWidth:2,borderColor:brand.primary,borderRadius:20,backgroundColor:"#303236",padding:4,paddingRight:8,flexDirection:"row",gap:8,alignItems:"center",flexWrap:"wrap"}}>
+      <Pressable accessibilityRole="button" accessibilityLabel="Add email attachments, 2 MB total maximum" disabled={busy} onPress={()=>void attach()} style={{width:28,height:28,padding:4}}><WorkHubIcon name="plus" size={20} color={brand.primary}/></Pressable>
+      {attachments.map((a,i)=><View key={i} style={{flexDirection:"row",alignItems:"center",gap:4,maxWidth:"100%"}}><Text numberOfLines={1} style={{color:"#fff",flexShrink:1}}>{a.name}</Text><Pressable accessibilityRole="button" accessibilityLabel={`Remove attachment ${a.name}`} disabled={busy} onPress={()=>setAttachments(v=>v.filter((_,n)=>n!==i))}><Text style={{color:"#ececec",fontFamily:"Inter_400Regular",fontSize:11}}>Remove</Text></Pressable></View>)}
     </View></View>
     {field("text","Body")}
+    <Text accessibilityLiveRegion="polite" style={{color:"#b3b3b3",fontFamily:"Inter_400Regular",fontSize:12}}>{draftStatus}</Text>
     <View style={[styles.actions,{gap:8,paddingTop:5}]}>
       <Action disabled={busy} onPress={()=>void save(false)}>Send</Action><Action disabled={busy} onPress={()=>void save(true)}>Save draft</Action><Action disabled={busy} onPress={close}>Cancel</Action>
     </View>

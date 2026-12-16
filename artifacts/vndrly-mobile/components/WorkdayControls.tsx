@@ -1,7 +1,7 @@
 import { ModalTextInput as TextInput } from "@/components/ModalDraft";
 import React,{useCallback,useEffect,useRef,useState} from "react";
 import {useFocusEffect} from "expo-router";
-import {View,Text,AppState,useWindowDimensions} from "react-native";
+import {View,Text,AppState,Platform,useWindowDimensions} from "react-native";
 import {useTranslation} from "react-i18next";
 import {createWorkdayController,WorkdayScopeSchema,workdayPreferenceForRole} from "@workspace/api-zod";
 import {useAuth} from "@/hooks/use-auth";import {useBrand} from "@/hooks/use-brand";
@@ -37,7 +37,8 @@ function Controls({identity,userId,memberId,orgType,orgId,watchControl,centerCon
   });
  };
  const refreshRef=useRef(refreshInBackground);refreshRef.current=refreshInBackground;
- useFocusEffect(useCallback(()=>{if(!showSelectors)refreshRef.current();},[showSelectors]));
+ useFocusEffect(useCallback(()=>{refreshRef.current();},[]));
+ useEffect(()=>{if(Platform.OS!=="web")return;const refresh=()=>refreshRef.current();window.addEventListener("focus",refresh);window.addEventListener("online",refresh);return()=>{window.removeEventListener("focus",refresh);window.removeEventListener("online",refresh);};},[]);
  useEffect(()=>{alive.current=true;auth.current=captureAuthScope();void(async()=>{try{
   const {storage}=await openNativeFleetWorkStorage(`workday-account:${identity}`,current);let value:unknown,online=true;
   try{value=await http("");}catch(error){online=false;const prior=await storage.transaction(tx=>tx.get("workday-index","last-scope"));if(!prior)throw Error((error as {status?:number})?.status===404?(es?"El registro de turnos no está disponible en este entorno.":"Shift tracking is unavailable in this environment."):(es?"No se pudo cargar el estado del turno. Inténtalo de nuevo.":"Shift status could not be loaded. Try again."));value={scope:JSON.parse(prior),workday:null};}

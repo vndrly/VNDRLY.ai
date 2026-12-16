@@ -147,8 +147,8 @@ export default function LibraryWorkspace({
         ? (companyScope ? assignments : checklist)
         : list;
   return (
-    <View style={pageScroll ? undefined : { flex: 1, minHeight: 0 }}>
-      <View style={{ ...card, ...(pageScroll ? {} : { flex: 1, minHeight: 0 }) }}>
+    <View style={pageScroll ? {gap:12} : { flex: 1, minHeight: 0, gap:12 }}>
+      <View style={card}>
         <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 8 }}>
         <View style={{ flex: 1, minWidth: 0, flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
           {(canManage
@@ -205,6 +205,7 @@ export default function LibraryWorkspace({
             {tab === "bundles" && <View style={{marginLeft:"auto",flexDirection:"row",gap:8}}><LibraryMiniCardButton solid={mine} onPress={()=>setMine(true)}>Mine</LibraryMiniCardButton><LibraryMiniCardButton solid={!mine} onPress={()=>setMine(false)}>All</LibraryMiniCardButton></View>}
           </View>
         )}
+      </View>
         <LibraryItems pageScroll={pageScroll}>
         {!quiet && !!relevant.error && (
           <Text accessibilityRole="alert" style={label}>{relevant.error}</Text>
@@ -324,7 +325,6 @@ export default function LibraryWorkspace({
           </View>
         ))}
         </LibraryItems>
-      </View>
     </View>
   );
 }

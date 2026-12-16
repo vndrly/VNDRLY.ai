@@ -262,6 +262,9 @@
   .portal-layout[data-work-hub=true] .portal-phone-main { padding:12px; }
   .portal-layout[data-work-hub=true] .hub-page-heading h1 { font-size:20px; }
 }
+@media(max-width:639px) {
+  .portal-layout[data-work-hub=true] .portal-phone-main { padding-block-end:calc(96px + env(safe-area-inset-bottom)); }
+}
 
 .portal-layout[data-work-hub=true] .profile-location-sharing-button { width: fit-content; max-width: 100%; min-width: 0; justify-self: start; align-self: flex-start; margin-right: auto; }
 .portal-layout[data-work-hub=true] [data-testid=gate-profile-notifications] p { margin:0; font-size:13px; line-height:18px; overflow-wrap:anywhere; }

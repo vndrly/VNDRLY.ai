@@ -1,5 +1,5 @@
 import React, {createContext, forwardRef, useContext, useId, useRef, useEffect} from "react";
-import {TextInput, Pressable, type TextInputProps, type PressableProps} from "react-native";
+import {TextInput, Pressable, type TextInputProps, type PressableProps, StyleSheet} from "react-native";
 import {useColors} from "@/hooks/useColors";
 import {brandFocusRing} from "@/lib/brand-focus-ring";
 
@@ -11,7 +11,8 @@ export const ModalTextInput = forwardRef<TextInput, TextInputProps>(function Mod
   if (!edited.current) baseline.current = props.value ?? props.defaultValue ?? "";
   useEffect(() => () => context?.mark(id, false), [context, id]);
   const { primary } = useColors();
-  return <TextInput {...props} placeholderTextColor={props.placeholderTextColor ?? "#a3a3a3"} selectionColor={props.selectionColor ?? primary} style={[context && { minHeight: 44, paddingHorizontal: 12, paddingVertical: 10, color: "#ececec", backgroundColor: "#303034", fontSize: 16 }, brandFocusRing(primary), props.style]} ref={ref} onChangeText={text => {
+  const explicit=StyleSheet.flatten(props.style);
+  return <TextInput {...props} placeholderTextColor={props.placeholderTextColor ?? "#a3a3a3"} selectionColor={props.selectionColor ?? primary} style={[context && { minHeight: explicit?.height??44, paddingHorizontal: 12, paddingVertical: explicit?.height!==undefined?0:10, color: "#ececec", backgroundColor: "#303034", fontSize: 16 }, brandFocusRing(primary), props.style, explicit?.height!==undefined&&explicit.minHeight===undefined?{minHeight:explicit.height}:null]} ref={ref} onChangeText={text => {
     context?.touch();
     edited.current = text !== baseline.current;
     context?.mark(id, edited.current); props.onChangeText?.(text);

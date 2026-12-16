@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dashboardTaskGroup, dashboardTasksForGroup, isStaleDashboardTask, taskElapsed, readDashboardTasks, readDashboardUnassigned, type DashboardTask } from "./dashboard-tasks";
+import { dashboardTaskGroup, dashboardTasksForGroup, isStaleDashboardTask, taskElapsed, readDashboardTasks, type DashboardTask } from "./dashboard-tasks";
 const now = Date.parse("2026-10-23T12:00:00Z"), hour = 3600000;
 const task = (hours: number, status = "open"): DashboardTask => ({ id: "t", title: "Inspect", assigneeUserId: 9, status, createdAt: new Date(now - hours * hour).toISOString() });
 describe("Dashboard task age and elapsed time", () => {
@@ -37,12 +37,6 @@ describe("Dashboard task age and elapsed time", () => {
     expect(isStaleDashboardTask(boundary, now)).toBe(false);
     expect(taskElapsed(old, now)).toBe("30d 1h");
     expect(dashboardTasksForGroup(tasks, "new", true, now)).toEqual([]);
-  });
-  it("reads all hopper pages for totals, respects denied access and surfaces service failures", async () => {
-    expect(await readDashboardUnassigned(async path => ({ tasks: [task(path.includes("before=") ? 800 : 1)], nextBefore: path.includes("before=") ? null : "next" }))).toHaveLength(2);
-    expect(await readDashboardUnassigned(async () => { throw Object.assign(new Error("Denied"), { status: 403 }); })).toEqual([]);
-    await expect(readDashboardUnassigned(async () => { throw Object.assign(new Error("Unavailable"), { status: 503 }); })).rejects.toThrow("Unavailable");
-    await expect(readDashboardUnassigned(async () => ({ tasks: [], nextBefore: "same" }))).rejects.toThrow("Repeated hopper cursor");
   });
   it("uses the assignment time and freezes completion independently of current time", () => {
     const completed = { ...task(80, "completed"), assignedAt: new Date(now - 4 * hour).toISOString(), completedAt: new Date(now - hour).toISOString() };

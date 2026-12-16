@@ -10,9 +10,10 @@ import NativeWorkHubToday from "./NativeWorkHubToday";
 import NativeWorkHubCommunications from "./NativeWorkHubCommunications";
 import CommunicationsPage from "@/app/work-hub/chat";
 
-const navigation = vi.hoisted(() => ({ params: {} as Record<string, string>, push: vi.fn(), fullscreen: vi.fn(), width: 1024, height: 768 }));
+const navigation = vi.hoisted(() => ({ params: {} as Record<string, string>, push: vi.fn(), fullscreen: vi.fn(), width: 1024, height: 768, phone: false }));
+vi.mock("../../../vndrly/src/lib/communications-device",()=>({isIPhoneCommunications:()=>navigation.phone}));
 afterEach(cleanup);
-afterEach(() => { navigation.width = 1024; navigation.height = 768; });
+afterEach(() => { navigation.width = 1024; navigation.height = 768; navigation.phone = false; });
 vi.mock("./CommunicationsEmailPanel",()=>({default:()=> <div>Email folders</div>}));
 vi.mock("./CommunicationsMeetingsPanel",()=>({default:()=> <div>Native meetings</div>}));
 vi.mock("@/components/WorkHubCalls",()=>({default:()=> <div>Native calls</div>}));
@@ -211,6 +212,7 @@ it("opens the existing Polls deep link inside Communications and returns to Work
 });
 
 it("shows one native chat pane in both iPhone orientations", async () => {
+  navigation.phone = true;
   navigation.width = 390;
   navigation.height = 844;
   vi.mocked(apiFetch).mockImplementation(path => path === "/api/work-hub/channels" ? Promise.resolve([

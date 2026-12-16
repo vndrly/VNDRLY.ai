@@ -9,9 +9,13 @@ import FormCampaignProgress from "./FormCampaignProgress";
 import FormCampaignResponse from "./FormCampaignResponse";
 import { type CommunicationsPoll } from "./NativeWorkHubCommunications";
 import { WorkspaceRow } from "./WorkspacePanel";
+import { useAuth } from "@/hooks/use-auth";
+import { useCommsSeen } from "@/lib/comms-seen";
 
 export default function CommunicationsPollsPanel({ polls, search, onSearch }: { polls: UseQueryResult<CommunicationsPoll[]>; search: string; onSearch: (value: string) => void }) {
   const { i18n } = useTranslation();
+  const { user } = useAuth();
+  const seen = useCommsSeen(`${user?.id}:${user?.activeMembershipId}`, "polls");
   const { primary } = useColors();
   const [selectedId, setSelectedId] = useState<string>();
   const [results, setResults] = useState(false);
@@ -44,6 +48,7 @@ export default function CommunicationsPollsPanel({ polls, search, onSearch }: { 
       {list.map(poll => <WorkspaceRow key={poll.campaignId} icon="check-square" label={poll.title} detail={detail(poll)} onPress={() => {
         setResults(!poll.instanceId && poll.canManage);
         setSelectedId(poll.campaignId);
+        seen.markSeen(poll.campaignId);
       }} />)}
       {polls.isError && <ProfileMiniCardButton inHeader borderColor={primary} onPress={() => void polls.refetch()}>{c("Could not load polls. Retry", "No se pudieron cargar las encuestas. Reintentar")}</ProfileMiniCardButton>}
       {!list.length && !polls.isError && <Text accessibilityLiveRegion="polite" style={{ color: "#b3b3b3" }}>

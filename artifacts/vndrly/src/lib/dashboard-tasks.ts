@@ -26,7 +26,7 @@ export function isStaleDashboardTask(task: DashboardTask, now: number) {
   return unfinished(task) && now - Date.parse(task.createdAt) > 30 * 24 * HOUR;
 }
 export function dashboardTasksForGroup(tasks: DashboardTask[], group: DashboardTaskGroup, company: boolean, now: number) {
-  // Stale is an age view: old unassigned tasks remain in the hopper as well.
+  // Stale is an age view across existing task records.
   return tasks.filter(task => group === "unassigned" ? isUnassignedDashboardTask(task) : dashboardTaskGroup(task, company, now) === group)
     .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
 }
@@ -41,21 +41,6 @@ export function dashboardTaskGroup(task: DashboardTask, _company: boolean, now: 
   if (isUnassignedDashboardTask(task)) return "unassigned";
   if (progress) return "progress";
   return age >= 0 && age < 48 * HOUR ? "new" : "unstarted";
-}
-
-export async function readDashboardUnassigned(request: (path: string) => Promise<{ tasks: DashboardTask[]; nextBefore: string | null }>) {
-  const tasks: DashboardTask[] = [], seen = new Set<string>();
-  let before: string | null = null;
-  do {
-    let page;
-    try { page = await request(`/gate-task-hopper${before ? `?before=${encodeURIComponent(before)}` : ""}`); }
-    catch (error) { if ((error as { status?: number }).status === 403) return []; throw error; }
-    tasks.push(...page.tasks);
-    before = page.nextBefore;
-    if (before && seen.has(before)) throw new Error("Repeated hopper cursor");
-    if (before) seen.add(before);
-  } while (before);
-  return tasks;
 }
 
 export function taskElapsed(task: DashboardTask, now: number): string | null {

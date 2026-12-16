@@ -1,3 +1,5 @@
+import * as DocumentPicker from 'expo-document-picker';
+import {Platform} from 'react-native';
 import { Directory, File, Paths } from "expo-file-system";
 import * as ImagePicker from "expo-image-picker";
 import * as Sharing from "expo-sharing";
@@ -46,7 +48,7 @@ async function readPicked(picked: Picked): Promise<OwnedMeetingFile> {
     throw new MeetingFileFailure("validation.size");
   let bytes: Uint8Array;
   try {
-    bytes = picked.bytes ? await picked.bytes() : await new File(picked.uri).bytes();
+    bytes = picked.bytes ? await picked.bytes() : Platform.OS==='web'?new Uint8Array(await(await fetch(picked.uri)).arrayBuffer()):await new File(picked.uri).bytes();
   } catch {
     throw new MeetingFileFailure("validation.unreadable");
   }
@@ -83,12 +85,8 @@ export async function pickMeetingFile(source: MeetingFileSource): Promise<OwnedM
       });
       return result.canceled || !result.assets?.[0] ? null : readPicked(result.assets[0]);
     }
-    const picked = await File.pickFileAsync(
-      undefined,
-      "*/*",
-    );
-    const single = Array.isArray(picked) ? picked[0] : picked;
-    return single ? readPicked(single) : null;
+    const result=await DocumentPicker.getDocumentAsync({type:[...ALLOWED_TYPES],copyToCacheDirectory:true,multiple:false});
+    return result.canceled||!result.assets?.[0]?null:readPicked(result.assets[0]);
   } catch (error) {
     if (pickerCancelled(error)) return null;
     throw error;

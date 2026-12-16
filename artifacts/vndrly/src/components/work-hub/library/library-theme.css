@@ -208,6 +208,7 @@
  gap:8px; margin:0 0 12px; padding:0 0 12px; border-bottom:1px solid #ffffff26;
 }
 .library-page section[aria-label="VNDRLY/U catalog"] > header h2 { margin:0; }
+.library-page section[aria-label="VNDRLY/U catalog"] > header > div { display:flex; align-items:center; flex-wrap:wrap; gap:8px; }
 .library-page [aria-label="Certification list"] { display:flex; flex-direction:column; gap:12px; padding-right:8px; overflow-y:auto; overflow-x:hidden; }
 .library-page [aria-label="Certification list"] > * { margin:0 !important; flex:none; }
 .library-page [data-certification-card] [data-certification-heading] { display:flex; align-items:center; justify-content:space-between; gap:12px; }
