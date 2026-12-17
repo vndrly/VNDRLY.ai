@@ -1,5 +1,6 @@
 import { Platform } from "react-native";
 import Constants, { ExecutionEnvironment } from "expo-constants";
+import { requireOptionalNativeModule } from "expo";
 
 import type { BrandIconName } from "@/lib/brand-icon-map";
 
@@ -23,7 +24,20 @@ function getNativeModule() {
     return null;
   }
   try {
-    nativeModule = require("expo-dynamic-app-icon");
+    if (Platform.OS === "ios") {
+      const module = requireOptionalNativeModule<{
+        setAppIconSafely?: (name: string) => Promise<string | false>;
+      }>("ExpoDynamicAppIcon");
+      // Older binaries expose only the upstream private UIKit implementation.
+      // Never invoke it from an OTA while signing in or restoring branding.
+      if (!module?.setAppIconSafely) return null;
+      nativeModule = { setAppIcon: name => {
+        void module.setAppIconSafely!(name).catch(() => undefined);
+        return name;
+      } };
+    } else {
+      nativeModule = require("expo-dynamic-app-icon");
+    }
   } catch {
     nativeModule = null;
   }

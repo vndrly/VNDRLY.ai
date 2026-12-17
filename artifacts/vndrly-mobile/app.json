@@ -2,7 +2,7 @@
   "expo": {
     "name": "VNDRLY SiteCom",
     "slug": "vndrly-mobile",
-    "version": "1.0.8",
+    "version": "1.0.9",
     "orientation": "default",
     "icon": "./assets/icons/vndrly.png",
     "scheme": "vndrly-mobile",
@@ -138,6 +138,7 @@
           }
         }
       ],
+      "./plugins/withSafeDynamicAppIcon",
       "expo-build-properties",
       "expo-localization",
       "@livekit/react-native-expo-plugin",
