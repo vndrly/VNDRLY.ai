@@ -27,6 +27,19 @@ afterEach(() => {
   m.fetch.mockReset();
   m.generation = 1;
   m.users.clear();
+  vi.useRealTimers();
+});
+it("does not read or poll an inactive tab, and loads when it becomes active",async()=>{
+  vi.useFakeTimers();
+  m.fetch.mockResolvedValue({items:[]});
+  const hook=renderHook(({enabled})=>useFormCampaigns("/library/assignments",value=>value,enabled),{initialProps:{enabled:false}});
+  await act(async()=>{await vi.advanceTimersByTimeAsync(30000);});
+  expect(m.fetch).not.toHaveBeenCalled();
+  await act(async()=>hook.rerender({enabled:true}));
+  expect(m.fetch).toHaveBeenCalledTimes(1);
+  await act(async()=>hook.rerender({enabled:false}));
+  await act(async()=>{await vi.advanceTimersByTimeAsync(30000);});
+  expect(m.fetch).toHaveBeenCalledTimes(1);
 });
 it("restarts a read after scope refresh even when the user/company key is unchanged", async () => {
   let finishOld!: (value: unknown) => void;

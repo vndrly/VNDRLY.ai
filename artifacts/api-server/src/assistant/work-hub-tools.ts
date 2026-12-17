@@ -1,3 +1,5 @@
+import { TRAINING_TOOL_ENTRIES } from "./training-tools";
+import { EQUIPMENT_TOOL_ENTRIES } from "./equipment-tools";
 import { NATIVE_OPERATIONS_TOOL_ENTRIES, GATE_READ_TOOL_NAMES } from "./native-operations-tools";
 import { assistantPayloadSchemas } from "../work-hub/assistant-payload-schemas";
 import { WORK_HUB_AVAILABILITY_TOOLS } from "./work-hub-availability-tools";
@@ -124,6 +126,8 @@ function write(
 }
 
 const entries: Entry[] = [
+ ...EQUIPMENT_TOOL_ENTRIES,
+ ...TRAINING_TOOL_ENTRIES,
  read("query_my_work_history","command","Read your historical recorded hours grouped by local Monday-start week and return chart data. Use for my hours, previous shifts, weekly comparison, graph my hours, or last two months. Defaults to the last two calendar months; optional start/end are ISO timestamps. This is history, unlike query_my_workday which returns only the current shift. Explain incomplete/open shifts and use returned chart data; never claim history is unavailable without executing this read.",schema({start:{type:"string",format:"date-time"},end:{type:"string",format:"date-time"}})),
  read("query_my_workday","command","Read your current organization-scoped shift across Fleet, Field, Gate and office. No other-worker target. Start Shift includes yard time and time between Runs. End of Day is explicit and independent of sign out; On Call remains separate."),
  write("manage_my_workday","command","Prepare your explicit Start Shift, unpaid break, return from break or End of Day. Read query_my_workday first and use its exact current shift ID (null for a new day) and IANA timezone. The server binds current worker/company and actual execution time. Requires authenticated confirmation; never start or end another worker's day, fabricate hours, driver acknowledgement, inspection, run start or GPS. Verify the operation receipt and current day afterward. Logging out never ends a shift.",schema({action:{type:"string",enum:["start_shift","start_unpaid_break","end_unpaid_break","end_shift"]},expectedShiftId:{type:["string","null"],format:"uuid"},timezone:{type:"string"}},["action","expectedShiftId","timezone"])),

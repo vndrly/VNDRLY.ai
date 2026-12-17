@@ -166,6 +166,9 @@ export function registerAskVControlAliases(
   return () => remove.forEach((unregister) => unregister());
 }
 const screens: Record<string, string> = {
+  "vndrly-u":"/work-hub/library",
+  "equipment-tracking":"/equipment",
+  "workflows":"/gate-admin",
   "field-employees": "/employees",
   "gate-map": "/(tabs)/gate-map",
   "gate-dashboard": "/(tabs)/site-security",
@@ -351,6 +354,14 @@ export async function executeAskVClientIntent(
       return fail("That control is not available on the current screen.");
     }
     if (intent.name === "open_screen") {
+      if(args.screen==="vndrly-u"&&args.itemId!==undefined){
+        if(typeof args.itemId!=="string"||!/^[a-z0-9_-]{1,200}$/i.test(args.itemId)||!["course","bundle","assignment","training","checklist","library"].includes(String(args.subjectType)))return fail("Choose an exact authorized training item and its type.");
+        noteControlDestination(`/work-hub/${args.subjectType}/${args.itemId}`);router.push(`/work-hub/${args.subjectType}/${args.itemId}` as never);return opened("Opened the selected training item. Nothing was submitted.");
+      }
+      if(args.screen==="equipment-tracking"&&args.itemId!==undefined){
+        if(typeof args.itemId!=="string"||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(args.itemId))return fail("Choose an exact equipment record.");
+        noteControlDestination("/equipment");router.push(`/equipment?assetId=${encodeURIComponent(args.itemId)}` as never);return opened("Opened the selected equipment record. Nothing was submitted.");
+      }
       if (args.screen === "gate-log" && typeof args.mobilePath === "string" && /^\/\(tabs\)\/gate-history(?:\?|$)/.test(args.mobilePath)) {
         const target = gateLogViewPath(args.mobilePath, readVoicePageContext(nativeAskVContextPath(path)));
         router.push(target as never);
