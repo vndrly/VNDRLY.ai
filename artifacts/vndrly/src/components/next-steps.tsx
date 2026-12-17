@@ -1,4 +1,9 @@
 import { howTosForPage } from "@/lib/page-how-tos";
+import { recordWorkflowUse } from "@/lib/workflow-usage";
+import {useWorkflowCatalog} from "@/hooks/use-workflow-catalog";
+import {launchWorkflowOperation} from "@/lib/launch-workflow-operation";
+import {filterWorkflowDirectory} from "@/lib/workflow-directory";
+import {readWorkflowUsage} from "@/lib/workflow-usage";
 import { selectGuidance, useGuidanceMode } from "./guidance-surface";
 import { createPortal } from "react-dom";
 import { ModalDismissButton } from "./modal-dismiss-button";
@@ -26,6 +31,7 @@ export type PageHelpChoice = { id: string; title: string; start: () => void };
 type Plan = { scope: string; surface: "workspace" | "ios-gate-entry"; open: boolean; page?: string; selectedId: string | null; visited: boolean; seen: string; worker?: SavedNextStepsWorker; onDemand?: NextStepWorkflow };
 type NextStepsContextValue = {
   workflows: NextStepWorkflow[];
+  canRunWorkflows: boolean;
   scope: string; open: boolean; enabled: boolean; count: number; attention: boolean; canManageStaff: boolean;
   isPending: boolean; isError: boolean; selected: NextStepWorkflow | null;
   partnerSettings?: AccountNextStepsSummary["partnerSettings"];
@@ -139,7 +145,7 @@ export function NextStepsProvider({ children }: { children: ReactNode }) {
   }, [account.scope, surface, page]);
   const show = () => {
     selectGuidance("steps");
-    setPlan({ ...plan, open: true, page, seen: fingerprint, visited: false });
+    setPlan(current => ({ ...current, open: true, page, seen: fingerprint, visited: false }));
     if (plan.visited) void refresh();
   };
   useEffect(() => {
@@ -196,7 +202,8 @@ export function NextStepsProvider({ children }: { children: ReactNode }) {
   const close = () => { setPlan(current => ({ ...(current.scope === account.scope ? current : emptyPlan()), open: false, seen: fingerprint })); triggerRef.current?.focus(); };
   const value: NextStepsContextValue = {
     workflows: available,
-    scope: account.scope, enabled: account.enabled || pageHelp.length > 0 || selected?.kind === "card-guide", open: plan.open && guidanceMode === "steps", count, canManageStaff: account.vendorAdmin,
+    canRunWorkflows: account.canRunWorkflows,
+    scope: account.scope, enabled: account.enabled || pageHelp.length > 0 || selected?.kind === "card-guide" || Boolean(selected && account.canRunWorkflows), open: plan.open && guidanceMode === "steps", count, canManageStaff: account.vendorAdmin,
     partnerSettings: page === `/vendors/${account.vendorId}` ? account.query.data?.partnerSettings : undefined,
     waiting: page === "/gate/change-over" && account.query.data?.firstWatch?.complete === false && !account.query.data.firstWatch.action
       ? account.query.data.firstWatch.message : null,
@@ -207,7 +214,7 @@ export function NextStepsProvider({ children }: { children: ReactNode }) {
     close,
     stopHelper: () => setPlan({ ...plan, selectedId: null, worker: undefined, visited: false, onDemand: undefined, seen: fingerprint }),
     refresh,
-    select: workflow => { if (!selected || selected.id === workflow.id) { guidedKeys.current.add(workflow.id); setPlan({ ...plan, open: true, page, selectedId: workflow.id, seen: fingerprint, onDemand: undefined }); } },
+    select: workflow => { if (!selected || selected.id === workflow.id) { recordWorkflowUse(account.scope, workflow.id); guidedKeys.current.add(workflow.id); setPlan({ ...plan, open: true, page, selectedId: workflow.id, seen: fingerprint, onDemand: undefined }); } },
     pageHelp, registerPageHelp,
     openPageHelp: choice => {
       if (selected && selected.kind !== "card-guide") return;
@@ -223,7 +230,7 @@ export function NextStepsProvider({ children }: { children: ReactNode }) {
     updateHelperStep,
     setWorkflowOffers,
     startHelper: (key, context) => {
-      if (!account.enabled || selected && selected.kind !== "card-guide" && selected.id !== key) return false;
+      if (!account.canRunWorkflows || selected && selected.kind !== "card-guide" && selected.id !== key) return false;
       // Reopening this same workflow from askV must retain its current form and step.
       if (selected?.id === key) {
         const chosen = selected.context;
@@ -242,18 +249,20 @@ export function NextStepsProvider({ children }: { children: ReactNode }) {
       const savedWaiting = key === "first-watch" && sameContext && candidate;
       const onDemand = current?.action || savedWaiting ? undefined : definition.create({ ...savedContext, ...context });
       if (savedWaiting) {
+        recordWorkflowUse(account.scope, key);
         guidedKeys.current.add(key);
         setPlan({ ...plan, selectedId: key, onDemand: undefined, open: plan.open, seen: fingerprint });
         return true;
       }
       if (key === "first-watch" && !current?.action && !account.vendorAdmin) return false;
       if (!current?.action && !onDemand) return false;
+      recordWorkflowUse(account.scope, key);
       guidedKeys.current.add(key);
       setPlan({ ...plan, selectedId: key, onDemand: onDemand ?? undefined, open: plan.open, seen: fingerprint });
       return true;
     },
     resumeHelper: async key => {
-      if (!account.enabled || scopeRef.current !== account.scope) return "unavailable";
+      if (!account.canRunWorkflows || scopeRef.current !== account.scope) return "unavailable";
       if (selectionRef.current) return selectionRef.current.id === key && value.startHelper(key) ? "started" : "busy";
       if (key !== "first-watch") return value.startHelper(key) ? "started" : "unavailable";
       // Resume from current saved records, rather than a stale conversation link.
@@ -288,7 +297,7 @@ export function NextStepsProvider({ children }: { children: ReactNode }) {
   };
   return <NextStepsContext.Provider value={value}><GuidedTargetProvider scope={account.scope} active={Boolean(selected && plan.open && guidanceMode === "steps")}>
     {children}
-    {(account.enabled || pageHelp.length > 0 || selected?.kind === "card-guide") && plan.open && guidanceMode === "steps" && <GuidedHelperPortal>{inModal => <div data-guidance-surface data-embedded={inModal}><NextStepsPanel key={`menu:${account.scope}`} groups={groups} inModal={inModal} /></div>}</GuidedHelperPortal>}
+    {(account.enabled || pageHelp.length > 0 || selected?.kind === "card-guide" || Boolean(selected && account.canRunWorkflows)) && plan.open && guidanceMode === "steps" && <GuidedHelperPortal>{inModal => <div data-guidance-surface data-embedded={inModal}><NextStepsPanel key={`menu:${account.scope}`} groups={groups} inModal={inModal} /></div>}</GuidedHelperPortal>}
   </GuidedTargetProvider></NextStepsContext.Provider>;
 }
 
@@ -359,6 +368,8 @@ function PartnerOrderSettings({ settings, onSaved }: { settings: NonNullable<Acc
 function NextStepsPanel({ groups,inModal=false }: { groups: ReturnType<typeof nextStepGroups>;inModal?:boolean }) {
   const state = useNextSteps()!;
   const [search, setSearch] = useState("");
+  const catalog=useWorkflowCatalog(Boolean(search.trim()));
+  const catalogMatches=filterWorkflowDirectory((catalog.data??[]).map(operation=>({...operation,operation})),search,"all",readWorkflowUsage(state.scope));
   const matches = (title: string) => title.toLocaleLowerCase().includes(search.toLocaleLowerCase());
   const heading = useRef<HTMLHeadingElement>(null);
   const panelRef = useRef<HTMLElement>(null);
@@ -385,6 +396,7 @@ function NextStepsPanel({ groups,inModal=false }: { groups: ReturnType<typeof ne
       </section>}
       <div id="next-steps-page-help"/>
       <input aria-label="Search workflows" placeholder="Search workflows" value={search} onChange={event => setSearch(event.target.value)} className="w-full rounded-full border bg-transparent px-3 py-2 mb-2" />
+      {search.trim() && <section className="next-steps-function" aria-label="Workflow registry"><h3>Workflow registry</h3>{catalog.isFetching&&<p role="status">Searching all permitted workflows…</p>}{catalog.isError&&<p role="status">The full workflow catalog could not be refreshed.</p>}<ul>{catalogMatches.map(row=><li key={row.id}><button type="button" className="next-steps-workflow" disabled={Boolean(state.selected&&state.selected.kind!=="card-guide")} onClick={()=>{state.close();launchWorkflowOperation(row.operation!,state.scope);}}>{row.title}</button></li>)}</ul></section>}
       {state.pageHelp.length > 0 && <section className="next-steps-function" aria-label="Help on this page">
         <h3>Help on this page</h3>
         <ul>{state.pageHelp.filter(choice => matches(choice.title)).map(choice => <li key={choice.id}><button type="button" className="next-steps-workflow" disabled={Boolean(state.selected && state.selected.kind !== "card-guide")} onClick={() => state.openPageHelp(choice)}><span>{/^how to\b/i.test(choice.title) ? choice.title : `How to ${choice.title.charAt(0).toLowerCase()}${choice.title.slice(1)}`}<small>Start walkthrough</small></span><ArrowRight aria-hidden="true" /></button></li>)}</ul>

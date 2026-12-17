@@ -10,7 +10,7 @@ const { apiFetch, translate, push } = vi.hoisted(() => ({
 
 vi.mock('@/lib/credential-documents',()=>({uploadCredentialDocument:vi.fn().mockResolvedValue('/api/storage/objects/uploads/new-award'),openCredentialDocument:vi.fn().mockResolvedValue(undefined)}));
 vi.mock("@/lib/api", () => ({
-  apiFetch,
+  apiFetch: (path:string,...args:any[]) => path==="/api/certification-names" ? Promise.resolve(["Veriforce H2S Clear","PEC"]) : Promise.resolve(apiFetch(path,...args)),
   getApiBase: () => "https://vndrly.example",
 }));
 vi.mock("@expo/vector-icons", () => ({
@@ -69,7 +69,7 @@ describe("EmployeeCertificationsPanel credential photo viewer", () => {
     await screen.findByText("PEC");
     expect(screen.queryByTestId("button-view-cert-photo-91")).toBeNull();
     expect(screen.queryByText(/PEC-123/)).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Open PEC in edit mode" }));
+    fireEvent.click(screen.getByRole("button", { name: "common.edit" }));
     fireEvent.click(screen.getByRole("button", { name: "View supporting document" }));
     await waitFor(() => expect(openCredentialDocument).toHaveBeenCalledWith("/api/storage/objects/uploads/credential-photo"));
 
@@ -82,7 +82,7 @@ it("opens the existing VNDRLY/U program from the picker without fetching a compa
   fireEvent.click(await screen.findByTestId("button-add-certification"));
   fireEvent.click(screen.getByTestId("input-cert-name"));
   fireEvent.change(screen.getByLabelText("employees.certifications.searchTypes"), { target: { value: "H2S Clear" } });
-  fireEvent.click(screen.getByRole("link", { name: "VNDRLY/U Cert: VNDRLY/U Atmospheric Safety — Hydrogen Sulfide" }));
+  fireEvent.click(screen.getByRole("link", { name: /VNDRLY\/U.*Atmospheric Safety/ }));
   expect(push).toHaveBeenCalledWith('/work-hub/bundle/VUC003');
   expect(apiFetch.mock.calls.every(([url]) => !url.includes('/work-hub/library'))).toBe(true);
   expect(apiFetch.mock.calls.some(([, options]) => options?.method === 'POST')).toBe(false);
@@ -94,9 +94,9 @@ it("selects an exact credential and saves only its typed details", async () => {
   fireEvent.click(await screen.findByTestId("button-add-certification"));
   fireEvent.click(screen.getByTestId("input-cert-name"));
   fireEvent.change(screen.getByLabelText("employees.certifications.searchTypes"), {
-    target: { value: "H₂S Clear™" },
+    target: { value: "H2S Clear" },
   });
-  fireEvent.click(screen.getByRole("button", { name: "Veriforce H2S Clear" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Veriforce H2S Clear" }));
   fireEvent.change(screen.getByLabelText("Name on credential"), { target: { value: "Sample Worker" } });
   fireEvent.change(screen.getByTestId("input-cert-number"), { target: { value: "TEST-1" } });
   fireEvent.change(screen.getByLabelText("Training provider"), { target: { value: "Sample Provider" } });

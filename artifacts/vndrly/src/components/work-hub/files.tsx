@@ -74,9 +74,13 @@ export function WorkHubFiles({
   trainingMaterials = false,
   tripId,
   folderView,
+  uploadFirst = false,
+  showUpload = true,
 }: {
   sourceView?: "channel" | "meeting";
   folderView?: string | null;
+  uploadFirst?: boolean;
+  showUpload?: boolean;
   tripId?: string;
   trainingMaterials?: boolean;
   defaultScope?: "personal" | "company";
@@ -382,74 +386,13 @@ export function WorkHubFiles({
                 : sort === "created"
                   ? row.createdAt
                   : row.updatedAt;
-    return (
+
+  return (
       String(value(a) ?? "").localeCompare(String(value(b) ?? "")) *
       (sort === "updated" || sort === "created" ? -1 : 1)
     );
   });
-  return (
-    <div className="vendor-repository company-file-library flex flex-col gap-4">
-      {sourceView&&<label className="file-library-field">{sourceView==="channel" ? "Channel" : "Meeting"}<BrandedSelect aria-label={sourceView==="channel" ? "Files from channel" : "Files from meeting"} value={selectedSource} onChange={e=>setSelectedSource(e.target.value)}><option value="">{sourceView==="channel" ? "Choose a channel" : "Choose a meeting"}</option>{sourceView==="channel" ? channels.data?.filter(c=>c.contextKind!=="chat").map(c=><option key={c.id} value={c.id}>{c.name}</option>) : sourceMeetings.data?.meetings.map(m=><option key={m.item.occurrence.id} value={m.item.occurrence.id}>{m.item.meeting.title} · {new Date(m.item.occurrence.startsAt).toLocaleDateString()}</option>)}</BrandedSelect></label>}
-      {sourceView&&<p>Files uploaded through the selected {sourceView}. Original access permissions apply.</p>}
-      {sourceMeetings.isError&&sourceView==="meeting"&&<p role="alert">Meetings could not load.</p>}
-      <label className="file-library-field grid gap-1.5">
-        Sort by{" "}
-        <BrandedSelect
-          aria-label="Sort files"
-          value={sort}
-          onChange={(e) => setSort(e.target.value)}
-        >
-          <option value="updated">Last updated</option>
-          <option value="created">Created on</option>
-          <option value="name">Name</option>
-          <option value="creator">Created by</option>
-          <option value="size">Size</option>
-          <option value="type">File type</option>
-          <option value="source">Attribution/source</option>
-          <option value="folder">Folder</option>
-        </BrandedSelect>
-      </label>
-      {details && (
-        <RepositoryFileDetails
-          document={details}
-          onClose={() => setDetails(null)}
-        />
-      )}
-      <div className="file-library-search grid min-w-0 grid-cols-[minmax(0,1fr)_125px] items-center gap-2">
-        <label className="order-last min-w-0">
-          <BrandedSelect
-            aria-label="File filter"
-            style={{
-              backgroundColor: "#242426",
-              color: "#ececec",
-              colorScheme: "dark",
-            }}
-            className="w-full text-sm"
-            value={filter}
-            onChange={(e) => setFilter(e.target.value)}
-          >
-            <option value="all">
-              {trainingMaterials ? "All" : "All files"}
-            </option>
-            {!fixedChannelId && !trainingMaterials && (
-              <option value="personal">Personal</option>
-            )}
-            {!fixedChannelId && !trainingMaterials && (
-              <option value="shared">Company & channel</option>
-            )}
-            <option value="favorites">Favorites</option>
-            <option value="recycle">Recycle bin</option>
-          </BrandedSelect>
-        </label>
-        <Input
-          className="min-w-0 w-full"
-          placeholder="Search files"
-          aria-label="Search files"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-        />
-      </div>
-      {!sourceView&&<Card
+  const uploadCard = !sourceView && <div id={uploadFirst?"file-library-upload-card":undefined} hidden={!showUpload} data-testid="file-library-upload-card"><Card
         className={
           fixedChannelId ? "border-0 shadow-none !bg-transparent" : undefined
         }
@@ -614,7 +557,71 @@ export function WorkHubFiles({
             <p role="status">Uploading and verifying file…</p>
           )}
         </CardContent>
-      </Card>}
+      </Card></div>;
+  return (
+    <div className="vendor-repository company-file-library flex flex-col gap-4">
+      {uploadFirst && uploadCard}
+      {sourceView&&<label className="file-library-field">{sourceView==="channel" ? "Channel" : "Meeting"}<BrandedSelect aria-label={sourceView==="channel" ? "Files from channel" : "Files from meeting"} value={selectedSource} onChange={e=>setSelectedSource(e.target.value)}><option value="">{sourceView==="channel" ? "Choose a channel" : "Choose a meeting"}</option>{sourceView==="channel" ? channels.data?.filter(c=>c.contextKind!=="chat").map(c=><option key={c.id} value={c.id}>{c.name}</option>) : sourceMeetings.data?.meetings.map(m=><option key={m.item.occurrence.id} value={m.item.occurrence.id}>{m.item.meeting.title} · {new Date(m.item.occurrence.startsAt).toLocaleDateString()}</option>)}</BrandedSelect></label>}
+      {sourceView&&<p>Files uploaded through the selected {sourceView}. Original access permissions apply.</p>}
+      {sourceMeetings.isError&&sourceView==="meeting"&&<p role="alert">Meetings could not load.</p>}
+      <label className="file-library-field grid gap-1.5">
+        Sort by{" "}
+        <BrandedSelect
+          aria-label="Sort files"
+          value={sort}
+          onChange={(e) => setSort(e.target.value)}
+        >
+          <option value="updated">Last updated</option>
+          <option value="created">Created on</option>
+          <option value="name">Name</option>
+          <option value="creator">Created by</option>
+          <option value="size">Size</option>
+          <option value="type">File type</option>
+          <option value="source">Attribution/source</option>
+          <option value="folder">Folder</option>
+        </BrandedSelect>
+      </label>
+      {details && (
+        <RepositoryFileDetails
+          document={details}
+          onClose={() => setDetails(null)}
+        />
+      )}
+      <div className="file-library-search grid min-w-0 grid-cols-[minmax(0,1fr)_125px] items-center gap-2">
+        <label className="order-last min-w-0">
+          <BrandedSelect
+            aria-label="File filter"
+            style={{
+              backgroundColor: "#242426",
+              color: "#ececec",
+              colorScheme: "dark",
+            }}
+            className="w-full text-sm"
+            value={filter}
+            onChange={(e) => setFilter(e.target.value)}
+          >
+            <option value="all">
+              {trainingMaterials ? "All" : "All files"}
+            </option>
+            {!fixedChannelId && !trainingMaterials && (
+              <option value="personal">Personal</option>
+            )}
+            {!fixedChannelId && !trainingMaterials && (
+              <option value="shared">Company & channel</option>
+            )}
+            <option value="favorites">Favorites</option>
+            <option value="recycle">Recycle bin</option>
+          </BrandedSelect>
+        </label>
+        <Input
+          className="min-w-0 w-full"
+          placeholder="Search files"
+          aria-label="Search files"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+        />
+      </div>
+      {!uploadFirst && uploadCard}
       {(query.error || upload.error || change.error) && (
         <p role="alert">
           {(query.error || upload.error || change.error)?.message}

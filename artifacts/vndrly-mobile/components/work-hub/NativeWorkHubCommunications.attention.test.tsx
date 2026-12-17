@@ -15,7 +15,7 @@ import CommunicationsDrawer from './CommunicationsDrawer';
 import NativeWorkHubCommunications from './NativeWorkHubCommunications';
 afterEach(()=>{cleanup();api.mockReset();});
 it('restores actionable attention after Emails using existing read-only sources',async()=>{
- api.mockImplementation(async(path:string)=>path.endsWith('/channels')?[{id:'crew-1',name:'Crew message',contextKind:'crew',unreadCount:2,createdAt:new Date().toISOString()}]:path.endsWith('/calls')?[{id:'call-1',incoming:true,status:'missed',callerName:'Missed caller',createdAt:new Date().toISOString()}]:path.includes('/calendar?')?{meetings:[]}:path.endsWith('/accounts')?{accounts:[]}:path.endsWith('/form-campaigns')?{campaigns:[]}:[]);
+ api.mockImplementation(async(path:string)=>path.startsWith('/api/work-hub/channels')?[{id:'crew-1',name:'Crew message',contextKind:'crew',unreadCount:2,createdAt:new Date().toISOString()}]:path.endsWith('/calls')?[{id:'call-1',incoming:true,status:'missed',callerName:'Missed caller',createdAt:new Date().toISOString()}]:path.includes('/calendar?')?{meetings:[]}:path.endsWith('/accounts')?{accounts:[]}:path.endsWith('/form-campaigns')?{campaigns:[]}:[]);
  const navigate=vi.fn();
  const client=new QueryClient({defaultOptions:{queries:{retry:false}}});
  render(<QueryClientProvider client={client}><NativeWorkHubCommunications overviewCounters onNavigate={navigate}/></QueryClientProvider>);
@@ -31,10 +31,10 @@ it('restores actionable attention after Emails using existing read-only sources'
  client.clear();
 });
 
-it('keeps the seven approved Comms sections and returns to Workspace in place',()=>{
+it('keeps the eight approved Comms sections and returns to Workspace in place',()=>{
  const client=new QueryClient();const open=vi.fn(),home=vi.fn();
  render(<QueryClientProvider client={client}><CommunicationsDrawer open={open} onHome={home} fullscreen={false} onFullscreen={()=>{}} search="" onSearch={()=>{}}/></QueryClientProvider>);
- expect(screen.getByRole('toolbar',{name:'Comms menu'}).querySelectorAll('button').length).toBe(7);
+ expect(screen.getByRole('toolbar',{name:'Comms menu'}).querySelectorAll('button').length).toBe(8);
  fireEvent.click(screen.getByRole('button',{name:'Email'}));
  expect(open).toHaveBeenCalledWith('/work-hub/chat?view=connected');
  fireEvent.click(screen.getByRole('button',{name:'Workspace'}));

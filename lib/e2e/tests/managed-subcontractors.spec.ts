@@ -158,7 +158,7 @@ test.describe("vendor managed subcontractors", () => {
     dialog = page.getByRole("dialog");
     await dialog.getByLabel("Assigned role", { exact: true }).selectOption("gate_supervisor");
     await dialog.getByRole("button", { name: "Save Changes", exact: true }).click();
-    await expect(card.getByText("Gate Supervisor", { exact: true })).toBeVisible();
+    await expect(card.getByText("Site Security Supervisor", { exact: true })).toBeVisible();
     // Role changes invalidate the prior session; log in for the updated assignment.
     expect(
       (

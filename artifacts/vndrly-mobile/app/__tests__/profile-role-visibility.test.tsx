@@ -1,11 +1,16 @@
+import {QueryClient,QueryClientProvider} from "@tanstack/react-query";
+vi.mock("@/components/GateWebPage",()=>({default:({path}:any)=><div data-testid="embedded-workflows">{path}</div>}));
+vi.mock("expo-file-system",()=>({File:class {},Paths:{cache:"file:///cache"}}));
+vi.mock("@/lib/native-document-picker",()=>({getDocumentAsync:vi.fn()}));
+vi.mock("@/components/profile/ProfileAttention",()=>({default:({children}:any)=>children}));
 vi.mock("@/hooks/use-gate-query", () => ({
-  useGateQuery: (path: string) => ({ data: path === "/api/personal-agreements" ? mocks.agreements : path === "/api/field/me" ? { firstName: "Test", lastName: "Admin" } : {}, isLoading: false, refetch: vi.fn() }),
+  useGateQuery: (path: string) => ({ data: path === "/api/location-consents/me" ? {consents:[]} : path === "/api/personal-agreements" ? mocks.agreements : path === "/api/field/me" ? { firstName: "Test", lastName: "Admin" } : {}, isLoading: false, refetch: vi.fn() }),
 }));
 vi.mock("@/components/work-hub/NativeRepository", () => ({
   NativeRepository: () => null,
 }));
 import React from "react";
-import { cleanup, render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { cleanup, render as renderWithoutProviders, screen, fireEvent, waitFor } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import ProfileScreen, { WorkHubProfileCard } from "../(tabs)/profile";
 import GateAdminScreen from "../gate-admin";
@@ -22,7 +27,7 @@ vi.mock("react-i18next", async (importOriginal) => ({
     i18n: { language: "en" },
   }),
 }));
-vi.mock("expo-router", () => ({
+vi.mock("expo-router", () => ({ usePathname:()=>"/profile",
   router: { push: mocks.push, replace: vi.fn(), canGoBack: () => false },
   useFocusEffect: () => {},
   useLocalSearchParams: () => ({}),
@@ -126,15 +131,7 @@ it("keeps Profile for account actions without duplicating Fleet operations", () 
   expect(screen.queryByRole("button", { name: /Fleet agreement/i })).toBeNull();
 });
 
-it("places Workforce after Gate Administration and before Company operations", () => {
-  render(<GateAdminScreen />);
-  const headings = screen.getAllByRole("heading").map(heading => heading.textContent);
-  const index = headings.indexOf("Gate Administration");
-  expect(index).toBeGreaterThan(0);
-  expect(headings.slice(index - 1, index + 3)).toEqual([
-    "People and coverage", "Gate Administration", "Workforce", "Company operations",
-  ]);
-});
+it("opens the searchable Workflows registry from the legacy native route",()=>{render(<GateAdminScreen/>);expect(screen.getByTestId("embedded-workflows").textContent).toBe("/workflows");});
 
 it("keeps Partner Fleet agreements reachable from Company operations", () => {
   mocks.partnerOnly = true;
@@ -147,7 +144,8 @@ it("keeps Partner Fleet agreements reachable from Company operations", () => {
 it("allows an enrolled user to change the combined SMS work phone and unsubscribe", async () => {
   mocks.agreements = { accepted: [], versions: {}, smsEnrolled: true, workPhoneEnrolled: true, smsPhone: "+14055550123" };
   render(<ProfileScreen />);
-  fireEvent.click(screen.getByText("SMS Enrollment"));
+  fireEvent.click(screen.getByRole("button", {name:"Platform Agreements and Settings"}));
+  fireEvent.click(screen.getAllByText("SMS Enrollment")[0]);
   const input = screen.getByDisplayValue("(405) 555-0123");
   expect((input as HTMLInputElement).disabled).toBe(false);
   expect(screen.queryByText("Use this as Work Phone")).toBeNull();
@@ -160,7 +158,7 @@ it("allows an enrolled user to change the combined SMS work phone and unsubscrib
   await waitFor(() => expect(apiFetch).toHaveBeenCalledWith("/api/notifications/sms-consent", expect.objectContaining({body: expect.stringContaining('"consent":"no"')})));
 });
 it("requires the single combined checkbox before initial SMS enrollment", () => {
-  render(<ProfileScreen />); fireEvent.click(screen.getByText("SMS Enrollment"));
+  render(<ProfileScreen />); fireEvent.click(screen.getByRole("button", {name:"Platform Agreements and Settings"})); fireEvent.click(screen.getAllByText("SMS Enrollment")[0]);
   expect(screen.getByRole("checkbox", {name: "Use this as Work Phone and agree to SMS Enrollment"})).toBeTruthy();
   expect((screen.getByRole("button", {name: "Save"}) as HTMLButtonElement).disabled).toBe(true);
 });
@@ -178,3 +176,5 @@ it("renders the dashboard identity card without nesting another profile page", (
   expect(screen.queryByText("My Profile")).toBeNull();
   expect(screen.queryByText("Sign out")).toBeNull();
 });
+
+function render(ui:React.ReactNode){const client=new QueryClient({defaultOptions:{queries:{retry:false}}});return renderWithoutProviders(ui,{wrapper:({children})=><QueryClientProvider client={client}>{children}</QueryClientProvider>});}

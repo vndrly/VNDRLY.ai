@@ -24,7 +24,7 @@ export function SafetyMaturitySummary() {
             <p>{category.points} / {category.weight}</p>
             <p>{t(`safetyMaturity.level${category.level}`)}</p>
             {category.id==='competence' && result.data.trainingPoints>0 && <p>{t('safetyMaturity.trainingCredit',{points:result.data.trainingPoints})}</p>}
-            {category.resources.map(resource => <Link key={resource.id} href={`/work-hub/library/${resource.id}`} className="safety-program-link">{resource.title}</Link>)}
+            {category.resources.map(resource => <Link key={resource.id} href={`/vndrly-u/library/${resource.id}`} className="safety-program-link">{resource.title}</Link>)}
             {!!category.requirements?.length && <details className="mt-4 border-t pt-3">
               <summary className="cursor-pointer">{t("workHubLibrary.training")} ({category.requirements.length})</summary>
               {category.requirements.map(requirement => <section key={requirement.id} className="mt-4 space-y-2 border-t pt-3">

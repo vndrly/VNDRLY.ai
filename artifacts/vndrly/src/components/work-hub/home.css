@@ -35,7 +35,15 @@ main:has(.work-hub-home), .dark main:has(.work-hub-home) { background: #3a3d42 !
 .hub-training-content:has(details[open]) { padding-bottom: 16px; }
 .training-admin-message { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; width: 28px; height: 22px; color: var(--brand-primary); border: 1px solid var(--brand-primary); border-radius: 7px; background: transparent; }
 .hub-home-row:hover, .hub-home-row[aria-expanded=true] { background: color-mix(in srgb, var(--brand-primary) 8%, transparent); }
+.work-hub-home .hub-calendar-next-scheduled > .hub-home-row { box-sizing:border-box;height:32px;min-height:32px;padding-block:0;border-top:0;box-shadow:inset 0 1px #3a3a3a;align-items:center; }
+.work-hub-home .hub-work-calendar > .hub-calendar-filters { margin-top:-12px;padding-top:0;border-top:0; }
+.work-hub-home .hub-calendar-next-scheduled > .hub-calendar-filters { padding-top:0;border-top:0; }
+.work-hub-home .hub-calendar-next-scheduled > .hub-calendar-filters > button { padding-inline-start:27px!important; }
 .hub-inline-panel { border-top: 1px solid #3a3a3a; padding: 4px 0 10px 30px; }
+.hub-calendar-my-tasks { overflow-x:auto; padding-block:8px; }
+.hub-calendar-my-tasks table { width:100%; min-width:740px; table-layout:fixed; border-collapse:collapse; font:400 12px/18px Inter,sans-serif; text-align:left; }
+.hub-calendar-my-tasks th, .hub-calendar-my-tasks td { padding:8px; border-bottom:1px solid #3a3a3a; vertical-align:top; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.hub-calendar-my-tasks th { font-weight:600; }
 .hub-inline-panel > p { padding: 10px 0; color: #a3a3a3; font-size: 12px; }
 .hub-hours-shifts { max-height: 360px; overflow-y: auto; }
 .hub-hours-shifts .hub-mini-record > div { flex: 1; min-width: 0; }
@@ -161,7 +169,7 @@ main:has(.work-hub-home), .dark main:has(.work-hub-home) { background: #3a3d42 !
 .hub-dashboard-comms-search-row > .hub-new-message-total { flex-shrink: 0; white-space: nowrap; }
 
 /* Let the overview content meet the master edges without moving its menu. */
-.work-hub-home .hub-chat-page .hub-conversations-panel:has(.hub-conversation-browser-frame) {
+.work-hub-home .hub-chat-page .hub-conversations-panel:has(.hub-conversation-browser-frame):not(:has(> .hub-selected-workspace[data-profile-open=true])) {
   padding-inline: 0 !important;
   padding-block-end: 0 !important;
 }
@@ -206,8 +214,63 @@ main:has(.work-hub-home), .dark main:has(.work-hub-home) { background: #3a3d42 !
 [data-slot="card-header"].hub-my-tasks-heading { padding:12px !important; }
 
 .hub-task-overview > .hub-card-heading h2 { align-self:center !important; }
+.work-hub-home .hub-task-overview { padding-top:8px; }
+.work-hub-home .hub-task-overview > .hub-card-heading { grid-template-rows:32px auto; }
+.work-hub-home .hub-task-overview > .hub-card-heading > .hub-panel-actions { display:flex; align-items:center; }
+.work-hub-home :is(.hub-task-overview > .hub-card-heading,.hub-calendar-heading) .sitecom-mini-button,
+.work-hub-home :is(.hub-task-overview > .hub-card-heading,.hub-calendar-heading) .sitecom-mini-button > .sphere-button { width:32px; height:32px; min-height:32px; }
+.portal-layout[data-work-hub=true] .work-hub-home .hub-calendar-page .hub-work-calendar { padding-top:8px; }
+.work-hub-home .hub-calendar-heading .site-security-card-header-leading > .gate-entry-title { min-height:32px; }
+.work-hub-home .hub-site-awareness { min-height:80px; padding:8px; }
+.hub-site-awareness-heading { display:flex; align-items:center; justify-content:space-between; gap:8px; min-height:32px; }
+.hub-site-awareness-heading .app-card-heading { display:flex; align-items:center; gap:8px; min-width:0; }
+.hub-site-awareness-heading h2 { margin:0; font:700 17px/22px Inter,sans-serif; }
+.hub-site-awareness-heading .app-card-heading > svg { width:20px; height:20px; flex:none; color:var(--brand-primary); }
+.hub-site-awareness-selector { margin-left:auto; width:320px; max-width:55%; min-width:0; }
+.hub-site-awareness-selector .hub-branded-select-wrap { width:100%; }
+.hub-site-awareness-selector select { justify-content:center; text-align:center; text-align-last:center; padding-inline:32px; }
+.hub-site-awareness-selector option { text-align:start; text-align-last:start; }
+.hub-site-awareness-selector .gate-dropdown-trigger { justify-content:center; padding-inline:32px; }
+.hub-site-awareness-selector .gate-dropdown-trigger > span { width:100%; text-align:center; }
+.hub-site-awareness-controls { display:flex; align-items:center; gap:8px; margin-left:auto; max-width:65%; min-width:0; }
+.hub-site-awareness-controls .hub-site-awareness-selector { flex:0 1 320px; max-width:none; }
+.hub-site-awareness-count { width:64px; flex:none; }
+.hub-site-awareness-count select { justify-content:center; text-align:center; text-align-last:center; padding-inline:20px; }
+.hub-site-awareness-panels { display:grid; gap:8px; margin-top:8px; }
+.hub-site-awareness-panel { min-width:0; min-height:0; aspect-ratio:16/9; border:2px solid var(--brand-primary); border-radius:14px; background:#242426; }
+.hub-site-awareness-expanded { display:flex; flex-direction:column; padding:8px; min-height:0; border-radius:0; }
+.hub-site-awareness-expanded .hub-site-awareness-panels { flex:none; align-items:start; }
+.portal-layout[data-work-hub=true].work-hub-fullscreen-context .work-hub-frame-body > .hub-site-awareness-expanded { flex:none; height:auto; align-self:stretch; }
+.portal-layout[data-work-hub=true] .hub-home-card.hub-site-awareness { padding-bottom:12px; }
+.portal-layout[data-work-hub=true] .hub-home-card.hub-task-overview { padding-top:8px; }
+.hub-site-camera-slot { display:flex; flex-direction:column; gap:8px; min-width:0; }
+.hub-site-awareness .hub-site-camera-slot h3 { margin:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font:700 17px/22px Inter,sans-serif; }
+.hub-site-camera-slot .hub-site-awareness-panel { display:flex; flex:none; align-items:flex-start; justify-content:center; width:100%; overflow:hidden; padding:0; cursor:pointer; }
+.hub-site-awareness-panel .hub-site-recorded-camera { height:100%; min-height:0; aspect-ratio:auto; }
+.hub-site-awareness-panel .hub-site-recorded-camera :is(.sitecom-youtube-player,iframe) { min-height:0; }
+.hub-site-awareness-panel video { display:block; width:100%; height:100%; object-fit:contain; }
+.hub-site-camera-message { margin-top:8px; font:400 12px/18px Inter,sans-serif; }
+.platform-agreement-flyout.vendor-edit-flyout.hub-site-camera-modal { width:min(1000px,calc(100vw - 24px)); max-height:calc(100dvh - 24px); padding:8px; gap:8px; }
+.hub-site-camera-modal-controls { display:flex; align-items:center; gap:8px; flex-shrink:0; }
+.hub-site-camera-modal .platform-agreement-header > div { padding-right:0; }
+.hub-site-camera-modal .platform-agreement-header h2 { font:700 17px/22px Inter,sans-serif; }
+.hub-site-camera-modal > .platform-agreement-header { min-height:44px; }
+.hub-site-camera-modal > .vendor-edit-flyout-body { padding:0; }
+.hub-site-camera-modal > .modal-safe-footer { padding:8px 0 0; }
+.platform-agreement-flyout.vendor-edit-flyout.hub-site-camera-modal.hub-site-camera-modal-expanded { width:100vw; height:100dvh; max-width:100vw; max-height:100dvh; border-radius:0; }
+.hub-site-camera-modal-expanded .vendor-edit-flyout-body { display:flex; flex:1; min-height:0; }
+.hub-site-camera-modal-expanded .hub-site-camera-large { width:100%; height:100%; min-height:0; }
+.hub-site-camera-modal-expanded .hub-site-recorded-camera { height:100%; min-height:0; aspect-ratio:auto; }
+.hub-site-camera-modal-expanded .hub-site-camera-large video { height:100%; max-height:none; object-fit:contain; }
+.hub-site-camera-large { display:flex; align-items:center; justify-content:center; min-height:320px; background:#161616; }
+.hub-site-camera-large video { width:100%; max-height:70dvh; }
+.vendor-edit-flyout.hub-site-camera-modal .vendor-mini-card-button { height:32px; min-height:32px; padding-block:0; font:400 12px/16px Inter,sans-serif; }
 [data-slot="card-header"].hub-my-tasks-heading > [data-slot="card-title"] { display:flex; align-items:center !important; align-self:center !important; height:32px; min-height:32px; }
 .hub-my-tasks-heading [data-card-heading-title] { display:flex; align-items:center !important; height:22px; line-height:22px; }
 .hub-my-tasks-heading [data-card-heading-title] > svg { align-self:center !important; }
 
 .hub-my-tasks-heading [data-card-heading-title] { align-self:center !important; }
+.hub-site-recorded-camera { position:relative; width:100%; aspect-ratio:16/9; min-height:180px; background:#161616; }
+.hub-site-recorded-camera .sitecom-youtube-player, .hub-site-recorded-camera iframe { display:block; width:100%; height:100%; min-height:180px; border:0; }
+.hub-site-awareness-panel .hub-site-recorded-camera { pointer-events:none; }
+.hub-site-recorded-caption { position:absolute; left:8px; bottom:8px; padding:2px 6px; background:#161616cc; color:#ececec; font:400 12px/18px Inter,sans-serif; }

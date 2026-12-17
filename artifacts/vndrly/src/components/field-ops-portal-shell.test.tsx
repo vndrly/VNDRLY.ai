@@ -98,7 +98,7 @@ vi.stubGlobal(
   (...args: Parameters<typeof fetch>) => mockState.fetchMock(...args),
 );
 
-import { FieldOpsPortalShell, type FieldOpsTabDef } from "./field-ops-portal-shell";
+import { FieldOpsPortalShell, GateVoiceEntryCircle, type FieldOpsTabDef } from "./field-ops-portal-shell";
 
 const TABS = [
   {
@@ -126,6 +126,8 @@ function renderShell(tabs: FieldOpsTabDef[] = TABS) {
     </QueryClientProvider>,
   );
 }
+
+function renderGateVoice(_tabs?:FieldOpsTabDef[]){return render(<GateVoiceEntryCircle testId="button-gate-voice"/>);}
 
 beforeEach(() => {
   mockState.user = {
@@ -178,33 +180,33 @@ describe("FieldOpsPortalShell", () => {
   it.each(["paused","asleep"] as const)("resumes the %s Gate after a save before finishing its next utterance",state=>{
     mockState.voiceState="listening";mockState[state]=true;
     const tabs=[{href:"/gate",icon:Mic,labelKey:"gateNav.voice",testId:"button-gate-voice",voiceEntry:true,match:()=>false}];
-    const first=renderShell(tabs);
+    const first=renderGateVoice(tabs);
     const resume=screen.getByTestId("button-gate-voice");
     expect(resume.getAttribute("aria-label")).toBe("Resume Gate Voice");
     resume.click();
     expect(mockState.setPaused).toHaveBeenCalledWith(false);
     expect(mockState.finishUtterance).not.toHaveBeenCalled();expect(mockState.stopVoice).not.toHaveBeenCalled();
     mockState.paused=false;mockState.asleep=false;
-    first.unmount();renderShell(tabs);
+    first.unmount();renderGateVoice(tabs);
     const finish=screen.getByTestId("button-gate-voice");
     expect(finish.getAttribute("aria-label")).toBe("Finish Gate Voice");
     finish.click();expect(mockState.finishUtterance).toHaveBeenCalledOnce();
   });
   it("ignores a second Gate tap while its current utterance is finishing",()=>{
     mockState.voiceState="thinking";mockState.finishingUtterance=true;
-    renderShell([{href:"/gate",icon:Mic,labelKey:"gateNav.voice",testId:"button-gate-voice",voiceEntry:true,match:()=>false}]);
+    renderGateVoice([{href:"/gate",icon:Mic,labelKey:"gateNav.voice",testId:"button-gate-voice",voiceEntry:true,match:()=>false}]);
     screen.getByTestId("button-gate-voice").click();
     expect(mockState.stopVoice).not.toHaveBeenCalled();expect(mockState.finishUtterance).not.toHaveBeenCalled();
   });
   it("finishes the current listening Gate utterance instead of aborting the session",()=>{
     mockState.voiceState="listening";
-    renderShell([{href:"/gate",icon:Mic,labelKey:"gateNav.voice",testId:"button-gate-voice",voiceEntry:true,match:()=>false}]);
+    renderGateVoice([{href:"/gate",icon:Mic,labelKey:"gateNav.voice",testId:"button-gate-voice",voiceEntry:true,match:()=>false}]);
     screen.getByTestId("button-gate-voice").click();
     expect(mockState.finishUtterance).toHaveBeenCalledOnce();
     expect(mockState.stopVoice).not.toHaveBeenCalled();
   });
   it("renders Gate voice entry with branded circle artwork and an accessible button", () => {
-    renderShell([
+    renderGateVoice([
       {
         href: "/gate",
         icon: Mic,

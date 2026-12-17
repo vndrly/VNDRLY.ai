@@ -314,6 +314,8 @@ test.describe.serial("Task #522 — vendor-side pickers exclude deactivated fiel
   }) => {
     await loginAsVendor(page, seed.vendorUsername);
     await page.goto(`/tickets/${seed.ticketId}`);
+    await page.getByRole("combobox",{name:"Work record",exact:true}).click();
+    await page.getByRole("option",{name:"Crew & time",exact:true}).click();
 
     // Open the "Add crew member" dialog from the Crew on Site section.
     await page.locator('[data-testid="button-add-crew-roster"]').first().click();
@@ -329,6 +331,8 @@ test.describe.serial("Task #522 — vendor-side pickers exclude deactivated fiel
   }) => {
     await loginAsVendor(page, seed.vendorUsername);
     await page.goto(`/tickets/${seed.ticketId}`);
+    await page.getByRole("combobox",{name:"Work record",exact:true}).click();
+    await page.getByRole("option",{name:"Crew & time",exact:true}).click();
 
     // The "Check in crew member" trigger has no testid; locate by
     // accessible name (English locale).
@@ -352,6 +356,8 @@ test.describe.serial("Task #522 — vendor-side pickers exclude deactivated fiel
   }) => {
     await loginAsVendor(page, seed.vendorUsername);
     await page.goto(`/tickets/${seed.ticketId}`);
+    await page.getByRole("combobox",{name:"Work record",exact:true}).click();
+    await page.getByRole("option",{name:"Job details & visits",exact:true}).click();
     // The page mounts in `isEditing=true` for vendor viewers — the picker
     // is rendered immediately.
     await page.locator('[data-testid="select-edit-field-employee"]').click();

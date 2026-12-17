@@ -43,7 +43,7 @@ export function SafetyDashboardCard() {
           {t("safety.dashboardTitle")}
         </CardTitle>
         <Link
-          href="/work-hub/library"
+          href="/vndrly-u"
           className="ml-auto inline-flex shrink-0 items-center gap-2 text-sm no-underline hover:no-underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
         >
           <Library className="h-4 w-4" style={{ color: "var(--brand-primary)" }} aria-hidden="true" />
@@ -56,7 +56,7 @@ export function SafetyDashboardCard() {
           data-testid="safety-dashboard-open-notifications"
         >
           <div className="grid grid-cols-2 gap-3">
-            <button type="button" className="text-left" onClick={()=>navigate("/work-hub/library?tab=certifications")}>
+            <button type="button" className="text-left" onClick={()=>navigate("/vndrly-u?tab=certifications")}>
               <div className="text-xs text-muted-foreground">{t("safetyMaturity.title")}</div>
               <div className="text-2xl font-bold">{rubric.data?.active ? rubric.data.score.earnedPoints.toFixed(1) : maturity.data ? maturity.data.score : "—"}</div>
             <span className="block text-xs">{maturity.data?.incomplete ? t("safetyMaturity.incompleteShort") : ""}</span>

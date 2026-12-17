@@ -44,7 +44,8 @@ describe("Work Hub channel error feedback", () => {
     expect(source).not.toContain("lg:grid-cols-[minmax(0,2fr)_minmax(18rem,1fr)]");
     expect(source).toContain("<CalendarCreateCards owner={owner} />");
     expect(createCardsSource).toContain('className="hub-schedule-body"');
-    expect(source).toContain('data-testid="work-hub-file-input"');
-    expect(source).toContain("Choose file");
+    const filesSource=readFileSync(resolve(__dirname,"../components/work-hub/files.tsx"),"utf8");
+    expect(filesSource).toContain('aria-label="Choose file to upload"');
+    expect(filesSource).toContain("Choose file");
   });
 });

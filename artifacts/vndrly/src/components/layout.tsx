@@ -1,3 +1,5 @@
+import { ProductNavigation } from "./product-navigation";
+import { activeProduct } from "@/lib/product-navigation";
 import "@/components/work-hub/formatting.css";
 import "@/pages/vendor-profile.css";
 import { embeddedGatePage, embeddedIosGatePage } from "@/lib/gate-dashboard-session";
@@ -9,6 +11,7 @@ import { cn } from "@/lib/utils";
 import { isManagedSubcontractor, type ManagedSubcontractor } from "@/lib/managed-subcontractor-access";
 import {
   LayoutDashboard,
+  Waypoints,
   Eye,
   History,
   Building2,
@@ -27,6 +30,7 @@ import {
   Wallet,
   ScrollText,
   BookOpen,
+  PackageSearch,
   Gauge,
   MessageSquareOff,
   Bot,
@@ -120,6 +124,8 @@ function useNavItems(user: {
     ] : []),
     ...(canUseOfficeNavigation(user) ? [{ href: "/admin/import-export", label: "Import & Export", icon: FileText, key: "import-export" }] : []),
     { href: "/work-hub", label: "Work Hub", icon: BriefcaseBusiness, key: "work-hub" },
+    { href: "/vndrly-u", label: "VNDRLY/U", icon: BookOpen, key: "vndrly-u" },
+    { href: "/equipment-tracking", label: "Equipment & Tracking", icon: PackageSearch, key: "equipment-tracking" },
   ];
   const invoicesItem = { href: "/invoices", label: t("nav.invoices"), icon: Receipt, key: "invoices" };
   const statementsItem = { href: "/statement", label: t("nav.statements"), icon: ScrollText, key: "statements" };
@@ -141,6 +147,8 @@ function useNavItems(user: {
     return [
       { href: "/site-security", label: t("gateNav.gate"), icon: Eye, key: "gate" },
       { href: "/work-hub", label: "Work Hub", icon: BriefcaseBusiness, key: "work-hub" },
+      { href: "/vndrly-u", label: "VNDRLY/U", icon: BookOpen, key: "vndrly-u" },
+      { href: "/equipment-tracking", label: "Equipment & Tracking", icon: PackageSearch, key: "equipment-tracking" },
     ];
   }
   if (user.role === "vendor" && user.vendorId) {
@@ -247,7 +255,8 @@ export default function Layout({ children }: { children: React.ReactNode }) {
     // read the overview, so admins and partners would always get a 403.
     enabled: Boolean(portalNavigationNeeded && user?.vendorId && (user.role === "vendor" || user.role === "field_employee")), retry: false, staleTime: 30_000,
   });
-  const portalNavItems = useNavItems(user);
+  const existingNavItems = useNavItems(user);
+  const portalNavItems = canUseOfficeNavigation(user) ? [...existingNavItems, { key: "workflows", href: "/workflows", label: "Workflows", icon: Waypoints }] : existingNavItems;
   const siteFleetAccess = useQuery({ queryKey: ["fleet-site-choices", `${user?.userId}:${user?.activeMembershipId}:${user?.partnerId}`], queryFn: fleetClient.siteChoices, enabled: Boolean(portalNavigationNeeded && user?.partnerId), retry: false, staleTime: 30_000 });
   const canReadFleetSites = !siteFleetAccess.isError && siteFleetAccess.data?.capabilities.canReadSiteActivity === true;
   const canEnterFleet = Boolean(fleetAccess.data?.enabled && (fleetAccess.data.capabilities.canSetup || fleetAccess.data.capabilities.canDispatch || fleetAccess.data.capabilities.canDrive || fleetAccess.data.capabilities.canManage));
@@ -428,23 +437,13 @@ export default function Layout({ children }: { children: React.ReactNode }) {
           className="portal-sidebar-navigation"
           data-employees-nav={location === "/field-employees" || undefined}
         >
-          {inWorkHub && <Link href="/site-security" onClick={() => setSidebarOpen(false)}><SidebarButton isActive={false} activeOnHover testId="nav-return-to-gate" branded={branded} brandPrimary={brand.primary} brandAccent={brand.accent}><ArrowLeft className="h-4 w-4"/>{t("gateNav.returnToGate")}</SidebarButton></Link>}
-          {inWorkHub ? <WorkHubNavigation onNavigate={() => setSidebarOpen(false)} footer={user ? <SidebarButton isActive={false} activeOnHover onClick={() => { logout(); }} testId="nav-sign-out-sidebar" branded={branded} brandPrimary={brand.primary} brandAccent={brand.accent}><LogOut className="w-4 h-4" />{t("nav.signOut")}</SidebarButton> : null} /> : navItems.map((item) => {
-            const isActive = location === item.href || (item.href !== "/" && item.href !== "/fleet" && location.startsWith(item.href));
-            const Icon = item.icon;
-            return (
-              <React.Fragment key={item.href}>
-                <Link href={item.href} onClick={() => { if (item.key === "work-hub" && !inWorkHub) sessionStorage.setItem("vndrly.workHub.returnPath", location); setSidebarOpen(false); }}>
-                  <SidebarButton isActive={isActive} testId={`nav-${item.key}`} branded={branded} brandPrimary={brand.primary} brandAccent={brand.accent}>
-                    {Icon && <Icon className="w-4 h-4" />}
-                    {item.label}
-                  </SidebarButton>
-                </Link>
-              </React.Fragment>
-            );
-          })}
+          {activeProduct(location)==="admin" && canUseOfficeNavigation(user) ? <>{orderPortalNavigation(portalNavItems.filter(item=>!["work-hub","gate-mode","vndrly-u","equipment-tracking","workflows"].includes(item.key)),user?.role).map(item=>{
+            const Icon=item.icon;
+            const selected=location===item.href || (item.href!=="/" && location.startsWith(item.href));
+            return <Link key={item.key} href={item.href} onClick={()=>setSidebarOpen(false)}><SidebarButton isActive={selected} testId={`nav-${item.key}`} branded={branded} brandPrimary={brand.primary} brandAccent={brand.accent}>{Icon&&<Icon className="w-4 h-4"/>}{item.label}</SidebarButton></Link>;
+          })}<ProductNavigation onNavigate={()=>setSidebarOpen(false)} /></> : <ProductNavigation onNavigate={()=>setSidebarOpen(false)} />}
 
-          {user && !inWorkHub && (
+          {user && (
             <div>
               <SidebarButton
                 isActive={false}

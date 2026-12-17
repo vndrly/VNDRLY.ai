@@ -32,7 +32,7 @@ export function CertificationPicker({ names, value, placeholder, onChange, testI
               <span className="certification-choice-name" title={name}>{name}</span>
               {value === name && <Check size={14} className="shrink-0" aria-hidden="true" />}
             </button>
-            {program && <Link className="certification-program-link" href={`/work-hub/bundle/${program.id}`} aria-label={`VNDRLY/U Cert: ${program.title}`} title={`${program.title} — ${status === 'completed' ? 'Completed' : status === 'assigned' ? 'Assigned, incomplete' : 'Unassigned'}`} data-status={status}>
+            {program && <Link className="certification-program-link" href={`/vndrly-u/bundle/${program.id}`} aria-label={`VNDRLY/U Cert: ${program.title}`} title={`${program.title} — ${status === 'completed' ? 'Completed' : status === 'assigned' ? 'Assigned, incomplete' : 'Unassigned'}`} data-status={status}>
               <img src={`${import.meta.env.BASE_URL}images/vndrly-u/${status}.png`} alt={status === 'completed' ? 'Completed' : status === 'assigned' ? 'Assigned, incomplete' : 'Unassigned'} />
             </Link>}
           </div>;
