@@ -194,7 +194,7 @@ it("preserves an explicitly opened AskV panel between Work Hub pages", () => {
  env.page = "/work-hub/calendar";
  const view = mountOpen();
 
- for (const path of ["/work-hub/profile", "/work-hub/chat", "/work-hub", "/work-hub/library/123"]) {
+ for (const path of ["/work-hub/profile", "/work-hub/chat", "/work-hub"]) {
    env.page = path;
    view.rerender(<><CombinedAskVControl/><AskVTopPane/></>);
    expect(screen.getByTestId("askv-top-conversation")).toBeTruthy();

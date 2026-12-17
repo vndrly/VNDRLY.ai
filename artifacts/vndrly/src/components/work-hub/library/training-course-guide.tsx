@@ -18,6 +18,6 @@ export default function TrainingCourseGuide({itemId}:{itemId:string}){
    {data.scoring.exam&&<p>Separate certification exam: {data.scoring.exam.questionCount} questions; passing standard {data.scoring.exam.passingPercent}%. Its score is separate from the learning checks, and lesson remediation does not change an exam result.</p>}
   </div></details>
   <details><summary className="cursor-pointer text-lg font-bold">Contribution to the company training score</summary><div className="mt-3 space-y-2"><p>{data.companyScoring.explanation}</p><p className="font-semibold">{data.companyScoring.formula}</p><p>This training component provides up to {data.companyScoring.maximumTrainingPoints} points within the existing company scoring rubric.</p></div></details>
-  <div><h3 className="text-lg font-bold">Related training</h3><ul className="list-disc space-y-1 pl-5">{data.related.map(course=><li key={course.itemId}><Link className="underline" href={`/work-hub/library/${course.itemId}?view=training`}>{formatTrainingTitle(course.title)}</Link></li>)}</ul></div>
+  <div><h3 className="text-lg font-bold">Related training</h3><ul className="list-disc space-y-1 pl-5">{data.related.map(course=><li key={course.itemId}><Link className="underline" href={`/vndrly-u/library/${course.itemId}?view=training`}>{formatTrainingTitle(course.title)}</Link></li>)}</ul></div>
  </section>;
 }

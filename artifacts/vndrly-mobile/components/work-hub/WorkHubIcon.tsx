@@ -3,6 +3,10 @@ import Svg, { Path, Rect, Circle, Line, Polyline, Polygon } from "react-native-s
 
 // Exact Lucide SVG nodes used by the approved web controls (Lucide, ISC license).
 const nodes = {
+"folder-plus":[["path",{"d":"M12 10v6","key":"1bos4e"}],["path",{"d":"M9 13h6","key":"1uhe8q"}],["path",{"d":"M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z","key":"1kt360"}]],
+"files":[["path",{"d":"M15 2a2 2 0 0 1 1.414.586l4 4A2 2 0 0 1 21 8v7a2 2 0 0 1-2 2h-8a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z","key":"1vo8kb"}],["path",{"d":"M15 2v4a2 2 0 0 0 2 2h4","key":"sud9ri"}],["path",{"d":"M5 7a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h8a2 2 0 0 0 1.732-1","key":"l4dndm"}]],
+"upload":[["path",{"d":"M12 3v12","key":"1x0j5s"}],["path",{"d":"m17 8-5-5-5 5","key":"7q97r8"}],["path",{"d":"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4","key":"ih7n3h"}]],
+"folder-lock":[["rect",{"width":"8","height":"5","x":"14","y":"17","rx":"1","key":"19aais"}],["path",{"d":"M10 20H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H20a2 2 0 0 1 2 2v2.5","key":"1w6v7t"}],["path",{"d":"M20 17v-2a2 2 0 1 0-4 0v2","key":"pwaxnr"}]],
 "chevron-down":[["path",{d:"m6 9 6 6 6-6",key:"down"}]],
 "x":[["path",{d:"M18 6 6 18",key:"x1"}],["path",{d:"m6 6 12 12",key:"x2"}]],
 "phone":[["path",{d:"M13.832 16.568a1 1 0 0 0 1.213-.303l.355-.465A2 2 0 0 1 17 15h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2A18 18 0 0 1 2 4a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v3a2 2 0 0 1-.8 1.6l-.468.351a1 1 0 0 0-.292 1.233 14 14 0 0 0 6.392 6.384",key:"phone"}]],

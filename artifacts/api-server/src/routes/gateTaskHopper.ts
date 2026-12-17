@@ -28,11 +28,11 @@ function failure(res: Parameters<typeof sendApiError>[0], error: unknown) {
 }
 router.get("/work-hub/gate-task-hopper/options", async (req, res) => {
   if (!req.query.taskId) return sendApiError(res, 404, "work_hub.not_found", "Not found");
-  try { const input = filter.parse(req.query); res.json(await gateTaskOptions(getSessionFromRequest(req)!, input.taskId)); } catch (error) { failure(res, error); }
+  try { const input = filter.parse(req.query); return res.json(await gateTaskOptions(getSessionFromRequest(req)!, input.taskId)); } catch (error) { return failure(res, error); }
 });
 router.get("/work-hub/gate-task-hopper", async (req, res) => {
   if (!req.query.taskId) return sendApiError(res, 404, "work_hub.not_found", "Not found");
-  try { res.json(await readGateTaskHopper(getSessionFromRequest(req)!, filter.parse(req.query))); } catch (error) { failure(res, error); }
+  try { return res.json(await readGateTaskHopper(getSessionFromRequest(req)!, filter.parse(req.query))); } catch (error) { return failure(res, error); }
 });
 router.post("/work-hub/gate-task-hopper", async (req, res) => {
   if (["create", "import", "clear", "delete"].includes(req.body?.action)) return sendApiError(res, 404, "work_hub.not_found", "Not found");
@@ -42,7 +42,7 @@ router.post("/work-hub/gate-task-hopper", async (req, res) => {
       type: "work_hub_task_assigned", category: "work_hub_tasks", title: "Gate task assigned", body: result.task.title,
       link: `/work-hub/tasks?task=${result.task.id}`, dedupeKey: `gate-task:${input.operationId}:assigned`,
     }).catch(() => console.warn("Gate task assignment notification delivery pending"));
-    res.json(result);
-  } catch (error) { failure(res, error); }
+    return res.json(result);
+  } catch (error) { return failure(res, error); }
 });
 export default router;

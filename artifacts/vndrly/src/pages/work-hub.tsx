@@ -27,11 +27,9 @@ import { ProfileActionButton } from "@/components/gate-profile-chrome";
 import NativeOperations from "@/components/work-hub/native-operations";
 import WorkHubAvailability from "@/components/work-hub/work-availability";
 import { ManagedCrews } from "@/components/implementation-a/managed-crews";
-import { Assets } from "@/components/implementation-a/assets";
 import { Subscriptions } from "@/components/implementation-a/subscriptions";
 import { ImportExportTools } from "@/components/work-hub/import-export";
 
-import { FilesAndNotes } from "@/components/work-hub/files-and-notes";
 import { WorkHubExactItem } from "@/components/work-hub/exact-item";
 import { WorkPlanDetail, isWorkPlanDescription } from "@/components/work-hub/plan-detail";
 import { WorkHubCalls } from "@/components/work-hub/calls";
@@ -43,6 +41,7 @@ import { CollaborationWorkspace } from "@/components/work-hub/collaboration";
 import { WorkHubHome as ActivityWorkspace } from "@/components/work-hub/home";
 import WorkCalendar, { monthCalendarDays } from "@/components/work-hub/work-calendar";
 import { localDateKey } from "@/components/work-hub/calendar-views";
+import { calendarFilterEmployees, matchesCalendarFilters } from "@/lib/calendar-filters";
 import { calendarDayFromSearch, calendarWorkerFromSearch } from "@/lib/calendar-day-link";
 import { readDashboardShiftHours, readEmployeeCalendarContext } from "@/lib/dashboard-shift-hours";
 import CalendarSummaryCards from "@/components/work-hub/calendar-summary-cards";
@@ -61,6 +60,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, Redirect, useLocation, useSearch } from "wouter";
 import {
   CalendarDays,
+  Plus,
   Eye,
   CheckSquare2,
   FileText,
@@ -121,11 +121,6 @@ const MODULES = {
     "Calendar",
     "Shifts, tasks, and meetings in one operational timeline.",
     CalendarDays,
-  ],
-  files: [
-    "File Library",
-    "Tenant-owned files and versioned working notes.",
-    FileText,
   ],
   meetings: [
     "Meetings",
@@ -636,14 +631,14 @@ export function CalendarModule({stash=false,dashboard=false}:{stash?:boolean;das
   const end = new Date(start.getFullYear(), start.getMonth(), start.getDate() + 42);
   const calendar = useQuery<Row>({
     queryKey: ["work-hub", "calendar", ...context, employeeLink.userId, start.toISOString(), end.toISOString()],
-    enabled: calendarReady,
+    enabled: Boolean(user) && calendarReady,
     queryFn: () =>
       workHubRequest(
         `/calendar?start=${start.toISOString()}&end=${end.toISOString()}${employeeView || personalGatekeeper ? `&workerUserId=${employeeView ? employeeLink.userId : user?.userId}` : ""}`,
       ),
   });
-  const operations = useOperationalCalendar(start.toISOString(), end.toISOString(), !employeeView && !personalGatekeeper);
-  const filterPeople = useQuery<Row[]>({queryKey:["work-hub","calendar-filter-people",...context],queryFn:()=>workHubRequest("/people"),enabled:!employeeView && !personalGatekeeper,retry:false});
+  const operations = useOperationalCalendar(start.toISOString(), end.toISOString(), Boolean(user) && !employeeView && !personalGatekeeper);
+  const filterPeople = useQuery<Row[]>({queryKey:["work-hub","calendar-filter-people",...context],queryFn:()=>workHubRequest("/people"),enabled:Boolean(user) && !employeeView && !personalGatekeeper,retry:false});
   const recordedHours = useQuery({
     queryKey: ["work-hub", "calendar-recorded-shifts", ...context, clockWorkerId, start.toISOString(), end.toISOString()],
     queryFn: ({ signal }) => readDashboardShiftHours({ userId: clockWorkerId!, owner: clockOwner!, start: start.toISOString(), end: end.toISOString() }, path => workHubRequest(path, { signal, cache: "no-store" })),
@@ -651,7 +646,7 @@ export function CalendarModule({stash=false,dashboard=false}:{stash?:boolean;das
   });
   const channelSummary = useQuery<Row[]>({
     queryKey: ["work-hub", "channels", ...context],
-    enabled: !employeeView,
+    enabled: Boolean(user) && !employeeView,
     queryFn: () => workHubRequest("/channels"),
   });
   const { owner, command } = useCommand("/shifts", ["work-hub", "calendar"]);
@@ -708,28 +703,9 @@ export function CalendarModule({stash=false,dashboard=false}:{stash?:boolean;das
       ].sort((a, b) => String(a.startsAt).localeCompare(String(b.startsAt))),
     [calendar.data, operations.data, recordedHours.data, calendarReady, employeeView, personalGatekeeper, clockWorkerId, employeeContext.data, user?.displayName],
   );
-  const filteredItems = useMemo(() => {
-    const needle = calendarFilters.search.trim().toLowerCase();
-    return items.filter((item) => {
-      const site = String(item.siteName ?? item.locationName ?? "");
-      const status = String(item.scheduleStatus ?? item.status ?? item.milestoneStatus ?? "");
-      const searchable = [
-        item.title,
-        item.projectName,
-        item.employeeName,
-        item.crewName,
-        item.subcontractorName,
-        site,
-      ].filter(Boolean).join(" ").toLowerCase();
-      return (!needle || searchable.includes(needle))
-        && (calendarFilters.employee === "all" || item.assigneeUserIds?.includes(Number(calendarFilters.employee)) || item.assigneeUserId === Number(calendarFilters.employee) || item.workerUserId === Number(calendarFilters.employee))
-        && (calendarFilters.site === "all" || site === calendarFilters.site)
-        && (calendarFilters.kind === "all" || item.kind === calendarFilters.kind)
-        && (calendarFilters.status === "all" || status === calendarFilters.status || item.assignmentStatuses?.includes(calendarFilters.status));
-    });
-  }, [calendarFilters, items]);
+  const calendarEmployees = useMemo(() => calendarFilterEmployees(items, filterPeople.data ?? []), [items, filterPeople.data]);
+  const filteredItems = useMemo(() => items.filter(item => matchesCalendarFilters(item, calendarFilters, calendarEmployees)), [calendarFilters, items, calendarEmployees]);
   const calendarSites = Array.from(new Set(items.map((item) => String(item.siteName ?? item.locationName ?? "")).filter(Boolean))).sort();
-  const calendarEmployees = [...new Map([...(filterPeople.data ?? []).map((person:Row)=>({userId:person.id,name:person.displayName ?? person.name ?? person.email})),...items.flatMap(item => item.assignees ?? (item.assigneeUserId && item.employeeName ? [{userId:item.assigneeUserId,name:item.employeeName}] : []))].filter((person:Row)=>person.userId && person.name).map((person: Row)=>[String(person.userId),person])).values()].sort((a:Row,b:Row)=>String(a.name).localeCompare(String(b.name))) as Row[];
   const calendarStatuses = Array.from(new Set(items.flatMap((item) => [String(item.scheduleStatus ?? item.status ?? item.milestoneStatus ?? ""), ...(item.assignmentStatuses ?? [])]).filter(Boolean))).sort();
   const dateKey = (value: unknown) => value ? localDateKey(new Date(String(value))) : "";
   const selectedItems = filteredItems.filter((item) => dateKey(item.startsAt) === selectedDay);
@@ -748,12 +724,12 @@ export function CalendarModule({stash=false,dashboard=false}:{stash?:boolean;das
         {!dashboard && !employeeView && <GateCalendarStaffingWatch search={search} />}
         {!dashboard && user?.vendorId && <CoverageAcknowledgments owner={{type:"vendor",id:user.vendorId}} userId={user.userId} />}
         {employeeView && <p role={employeeContext.isError || !employeeLink.userId ? "alert" : "status"}>{employeeContext.isError || !employeeLink.userId ? "Employee calendar is unavailable or your access has changed." : employeeContext.data ? `${employeeContext.data.employee.name} — employee calendar` : "Loading employee calendar…"}</p>}
-        {dashboard && <WorkCalendar month={month} selectedDay={selectedDay} items={filteredItems}
-          beforeFilters={!employeeView && <CalendarSummaryCards scheduleUnavailable={calendar.isError || calendar.isPending} shifts={filteredItems.filter(item=>item.kind==="Shift")} meetings={filteredItems.filter(item=>item.kind==="Meeting")}/>}
+        {dashboard && <WorkCalendar month={month} selectedDay={selectedDay} items={filteredItems} filterTitle="Filter SiteCom Schedules" filterMini={!employeeView}
+          beforeFilters={(filterControl, filterAction) => employeeView ? filterControl : <CalendarSummaryCards meetingAction={<MeetingsModule embedded scheduleOnly />} watchAction={filterAction} afterWatch={filterControl} scheduleUnavailable={calendar.isError || calendar.isPending} shifts={filteredItems.filter(item=>item.kind==="Shift")} meetings={filteredItems.filter(item=>item.kind==="Meeting")}/>}
           afterCalendar={embeddedIosGatePage ? awayReplies : undefined}
           showInlineDay={employeeView || personalGatekeeper || Boolean(linkedDay)}
           scheduleControl={!employeeView && clockOwner ? <><GateCalendarScheduling key={`${user?.userId}:${clockOwner.type}:${clockOwner.id}`} owner={clockOwner} canDefine={canDefineGateShifts} selectedDay={selectedDay} />{!gateCompany && canManage && <SiteComMiniButton icon={<Eye aria-hidden="true" />} aria-label="Shift scheduler" title="Shift scheduler" aria-expanded={scheduling} onClick={() => setScheduling(current => !current)} />}</> : undefined}
-          taskControl={!employeeView && clockOwner && canManage ? <CalendarTaskFlyout key={`${user?.userId}:${clockOwner.type}:${clockOwner.id}`} owner={clockOwner} canAssign iconOnly /> : undefined}
+          taskControl={!employeeView && clockOwner && canManage ? <CalendarTaskFlyout key={`${user?.userId}:${clockOwner.type}:${clockOwner.id}`} owner={clockOwner} canAssign requireAssignment={dashboard} triggerLabel={dashboard ? "Add Ticket Assignment" : undefined} iconOnly /> : undefined}
           personalShifts={personalGatekeeper && !employeeView && user?.vendorId ? <RequestShiftCoverage key={`${user.userId}:${selectedDay}`} userId={user.userId} owner={{type:"vendor",id:user.vendorId}} day={selectedDay} /> : undefined}
           onSelectDay={day => { setSelectedDay(day); const date = new Date(`${day}T12:00:00`); setMonth(new Date(date.getFullYear(), date.getMonth(), 1)); }}
           onOpenDay={() => setAgendaOpen(true)}
@@ -761,10 +737,7 @@ export function CalendarModule({stash=false,dashboard=false}:{stash?:boolean;das
           scheduling={scheduling} loading={(employeeView && Boolean(employeeLink.userId) && employeeContext.isPending) || (calendarReady && (calendar.isPending || (!employeeView && Boolean(user?.vendorId) && operations.isPending) || (Boolean(clockOwner) && recordedHours.isPending)))}
           unavailable={(employeeView && (employeeContext.isError || !employeeLink.userId)) || calendar.isError || (!employeeView && (operations.isError || Boolean(operations.data?.unavailable.length))) || recordedHours.isError}
           filters={<>
-      <Card className="border-0 bg-white shadow-none" style={{ borderColor: "var(--brand-primary)" }} data-testid="calendar-operational-filters">
-        <ContentCardHeader title="Filter schedules" spanish="Filtrar horarios" />
-        <CardContent className="grid gap-3 p-4 sm:grid-cols-2 xl:grid-cols-4">
-          <BrandedInput aria-label="Filter employees, crews, or subcontractors" placeholder="Employee, crew, or subcontractor" value={calendarFilters.search} onChange={(event) => setCalendarFilters({ ...calendarFilters, search: event.target.value })} />
+      <div className="hub-calendar-filter-controls" data-testid="calendar-operational-filters">
           <SiteComSelect aria-label="Filter by employee" value={calendarFilters.employee} onChange={event=>setCalendarFilters({...calendarFilters,employee:event.target.value})}>
             <option value="all">All employees</option>
             {calendarEmployees.map(person=><option key={person.userId} value={person.userId}>{person.name}</option>)}
@@ -783,8 +756,7 @@ export function CalendarModule({stash=false,dashboard=false}:{stash?:boolean;das
             <option value="all">All statuses</option>
             {calendarStatuses.map((status) => <option key={status} value={status}>{status.replaceAll("_", " ")}</option>)}
           </SiteComSelect>
-        </CardContent>
-      </Card>
+      </div>
           </>}
         />}
         </>}
@@ -1037,6 +1009,7 @@ function TasksModule({ management = false, assignmentsOnly = false, tasksCardOnl
   const tasks = useQuery<Row[]>({
     queryKey: ["work-hub", "tasks", user?.userId, user?.activeMembershipId, user?.vendorId, user?.partnerId, linkedTask],
     queryFn: () => workHubRequest(`/tasks${linkedTask ? `?task=${encodeURIComponent(linkedTask)}` : ""}`),
+    enabled: Boolean(user),
   });
   useEffect(() => {
     const selected = tasks.data?.find(row => row.id === linkedTask);
@@ -1054,9 +1027,9 @@ function TasksModule({ management = false, assignmentsOnly = false, tasksCardOnl
     retry: false,
   });
   const required = useQuery<Row>({
-    queryKey: ["work-hub", "required-actions"],
+    queryKey: ["work-hub", "required-actions", user?.userId, user?.activeMembershipId],
     queryFn: () => workHubRequest("/required-actions"),
-    enabled: !management,
+    enabled: Boolean(user) && !management,
   });
   const [checklistCreatorOpen, setChecklistCreatorOpen] = useState(false);
   const [selectedChecklist, setSelectedChecklist] = useState("");
@@ -1142,7 +1115,7 @@ function TasksModule({ management = false, assignmentsOnly = false, tasksCardOnl
   const workTypesById = new Map(workTypes.map(workType => [workType.id, workType]));
   const assignmentsCard = (<Card>
           <CardHeader className={assignmentsOnly ? "hub-my-tasks-heading" : undefined}>
-            <CardTitle><WorkHubCardTitle icon={ClipboardList}>{assignmentsOnly ? "My Tasks" : t("workHubLibrary.myAssignments")}</WorkHubCardTitle></CardTitle>
+            <CardTitle><WorkHubCardTitle icon={ClipboardList}>{assignmentsOnly ? "My Ticket Assignments" : t("workHubLibrary.myAssignments")}</WorkHubCardTitle></CardTitle>
           </CardHeader>
           <CardContent className="grid gap-2">
             {tasks.data?.filter(row=>row.assigneeUserId === user?.userId && (showCompleted?row.status === "completed":!["completed","cancelled"].includes(row.status))).map((row) => (
@@ -1460,11 +1433,11 @@ const emptyScheduledMeeting = () => ({
   mandatoryAttendance: false,
 });
 
-export function MeetingsModule({ embedded = false }: { embedded?: boolean }) {
+export function MeetingsModule({ embedded = false, scheduleOnly = false }: { embedded?: boolean; scheduleOnly?: boolean }) {
   const { user } = useAuth();
-  return <MeetingsContent embedded={embedded} key={`${user?.userId}:${user?.role}:${user?.activeMembershipId}:${user?.vendorId}:${user?.partnerId}`} />;
+  return <MeetingsContent embedded={embedded} scheduleOnly={scheduleOnly} key={`${user?.userId}:${user?.role}:${user?.activeMembershipId}:${user?.vendorId}:${user?.partnerId}`} />;
 }
-function MeetingsContent({ embedded = false }: { embedded?: boolean }) {
+function MeetingsContent({ embedded = false, scheduleOnly = false }: { embedded?: boolean; scheduleOnly?: boolean }) {
   const { user } = useAuth();
   const canManage = isWorkHubAdmin(user);
   const owner = useOwner();
@@ -1557,11 +1530,8 @@ function MeetingsContent({ embedded = false }: { embedded?: boolean }) {
   const createUncertain = create.isError && (createStatus === undefined || createStatus >= 500);
   const previousCommand = createUncertain ? create.variables : undefined;
   const scheduleBlocked = !participantsReady || agendaReading || create.isPending || startNow.isPending || startNow.isError;
-  const scheduleControl = canManage ? (<Popover open={scheduleOpen} onOpenChange={setScheduleOpen}><PopoverTrigger asChild><WorkHubMiniCardButton>Schedule meeting</WorkHubMiniCardButton></PopoverTrigger><PopoverContent align="end" collisionPadding={12} className="hub-meeting-flyout">          <section id="schedule-meeting" aria-label="Schedule meeting" className="hub-meeting-form">
-            <AppModalHeader compact className="hub-meeting-titlebar" settings={
-              <MeetingRequirements checked={form.mandatoryAttendance}
-                onChange={mandatoryAttendance => setForm(current => ({ ...current, mandatoryAttendance }))} />
-            }><h3>Schedule meeting</h3></AppModalHeader>
+  const scheduleControl = canManage || scheduleOnly ? (<Popover open={scheduleOpen} onOpenChange={setScheduleOpen}><PopoverTrigger asChild>{scheduleOnly ? <SiteComMiniButton className="hub-sitecom-filter-mini" aria-label="Schedule meeting" title="Schedule meeting" disabled={!canManage} icon={<Plus aria-hidden="true"/>}/> : <WorkHubMiniCardButton>Schedule meeting</WorkHubMiniCardButton>}</PopoverTrigger><PopoverContent align="end" collisionPadding={12} className="hub-meeting-flyout">          <section id="schedule-meeting" aria-label="Schedule meeting" className="hub-meeting-form">
+            <AppModalHeader compact className="hub-meeting-titlebar"><h3>Schedule meeting</h3></AppModalHeader>
             <div>
               <form
                 className="hub-meeting-form"
@@ -1605,6 +1575,8 @@ function MeetingsContent({ embedded = false }: { embedded?: boolean }) {
                 <MeetingDateTimeRange startsAt={form.startsAt} endsAt={form.endsAt}
                   onStartChange={startsAt => setForm(current => ({ ...current, startsAt }))}
                   onEndChange={endsAt => setForm(current => ({ ...current, endsAt }))} />
+                <MeetingRequirements checked={form.mandatoryAttendance}
+                  onChange={mandatoryAttendance => setForm(current => ({ ...current, mandatoryAttendance }))} />
                 <MeetingParticipants identity={meetingIdentity} selected={form.participants} onChange={participants => setForm(current => ({ ...current, participants }))} onReady={setParticipantsReady} />
                 <input ref={agendaInput} type="file" hidden accept=".txt,.md" aria-label="Agenda file"
                   onChange={event => void importAgenda(event.currentTarget)} />
@@ -1618,6 +1590,7 @@ function MeetingsContent({ embedded = false }: { embedded?: boolean }) {
               </form>
             </div>
           </section></PopoverContent></Popover>) : null;
+  if (scheduleOnly) return scheduleControl;
   return (
     <MeetingPanelFrame embedded={embedded}>
       {import.meta.env.DEV && new URLSearchParams(meetingSearch).get("preview") === "meeting" ? <MeetingPreview onExit={() => navigateMeeting("/work-hub/chat?view=meetings")} /> : selected ? <section aria-label="Meeting panel" className="space-y-3">
@@ -1669,208 +1642,6 @@ function MeetingsContent({ embedded = false }: { embedded?: boolean }) {
       </div>}
       </>}
     </MeetingPanelFrame>
-  );
-}
-function FilesModule() {
-  const owner = useOwner();
-  const qc = useQueryClient();
-  const fileInputRef = useRef<HTMLInputElement>(null);
-  const files = useQuery<Row[]>({
-    queryKey: ["work-hub", "files"],
-    queryFn: () => workHubRequest("/files"),
-  });
-  const channels = useQuery<Row[]>({
-    queryKey: ["work-hub", "channels"],
-    queryFn: () => workHubRequest("/channels"),
-  });
-  const [category, setCategory] = useState("All");
-  const [channelId, setChannelId] = useState(() => new URLSearchParams(window.location.search).get("channel") ?? "");
-  const [accessLevel, setAccessLevel] = useState("internal");
-  const [uploadFile, setUploadFile] = useState<File | null>(null);
-  const upload = useMutation({
-    mutationFn: async () => {
-      if (!owner || !uploadFile || !channelId)
-        throw new Error("Choose a channel and file first.");
-      const checksum = [
-        ...new Uint8Array(
-          await crypto.subtle.digest("SHA-256", await uploadFile.arrayBuffer()),
-        ),
-      ]
-        .map((byte) => byte.toString(16).padStart(2, "0"))
-        .join("");
-      const reserved = await workHubRequest<Row>("/files/reserve", {
-        method: "POST",
-        body: JSON.stringify(
-          commandEnvelope(owner, {
-            channelId,
-            fileName: uploadFile.name,
-            contentType: uploadFile.type || "application/octet-stream",
-            byteSize: uploadFile.size,
-            checksumSha256: checksum,
-            category,
-            accessLevel,
-            tags: [],
-          }),
-        ),
-      });
-      const descriptor = reserved.resource ?? reserved;
-      const response = await fetch(descriptor.uploadURL, {
-        method: "PUT",
-        body: uploadFile,
-        headers: {
-          "Content-Type": uploadFile.type || "application/octet-stream",
-        },
-      });
-      if (!response.ok) throw new Error("The file upload did not complete.");
-      return workHubRequest(`/files/${descriptor.file.id}/finalize`, {
-        method: "POST",
-        body: JSON.stringify({ objectURL: descriptor.uploadURL }),
-      });
-    },
-    onSuccess: () => {
-      setUploadFile(null);
-      void qc.invalidateQueries({ queryKey: ["work-hub", "files"] });
-    },
-  });
-  const categories = [
-    "Meeting Notes",
-    "Safety & Compliance",
-    "Site & Project Documents",
-    "Procedures & Checklists",
-    "Photos & Field Reports",
-    "Contracts & Approvals",
-    "Training Materials",
-    "General Notes",
-  ];
-  const visibleFiles = (files.data ?? []).filter(
-    (file) => category === "All" || file.mediaMetadata?.category === category,
-  );
-  return (
-    <Shell module="files">
-      <Card className="mb-4">
-        <CardHeader>
-          <CardTitle><WorkHubCardTitle icon={FileText}>Add an authorized file</WorkHubCardTitle></CardTitle>
-        </CardHeader>
-        <CardContent>
-          <form
-            className="grid gap-3 md:grid-cols-4"
-            onSubmit={(event) => {
-              event.preventDefault();
-              upload.mutate();
-            }}
-          >
-            <select
-              aria-label="File channel"
-              className="h-10 rounded-md border bg-background px-3"
-              value={channelId}
-              onChange={(e) => setChannelId(e.target.value)}
-            >
-              <option value="">Choose channel</option>
-              {channels.data?.map((channel) => (
-                <option key={channel.id} value={channel.id}>
-                  {channel.name}
-                </option>
-              ))}
-            </select>
-            <select
-              aria-label="File category"
-              className="h-10 rounded-md border bg-background px-3"
-              value={category === "All" ? "General Notes" : category}
-              onChange={(e) => setCategory(e.target.value)}
-            >
-              {categories.map((value) => (
-                <option key={value}>{value}</option>
-              ))}
-            </select>
-            <select
-              aria-label="File access"
-              className="h-10 rounded-md border bg-background px-3"
-              value={accessLevel}
-              onChange={(e) => setAccessLevel(e.target.value)}
-            >
-              <option value="internal">Internal</option>
-              <option value="shared">Shared with channel</option>
-            </select>
-            <div className="flex min-w-0 items-center gap-2">
-              <input
-                ref={fileInputRef}
-                data-testid="work-hub-file-input"
-                aria-label="Choose file"
-                className="sr-only"
-                type="file"
-                onChange={(e) => setUploadFile(e.target.files?.[0] ?? null)}
-              />
-              <WorkHubMiniCardButton
-                type="button"
-                data-tone="brand"
-                onClick={() => fileInputRef.current?.click()}
-              >
-                Choose file
-              </WorkHubMiniCardButton>
-              {uploadFile && (
-                <span className="truncate text-xs text-muted-foreground">
-                  {uploadFile.name}
-                </span>
-              )}
-            </div>
-            <Notice error={upload.error} />
-            <WorkHubMiniCardButton
-              type="submit"
-              data-tone="brand"
-              disabled={!channelId || !uploadFile || upload.isPending}
-            >
-              Upload file
-            </WorkHubMiniCardButton>
-          </form>
-        </CardContent>
-      </Card>
-      <Card>
-        <CardHeader>
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <CardTitle><WorkHubCardTitle icon={Library}>Files and notes library</WorkHubCardTitle></CardTitle>
-            <select
-              aria-label="Filter file category"
-              className="h-10 rounded-md border bg-background px-3"
-              value={category}
-              onChange={(e) => setCategory(e.target.value)}
-            >
-              <option>All</option>
-              {categories.map((value) => (
-                <option key={value}>{value}</option>
-              ))}
-            </select>
-          </div>
-        </CardHeader>
-        <CardContent className="grid gap-2">
-          <Notice error={files.error} />
-          {visibleFiles.map((f) => (
-            <article data-card-layout
-              key={f.id}
-              className="flex justify-between rounded-lg border p-4"
-            >
-              <div>
-                <CardHeading as="h2" className="font-semibold">{f.fileName}</CardHeading>
-                <p className="text-xs text-muted-foreground">
-                  {f.contentType} · {Math.ceil(f.byteSize / 1024)} KB ·{" "}
-                  {displayDate(f.finalizedAt)}
-                </p>
-                <p className="text-xs">
-                  {f.mediaMetadata?.category ?? "General Notes"} ·{" "}
-                  {f.mediaMetadata?.accessLevel ?? "internal"}
-                </p>
-              </div>
-              <span className="text-xs uppercase">{f.state}</span>
-            </article>
-          ))}
-          {!visibleFiles.length && (
-            <Empty>
-              No finalized files. Upload files from an authorized channel so
-              access follows channel membership.
-            </Empty>
-          )}
-        </CardContent>
-      </Card>
-    </Shell>
   );
 }
 export function AdminImportExportPage() {
@@ -1951,12 +1722,13 @@ function WorkHubContent() {
     if (taskId && !params.has("task")) params.set("task", taskId);
     return <Redirect to={`/work-hub/managed-crews${params.size ? `?${params}` : ""}`} replace />;
   }
+  if (moduleName === "files") return <Redirect to="/work-hub" replace />;
   if (!module || moduleName === "activity") return <ActivityWorkspace />;
   if (moduleName === "stash") return <PrivateStash />;
   if (moduleName === "native-work") return <NativeOperations />;
   if (moduleName === "implementation-exports") return <WorkHubSurface legacyTheme><Shell module="settings"><ImportExportTools /></Shell></WorkHubSurface>;
   if (moduleName === "managed-crews") return <Redirect to={`/admin/tasks-crews${window.location.search}${window.location.hash}`} replace />;
-  if (moduleName === "assets") return <Assets />;
+  if (moduleName === "assets") return <Redirect to={`/equipment-tracking${window.location.search}${window.location.hash}`} replace />;
   if (moduleName === "subscriptions") return <Subscriptions key={`${user?.userId}:${user?.activeMembershipId}`} />;
   if (module === ("chat" as ModuleKey)) return <CollaborationWorkspace chat callsList={<WorkHubCalls listOnly />} meetingsPanel={<MeetingsModule embedded />} />;
   if (module === ("calls" as ModuleKey)) return <Redirect to={`/work-hub/chat?view=calls&${new URLSearchParams(window.location.search)}`} replace />;
@@ -1967,7 +1739,6 @@ function WorkHubContent() {
   const pages: Record<ModuleKey, ReactNode> = {
     channels: <Redirect to="/field-employees#manage-groups" replace />,
     calendar: <Redirect to={`/work-hub${window.location.search}`} replace />,
-    files: <FilesAndNotes />,
     meetings: <Redirect to={`/work-hub/chat?view=meetings&${new URLSearchParams(window.location.search)}`} replace />,
     search: new URLSearchParams(window.location.search).has("item")
       ? <WorkHubExactItem subjectType={new URLSearchParams(window.location.search).get("type") ?? ""} itemId={new URLSearchParams(window.location.search).get("item") ?? ""} />
@@ -1978,7 +1749,7 @@ function WorkHubContent() {
 }
 
 const legacyHubModules = new Set([
-  "channels", "files", "tasks", "meetings", "search", "settings", "calls", "finance",
+  "channels", "tasks", "meetings", "search", "settings", "calls", "finance",
   "administration", "askv", "managed-crews",
   "subscriptions", "implementation-exports", "native-work",
 ]);

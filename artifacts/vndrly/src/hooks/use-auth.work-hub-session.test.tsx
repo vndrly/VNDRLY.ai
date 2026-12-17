@@ -27,6 +27,21 @@ function View() {
 
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
+it.each(["transport", "body"])("retries a stalled %s even when abort does not reject its promise", async phase => {
+  vi.useFakeTimers();
+  const pending = new Promise(() => {});
+  const fetcher = vi.fn()
+    .mockImplementationOnce(() => phase === "transport" ? pending : Promise.resolve({ ok: true, json: () => pending }))
+    .mockResolvedValue(new Response(JSON.stringify(account)));
+  vi.stubGlobal("fetch", fetcher);
+  try {
+    render(<AuthProvider><View /></AuthProvider>);
+    await act(async () => { await vi.advanceTimersByTimeAsync(21000); });
+    expect(fetcher).toHaveBeenCalledTimes(2);
+    expect(screen.getByText("Gate operator")).toBeTruthy();
+  } finally { vi.useRealTimers(); }
+});
+
 it("recognizes a session restored in another tab when the user returns to Conversations", async () => {
   let sessionReads = 0;
   vi.stubGlobal("fetch", vi.fn(async () => {
