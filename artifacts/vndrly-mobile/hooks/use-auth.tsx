@@ -10,8 +10,8 @@ import React, {
 import { useQueryClient } from "@tanstack/react-query";
 
 import {
+  getToken,
   getUser,
-  isTokenCacheReady,
   subscribeToken,
   subscribeUser,
   type MembershipSummary,
@@ -19,11 +19,8 @@ import {
 } from "@/lib/auth";
 import { refreshAuthMe, switchContext as apiSwitchContext } from "@/lib/api";
 
-// We hydrate the auth context from local storage immediately so the UI
-// is reactive on app launch, then kick off a background `/api/auth/me`
-// refresh so newly-added memberships (e.g. an admin granted the user a
-// second org since their last login) become visible without requiring
-// a sign-out and re-login.
+// Restore an existing signed-in account without asking for credentials again.
+// A token without its user identity must recover that identity or show login.
 
 interface AuthContextValue {
   user: StoredUser | null;
@@ -40,36 +37,70 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<StoredUser | null>(null);
-  const [isLoading, setIsLoading] = useState(!isTokenCacheReady());
+  const [isLoading, setIsLoading] = useState(true);
   const queryClient = useQueryClient();
 
   useEffect(() => {
     let mounted = true;
-    (async () => {
-      const u = await getUser().catch(() => null);
-      if (!mounted) return;
-      setUser(u);
-      setIsLoading(false);
-      // Background refresh after hydration — only if there's an active
-      // session. refreshAuthMe() will update local storage which fires
-      // subscribeUser() below and re-renders this provider with the
-      // latest memberships.
-      if (u) void refreshAuthMe();
-    })();
+    let revision = 0;
+    let savedSessionRefreshed = false;
+    let recovery: { token: string; request: ReturnType<typeof refreshAuthMe> } | null = null;
+    const restore = async (restoringRevision: number, knownToken?: string) => {
+      const current = () => mounted && restoringRevision === revision;
+      try {
+        const [u, token] = await Promise.all([
+          getUser().catch(() => null),
+          knownToken === undefined ? getToken() : Promise.resolve(knownToken),
+        ]);
+        if (!current()) return;
+        if (!token) {
+          setUser(null);
+          return;
+        }
+        if (u) {
+          setUser(u);
+          if (!savedSessionRefreshed) {
+            savedSessionRefreshed = true;
+            void refreshAuthMe();
+          }
+        } else {
+          // Recover an interrupted user-record write through the existing API.
+          // Initial SecureStore hydration can notify multiple token readers.
+          // Share the recovery request instead of racing duplicate identities.
+          if (!recovery || recovery.token !== token) {
+            recovery = { token, request: refreshAuthMe() };
+          }
+          const pending = recovery;
+          const restored = await pending.request;
+          if (current()) setUser(restored);
+        }
+      } catch {
+        if (current()) setUser(null);
+      } finally {
+        if (current()) {
+          setIsLoading(false);
+        }
+      }
+    };
+    void restore(revision);
 
     const unsubUser = subscribeUser((next) => {
+      revision += 1;
       setUser(next);
+      setIsLoading(false);
     });
 
     // When the token changes (login, logout, switch), reload the stored
     // user so the context state mirrors what's persisted.
-    const unsubToken = subscribeToken(async (t) => {
+    const unsubToken = subscribeToken((t) => {
+      const tokenRevision = ++revision;
       if (!t) {
+        recovery = null;
         setUser(null);
+        setIsLoading(false);
         return;
       }
-      const u = await getUser().catch(() => null);
-      setUser(u);
+      void restore(tokenRevision, t);
     });
 
     return () => {
