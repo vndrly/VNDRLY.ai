@@ -112,6 +112,11 @@ const queryClient = new QueryClient({
 
 function AuthScreenLayout({ children }: { children: React.ReactNode }) {
   const { user } = useAuth();
+  const startupBrand = useBrand();
+  if (user && user.role !== "guest") {
+    if (startupBrand.startupError) throw startupBrand.startupError;
+    if (startupBrand.isLoading) return <SplashLogo />;
+  }
   return user && user.role !== "guest" ? <GateAppShell>{children}</GateAppShell> : <>{children}</>;
 }
 
@@ -123,7 +128,6 @@ const RootSlot = Slot as React.ComponentType<React.ComponentProps<typeof Slot> &
 
 function AuthGate() {
   const { user: sessionUser, isLoading: sessionLoading } = useAuth();
-  const startupBrand = useBrand();
   useEffect(
     () =>
       subscribeAskVDataChanged(() => {
@@ -408,8 +412,7 @@ function AuthGate() {
   const skipWorkHubSplash = (Platform.OS === "ios" || (__DEV__ && Platform.OS === "web"))
     && ["/work-hub", "/work-hub/managed-crews", "/work-hub/files", "/work-hub/assets", "/work-hub/search", "/work-hub/library"].includes(pathname) && hasAuth;
   const publicScreen = ["login", "guest-login", "activate-account", "onboarding"].includes(segments[0] ?? "");
-  if (hasAuth && startupBrand.startupError) throw startupBrand.startupError;
-  if (!checked || sessionLoading || (hasAuth && startupBrand.isLoading) || (!hasAuth && !publicScreen) || (!minSplashElapsed && !skipWorkHubSplash)) {
+  if (!checked || sessionLoading || (!hasAuth && !publicScreen) || (!minSplashElapsed && !skipWorkHubSplash)) {
     return <SplashLogo />;
   }
 
