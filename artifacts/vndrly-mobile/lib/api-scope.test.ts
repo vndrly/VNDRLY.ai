@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const auth = vi.hoisted(() => ({
   getToken: vi.fn(),
+  getUser: vi.fn(),
   captureScope: vi.fn(),
   isCurrent: vi.fn(),
   clearIfCurrent: vi.fn(),
@@ -12,14 +13,14 @@ const auth = vi.hoisted(() => ({
 vi.mock("./auth", () => ({
   getToken: auth.getToken,
   captureAuthScope: auth.captureScope,
-  getUser: vi.fn(),
+  getUser: auth.getUser,
   setToken: auth.setToken,
   setUser: auth.setUser,
   isAuthScopeCurrent: auth.isCurrent,
   clearAuthIfCurrent: auth.clearIfCurrent,
 }));
 
-import { apiFetch, login } from "./api";
+import { apiFetch, login, refreshAuthMe } from "./api";
 
 function deferred<T>() {
   let resolve!: (value: T) => void;
@@ -29,11 +30,31 @@ function deferred<T>() {
   return { promise, resolve };
 }
 
+it("does not restore the previous user if sign-out wins after the server response", async () => {
+  vi.mocked(fetch).mockResolvedValueOnce({ ok: true, status: 200, text: async () => JSON.stringify({id:7,username:"restored@example.invalid",role:"vendor",vendorId:1054}) } as Response);
+  auth.getUser.mockImplementationOnce(async () => { auth.isCurrent.mockReturnValue(false); return null; });
+  expect(await refreshAuthMe()).toBeNull();
+  expect(auth.setUser).not.toHaveBeenCalled();
+});
+
+it("does not publish an incomplete identity from session refresh", async () => {
+  vi.mocked(fetch).mockResolvedValueOnce({ ok: true, status: 200, text: async () => JSON.stringify({userId:7,role:"vendor",vendorId:1054}) } as Response);
+  expect(await refreshAuthMe()).toBeNull();
+  expect(auth.setUser).not.toHaveBeenCalled();
+});
+
+it("restores the complete server identity without a saved user record", async () => {
+  vi.mocked(fetch).mockResolvedValueOnce({ ok: true, status: 200, text: async () => JSON.stringify({id:7,userId:7,username:"restored@example.invalid",role:"vendor",vendorId:1054}) } as Response);
+  expect(await refreshAuthMe()).toMatchObject({id:7,username:"restored@example.invalid",role:"vendor",vendorId:1054});
+  expect(auth.setUser).toHaveBeenCalledWith(expect.objectContaining({id:7,vendorId:1054}));
+});
+
 const scope = { generation: 7 };
 const cleanupScope = { generation: 8 };
 
 beforeEach(() => {
   auth.getToken.mockReset().mockResolvedValue("token-a");
+  auth.getUser.mockReset().mockResolvedValue(null);
   auth.captureScope.mockReset().mockReturnValue(scope);
   auth.isCurrent.mockReset().mockReturnValue(true);
   auth.clearIfCurrent.mockReset().mockResolvedValue(true);

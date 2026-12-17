@@ -619,6 +619,9 @@ router.get("/auth/me", async (req, res) => {
 
     return res.json({
       ...session,
+      id: user.id,
+      username: user.username,
+      displayName: user.displayName,
       role: ctx.role,
       partnerId: ctx.partnerId,
       vendorId: ctx.vendorId,
