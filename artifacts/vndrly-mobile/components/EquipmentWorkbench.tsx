@@ -1,3 +1,4 @@
+import {useProductAskVControls} from "@/lib/use-product-askv-controls";
 import React,{useEffect,useState} from 'react';
 import {ScrollView,Text,View} from 'react-native';
 import {router} from 'expo-router';
@@ -21,6 +22,11 @@ export default function EquipmentWorkbench({initialAssetId,onSaved}:{initialAsse
  const query=useEquipmentData(),items=[401,403].includes((query.error as {status?:number}|null)?.status??0)?[]:query.data?.equipment??[];
  const [form,setForm]=useState<{item?:EquipmentItem;action:EquipmentAction}|null>(null),[search,setSearch]=useState(''),[expanded,setExpanded]=useState<string[]>(initialAssetId?[initialAssetId]:[]),[history,setHistory]=useState<string[]>([]);
  useEffect(()=>{setForm(null);setSearch('');setExpanded(initialAssetId?[initialAssetId]:[]);setHistory([]);},[identity,initialAssetId]);
+ useProductAskVControls("/equipment","Equipment & Tracking",[
+  {id:"equipment-search",label:"Find equipment",kind:"text",value:search,run:setSearch},
+  {id:"equipment-add",label:"Add Equipment",kind:"button",options:["activate"],disabled:!query.data||Boolean(query.error),run:()=>setForm({action:"add"})},
+  ...items.map(item=>({id:`equipment-${item.id}`,label:item.name,kind:"choice" as const,options:["open",...(item.capabilities.canManage?["edit","assign"]:[]),...(item.capabilities.canCheckout?["checkout"]:[]),...(item.capabilities.canReturn?["return"]:[]),...(item.capabilities.canOperate?[item.profile.parentAssetId?"disconnect":"connect","location"]:[])],run:(value:string)=>{if(value==="open")setExpanded(previous=>[...new Set([...previous,item.id])]);else setForm({item,action:value as EquipmentAction});}})),
+ ]);
  const text={color:'#ececec',fontFamily:'Inter_400Regular',fontSize:12,lineHeight:18} as const;
  const link=(label:string,href:string)=><Pressable accessibilityRole="link" accessibilityLabel={label} onPress={()=>router.push(href as never)}><Text style={[text,{color:colors.primary}]}>{label}</Text></Pressable>;
  const actionButton=(item:EquipmentItem,action:EquipmentAction,label:string)=><WorkHubMiniCardButton onPress={()=>setForm({item,action})}>{label}</WorkHubMiniCardButton>;

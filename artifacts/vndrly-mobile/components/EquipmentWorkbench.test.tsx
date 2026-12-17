@@ -1,3 +1,5 @@
+import {act} from "@testing-library/react";
+import {executeAskVClientIntent} from "@/lib/askv-client-tools";
 import React from "react";
 import { cleanup, fireEvent, render as renderComponent, screen, waitFor,within } from "@testing-library/react";
 import {QueryClient,QueryClientProvider} from '@tanstack/react-query';
@@ -133,4 +135,12 @@ describe("native shared equipment", () => {
     const body=JSON.parse(env.api.mock.calls.find(([,init])=>init?.method==='POST')![1].body);
     expect(body).toMatchObject({name:'Field truck',legalOwner:'Synthetic company',manufacturer:'Manufacturer',model:'Model',aliases:[{kind:'plate',value:'ABC123',jurisdiction:'OK'}]});
   });
+});
+
+it("lets Ask V open and prefill native equipment using real callbacks without saving",async()=>{
+ render(<EquipmentWorkbench/>);
+ await act(async()=>{expect(await executeAskVClientIntent({name:"focus_control",arguments:{controlId:"equipment-add",value:"activate"}},"/equipment")).toMatchObject({ok:true});});
+ await act(async()=>{expect(await executeAskVClientIntent({name:"focus_control",arguments:{controlId:"equipment-draft-name",value:"Prepared booth"}},"/equipment")).toMatchObject({ok:true});});
+ await waitFor(()=>expect((screen.getByLabelText("Name") as HTMLInputElement).value).toBe("Prepared booth"));
+ expect(env.api.mock.calls.some(([,init])=>init?.method)).toBe(false);
 });

@@ -126,3 +126,7 @@ describe("resolveAssistantLink", () => {
     });
   });
 });
+
+it.each([["vndrly-u","/vndrly-u","/work-hub/library"],["equipment-tracking","/equipment-tracking","/equipment"],["workflows","/workflows","/gate-admin"]])("maps both typed links and screen links for %s to the native product",(screen,web,path)=>{
+ expect(resolveAssistantLink(web)).toEqual({type:"route",path});expect(resolveAssistantLink(`vndrly-deep-link:${screen}`)).toEqual({type:"route",path});
+});

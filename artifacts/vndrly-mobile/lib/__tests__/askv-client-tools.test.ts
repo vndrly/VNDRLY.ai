@@ -397,3 +397,9 @@ it("awaits asynchronous control refusal instead of reporting early success", asy
   expect(await pending).toMatchObject({ok:false,message:"The canonical save was rejected."});
  }finally{remove();}
 });
+
+it.each([["vndrly-u","/work-hub/library"],["equipment-tracking","/equipment"],["workflows","/gate-admin"]])("opens %s in the current native product",async(screen,path)=>{
+ ui.current.mockReturnValue(true);
+ const emitted=JSON.parse(runClientTool("open_screen",{screen},{userId:10,role:"vendor"}));
+ expect(emitted.ok).toBe(true);expect(await executeAskVClientIntent(emitted.intent,"/askv")).toMatchObject({ok:true,saved:false});expect(ui.push).toHaveBeenLastCalledWith(path);
+});

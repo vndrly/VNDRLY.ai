@@ -1,3 +1,4 @@
+import {useProductAskVControls} from "@/lib/use-product-askv-controls";
 import React,{useState} from 'react';
 import {Platform,Text,View} from 'react-native';
 import {useQueries,useQuery} from '@tanstack/react-query';
@@ -32,11 +33,23 @@ export default function NativeSiteAwarenessCard(){
  const {user}=useAuth(),colors=useColors(),frame=useWorkHubFullscreen();
  const choices=useGateSelectorOptions(),sites=choices.data?.sites??[];
  const [gate,setGate]=useState(''),[count,setCount]=useState('4'),[selected,setSelected]=useState<string[]>([]),[opened,setOpened]=useState<number|null>(null),[sound,setSound]=useState(false),[large,setLarge]=useState(false);
- const queries=useQueries({queries:sites.map(site=>({queryKey:['native-site-awareness-cameras',user?.id,user?.activeMembershipId,site.id],queryFn:()=>apiFetch<Registry>(`/api/sites/${site.id}/cameras`),enabled:!!user,retry:false,staleTime:30000,refetchInterval:30000}))});
- const live:Camera[]=queries.flatMap((query,index)=>(query.data?.gateways??[]).flatMap(gateway=>gateway.devices.flatMap(device=>device.channels.filter(channel=>channel.enabled).map(channel=>({id:channel.id,name:channel.name,siteId:sites[index].id,siteName:sites[index].name,online:gateway.status==='online'&&device.status==='online'&&channel.status==='online'})))));
+ const siteId=choices.data?.gates.find(item=>item.id===gate)?.siteId,registrySites=sites.filter(site=>!siteId||site.id===siteId);
+ const queries=useQueries({queries:registrySites.map(site=>({queryKey:['native-site-awareness-cameras',user?.id,user?.activeMembershipId,site.id],queryFn:()=>apiFetch<Registry>(`/api/sites/${site.id}/cameras`),enabled:!!user,retry:false,staleTime:30000,refetchInterval:30000}))});
+ const live:Camera[]=queries.flatMap((query,index)=>(query.data?.gateways??[]).flatMap(gateway=>gateway.devices.flatMap(device=>device.channels.filter(channel=>channel.enabled).map(channel=>({id:channel.id,name:channel.name,siteId:registrySites[index].id,siteName:registrySites[index].name,online:gateway.status==='online'&&device.status==='online'&&channel.status==='online'})))));
  const all:Camera[]=[...live,...siteComDemoCameras.map(camera=>({id:`demo-${camera.id}`,name:camera.name,siteId:null,siteName:'Recorded demo',online:true,demoId:camera.id}))];
- const siteId=choices.data?.gates.find(item=>item.id===gate)?.siteId,cameras=all.filter(camera=>!siteId||camera.siteId===siteId),maximum=Math.min(4,cameras.length||4),shown=Math.min(Number(count),maximum);
+ const cameras=all.filter(camera=>!siteId||camera.siteId===siteId),maximum=Math.min(4,cameras.length||4),shown=Math.min(Number(count),maximum);
  const at=(index:number)=>cameras.find(camera=>camera.id===selected[index])??cameras[index],current=opened===null?undefined:at(opened),expanded=frame?.active==='awareness';
+ useProductAskVControls("/work-hub",opened===null?"Workhub Dashboard":"Camera view",opened===null?[
+  {id:"awareness-gate",label:"Site | Gate",kind:"choice",value:gate,options:["",...(choices.data?.gates??[]).map(item=>item.id)],run:setGate},
+  {id:"awareness-count",label:"Camera view count",kind:"choice",value:String(shown),options:Array.from({length:maximum},(_,i)=>String(i+1)),run:setCount},
+  {id:"awareness-fullscreen",label:"Site awareness fullscreen",kind:"choice",value:expanded?"on":"off",options:["on","off"],run:value=>frame?.setActive(value==="on"?"awareness":null)},
+  ...Array.from({length:shown},(_,index)=>({id:`awareness-camera-${index+1}`,label:`Camera view ${index+1}`,kind:"choice" as const,value:at(index)?.id,options:cameras.map(camera=>camera.id),run:(value:string)=>setSelected(previous=>{const next=[...previous];next[index]=value;return next;})})),
+  {id:"awareness-open",label:"Open a camera in larger view",kind:"choice",options:Array.from({length:shown},(_,i)=>String(i+1)),run:value=>{setSound(false);setLarge(false);setOpened(Number(value)-1);}},
+ ]:[
+  {id:"awareness-modal-fullscreen",label:"Camera fullscreen",kind:"choice",options:["on","off"],value:large?"on":"off",run:value=>setLarge(value==="on")},
+  {id:"awareness-modal-sound",label:"Camera sound",kind:"choice",options:["on","off"],value:sound?"on":"off",run:value=>setSound(value==="on")},
+  {id:"awareness-modal-close",label:"Close camera",kind:"button",options:["activate"],run:()=>setOpened(null)},
+ ],opened!==null);
  const icon=(name:React.ComponentProps<typeof Feather>['name'])=><Feather name={name} size={18} color={colors.primary}/>;
  return <View accessibilityLabel="Site awareness" testID="native-site-awareness" style={{backgroundColor:'#242426',borderWidth:2,borderColor:colors.primary,borderRadius:14,padding:12,gap:8,...(expanded?{flex:1}:null)}}>
   <View style={{flexDirection:'row',alignItems:'center',gap:8,flexWrap:'wrap'}}><Feather name="eye" size={20} color={colors.primary}/><Text accessibilityRole="header" style={{...text,fontFamily:'Inter_700Bold',fontWeight:'700',fontSize:17,lineHeight:22,flexGrow:1}}>Site awareness</Text><View style={{width:64}}><GateSelectField label="1 through 4" value={String(shown)} onChange={setCount} options={Array.from({length:maximum},(_,i)=>({value:String(i+1),label:String(i+1)}))}/></View><View style={{minWidth:160,flexGrow:1}}><GateSelectField label="Site | Gate" value={gate} onChange={setGate} options={[{value:'',label:'Site | Gate (All)'},...(choices.data?.gates??[]).map(item=>({value:item.id,label:`${sites.find(site=>site.id===item.siteId)?.name??''} | ${item.name}`}))]}/></View><Button accessibilityLabel={expanded?'Exit Site awareness fullscreen':'Expand Site awareness to full screen'} onPress={()=>frame?.setActive(expanded?null:'awareness')}>{icon(expanded?'minimize-2':'maximize-2')}</Button></View>

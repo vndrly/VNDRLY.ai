@@ -1,3 +1,4 @@
+import {applyAskVClientIntentVerified} from "@/lib/askv-client-intents";
 import {cleanup,render,screen,fireEvent,waitFor} from "@testing-library/react";
 import {afterEach,expect,it,vi} from "vitest";
 import {QueryClient,QueryClientProvider} from "@tanstack/react-query";
@@ -20,4 +21,12 @@ it("saves uploaded equipment photos as canonical storage references with trackin
  mocks.upload.mockResolvedValue("/objects/uploads/00000000-0000-4000-8000-000000000003");mocks.request.mockResolvedValue(equipmentFixture);show({action:"add",item:undefined});
  fireEvent.change(screen.getByLabelText("Name"),{target:{value:"New booth"}});fireEvent.click(screen.getByLabelText("Track on Map"));fireEvent.change(screen.getByLabelText("Choose equipment photo"),{target:{files:[new File(["photo"],"booth.jpg",{type:"image/jpeg"})]}});await screen.findByAltText("Equipment photo");
  fireEvent.click(screen.getByRole("button",{name:"Add Equipment"}));await waitFor(()=>expect(mocks.request).toHaveBeenCalled());const body=JSON.parse(mocks.request.mock.calls[0][1].body);expect(body.trackOnMap).toBe(true);expect(body.photoUrls).toEqual(["/api/storage/objects/uploads/00000000-0000-4000-8000-000000000003"]);
+});
+
+it("lets Ask V prefill the visible equipment form without submitting it",async()=>{
+ mocks.request.mockResolvedValue(equipmentFixture);show({action:"add",item:undefined});
+ expect(await applyAskVClientIntentVerified({name:"focus_control",arguments:{controlId:"equipment-draft-name",value:"Prepared booth"}})).toMatchObject({ok:true});
+ await waitFor(()=>expect((screen.getByLabelText("Name") as HTMLInputElement).value).toBe("Prepared booth"));
+ expect(await applyAskVClientIntentVerified({name:"focus_control",arguments:{controlId:"equipment-draft-type",value:"booth"}})).toMatchObject({ok:true});
+ expect(mocks.request).not.toHaveBeenCalled();
 });
