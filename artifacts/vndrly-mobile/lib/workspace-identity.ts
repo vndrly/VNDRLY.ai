@@ -1,5 +1,6 @@
-export type Workspace = "askv" | "university" | "admin" | "work-hub" | "gate";
+export type Workspace = "askv" | "university" | "admin" | "work-hub" | "gate" | "equipment";
 export function workspaceForPath(path:string):Workspace {
+ if(path === "/equipment" || path.startsWith("/work-hub/assets")) return "equipment";
  if(path === "/admin/tasks-crews") return "admin";
  if(path === "/askv" || path === "/(tabs)/askv") return "askv";
  if(["/work-hub/library","/work-hub/training","/work-hub/course","/work-hub/certifications","/work-hub/my-assignments"].some(page=>path.startsWith(page))) return "university";

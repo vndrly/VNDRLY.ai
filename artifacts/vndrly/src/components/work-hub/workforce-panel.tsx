@@ -70,8 +70,10 @@ export function WorkforceSummaryShell() {
   </WorkspacePanel>;
 }
 
-export default function WorkforcePanel({ summaryOnly = false, skipIncomingOffers = false }: {
+export default function WorkforcePanel({ summaryOnly = false, skipIncomingOffers = false, summaryTitle, summarySubtitle }: {
   summaryOnly?: boolean;
+  summaryTitle?: string;
+  summarySubtitle?: string;
   skipIncomingOffers?: boolean;
 } = {}) {
   const { user } = useAuth();
@@ -88,6 +90,8 @@ export default function WorkforcePanel({ summaryOnly = false, skipIncomingOffers
   return (
     <Workforce
       summaryOnly={summaryOnly}
+      summaryTitle={summaryTitle}
+      summarySubtitle={summarySubtitle}
       skipIncomingOffers={summaryOnly && skipIncomingOffers}
       key={identity}
       identity={identity}
@@ -100,6 +104,8 @@ export default function WorkforcePanel({ summaryOnly = false, skipIncomingOffers
 
 function Workforce({
   summaryOnly,
+  summaryTitle,
+  summarySubtitle,
   skipIncomingOffers,
   identity,
   actor,
@@ -107,6 +113,8 @@ function Workforce({
   membershipId,
 }: {
   summaryOnly: boolean;
+  summaryTitle?: string;
+  summarySubtitle?: string;
   skipIncomingOffers: boolean;
   identity: string;
   actor: number;
@@ -375,8 +383,8 @@ function Workforce({
   return (
     <WorkspacePanel
       className={summaryOnly ? "hub-shifts-card" : undefined}
-      title={summaryOnly ? c("Shifts", "Turnos") : c("Workforce", "Personal")}
-      subtitle={summaryOnly ? c("A shift is a ticketed work product assignment.", "Un turno es una asignación de trabajo con ticket.") : c(
+      title={summaryOnly ? summaryTitle ?? c("Shifts", "Turnos") : c("Workforce", "Personal")}
+      subtitle={summaryOnly ? summarySubtitle ?? c("A shift is a ticketed work product assignment.", "Un turno es una asignación de trabajo con ticket.") : c(
         "Coverage, shifts, and availability",
         "Cobertura, turnos y disponibilidad",
       )}

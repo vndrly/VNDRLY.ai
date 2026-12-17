@@ -34,5 +34,5 @@ export function useAccountNextSteps() {
     || Boolean(query.data.workflows?.length)
     || Boolean(query.data.partnerSettings?.options.length)
     || [...query.data.setup, ...query.data.credentials].some(action => action.recordType));
-  return { query, queryKey, enabled, vendorAdmin, vendorId: owner?.type === "vendor" ? owner.id : null, scope: JSON.stringify(queryKey), user };
+  return { query, queryKey, enabled, canRunWorkflows: queryEnabled, vendorAdmin, vendorId: owner?.type === "vendor" ? owner.id : null, scope: JSON.stringify(queryKey), user };
 }

@@ -1,5 +1,6 @@
 import { CardHeading } from "@/components/ui/card-heading";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { SiteComMiniButton } from "@/components/sitecom-mini-button";
 import { useQueryClient } from "@tanstack/react-query";
 import { useLocation } from "wouter";
 import { useTranslation } from "react-i18next";
@@ -11,6 +12,7 @@ import { PngPillButton } from "@/components/png-pill-rollover";
 import { ProfileActionButton, ProfileRow } from "@/components/gate-profile-chrome";
 import { cn } from "@/lib/utils";
 import { usePortalBase } from "@/lib/portal-base";
+import { useAuth } from "@/hooks/use-auth";
 
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
 
@@ -34,10 +36,12 @@ function resolveUrl(path: string | null | undefined): string | null {
   return `${BASE}/api/storage${normalized}`;
 }
 
-export default function FieldEditProfile({ inline = false, expanded = true, summary, editToggle, onSaved }: {
-  inline?: boolean; expanded?: boolean; summary?: ReactNode; editToggle?: ReactNode; onSaved?: () => void;
+export default function FieldEditProfile({ inline = false, expanded = true, summary, editToggle, onSaved, reservePhotoSpace = false }: {
+  inline?: boolean; expanded?: boolean; summary?: ReactNode; editToggle?: ReactNode; onSaved?: () => void; reservePhotoSpace?: boolean;
 }) {
   const { t, i18n } = useTranslation();
+  const { user } = useAuth();
+  const photoInput = useRef<HTMLInputElement>(null);
   const c = (en: string, es: string) => i18n.language.startsWith("es") ? es : en;
   const [, navigate] = useLocation();
   const portalBase = usePortalBase();
@@ -51,6 +55,7 @@ export default function FieldEditProfile({ inline = false, expanded = true, summ
   const [employeeDetails, setEmployeeDetails] = useState(false);
   const [photoPath, setPhotoPath] = useState<string | null>(null);
   const [failedPhotoUrl,setFailedPhotoUrl]=useState<string|null>(null);
+  const [photoRetry, setPhotoRetry] = useState(0);
   const [directPhotoUrl, setDirectPhotoUrl] = useState<string | null>(null);
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
@@ -63,6 +68,7 @@ export default function FieldEditProfile({ inline = false, expanded = true, summ
   const [confirmPw, setConfirmPw] = useState("");
 
   useEffect(() => {
+    if (!user) return;
     fetch(`${BASE}/api/field/me`, { credentials: "include" })
       .then((r) => (r.ok ? r.json() : null))
       .then((me: FieldMeFull | null) => {
@@ -78,7 +84,7 @@ export default function FieldEditProfile({ inline = false, expanded = true, summ
         setDirectPhotoUrl(me.photoUrl ?? null);
       })
       .finally(() => setLoading(false));
-  }, []);
+  }, [user?.userId, user?.activeMembershipId]);
 
   async function uploadPhotoFromFile(file: File) {
     try {
@@ -187,6 +193,11 @@ export default function FieldEditProfile({ inline = false, expanded = true, summ
   }
 
   const url = resolveUrl(directPhotoUrl ?? photoPath);
+  useEffect(() => { setPhotoRetry(0); setFailedPhotoUrl(null); }, [url]);
+  // An upstream storage timeout must not permanently hide a valid saved photo.
+  // Only our storage route gets a cache-busting query; signed remote URLs stay intact.
+  const imageUrl = url && photoRetry && url.startsWith(`${BASE}/api/storage/`)
+    ? `${url}${url.includes("?") ? "&" : "?"}profileRetry=${photoRetry}` : url;
 
   return (
     <div className={inline ? "gate-profile-edit" : FIELD_OPS_PAGE_CLASS} data-testid="field-edit-profile">
@@ -199,19 +210,22 @@ export default function FieldEditProfile({ inline = false, expanded = true, summ
         <h1 className="text-xl font-bold">{t("editProfile.title")}</h1>
       </div>}
 
-      <div className={inline ? "flex items-start justify-between gap-4" : undefined}>
+      <div className={inline ? "flex items-start justify-between gap-4" : undefined}
+        data-profile-identity-layout={reservePhotoSpace ? "reserved" : undefined}
+        style={reservePhotoSpace ? { minHeight: 116 } : undefined}>
       {summary}
       <div className={inline ? "gate-profile-photo" : "flex flex-col items-center pb-4"}>
         <label className="relative cursor-pointer" data-testid="photo-picker">
           {url && (!inline || failedPhotoUrl !== url) ? (
-            <img src={url} alt="" className="w-24 h-24 rounded-full object-cover border-2 border-border" onError={inline ? ()=>setFailedPhotoUrl(url) : undefined} />
+            <img key={photoRetry} src={imageUrl!} alt="" className="w-24 h-24 rounded-full object-cover border-2 border-border" onError={inline ? () => { if (photoRetry < 2) setPhotoRetry(value => value + 1); else setFailedPhotoUrl(url); } : undefined} />
           ) : (
             <div className="w-24 h-24 rounded-full bg-[var(--brand-primary)] flex items-center justify-center border-2 border-[var(--brand-primary)]">
               <UserIcon className="w-10 h-10 text-muted-foreground" />
             </div>
           )}
-          {inline && <Camera className="absolute bottom-0 right-0 h-7 w-7 rounded-full border-2 border-white bg-[var(--brand-primary)] p-1 text-white" />}
+          {inline && !reservePhotoSpace && <Camera className="absolute bottom-0 right-0 h-7 w-7 rounded-full border-2 border-white bg-[var(--brand-primary)] p-1 text-white" />}
           <input
+            ref={photoInput}
             type="file"
             accept="image/*"
             className="hidden"
@@ -220,6 +234,7 @@ export default function FieldEditProfile({ inline = false, expanded = true, summ
             aria-label={t("editProfile.tapToChange")}
           />
         </label>
+        {inline && reservePhotoSpace && <SiteComMiniButton className="gate-profile-photo-action" icon={<Camera aria-hidden="true" />} aria-label={t("editProfile.tapToChange")} onClick={() => photoInput.current?.click()} />}
         <p className="text-xs text-muted-foreground mt-2">{t("editProfile.tapToChange")}</p>
       </div>
       </div>

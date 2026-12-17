@@ -154,8 +154,8 @@ function CalendarPage({ params, linked, dashboard }: { params: Parameters; linke
         onFilters={setFilters} onMonth={next => { setMonth(next); setSelected(localCalendarDay(next)); }} onDay={openDay}
         actions={<ActionContainer>
           {!employee.requested && state.owner && state.manages && <SphereBackButton size={33} accessibilityLabel="Add Task" overlay={<WorkHubIcon name="square-check" color="#fff" />} onPress={() => setCreate("Task")} />}
-          {canSchedule && state.owner && <SphereBackButton size={33} accessibilityLabel="Shift scheduler" overlay={<WorkHubIcon name="eye" color="#fff" />} onPress={() => setShowShift(state.gateOnly?true:!showShift)} />}
           {!employee.requested && state.owner && <SphereBackButton size={33} accessibilityLabel="Add Event" overlay={<WorkHubIcon name="calendar-plus" color="#fff" />} onPress={() => setCreate("Event")} />}
+          {canSchedule && state.owner && <SphereBackButton size={33} accessibilityLabel="Shift scheduler" overlay={<WorkHubIcon name="eye" color="#fff" />} onPress={() => setShowShift(state.gateOnly?true:!showShift)} />}
           {dashboard && frame && <SphereBackButton size={33} accessibilityLabel={expanded ? "Exit Calendar full screen" : "Expand Calendar to full screen"} accessibilityState={{ selected: expanded }} overlay={<WorkHubIcon name={expanded ? "minimize-2" : "maximize-2"} color="#fff" />} onPress={() => frame.setActive(expanded ? null : "calendar")} />}
         </ActionContainer>} />
       {(employee.requested||state.personal||initialDay||linkedRecord)&&<CalendarSelectedDayNative key={selected} day={selected} items={dayItems} unavailable={state.unavailable} onOpenDay={()=>setAgenda(true)} personalShifts={!employee.requested&&state.personal&&user?.id&&user.vendorId?<CalendarRequestShiftOff day={selected} owner={{type:'vendor',id:user.vendorId}} userId={user.id}/>:undefined}/>}

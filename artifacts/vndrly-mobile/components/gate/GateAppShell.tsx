@@ -88,43 +88,24 @@ export default function GateAppShell({
     label: string,
     icon: string,
   ): AppNavigationItem => ({ key, href, label, icon, kind: "standard" });
-  const primary = [
-    item("gate", "/(tabs)/site-security", c("SiteCom", "SiteCom"), "eye"),
-  ];
-  const workHubItems = [
-    item("work-hub", "/work-hub", c("Work Hub", "Panel del centro de trabajo"), "briefcase"),
-    item("files", "/work-hub/files", c("File Library", "Biblioteca de archivos"), "folder"),
-    item("assets", "/work-hub/assets", c("Inventory", "Inventario"), "package"),
-    item("library", "/work-hub/library", "VNDRLY/U", "book-open"),
-  ];
   const membershipAdmin = user?.availableMemberships?.some(membership => membership.id === activeMembershipId && membership.role === "admin");
   const admin = user?.role === "admin" || user?.vendorRole === "admin" || membershipAdmin;
-  const hubSection = path.startsWith("/work-hub/meeting") || path.startsWith("/work-hub/calls") || path.startsWith("/work-hub/attention") ? "chat"
-    : path.startsWith("/work-hub/task") || path.startsWith("/work-hub/my-work") ? "managedCrews"
-    : path.startsWith("/work-hub/file") || path.startsWith("/work-hub/record") ? "files"
-    : path.startsWith("/work-hub/asset") ? "assets"
-    : path.startsWith("/work-hub/search-item") ? "search"
-    : path.startsWith("/work-hub/library") || path.startsWith("/work-hub/training") || path.startsWith("/work-hub/course") ? "library"
-    : workHubItems.find(entry => entry.href === path || (entry.href !== "/work-hub" && path.startsWith(`${entry.href}/`)))?.key ?? "work-hub";
   const membership = user?.availableMemberships?.find(entry => entry.id === (activeMembershipId ?? user?.activeMembershipId));
   const vendorId = membership?.orgType === "vendor" ? membership.orgId : user?.vendorId;
   const office = user?.role === "admin" || membershipAdmin || ["office", "both"].includes(user?.vendorRole ?? "");
   const adminPages = vendorAdminNavigation({admin:!!admin,office:!!office,vendorId,c});
-  const universityPages = [
-    item("library", "/work-hub/library", "VNDRLY/U", "book-open"),
-    item("certifications", "/work-hub/library?tab=bundles", c("Certifications", "Certificaciones"), "award"),
-    item("my-assignments", "/work-hub/library?tab=assignments", c("Assignments", "Asignaciones"), "clipboard"),
-  ];
   const section = workspaceForPath(path);
-  const sectionPages = section === "askv" ? [item("askv", "/(tabs)/askv", "Ask V", "zap")] : section === "university" ? universityPages : section === "admin" ? adminPages : section === "work-hub" ? workHubItems : primary;
-  const sectionSwitches: AppNavigationItem[] = [];
   const menuChoices = [
     item("menu-work-hub", "/work-hub", "Work Hub", "briefcase"),
     item("menu-gate", GATE_HOME, c("SiteCom", "SiteCom"), "eye"),
-    ...(admin ? [item("menu-admin", "/vendor-dashboard", c("Admin", "Administración"), "settings"), item("menu-workflows", "/gate-admin", c("Workflows", "Flujos"), "list")] : []),
     item("menu-university", "/work-hub/library", "VNDRLY/U", "book-open"),
+    item("menu-equipment", "/equipment", "Equipment & Tracking", "package"),
+    item("menu-workflows", "/gate-admin", c("Workflows", "Flujos"), "git-branch"),
+    ...(office ? [item("menu-admin", "/vendor-dashboard", c("Admin", "Administración"), "settings")] : []),
     item("askv", "/(tabs)/askv", "Ask V", "zap"),
   ];
+  const sectionSwitches: AppNavigationItem[] = section === "admin" ? menuChoices.filter(entry=>entry.key!=="askv").map(entry=>entry.key==="menu-workflows" ? {...entry,key:"gate-admin"} : entry) : [];
+  const sectionPages = section === "askv" ? [item("askv", "/(tabs)/askv", "Ask V", "zap")] : section === "admin" ? adminPages : menuChoices.filter(entry=>entry.key!=="askv");
   const activate = (entry: AppNavigationItem) => {
     setMenu(false);
     if (entry.key === "certifications" || entry.key === "menu-certifications") {
@@ -150,10 +131,10 @@ export default function GateAppShell({
       inlineProfile={section === "work-hub"}
       headerSwitcher={width >= 768 ? <SectionDropdown compact label={c("Open workspace menu", "Abrir menú")} items={menuChoices} activeKey={workspaceMenuKey(section)} onSelect={activate}/> : undefined}
       sidebarItemGap={section === "university" || section === "admin" ? 0 : undefined}
-      activeKey={section === "university" ? "library" : section === "work-hub" ? hubSection : path === "/billing-payroll" ? (adminSection === "payroll" ? "payroll" : "billing") : path === "/vendor-admin" && ["analytics", "reports"].includes(adminSection ?? "") ? adminSection! : activeNavigationKey(path)}
+      activeKey={section !== "admin" ? workspaceMenuKey(section) : path === "/billing-payroll" ? (adminSection === "payroll" ? "payroll" : "billing") : path === "/vendor-admin" && ["analytics", "reports"].includes(adminSection ?? "") ? adminSection! : activeNavigationKey(path)}
       bottomInset={insets.bottom}
       gateVoiceActive={false}
-      items={[...sectionPages, ...sectionSwitches]}
+      items={[...(section === "admin" ? sectionPages.filter(entry=>entry.key!=="gate-admin") : sectionPages), ...sectionSwitches]}
       width={width}
       userName={user?.displayName ?? undefined}
       notificationCount={count}
@@ -173,7 +154,7 @@ export default function GateAppShell({
           }}
         >
           <SectionHeaderControls
-            title={section === "askv" ? "Ask V" : section === "work-hub" ? "Work Hub" : section === "admin" ? c("Admin", "Administración") : section === "university" ? "VNDRLY/U" : "SiteCom"}
+            title={section === "askv" ? "Ask V" : section === "work-hub" ? "Work Hub" : section === "equipment" ? "Equipment & Tracking" : section === "admin" ? c("Admin", "Administración") : section === "university" ? "VNDRLY/U" : "SiteCom"}
             menuLabel={c("Open workspace menu", "Abrir menú")} onOpenMenu={()=>setMenu(true)} textStyle={gateStyle.text}
             actions={<GateHeaderActions count={count} onNotifications={()=>setNotificationsOpen(true)}/>}/>
 

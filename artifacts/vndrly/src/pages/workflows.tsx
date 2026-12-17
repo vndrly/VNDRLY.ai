@@ -1,0 +1,66 @@
+import { useEffect, useState, useSyncExternalStore } from "react";
+import { Waypoints, Search } from "lucide-react";
+import { useAuth } from "@/hooks/use-auth";
+import {useWorkflowCatalog} from "@/hooks/use-workflow-catalog";
+import {launchWorkflowOperation} from "@/lib/launch-workflow-operation";
+import {embeddedGatePage} from "@/lib/gate-dashboard-session";
+import PageBackButton from "@/components/page-back-button";
+import { useNextSteps } from "@/components/next-steps";
+import { selectGuidance } from "@/components/guidance-surface";
+import { WorkHubMiniCardButton, BrandedInput, BrandedSelect } from "@/components/work-hub/chrome";
+import { registeredGateHelpers, subscribeGateHelpers, gateHelpersRevision } from "@/lib/gate-helper-registry";
+import "@/lib/gate-operational-helpers";
+import { workflowDirectory, filterWorkflowDirectory, type DirectoryWorkflow } from "@/lib/workflow-directory";
+import { readWorkflowUsage, WORKFLOW_USAGE_CHANGED } from "@/lib/workflow-usage";
+import "@/components/work-hub/home.css";
+import "./workflows.css";
+
+export default function WorkflowsPage() {
+  const { user } = useAuth();
+  const next = useNextSteps();
+  const catalog=useWorkflowCatalog();
+  useSyncExternalStore(subscribeGateHelpers,gateHelpersRevision,gateHelpersRevision);
+  const [query,setQuery]=useState("");
+  const [access,setAccess]=useState("all");
+  const [sort,setSort]=useState("usage");
+  const [category,setCategory]=useState("all");
+  const [notice,setNotice]=useState("");
+  const [revision,setRevision]=useState(0);
+  useEffect(()=>{const update=()=>setRevision(value=>value+1); window.addEventListener(WORKFLOW_USAGE_CHANGED,update);window.addEventListener("storage",update);return()=>{window.removeEventListener(WORKFLOW_USAGE_CHANGED,update);window.removeEventListener("storage",update);};},[]);
+  const scope=next?.scope ?? "";
+  const usage=readWorkflowUsage(scope);
+  void revision;
+  const admin=Boolean(next?.canManageStaff);
+  const office=admin || user?.vendorRole==="office" || user?.vendorRole==="gate_supervisor";
+  const rows=workflowDirectory(next?.workflows ?? [],registeredGateHelpers(),{gate:Boolean(user?.vendorId && next?.canRunWorkflows),office,admin},catalog.data??[]);
+  const visible=filterWorkflowDirectory(rows,query,access,usage,sort,category);
+  function launch(row:DirectoryWorkflow) {
+    if(!next)return;
+    if(next.selected && next.selected.id!==row.id && next.selected.kind!=="card-guide") {setNotice("Finish or stop the active workflow before starting another.");return;}
+    if(row.operation){setNotice("");launchWorkflowOperation(row.operation,scope);return;}
+    const started=row.helper ? next.startHelper(row.helper.key,row.saved?.context ?? undefined) : Boolean(row.saved);
+    if(!started){setNotice("This workflow is not available in the current company context.");return;}
+    if(!row.helper && row.saved)next.select(row.saved);
+    setNotice("");selectGuidance("steps");next.show();
+  }
+  return <div className="work-hub-home workflows-page" data-embedded={embeddedGatePage||undefined}>
+    <header className="workflows-heading"><PageBackButton fallbackHref="/work-hub"/><Waypoints aria-hidden="true"/><h1>Workflows</h1></header>
+    <section className="hub-home-card workflow-registry" aria-label="Workflow registry">
+      <header className="hub-card-heading"><span className="hub-card-icon"><Waypoints aria-hidden="true"/></span><div><h2>Workflows</h2></div></header>
+      <div className="workflow-registry-filters">
+        <label className="workflow-registry-search"><Search aria-hidden="true"/><BrandedInput aria-label="Search workflows" placeholder="What do you want to do?" value={query} onChange={event=>setQuery(event.target.value)}/></label>
+        <BrandedSelect aria-label="Filter workflows" value={access} onChange={event=>setAccess(event.target.value)}><option value="all">All workflows</option><option value="gate">SiteCom</option>{office&&<option value="office">Office workflows</option>}{admin&&<option value="admin">Admin workflows</option>}<option value="account">Account workflows</option></BrandedSelect>
+        <BrandedSelect aria-label="Product workflows" value={category} onChange={event=>setCategory(event.target.value)}><option value="all">All products</option>{[...new Set(rows.map(row=>row.category))].sort().map(name=><option key={name} value={name}>{name}</option>)}</BrandedSelect>
+        <BrandedSelect aria-label="Sort workflows" value={sort} onChange={event=>setSort(event.target.value)}><option value="usage">Most used</option><option value="name">Name</option></BrandedSelect>
+      </div>
+      {notice&&<p role="alert">{notice}</p>}
+      {catalog.isError&&<p role="alert">The full workflow catalog could not be loaded. <WorkHubMiniCardButton onClick={()=>void catalog.refetch()}>Retry catalog</WorkHubMiniCardButton></p>}
+      {catalog.isPending&&<p role="status">Loading the full workflow catalog…</p>}
+      {next?.isError&&<p role="alert">Saved workflows could not be refreshed. <WorkHubMiniCardButton onClick={()=>void next.refresh()}>Retry</WorkHubMiniCardButton></p>}
+      {next?.isPending&&<p role="status">Loading saved workflows…</p>}
+      <p className="workflow-result-count" role="status">{visible.length} {visible.length===1?"workflow":"workflows"}</p>
+      <ul className="workflow-registry-list">{visible.map(row=><li key={row.id}><button className="workflow-registry-row" type="button" onClick={()=>launch(row)}><span><strong>{row.title}</strong><small>{row.description}</small></span><span className="workflow-usage">{usage[row.id] ? `${usage[row.id]} uses` : ""}</span></button></li>)}</ul>
+      {!visible.length&&!next?.isPending&&<p role="status">{query || access!=="all" ? "No workflows match your search and filters." : "No workflows are available for your current account."}</p>}
+    </section>
+  </div>;
+}

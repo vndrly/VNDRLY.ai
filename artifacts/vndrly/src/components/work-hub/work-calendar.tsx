@@ -9,7 +9,7 @@ import { localDateKey } from "./calendar-views";
 import { formatRecordedHours } from "@/lib/dashboard-shift-hours";
 import { embeddedIosGatePage } from "@/lib/gate-dashboard-session";
 import "./work-calendar.css";
-import { ChevronLeft, ChevronRight, CalendarDays, Clock3, CalendarClock, CheckSquare2, ClipboardList, Truck, Maximize2, Minimize2 } from "lucide-react";
+import { ChevronLeft, ChevronRight, CalendarDays, Clock3, CalendarClock, CheckSquare2, ClipboardList, Truck, Maximize2, Minimize2, Search } from "lucide-react";
 import { WorkspacePanel } from "./workspace-panel";
 import NativeWorkHubCardSource from "./native-work-hub-card-source";
 
@@ -28,12 +28,14 @@ function recordTime(item: Row) {
 }
 
 /** The iOS month/day layout, using the web calendar's existing authorized records. */
-export default function WorkCalendar({ month, selectedDay, items, onSelectDay, onOpenDay, onSchedule, scheduling, loading, unavailable, filters, personalShifts, taskControl, scheduleControl, afterCalendar, beforeFilters, showInlineDay = true, calendarToggle, personal = false, notice }: {
+export default function WorkCalendar({ month, selectedDay, items, onSelectDay, onOpenDay, onSchedule, scheduling, loading, unavailable, filters, filterTitle = "Filter schedules", filterMini = false, personalShifts, taskControl, scheduleControl, afterCalendar, beforeFilters, showInlineDay = true, calendarToggle, personal = false, notice }: {
   month: Date; selectedDay: string; items: Row[];
   onSelectDay: (day: string) => void; onOpenDay: () => void;
   onSchedule?: () => void; scheduling: boolean; loading: boolean; unavailable: boolean;
   filters: ReactNode;
-  beforeFilters?: ReactNode;
+  filterTitle?: string;
+  filterMini?: boolean;
+  beforeFilters?: ReactNode | ((filterControl: ReactNode, filterAction?: ReactNode) => ReactNode);
   personalShifts?: ReactNode;
   taskControl?: ReactNode;
   scheduleControl?: ReactNode;
@@ -79,6 +81,8 @@ export default function WorkCalendar({ month, selectedDay, items, onSelectDay, o
     { kind: "Field Ticket", title: "Field work", icon: ClipboardList },
     { kind: "Fleet Run", title: "Fleet runs", icon: Truck },
   ].map(group => ({ ...group, rows: selected.filter(item => item.kind === group.kind) })).filter(group => group.rows.length && !(personalShifts && group.kind==='Shift'));
+  const filterAction = !personal && filterMini ? <SiteComMiniButton className="hub-sitecom-filter-mini" aria-label={filterTitle} title={filterTitle} aria-expanded={filtersOpen} icon={<Search aria-hidden="true"/>} onClick={()=>setFiltersOpen(open=>!open)}/> : undefined;
+  const filterControl = !personal && (filterMini ? filtersOpen && <div className="hub-calendar-filters">{filters}</div> : <div className="hub-calendar-filters"><button type="button" className="hub-home-row" aria-expanded={filtersOpen} onClick={()=>setFiltersOpen(open=>!open)}><CalendarDays aria-hidden="true" className="hub-row-icon"/><span className="hub-row-label">{filterTitle}</span></button>{filtersOpen && filters}</div>);
   const calendar = <section className="hub-work-calendar" aria-label="Work calendar">
     <SiteSecurityCardHeader className={`hub-calendar-heading${expanded ? " hub-calendar-heading-expanded" : ""}`} leading={<div className="app-card-heading gate-entry-title"><CalendarDays aria-hidden="true"/><h2>{personal ? "Personal calendar" : "Work calendar"}</h2>{calendarToggle}</div>} actions={<CalendarHeaderControls expanded={expanded}><fieldset disabled={personal} style={{display:"contents"}}>{taskControl}{scheduleControl ?? (onSchedule && <WorkHubMiniCardButton data-tone="brand" aria-expanded={scheduling} onClick={onSchedule}>{scheduling ? "Close scheduling" : "Schedule"}</WorkHubMiniCardButton>)}</fieldset><SiteComMiniButton className="sitecom-fullscreen-control gate-presence-refresh" aria-label={expanded?"Exit Calendar fullscreen":"Expand Calendar to full screen"} title={expanded?"Exit full screen":"Full screen"} icon={expanded?<Minimize2 aria-hidden="true"/>:<Maximize2 aria-hidden="true"/>} aria-pressed={expanded} onClick={()=>void toggleExpanded()}/></CalendarHeaderControls>}/>
 
@@ -99,8 +103,7 @@ export default function WorkCalendar({ month, selectedDay, items, onSelectDay, o
         </button>;
       })}
     </div>
-    {beforeFilters}
-    {!personal && <div className="hub-calendar-filters"><button type="button" aria-expanded={filtersOpen} onClick={()=>setFiltersOpen(open=>!open)}><span aria-hidden="true">{filtersOpen ? "▾" : "▸"}</span> Filter schedules</button>{filtersOpen && filters}</div>}
+    {typeof beforeFilters === "function" ? beforeFilters(filterControl, filterAction) : <>{beforeFilters}{filterAction}{filterControl}</>}
   </section>;
   const native = embeddedIosGatePage && new URLSearchParams(window.location.search).get("gateNativeCalendar") === "1";
   return <SiteComFullscreen expanded={expanded} onExit={()=>setExpanded(false)} title="Calendar" icon={CalendarDays}>

@@ -1,3 +1,5 @@
+import { DashboardProfileCard } from "@/pages/gate-profile";
+import { FilesAndNotes } from "./files-and-notes";
 import { lazy, Suspense } from "react";
 import { useAuth } from "@/hooks/use-auth";
 import { CollaborationWorkspace } from "@/components/work-hub/collaboration";
@@ -9,7 +11,7 @@ export function CommunicationsWorkspace({ dashboard = false, onUnreadTotalChange
   const { user } = useAuth();
   const scope = [user?.userId, user?.activeMembershipId, user?.vendorId, user?.partnerId].join(":");
   return <>
-    <CollaborationWorkspace key={scope} chat dashboard={dashboard} onUnreadTotalChange={onUnreadTotalChange} callsList={user ? <WorkHubCalls listOnly /> : undefined}
+    <CollaborationWorkspace key={scope} chat profilePanel={dashboard ? <DashboardProfileCard embedded idPrefix="comms-" /> : undefined} fileLibraryPanel={dashboard ? <FilesAndNotes embedded /> : undefined} dashboard={dashboard} onUnreadTotalChange={onUnreadTotalChange} callsList={user ? <WorkHubCalls listOnly /> : undefined}
       meetingsPanel={user ? <Suspense fallback={null}><MeetingsModule embedded /></Suspense> : undefined} />
   </>;
 }

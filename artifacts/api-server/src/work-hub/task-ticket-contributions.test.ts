@@ -1,6 +1,7 @@
 import { expect, it, vi, beforeEach } from "vitest";
+import { PgDialect } from "drizzle-orm/pg-core";
 import { ticketsTable, workHubTaskEventsTable, workHubTasksTable, vendorWorkTypesTable, workTypesTable } from "@workspace/db";
-import { attachTaskTicketPlan, recordTaskWorkContribution, readTicketTaskAttributions } from "./task-ticket-attribution";
+import { attachTaskTicketPlan, recordTaskWorkContribution, readTicketTaskAttributions, readTaskTicketCatalog } from "./task-ticket-attribution";
 import { taskTicketPlanPayload, taskWorkContributionPayload } from "./task-ticket-payload";
 vi.mock("../lib/field-ticket-access", () => ({ canReadTicket: async () => true }));
 vi.mock("./task-assignment", () => ({ canManageTaskAssignments: (session: any) => session.membershipRole === "admin" }));
@@ -8,17 +9,30 @@ const task = { id:"11111111-1111-4111-8111-111111111111", ownerOrgType:"vendor",
 const session = { userId:7,vendorId:4,role:"vendor" } as any;
 const owner = { type:"vendor",id:4 } as const;
 const entry = {serviceId:8,workedOn:"2026-12-14",minutesWorked:90,quantity:2,notes:"Completed two welds"};
-function fixture({foreign=false,status="in_progress"}={}) {
+function fixture({foreign=false,status="in_progress",catalog=[{id:8,code:"W-01",name:"Weld",description:"Pipe weld"}]}={}) {
   const insert = vi.fn(), update = vi.fn();
+  const catalogWhere=vi.fn(), reads:unknown[]=[];
   const link = {detail:{ticketId:42,minutesWorked:0,services:[{id:8,name:"Weld"}]}};
   const db = { select: () => ({from:(table:any) => {
-    const rows = table === ticketsTable ? [{id:42,vendorId:foreign?5:4,partnerId:9,partnerName:"Partner",siteName:"Site",status,revision:0}] : table === workHubTasksTable ? [task] : table === workHubTaskEventsTable ? [link] : table === vendorWorkTypesTable ? [{id:8}] : table === workTypesTable ? [{id:8,code:"W-01",name:"Weld",description:"Pipe weld"}] : [];
+    reads.push(table);
+    const rows = table === ticketsTable ? [{id:42,vendorId:foreign?5:4,partnerId:9,partnerName:"Partner",siteName:"Site",status,revision:0}] : table === workHubTasksTable ? [task] : table === workHubTaskEventsTable ? [link] : table === vendorWorkTypesTable ? [{id:8}] : table === workTypesTable ? catalog : [];
     // The duplicate-link read selects IDs, while the contribution read selects details.
-    const query:any = {innerJoin:()=>query,where:()=>query,limit:()=>query,for:()=>query,orderBy:()=>query,then:(resolve:any,reject:any)=>Promise.resolve(rows).then(resolve,reject)};
+    const query:any = {innerJoin:()=>query,where:(scope:unknown)=>{if(table===workTypesTable)catalogWhere(scope);return query;},limit:()=>query,for:()=>query,orderBy:()=>query,then:(resolve:any,reject:any)=>Promise.resolve(rows).then(resolve,reject)};
     return query;
   }}), insert:()=>({values:insert}), update:()=>({set:(value:any)=>{update(value);return {where:vi.fn()};}}) } as any;
-  return {db,insert,update};
+  return {db,insert,update,catalogWhere,reads};
 }
+it("offers H2S from the ticket partner catalog without requiring a vendor offering",async()=>{
+  const h2s={id:275,code:"H2S",name:"H2S Monitoring & Safety Trailer",description:"H2S monitoring"};
+  const f=fixture({catalog:[h2s]});
+  const result=await readTaskTicketCatalog(f.db,session,owner,42);
+  expect(result.services).toEqual([h2s]);
+  expect(f.reads).not.toContain(vendorWorkTypesTable);
+  const scope=new PgDialect().sqlToQuery(f.catalogWhere.mock.calls[0][0]);
+  expect(scope.params).toEqual([9]);
+  expect(scope.sql).toContain('"partner_id"');
+  expect(f.insert).not.toHaveBeenCalled();
+});
 it("validates multiple services and dated contributions without requiring multiple workers or visits",()=>{
   expect(taskTicketPlanPayload.parse({ticketId:42,serviceIds:[8,9]}).serviceIds).toEqual([8,9]);
   for(const serviceIds of [[],[8,8]]) expect(taskTicketPlanPayload.safeParse({ticketId:42,serviceIds}).success).toBe(false);

@@ -9,5 +9,5 @@ it('identifies the course, service and role and links directly to its policy',()
  render(<Baseline/>);
  expect(screen.getByText('Exposure training')).toBeTruthy();
  expect(screen.getByText('Gatekeeping · Gate worker')).toBeTruthy();
- expect(screen.getByRole('link',{name:'trainingPolicy.reviewScope'}).getAttribute('href')).toBe('/work-hub/library/course-1?view=policy');
+ expect(screen.getByRole('link',{name:'trainingPolicy.reviewScope'}).getAttribute('href')).toBe('/vndrly-u/library/course-1?view=policy');
 });

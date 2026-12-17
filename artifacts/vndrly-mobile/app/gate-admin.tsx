@@ -1,6 +1,6 @@
 import React from "react";
-import GateSettings from "@/components/gate/GateSettings";
+import GateWebPage from "@/components/GateWebPage";
 
 export default function GateAdmin() {
-  return <GateSettings />;
+  return <GateWebPage path="/workflows" />;
 }

@@ -154,7 +154,7 @@ function Sidebar({
           portalLabel={gateSidebar ? "Gate Portal" : undefined}
           title={brand.name ?? "VNDRLY"}
         /></View>
-        {gateSidebar || inlineProfile ? <View style={{ position: "absolute", top: 0, right: headerSwitcher ? 8 : 0, flexDirection:"row", alignItems:"center" }}><GateHeaderActions count={notificationCount ?? 0} onNotifications={onOpenNotifications} />{headerSwitcher}</View> : headerSwitcher ? <View style={{marginRight:8}}>{headerSwitcher}</View> : <NotificationBell
+        {gateSidebar || inlineProfile ? <View style={{ position: "absolute", top: 0, right: headerSwitcher ? 8 : 0, flexDirection:"row", alignItems:"center" }}><GateHeaderActions count={notificationCount ?? 0} onNotifications={onOpenNotifications} />{headerSwitcher}</View> : headerSwitcher ? <View style={{position:"absolute",top:0,right:8}}>{headerSwitcher}</View> : <NotificationBell
           count={notificationCount ?? 0}
           onPress={onOpenNotifications}
           style={{ marginRight: 12 }}

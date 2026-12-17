@@ -599,7 +599,7 @@ describe("Work Hub conversations", () => {
     fireEvent.click(notice);
     const detail = screen.getByRole("dialog", { name: "Training renewal due" });
     const training = within(detail).getByRole("region", { name: "VNDRLY/U training option" });
-    expect(within(training).getByRole("link").getAttribute("href")).toBe("/work-hub/bundle/VUC001");
+    expect(within(training).getByRole("link").getAttribute("href")).toBe("/vndrly-u/bundle/VUC001");
     expect(within(training).getByRole("button", { name: "Enroll in VNDRLY/U" })).toBeTruthy();
     fireEvent.click(within(detail).getByRole("button", { name: "Update" }));
     const submit = within(detail).getByRole("button", { name: "Submit for verification" }) as HTMLButtonElement;
@@ -1365,15 +1365,15 @@ describe("Work Hub conversations", () => {
   });});
 
 describe("Work Hub home chrome", () => {
-  it("hosts the original Communications workspace before Tasks with search in its menu", async () => {
+  it("hosts the original Communications workspace with search in its menu and no moved assignment builder", async () => {
     window.history.replaceState(null, "", "/work-hub");
     mocks.request.mockImplementation(async (path: string) => path.startsWith("/home") ? { announcements: [], tasks: [], shifts: [], meetings: [] } : []);
     render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><ActivityWorkspace /></QueryClientProvider>);
     expect(screen.getByRole("heading", { name: "Workhub Dashboard" })).toBeTruthy();
     expect(screen.queryByRole("region", { name: "Today" })).toBeNull();
     const communications = screen.getByRole("region", { name: "Communications" });
-    const extras = screen.getByRole("region", { name: "Tasks" });
-    expect(communications.compareDocumentPosition(extras) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.queryByRole("region", { name: "Tasks" })).toBeNull();
+    expect(screen.queryByRole("region", { name: "Ticket Assignment Builder" })).toBeNull();
     expect(screen.queryByRole("region", { name: "Work Hub snapshot" })).toBeNull();
     expect(within(communications).getByRole("region", { name: "Conversation chooser" })).toBeTruthy();
     expect(within(communications).queryByRole("searchbox", { name: "Search Work Hub" })).toBeNull();
