@@ -1,3 +1,4 @@
+vi.mock("expo-router",()=>({router:{push:vi.fn(),replace:vi.fn()}}));
 import React from 'react';
 import {QueryClient,QueryClientProvider} from '@tanstack/react-query';
 import {afterEach,expect,it,vi} from 'vitest';

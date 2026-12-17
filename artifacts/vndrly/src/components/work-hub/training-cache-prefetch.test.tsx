@@ -52,11 +52,22 @@ it("keeps the baseline free of speculative data requests", () => {
   expect(state.fetchQuery).not.toHaveBeenCalled();
   expect(state.prefetchQuery).not.toHaveBeenCalled();
 });
-it("prefetches by default without a comparison selector", async () => {
-  window.history.replaceState({}, "", "/work-hub");
+it("prefetches on VNDRLY/U without a comparison selector", async () => {
+  window.history.replaceState({}, "", "/vndrly-u");
   render(<TrainingCachePrefetch />);
   await waitFor(() => expect(state.fetchQuery).toHaveBeenCalledOnce());
   expect(state.prefetchQuery).toHaveBeenCalledOnce();
+});
+it.each(["/work-hub","/site-security","/equipment-tracking","/workflows"])("leaves training reads off the %s product landing page",path=>{
+  window.history.replaceState({},"",path);
+  render(<TrainingCachePrefetch/>);
+  expect(state.fetchQuery).not.toHaveBeenCalled();
+  expect(state.prefetchQuery).not.toHaveBeenCalled();
+});
+it("preserves the existing behavior on Admin pages",async()=>{
+  window.history.replaceState({},"","/admin/tasks-crews");
+  render(<TrainingCachePrefetch/>);
+  await waitFor(()=>expect(state.fetchQuery).toHaveBeenCalledOnce());
 });
 it("does not infer team access from the user's account role", async () => {
   render(<TrainingCachePrefetch />);
@@ -65,7 +76,7 @@ it("does not infer team access from the user's account role", async () => {
 });
 it("starts the normal administrator team read without waiting behind home requests", () => {
   Object.assign(state.user, { availableMemberships: [{ id: 11, role: "admin" }] });
-  window.history.replaceState({}, "", "/work-hub");
+  window.history.replaceState({}, "", "/vndrly-u");
   state.fetchQuery.mockReturnValue(new Promise(() => {}));
   render(<TrainingCachePrefetch />);
   expect(state.prefetchQuery.mock.calls.map(([options]) => options.queryKey[1])).toEqual(["team", "safety-summary"]);

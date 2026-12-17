@@ -3,7 +3,7 @@ import { toolsForRealtime, VOICE_WORKFLOWS } from "./tool-packs";
 
 /** Internal pack selection/progress protocols are not user workflows. */
 export const INTERNAL_WORKFLOW_TOOLS = new Set(["select_tool_pack", "read_gate_task", "update_gate_task"]);
-export type CatalogWorkflow = { id:string; title:string; description:string; keywords:string[]; access:"admin"|"office"|"account"; category:string; toolName:string; action?:string; requiredFields:string[]; confirmation:boolean; mutating:boolean; packs:string[] };
+export type CatalogWorkflow = { id:string; title:string; description:string; keywords:string[]; access:"admin"|"office"|"account"; category:string; toolName:string; action?:string; requiredFields:string[]; confirmation:boolean; mutating:boolean; packs:string[]; destination?:string; steps?:string[] };
 const words=(value:string)=>value.replaceAll("_"," ").replace(/\bwork hub\b/g,"Work Hub");
 const title=(value:string)=>{const text=words(value);return text.charAt(0).toUpperCase()+text.slice(1);};
 function displayTitle(tool:AskVToolDefinition,action?:string){
@@ -25,6 +25,18 @@ function category(tool:AskVToolDefinition) {
   if (tool.workHubFamily==="administration" || /onboarding|account|subscription|invitation|import|staff_profile/.test(name))return "Admin";
   return "Work Hub";
 }
+export function productWorkflowDefinition(tool:AskVToolDefinition,action?:string){
+ const product=category(tool);
+ const paths:Record<string,string>={"Work Hub":"/work-hub","SiteCom":"/site-security","VNDRLY/U":"/vndrly-u","Equipment & Tracking":"/equipment-tracking"};
+ const destination=paths[product];if(!destination)return {};
+ const task=displayTitle(tool,action);
+ return {destination,steps:[
+  `Open ${product} and check the current company, access and selected record.`,
+  `Read the current ${product} record and available choices before preparing ${task.toLowerCase()}. Preserve existing values and ask for missing facts.`,
+  tool.mutating?`Prepare the exact change with ${words(tool.name)}${action?` (${words(action)})`:""}. Let the user review and correct the details, then obtain explicit confirmation before saving.`:`Run ${words(tool.name)}${action?` (${words(action)})`:""} with the user's requested filters and current authorized context.`,
+  tool.mutating?"Verify the saved canonical result. An opened page, prefilled form or pending request is not completion; reconcile uncertain results before retrying.":"Show the returned results and explain any missing or incomplete data. Reading never completes an assignment or changes a record.",
+ ]};
+}
 export function workflowCatalogForSession(session:{role?:string;membershipRole?:string|null}) {
   if(!["admin","partner","vendor","field_employee"].includes(session.role??""))return [];
   const packs=new Map<string,string[]>();
@@ -40,7 +52,7 @@ export function workflowCatalogForSession(session:{role?:string;membershipRole?:
       description:displayDescription(tool,action),
       keywords:[words(tool.name),tool.description,...(action?[words(action)]:[])],
       access:tool.companyAdminOnly ? "admin" as const : tool.roles.includes("field_employee")||tool.roles.includes("any") ? "account" as const : "office" as const,
-      category:category(tool),toolName:tool.name,...(action?{action}:{}),requiredFields:required.map(words),
+      ...productWorkflowDefinition(tool,action),category:category(tool),toolName:tool.name,...(action?{action}:{}),requiredFields:required.map(words),
       confirmation:tool.confirmation==="required",mutating:tool.mutating,packs:[...new Set(packs.get(tool.name)??[])],
     }));
   }).sort((a,b)=>a.title.localeCompare(b.title));

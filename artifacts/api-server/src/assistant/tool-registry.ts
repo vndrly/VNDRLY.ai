@@ -120,7 +120,7 @@ const TOOL_METADATA: Record<string, Partial<ToolMetadata>> = {
         confirmation: metadata.mutating ? "required" : "none",
         risk: metadata.mutating ? "high" : "read",
         pack: "screen",
-        auditTarget: name.includes("gate_location") ? "station" : name.includes("profile") ? "profile" : name.includes("file") ? "file" : name.includes("channel") ? "channel" : name.includes("task") ? "task" : name.includes("meeting") || name.includes("replay") ? "occurrence" : name.includes("export") ? "export" : "work_hub",
+        auditTarget: name.includes("equipment") ? "asset" : name.includes("gate_location") ? "station" : name.includes("profile") ? "profile" : name.includes("file") ? "file" : name.includes("channel") ? "channel" : name.includes("task") ? "task" : name.includes("meeting") || name.includes("replay") ? "occurrence" : name.includes("export") ? "export" : "work_hub",
         workHubFamily: metadata.family,
         companyAdminOnly: metadata.companyAdminOnly,
         authorityCapability: ["query_work_hub_availability","manage_work_hub_availability"].includes(name) ? "events.subscribe" : authorityCapabilityForWorkHubTool(metadata),
