@@ -27,7 +27,9 @@ it('shows the course immediately with its training action on the same page',()=>
 });
 
 it('shows shared courses under each certification, but only once in All courses',()=>{
- render(<VndrlyUCatalog kind="courses"/>);
+ const view=render(<VndrlyUCatalog kind="courses"/>);
+ expect(screen.queryByText('Course')).toBeNull();
+ for(const group of view.container.querySelectorAll('details')){group.open=true;fireEvent(group,new Event('toggle'));}
  expect(screen.getAllByText('Course')).toHaveLength(2);
  fireEvent.click(screen.getByRole('button',{name:'All courses'}));
  expect(screen.getAllByRole('button',{name:'Course'})).toHaveLength(1);

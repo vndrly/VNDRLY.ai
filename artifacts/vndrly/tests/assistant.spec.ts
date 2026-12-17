@@ -1267,14 +1267,19 @@ describe("knowledge corpus references the live app", () => {
   // Pull every `<Route path="…">` literal out of App.tsx. Wildcard
   // catch-alls (`/*splat`) are excluded — they would trivially match
   // every doc URL and defeat the lint.
-  const ROUTE_PATTERNS: string[] = (() => {
-    const out = new Set<string>();
+  const ROUTE_PATTERNS: Array<string | RegExp> = (() => {
+    const out = new Set<string | RegExp>();
     const re = /<Route\s+[^>]*path="([^"]+)"/g;
     let m: RegExpExecArray | null;
     while ((m = re.exec(APP_TSX)) !== null) {
       const p = m[1];
       if (p.includes("*")) continue;
       out.add(p);
+    }
+    // Product workspaces also use bounded regular-expression routes.
+    const regexRoute = /<Route\s+path=\{\/(.+)\/\}/g;
+    while ((m = regexRoute.exec(APP_TSX)) !== null) {
+      out.add(new RegExp(m[1]));
     }
     return [...out];
   })();
@@ -1288,7 +1293,8 @@ describe("knowledge corpus references the live app", () => {
   // Wouter-style path matcher: tokenize by "/", compare segment by
   // segment, and treat any `:param` placeholder on either side as a
   // wildcard for that segment.
-  function urlMatchesRoute(url: string, route: string): boolean {
+  function urlMatchesRoute(url: string, route: string | RegExp): boolean {
+    if (route instanceof RegExp) return route.test(url);
     const u = url.split("/").filter(Boolean);
     const r = route.split("/").filter(Boolean);
     if (u.length !== r.length) return false;

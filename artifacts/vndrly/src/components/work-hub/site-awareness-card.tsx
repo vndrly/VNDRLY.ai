@@ -1,3 +1,4 @@
+import {useAskVSurfaceControls} from "@/hooks/use-askv-surface-controls";
 import { useState } from "react";
 import { Eye, Maximize2, Minimize2, Volume2, VolumeX } from "lucide-react";
 import { useGateSelectorOptions } from "@/hooks/use-gate-selector-options";
@@ -19,8 +20,8 @@ export default function SiteAwarenessCard() {
   const [modalExpanded,setModalExpanded] = useState(false);
   const [cameraSound,setCameraSound] = useState<Record<string,boolean>>({});
   const brand=useBrand();
-  const registry=useAwarenessCameras(choices.data?.sites??[]);
   const selectedSite=choices.data?.gates.find(gate=>gate.id===gateId)?.siteId;
+  const registry=useAwarenessCameras((choices.data?.sites??[]).filter(site=>!selectedSite||site.id===selectedSite));
   const cameras=registry.cameras.filter(camera=>!selectedSite||camera.siteId===selectedSite);
   const maxViews=cameras.length?Math.min(4,cameras.length):4;
   const visibleCount=Math.min(Number(count),maxViews);
@@ -28,6 +29,13 @@ export default function SiteAwarenessCard() {
   const modalCamera=openCamera===null?undefined:cameraAt(openCamera);
   const options = (choices.data?.sites ?? []).flatMap(site =>
     (choices.data?.gates ?? []).filter(gate => gate.siteId === site.id).map(gate => ({value:gate.id,label:`${site.name} | ${gate.name}`})));
+  useAskVSurfaceControls(()=>[
+    {id:"awareness-gate",label:"Site | Gate",kind:"choice",value:gateId,options:["",...options.map(option=>option.value)],run:value=>{setGateId(value);return {ok:true,message:"Site awareness selection changed."};}},
+    {id:"awareness-count",label:"Camera view count",kind:"choice",value:String(visibleCount),options:Array.from({length:maxViews},(_,i)=>String(i+1)),run:value=>{setCount(value);return {ok:true,message:"Camera count changed."};}},
+    {id:"awareness-fullscreen",label:"Site awareness fullscreen",kind:"choice",value:expanded?"on":"off",options:["on","off"],run:value=>{setExpanded(value==="on");return {ok:true,message:"Site awareness view changed."};}},
+    ...Array.from({length:visibleCount},(_,index)=>({id:`awareness-camera-${index+1}`,label:`Camera view ${index+1}`,kind:"choice" as const,value:cameraAt(index)?.id,options:cameras.map(camera=>camera.id),run:(value:string)=>{setSelectedCameras(previous=>{const next=[...previous];next[index]=value;return next;});return {ok:true,message:"Camera source selected. Playback availability remains shown on screen."};}})),
+    {id:"awareness-open",label:"Open a camera in larger view",kind:"choice",options:Array.from({length:visibleCount},(_,i)=>String(i+1)),run:value=>{setModalExpanded(false);setOpenCamera(Number(value)-1);return {ok:true,message:"Camera viewer opened."};}},
+  ]);
   return <SiteComFullscreen expanded={expanded} onExit={()=>setExpanded(false)} title="Site awareness" icon={Eye}><section className={`hub-home-card hub-site-awareness${expanded ? " hub-site-awareness-expanded" : ""}`} aria-label="Site awareness">
     <header className="hub-site-awareness-heading">
       <div className="app-card-heading"><Eye aria-hidden="true" /><h2>Site awareness</h2></div>
@@ -53,8 +61,8 @@ export default function SiteAwarenessCard() {
     <Dialog open={openCamera!==null} onOpenChange={open=>{if(!open)setOpenCamera(null);}}>
       <VendorEditFlyout className={`hub-site-camera-modal${modalExpanded?" hub-site-camera-modal-expanded":""}`} title={modalCamera?.name??"Camera view"} description={modalCamera?.demo?undefined:modalCamera?.siteName} logoSrc={brand.logoSquareUrl||brand.logoUrl||undefined} logoAlt={`${brand.name??"Company"} logo`} onClose={()=>setOpenCamera(null)} protectDraft={false} showCloseButton={false}
         dismissLabel="Close" headerAction={<div className="hub-site-camera-modal-controls">
-          <SiteComMiniButton aria-label={modalExpanded?"Exit camera fullscreen":"Expand camera to full screen"} aria-pressed={modalExpanded} icon={modalExpanded?<Minimize2 />:<Maximize2 />} onClick={()=>setModalExpanded(value=>!value)} />
-          <SiteComMiniButton aria-label={modalCamera&&cameraSound[modalCamera.id]?"Mute camera sound":"Unmute camera sound"} aria-pressed={Boolean(modalCamera&&cameraSound[modalCamera.id])} icon={modalCamera&&cameraSound[modalCamera.id]?<Volume2 />:<VolumeX />} onClick={()=>{if(modalCamera)setCameraSound(current=>({...current,[modalCamera.id]:!current[modalCamera.id]}));}} />
+          <SiteComMiniButton id="awareness-modal-fullscreen" data-askv-action="activate" data-askv-saves="false" aria-label={modalExpanded?"Exit camera fullscreen":"Expand camera to full screen"} aria-pressed={modalExpanded} icon={modalExpanded?<Minimize2 />:<Maximize2 />} onClick={()=>setModalExpanded(value=>!value)} />
+          <SiteComMiniButton id="awareness-modal-sound" data-askv-action="activate" data-askv-saves="false" aria-label={modalCamera&&cameraSound[modalCamera.id]?"Mute camera sound":"Unmute camera sound"} aria-pressed={Boolean(modalCamera&&cameraSound[modalCamera.id])} icon={modalCamera&&cameraSound[modalCamera.id]?<Volume2 />:<VolumeX />} onClick={()=>{if(modalCamera)setCameraSound(current=>({...current,[modalCamera.id]:!current[modalCamera.id]}));}} />
         </div>}>
         <div className="hub-site-camera-large"><AwarenessCameraView key={modalCamera?.id??"empty"} camera={modalCamera} large muted={!modalCamera||!cameraSound[modalCamera.id]} /></div>
       </VendorEditFlyout>
