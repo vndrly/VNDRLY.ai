@@ -1,0 +1,26 @@
+.workflows-page { max-width: none; margin: 0; gap: 12px; font-family: Inter, sans-serif; }
+.workflows-page[data-embedded] { min-height:100dvh; box-sizing:border-box; padding:8px; background:#3a3d42; }
+body:has(.workflows-page[data-embedded]),#root:has(.workflows-page[data-embedded]) { background:#3a3d42!important; }
+.workflows-heading { display:flex; align-items:center; gap:8px; margin-bottom:8px; }
+.workflows-heading > svg { width:20px; height:20px; color:var(--brand-primary); flex-shrink:0; }
+.workflows-heading h1 { margin:0; font-size:24px; line-height:32px; font-weight:700; }
+.workflows-page .hub-home-card { padding:8px 12px 0; background:#242426; border-radius:12px; }
+.workflows-page .hub-card-heading h2 { font:700 17px/22px Inter,sans-serif; margin:0; }
+.workflows-page .hub-card-heading { padding-bottom:8px; }
+.workflows-page .hub-card-icon, .workflows-page .hub-card-icon svg { width:20px; height:20px; }
+.workflows-page .hub-home-row { box-sizing:border-box; height:32px; min-height:32px; padding-block:0; text-decoration:none; }
+.workflows-page :is(.vendor-mini-card-button,.sitecom-mini-button) { height:32px; min-height:32px; font:400 12px/normal Inter,sans-serif; }
+.workflow-registry { padding-bottom:8px!important; }
+.workflow-registry-filters { display:grid; grid-template-columns:minmax(180px,1fr) repeat(3,minmax(110px,auto)); gap:8px; }
+.workflow-registry-search { position:relative; min-width:0; }
+.workflow-registry-search > svg { position:absolute; left:12px; top:10px; width:16px; height:16px; color:#aaa; }
+.workflow-registry-search input { width:100%; padding-left:36px; }
+.workflow-result-count { font-size:12px; color:#aaa; margin:8px 0; }
+.workflow-registry-list { list-style:none; padding:0; margin:0; }
+.workflow-registry-row { display:flex; gap:12px; align-items:center; width:100%; padding:10px 0; border-top:1px solid #3a3a3a; text-align:left; color:inherit; }
+.workflow-registry-row > span:first-child { flex:1; min-width:0; }
+.workflow-registry-row strong { display:block; font:400 14px/20px Inter,sans-serif; }
+.workflow-registry-row small { display:block; margin-top:3px; color:#aaa; font:400 12px/17px Inter,sans-serif; }
+.workflow-registry-row:hover { color:var(--brand-primary); }
+.workflow-usage { font:400 12px Inter,sans-serif; color:#aaa; white-space:nowrap; }
+@media(max-width:700px) { .workflow-registry-filters { grid-template-columns:1fr 1fr; }.workflow-registry-search { grid-column:1/-1; } }

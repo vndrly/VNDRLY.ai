@@ -43,7 +43,7 @@ it('cancels the centered selector without navigating',()=>{
  render(<SectionDropdown label="Open workspace menu" items={items} activeKey="gate" onSelect={select}/>);
  fireEvent.click(screen.getByTestId('section-dropdown'));
  expect(screen.getByRole('dialog',{name:'Open workspace menu'})).toBeTruthy();
- fireEvent.click(screen.getByTestId('modal-safe-cancel'));
+ fireEvent.click(screen.getByLabelText('Dismiss Open workspace menu'));
  expect(screen.queryByRole('dialog',{name:'Open workspace menu'})).toBeNull();
  expect(select).not.toHaveBeenCalled();
 });
@@ -53,6 +53,6 @@ it('shows Ask V in the trigger and selected option instead of SiteCom',()=>{
  render(<SectionDropdown label="Open workspace menu" items={[...items,askv]} activeKey="askv" onSelect={()=>{}}/>);
  expect(screen.getByTestId('section-dropdown').textContent).toContain('Ask V');
  fireEvent.click(screen.getByTestId('section-dropdown'));
- expect(getComputedStyle(screen.getByTestId('section-dropdown-option-askv')).backgroundColor).toBe('rgb(48, 50, 54)');
- expect(getComputedStyle(screen.getByTestId('section-dropdown-option-gate')).backgroundColor).toBe('rgb(36, 36, 38)');
+ expect(getComputedStyle(screen.getByTestId('section-dropdown-option-askv')).backgroundColor).toBe('rgb(48, 48, 52)');
+ expect(getComputedStyle(screen.getByTestId('section-dropdown-option-gate')).backgroundColor).toBe('rgb(48, 48, 52)');
 });

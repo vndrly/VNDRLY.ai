@@ -1,19 +1,23 @@
+import {QueryClient,QueryClientProvider} from "@tanstack/react-query";
+vi.mock("expo-camera",()=>({CameraView:()=>null,useCameraPermissions:()=>[null,vi.fn()]}));
+vi.mock("@/lib/native-document-picker",()=>({getDocumentAsync:vi.fn()}));
+vi.mock("expo-file-system",()=>({File:class {},Paths:{cache:"file:///cache"}}));
 vi.mock("./WorkHubChannelMembers", () => ({ default: () => null }));
 vi.mock("./WorkHubMessageReactions", () => ({ default: () => null }));
 import React from "react";
-import { cleanup, fireEvent, render, screen, waitFor, act } from "@testing-library/react";
+import { cleanup, fireEvent, render as renderWithoutProviders, screen, waitFor, act } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 const env = vi.hoisted(() => ({ api: vi.fn(), generation: 1, user: { id: 7, vendorId: 9, activeMembershipId: 10 }, confirm: null as null | (() => void) }));
-vi.mock("@/lib/api", () => ({ apiFetch: env.api }));
+vi.mock("@/lib/api", () => ({ apiFetch: (path:string,...args:unknown[]) => path==="/api/work-hub/preferences" ? Promise.resolve({drafts:{},pinned:[],order:[],favorites:[],muted:[]}) : path.endsWith("/members") ? Promise.resolve([]) : env.api(path,...args) }));
 vi.mock("@/lib/auth", () => ({ captureAuthScope: () => ({ generation: env.generation }), isAuthScopeCurrent: (scope: any) => scope.generation === env.generation }));
 vi.mock("@/hooks/use-auth", () => ({ useAuth: () => ({ user: env.user }) }));
 vi.mock("@/hooks/useColors", () => ({ useColors: () => ({}) }));
 vi.mock("@react-native-async-storage/async-storage", () => ({ default: { getItem: async () => null, setItem: async () => undefined } }));
 vi.mock("@/lib/work-hub-queue-runtime", () => ({ isOfflineWorkHubFailure: () => false, queueNativeWorkHubRequest: vi.fn() }));
-vi.mock("react-native", () => ({
+vi.mock("react-native", async () => ({ ...(await vi.importActual<typeof import("react-native")>("react-native-web")),
   ScrollView: ({ children, style }: any) => <div data-layout={JSON.stringify(style)}>{children}</div>,
   View: ({ children, style }: any) => <div data-layout={JSON.stringify(style)}>{children}</div>, Text: ({ children }: any) => <span>{children}</span>,
-  Pressable: ({ children, onPress, disabled }: any) => <button onClick={onPress} disabled={disabled}>{children}</button>,
+  Pressable: ({ children, onPress, disabled, accessibilityLabel }: any) => <button aria-label={accessibilityLabel} onClick={onPress} disabled={disabled}>{children}</button>,
   TextInput: ({ value, onChangeText, accessibilityLabel, editable }: any) => <input aria-label={accessibilityLabel} value={value} disabled={editable === false} onChange={e => onChangeText(e.target.value)} />,
   Alert: { alert: (_title: string, _body: string, buttons: any[]) => { env.confirm = buttons[1].onPress; } },
 }));
@@ -41,10 +45,10 @@ it("retries an uncertain edit with the original target, version, body and UUID",
   let refused = false;
   env.api.mockImplementation(async (_path, options) => { if (options?.method === "PATCH" && !refused) { refused = true; throw new Error("Dropped response"); } return options?.method === "PATCH" ? receipt(options) : options?.method ? {} : [message]; });
   render(<WorkHubConversation channel={channel} onClose={() => {}} />);
-  fireEvent.click(await screen.findByText("Edit"));
+  fireEvent.click(await screen.findByRole("button",{name:"Edit",exact:true}));
   fireEvent.change(screen.getByLabelText("Message"), { target: { value: "Reviewed edit" } });
-  fireEvent.click(screen.getByText("Save edit"));
-  fireEvent.click(await screen.findByText("Retry original request"));
+  fireEvent.click(screen.getByRole("button",{name:"Save edit",exact:true}));
+  fireEvent.click(await screen.findByRole("button",{name:"Retry original request",exact:true}));
   await waitFor(() => expect(env.api.mock.calls.filter(c => c[1]?.method === "PATCH")).toHaveLength(2));
   const calls = env.api.mock.calls.filter(c => c[1]?.method === "PATCH");
   expect(calls[1]).toEqual(calls[0]);
@@ -55,9 +59,9 @@ it("retries a delete with the original UUID rather than a second delete intent",
   let refused = false;
   env.api.mockImplementation(async (_path, options) => { if (options?.method === "DELETE" && !refused) { refused = true; throw new Error("Dropped response"); } return options?.method === "DELETE" ? receipt(options) : options?.method ? {} : [message]; });
   render(<WorkHubConversation channel={channel} onClose={() => {}} />);
-  fireEvent.click(await screen.findByText("Delete"));
+  fireEvent.click(await screen.findByRole("button",{name:"Delete",exact:true}));
   act(() => env.confirm?.());
-  fireEvent.click(await screen.findByText("Retry original request"));
+  fireEvent.click(await screen.findByRole("button",{name:"Retry original request",exact:true}));
   await waitFor(() => expect(env.api.mock.calls.filter(c => c[1]?.method === "DELETE")).toHaveLength(2));
   const calls = env.api.mock.calls.filter(c => c[1]?.method === "DELETE");
   expect(calls[1]).toEqual(calls[0]);
@@ -76,12 +80,12 @@ it("fences a delayed old account read and resets pending identity on channel swi
 it("retains original edit when a success response does not match its saved operation", async () => {
   env.api.mockImplementation(async (_path, options) => options?.method === "PATCH" ? { ...receipt(options), operationId: "unrelated-operation" } : options?.method ? {} : [message]);
   render(<WorkHubConversation channel={channel} onClose={() => {}} />);
-  fireEvent.click(await screen.findByText("Edit"));
+  fireEvent.click(await screen.findByRole("button",{name:"Edit",exact:true}));
   fireEvent.change(screen.getByLabelText("Message"), { target: { value: "Reviewed edit" } });
-  fireEvent.click(screen.getByText("Save edit"));
-  expect(await screen.findByText("Retry original request")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button",{name:"Save edit",exact:true}));
+  expect(await screen.findByRole("button",{name:"Retry original request",exact:true})).toBeTruthy();
   expect((screen.getByLabelText("Message") as HTMLInputElement).value).toBe("Reviewed edit");
-  fireEvent.click(screen.getByText("Retry original request"));
+  fireEvent.click(screen.getByRole("button",{name:"Retry original request",exact:true}));
   await waitFor(() => expect(env.api.mock.calls.filter(c => c[1]?.method === "PATCH")).toHaveLength(2));
   const calls = env.api.mock.calls.filter(c => c[1]?.method === "PATCH");
   expect(calls[1]).toEqual(calls[0]);
@@ -98,16 +102,18 @@ it("retains the exact unresolved operation when retry authority is denied", asyn
     return options?.method ? {} : [message];
   });
   render(<WorkHubConversation channel={channel} onClose={() => {}} />);
-  fireEvent.click(await screen.findByText("Edit"));
+  fireEvent.click(await screen.findByRole("button",{name:"Edit",exact:true}));
   fireEvent.change(screen.getByLabelText("Message"), { target: { value: "Reviewed edit" } });
-  fireEvent.click(screen.getByText("Save edit"));
-  fireEvent.click(await screen.findByText("Retry original request"));
+  fireEvent.click(screen.getByRole("button",{name:"Save edit",exact:true}));
+  fireEvent.click(await screen.findByRole("button",{name:"Retry original request",exact:true}));
   await waitFor(() => expect(env.api.mock.calls.filter(c => c[1]?.method === "PATCH")).toHaveLength(2));
-  expect(screen.getByText("Retry original request")).toBeTruthy();
+  expect(screen.getByRole("button",{name:"Retry original request",exact:true})).toBeTruthy();
   expect((screen.getByLabelText("Message") as HTMLInputElement).disabled).toBe(true);
-  fireEvent.click(screen.getByText("Retry original request"));
+  fireEvent.click(screen.getByRole("button",{name:"Retry original request",exact:true}));
   await waitFor(() => expect(env.api.mock.calls.filter(c => c[1]?.method === "PATCH")).toHaveLength(3));
   const calls = env.api.mock.calls.filter(c => c[1]?.method === "PATCH");
   expect(calls[1]).toEqual(calls[0]);
   expect(calls[2]).toEqual(calls[0]);
 });
+
+function render(ui:React.ReactNode){const client=new QueryClient({defaultOptions:{queries:{retry:false}}});return renderWithoutProviders(ui,{wrapper:({children})=><QueryClientProvider client={client}>{children}</QueryClientProvider>});}

@@ -46,6 +46,6 @@ it('opens the saved section immediately on resume without starting or writing pr
 it('returns a completed H2S learner to the certification assessment without another save',()=>{
  state.data.progress={sessionId:'s1',updatedAt:'2026-12-15T10:00:00Z',reviewed:['s1'],responses:{q1:{attempts:[{correct:true}]}}};
  render(<CatalogTrainingButton id="VUC003-C02"/>);
- expect(screen.getByRole('link',{name:'Course complete · Return to certification'}).getAttribute('href')).toBe('/work-hub/bundle/VUC003');
+ expect(screen.getByRole('link',{name:'Course complete · Return to certification'}).getAttribute('href')).toBe('/vndrly-u/bundle/VUC003');
  expect(state.send).not.toHaveBeenCalled();
 });

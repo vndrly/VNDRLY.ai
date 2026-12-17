@@ -123,8 +123,9 @@ describe("mobile meeting replay", () => {
 
   it("assigns required catch-up from the host controls", async () => {
     render(<MeetingReplayWorkspace occurrenceId="meeting-a" meeting={meeting} />);
-    await screen.findByText("Assign catch-up");
-    fireEvent.click(screen.getByRole("button", { name: "Select Susie" }));
+    fireEvent.click(await screen.findByRole("button",{name:/Assign catch-up/}));
+    fireEvent.click(screen.getByRole("button",{name:"Attendee"}));
+    fireEvent.click(screen.getByRole("button",{name:"Susie"}));
     fireEvent.click(screen.getByRole("button", { name: "Assign" }));
     await waitFor(() => expect(env.apiFetch).toHaveBeenCalledWith(
       "/api/work-hub/meetings/meeting-a/replay/assignments",
@@ -135,7 +136,7 @@ describe("mobile meeting replay", () => {
   it("opens a shared replay file through the protected native sharing flow", async () => {
     render(<MeetingReplayWorkspace occurrenceId="meeting-a" meeting={meeting} />);
     await screen.findByText("receipt.pdf");
-    fireEvent.click(screen.getByRole("button", { name: "Open shared file" }));
+    fireEvent.click(screen.getByRole("link", { name: "Open shared file" }));
     await waitFor(() => expect(env.shareReplay).toHaveBeenCalledWith(expect.objectContaining({
       occurrenceId: "meeting-a",
       replayEventId: "file-event",

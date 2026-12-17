@@ -47,7 +47,7 @@ describe("Profile return navigation", () => {
 
   it("Profile uses the shared Gate back navigation", () => {
     expect(readApp("(tabs)/profile.tsx")).toMatch(
-      /<GatePage\b[^>]*title=\{c\("My Profile", "Mi perfil"\)\}\s+back\b/,
+      /<Frame\b[^>]*title=\{c\("My Profile", "Mi perfil"\)\}\s+back\b/,
     );
     const shared = fs.readFileSync(
       path.resolve(__dirname, "../../components/gate/GateChrome.tsx"),

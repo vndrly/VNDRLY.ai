@@ -12,7 +12,7 @@ import ProfileCredentials from "./profile-credentials";
 
 afterEach(() => {cleanup();training.items=[];vi.restoreAllMocks();});
 const item = (id:string,title:string,status:string,extra:Record<string,unknown>={}) => ({
-  instanceId:id,title,kind:"training",assignment:{status},href:`/work-hub/training/${id}`,...extra,
+  instanceId:id,title,kind:"training",assignment:{status},href:`/vndrly-u/training/${id}`,...extra,
 });
 
 it("puts assigned training above the certifications header and completed VNDRLY below industry", () => {

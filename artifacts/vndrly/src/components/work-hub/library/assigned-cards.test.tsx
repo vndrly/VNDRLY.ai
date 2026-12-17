@@ -6,7 +6,7 @@ vi.mock("./use-library",()=>({useLibrary:(_path:string,parse:(data:unknown)=>unk
 vi.mock("react-i18next",()=>({useTranslation:()=>({t:(key:string)=>key,i18n:{language:"en"}})}));
 afterEach(cleanup);
 const id=(n:number)=>`10000000-0000-4000-8000-${String(n).padStart(12,"0")}`;
-function item(n:number,title:string,extra:Record<string,unknown>={}){return {instanceId:id(n),title,kind:"training",href:`/work-hub/training/${id(n)}`,assignment:{assignmentId:id(n+1000),sourceItemId:id(n+2000),membershipId:1,contentVersion:1,status:"assigned",assignedAt:"2026-11-01T00:00:00Z",dueAt:"2026-12-01T00:00:00Z"},...extra};}
+function item(n:number,title:string,extra:Record<string,unknown>={}){return {instanceId:id(n),title,kind:"training",href:`/vndrly-u/training/${id(n)}`,assignment:{assignmentId:id(n+1000),sourceItemId:id(n+2000),membershipId:1,contentVersion:1,status:"assigned",assignedAt:"2026-11-01T00:00:00Z",dueAt:"2026-12-01T00:00:00Z"},...extra};}
 const certA={id:id(100),title:"Certification A"},certB={id:id(101),title:"Certification B"};
 function expand(label:string){const summary=screen.getByText(label,{exact:true});fireEvent.click(summary);return within(summary.closest("details")!);}
 it("keeps standalone courses in Additional training without inventing a certification",()=>{

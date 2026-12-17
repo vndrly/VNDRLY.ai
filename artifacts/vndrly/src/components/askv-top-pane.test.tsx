@@ -194,7 +194,7 @@ it("preserves an explicitly opened AskV panel between Work Hub pages", () => {
  env.page = "/work-hub/calendar";
  const view = mountOpen();
 
- for (const path of ["/work-hub/profile", "/work-hub/chat", "/work-hub", "/work-hub/library/123"]) {
+ for (const path of ["/work-hub/profile", "/work-hub/chat", "/work-hub"]) {
    env.page = path;
    view.rerender(<><CombinedAskVControl/><AskVTopPane/></>);
    expect(screen.getByTestId("askv-top-conversation")).toBeTruthy();
@@ -242,4 +242,15 @@ it("opens an Autoflow in the modal and submits its guidance request once", async
   act(() => window.dispatchEvent(new CustomEvent("vndrly-guidance-askv", { detail: { modal: true, workflowPrompt: "Guide the saved handoff at gate-1" } })));
   await waitFor(() => expect(screen.getByTestId("shared-assistant-panel")).toBeTruthy());
   expect(env.sendText).toHaveBeenCalledExactlyOnceWith("Guide the saved handoff at gate-1");
+});
+it("launches an embedded iOS workflow through the existing native V conversation", async () => {
+ const postMessage=vi.fn();
+ Object.defineProperty(window,"ReactNativeWebView",{configurable:true,value:{postMessage}});
+ try{
+  render(<AskVTopPane/>);
+  act(()=>window.dispatchEvent(new CustomEvent("vndrly-guidance-askv",{detail:{modal:true,workflowPrompt:"Guide the selected workflow"}})));
+  await waitFor(()=>expect(postMessage).toHaveBeenCalledOnce());
+  expect(JSON.parse(postMessage.mock.calls[0][0])).toMatchObject({type:"gate-companion-send",text:"Guide the selected workflow"});
+  expect(env.sendText).not.toHaveBeenCalled();
+ }finally{delete (window as Window & {ReactNativeWebView?:unknown}).ReactNativeWebView;}
 });

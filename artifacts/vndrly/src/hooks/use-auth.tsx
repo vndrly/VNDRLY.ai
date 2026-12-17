@@ -262,7 +262,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       activeController = controller;
       // Session verification can include several authorized-context reads on a remote DB.
       // Allow that response to finish before treating it as a transient outage.
-      const timeout = setTimeout(() => controller.abort(), 20000);
+      let timeout: ReturnType<typeof setTimeout> | undefined;
+      const deadline = new Promise<never>((_resolve, reject) => {
+        timeout = setTimeout(() => {
+          controller.abort();
+          reject(new DOMException("Session verification timed out", "TimeoutError"));
+        }, 20000);
+      });
       // A sign-out made with no connection reaches the server before its session is trusted again.
       const settled = signOutOwed()
         ? fetch(`${BASE}/api/auth/logout`, { method: "POST", credentials: "include", signal: controller.signal }).then((r) => {
@@ -270,7 +276,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             oweSignOut(false);
           })
         : Promise.resolve();
-      void settled.then(() => {
+      const verification = settled.then(() => {
         const request = fetch(`${BASE}/api/auth/me`, { credentials: "include", cache: "no-store", signal: controller.signal });
         startArmedWorkHubHomeReads();
         return request;
@@ -280,8 +286,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (r.ok && !heldGateSignIn()) return r.json();
         const body = r.ok ? {} : await readAuthErrorBody(r);
         throw new AuthApiError(r.ok ? 401 : r.status, body, "Not authenticated");
-      })
-      .then((data) => {
+      });
+      // Bound the promise as well as the network request: a transport wrapper
+      // or stalled body reader may never reject when its signal is aborted.
+      void Promise.race([verification, deadline]).then((data) => {
         if(!active || authGeneration.current!==generation)return;
         const next = fromResponse(data);
         lastVerifiedAt = Date.now();
@@ -315,7 +323,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
               refused = failure instanceof AuthApiError && failure.status === 401;
             }
           }
-          await releaseGateSignIn(refused).catch(() => undefined);
+          // A server refusal is final even if this browser's encrypted storage
+          // is blocked. Clear the in-memory offline password synchronously and
+          // let persistence finish without keeping the router in bootstrap.
+          void releaseGateSignIn(refused).catch(() => undefined);
           if(!active || authGeneration.current!==generation)return;
           deactivateWebFleetOffline();setUser(null);setIsLoading(false);retryDelay=1000;return;
         }

@@ -1,3 +1,6 @@
+vi.mock("@/lib/native-document-picker",()=>({getDocumentAsync:vi.fn()}));
+vi.mock("expo-file-system",()=>({File:class {},Paths:{cache:"file:///cache"}}));
+vi.mock("@/hooks/use-auth",()=>({useAuth:()=>({user:{id:7,role:"vendor",vendorId:9,activeMembershipId:10}})}));
 import React from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import {
@@ -21,7 +24,7 @@ vi.mock("@/lib/notificationBadge", () => ({ syncAppIconBadge: syncBadge }));
 vi.mock("@/lib/notificationSounds", () => ({ stopBellTolling: vi.fn() }));
 vi.mock("@expo/vector-icons", () => ({ Feather: () => null }));
 vi.mock("@/components/AdaptiveNavigationShell", () => ({ REGULAR_NAVIGATION_BREAKPOINT: 768 }));
-vi.mock("react-native-svg", () => ({ default: () => null, Defs: () => null, LinearGradient: () => null, Rect: () => null, Stop: () => null }));
+vi.mock("react-native-svg", () => ({ default: () => null, Path: () => null, Polyline: () => null, Polygon: () => null, Ellipse: () => null, Circle: () => null, G: () => null, Line: () => null, Defs: () => null, LinearGradient: () => null, Rect: () => null, Stop: () => null }));
 vi.mock("@/hooks/useColors", () => ({
   useColors: () => ({ primary: "orange", card: "white" }),
 }));

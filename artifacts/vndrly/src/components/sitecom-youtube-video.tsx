@@ -1,11 +1,14 @@
 import { useEffect, useRef } from "react";
 import { loadYouTubeDemoAPI, type DemoPlayer } from "@/lib/youtube-demo-player";
 
-export default function SiteComYouTubeVideo({ id, title, attach, onState, onError }: {
+export default function SiteComYouTubeVideo({ id, title, attach, onState, onError, muted = true }: {
   id: string; title: string; attach: (player: DemoPlayer | null) => void;
-  onState: (playing: boolean) => void; onError: (message: string) => void;
+  onState: (playing: boolean) => void; onError: (message: string) => void; muted?: boolean;
 }) {
   const host = useRef<HTMLDivElement>(null);
+  const playerRef = useRef<DemoPlayer | null>(null);
+  const mutedRef = useRef(muted); mutedRef.current = muted;
+  useEffect(() => { if(muted) playerRef.current?.mute(); else playerRef.current?.unMute(); }, [muted]);
   const callbacks = useRef({ attach, onState, onError });
   callbacks.current = { attach, onState, onError };
   useEffect(() => {
@@ -20,13 +23,14 @@ export default function SiteComYouTubeVideo({ id, title, attach, onState, onErro
         events: {
           onReady: event => {
             if (closed) return;
-            event.target.mute();
+            playerRef.current = event.target;
+            if(mutedRef.current) event.target.mute(); else event.target.unMute();
             const frame = host.current?.querySelector("iframe");
             if (frame) { frame.title = `${title} recorded demo`; frame.referrerPolicy = "strict-origin-when-cross-origin"; }
             callbacks.current.attach(event.target);
             event.target.playVideo();
             // Source music is never used in the truck-sound demonstration.
-            timer = window.setInterval(() => { if (!closed && player && !player.isMuted()) player.mute(); }, 100);
+            timer = window.setInterval(() => { if (!closed && mutedRef.current && player && !player.isMuted()) player.mute(); }, 100);
           },
           onStateChange: event => { if (!closed) callbacks.current.onState(event.data === 1); },
           onError: () => { if (!closed) callbacks.current.onError("Video unavailable — open source to check availability"); },
@@ -34,7 +38,7 @@ export default function SiteComYouTubeVideo({ id, title, attach, onState, onErro
         },
       });
     }).catch(() => { if (!closed) callbacks.current.onError("YouTube player could not load"); });
-    return () => { closed = true; clearInterval(timer); callbacks.current.attach(null); player?.mute(); player?.destroy(); mount.remove(); };
+    return () => { closed = true; playerRef.current = null; clearInterval(timer); callbacks.current.attach(null); player?.mute(); player?.destroy(); mount.remove(); };
   }, [id, title]);
   return <div className="sitecom-youtube-player" ref={host} />;
 }

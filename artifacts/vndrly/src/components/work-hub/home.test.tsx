@@ -49,20 +49,24 @@ describe("Work Hub home", () => {
     }}));
     vi.stubGlobal("fetch", mocks.fetch);
   });
-  it("shows the current Work Hub cards and keeps creation out of My Tasks", async () => {
+  it("keeps the assignment row in the calendar without a standalone assignment card", async () => {
     mount();
     expect(await screen.findByRole("region", {name:"Communications"})).toBeTruthy();
-    expect(screen.getByRole("heading", {name:"Tasks"})).toBeTruthy();
+    expect(screen.queryByRole("heading", {name:"Ticket Assignment Builder"})).toBeNull();
     expect(screen.queryByRole("heading", {name:"Today"})).toBeNull();
     expect(screen.queryByRole("heading", {name:"Shifts"})).toBeNull();
-    expect(within(screen.getByText("My Tasks").closest("[data-slot=card]") as HTMLElement).queryByRole("button", {name:"Create task"})).toBeNull();
+    expect(screen.getByRole("button",{name:"My Ticket Assignments"})).toBeTruthy();
+    expect(document.querySelector(".hub-my-tasks-heading")).toBeNull();
   });
-  it("offers company managers task creation on the dashboard", async () => {
-    mocks.user = {...mocks.user, vendorRole:"office"};
+  it("keeps the moved Ticket Assignment Builder off the dashboard for admins", () => {
+    mocks.user = {...mocks.user, vendorRole:"office",availableMemberships:[{id:3,role:"admin"}]};
     mount();
-    fireEvent.click(await screen.findByRole("button", {name:"Create task"}));
-    expect(await screen.findByRole("dialog")).toBeTruthy();
-    expect(await screen.findByLabelText("Title")).toBeTruthy();
+    expect(screen.queryByRole("region",{name:"Ticket Assignment Builder"})).toBeNull();
+  });
+  it("hides Ticket Assignment Builder from office staff without admin membership",()=>{
+    mocks.user={...mocks.user,vendorRole:"office"};
+    mount();
+    expect(screen.queryByRole("heading",{name:"Ticket Assignment Builder"})).toBeNull();
   });
   it("opens assigned Dashboard tasks without counting task age as worked hours", async () => {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -299,8 +303,8 @@ describe("Work Hub home", () => {
     mount();
     expect(within(await screen.findByRole("region", { name: "Workday" })).queryByRole("img")).toBeNull();
   });
-  it("does not fetch Gate summaries on the simplified Work Hub dashboard", async () => {
+  it("only reads Gate selector discovery for Site awareness, without watch summaries", async () => {
     mount(); await screen.findByRole("region", {name:"Communications"});
-    expect(mocks.fetch.mock.calls.some(([path])=>String(path).includes("/gate-change-over/"))).toBe(false);
+    expect(mocks.fetch.mock.calls.some(([path])=>/\/gate-change-over\/(?:watches|handoffs|state|coverage-map)/.test(String(path)))).toBe(false);
   });
 });

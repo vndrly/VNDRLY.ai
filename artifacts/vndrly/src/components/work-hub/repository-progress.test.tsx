@@ -9,7 +9,7 @@ import {CertificationProgress,TrainingCompletionTotal,certificateDisplayTitle} f
 beforeEach(()=>{
  cleanup();
  const course={id:'standalone-courses',title:'Standalone Courses',standalone:true,complete:false,completedCount:2,totalCount:7,percent:29,
-  steps:[{id:'s',title:'Start course',type:'course',href:'/work-hub/training/assignment',complete:false,ordinal:3,progressState:'next'}]};
+  steps:[{id:'s',title:'Start course',type:'course',href:'/vndrly-u/training/assignment',complete:false,ordinal:3,progressState:'next'}]};
  const cert={id:'cert',title:'Earned certification',complete:true,completedCount:4,totalCount:4,percent:100,steps:[]};
  state.data={certifications:[],overallPercent:63,displayGroups:[{title:'Certifications',items:[cert]},{title:'Standalone Courses',items:[course]}],profileGroups:[{title:'Certifications',items:[cert]}]};
 });
@@ -41,7 +41,7 @@ it('renders persisted counts, percentage, ordinal and next-step state verbatim',
  expect(screen.getByText('2 / 7 complete')).toBeTruthy();
  const progress=screen.getByRole('list',{name:'Standalone Courses progress'});
  expect(progress.querySelector('[aria-current="step"]')?.textContent).toBe('3Next step');
- expect(screen.getByRole('link',{name:'Start course'}).getAttribute('href')).toBe('/work-hub/training/assignment');
+ expect(screen.getByRole('link',{name:'Start course'}).getAttribute('href')).toBe('/vndrly-u/training/assignment');
 });
 it('uses the separately persisted earned-certification profile groups',()=>{
  render(<CertificationProgress profile/>);

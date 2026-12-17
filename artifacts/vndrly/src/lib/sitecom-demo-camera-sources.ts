@@ -1,4 +1,4 @@
-import type { DemoCamera } from "@/components/sitecom-demo-cameras";
+export type DemoCamera = { id: string; name: string; credit: string; source: string };
 
 // Same surveillance provider and arid oilfield setting; not claimed to be one facility.
 // Official embeds only: these recordings have not been copied, cropped, or rehosted.

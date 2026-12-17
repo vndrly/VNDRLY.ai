@@ -10,7 +10,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import MeetingRsvp from "./MeetingRsvp";
 const m = vi.hoisted(() => ({
   api: vi.fn(),
-  user: { id: 7, vendorId: 11, activeMembershipId: 2 },
+  user: { id: 7, role: "vendor", vendorId: 11, activeMembershipId: 2 },
   current: true,
 }));
 vi.mock("@/lib/api", () => ({
@@ -76,16 +76,16 @@ const observation = {
 beforeEach(() => {
   cleanup();
   m.api.mockReset();
-  m.current = true;
+  m.current = true; sessionStorage.clear();
 });
 describe("native RSVP detail", () => {
   it("shows own unknown legacy response without attendance claim or host list", async () => {
     m.api.mockResolvedValue(observation);
     render(<MeetingRsvp occurrenceId={id} />);
-    await screen.findByText("Not verified for the current schedule");
-    expect(screen.getByText(/Saved meeting.*America\/Chicago/)).toBeTruthy();
-    expect(screen.queryByText("Participant responses")).toBeNull();
-    expect(screen.getByText(/RSVP does not verify attendance/)).toBeTruthy();
+    await screen.findByText("Your recorded response · Unknown");
+    expect(screen.getByText("Your recorded response")).toBeTruthy();
+    expect(screen.queryByText("Current participants' recorded responses")).toBeNull();
+    expect(screen.getByText(/Attendance and external invitation delivery are separate/)).toBeTruthy();
   });
   it("keeps uncertain intent locked and recovers before resend", async () => {
     m.api
@@ -93,14 +93,12 @@ describe("native RSVP detail", () => {
       .mockRejectedValueOnce(Error("network"))
       .mockRejectedValueOnce({ status: 403 });
     render(<MeetingRsvp occurrenceId={id} />);
-    fireEvent.click(await screen.findByText("Accept invitation"));
-    await screen.findByText("Check original response");
-    fireEvent.click(screen.getByText("Check original response"));
+    fireEvent.click(await screen.findByText("Review acceptance")); fireEvent.click(await screen.findByText("Save my reviewed response"));
+    await screen.findByText("Check saved response and retry");
+    fireEvent.click(screen.getByText("Check saved response and retry"));
     await waitFor(() => expect(m.api).toHaveBeenCalledTimes(3));
     expect(m.api.mock.calls[2][0]).toContain("/readback");
-    expect(
-      screen.getByText("Decline invitation").getAttribute("disabled"),
-    ).not.toBeNull();
+    expect(screen.queryByText("Review decline")).toBeNull();
   });
   it("rejects cross-company snapshot before controls", async () => {
     m.api.mockResolvedValue({
@@ -108,8 +106,8 @@ describe("native RSVP detail", () => {
       snapshot: { ...observation.snapshot, ownerId: 12 },
     });
     render(<MeetingRsvp occurrenceId={id} />);
-    await screen.findByText("Response unavailable. Refresh to review.");
-    expect(screen.queryByText("Accept invitation")).toBeNull();
+    await screen.findByText("Invitation response is unavailable in this current account.");
+    expect(screen.queryByText("Review acceptance")).toBeNull();
   });
   it("shows verified responses only for canonical host authority", async () => {
     m.api.mockResolvedValue({
@@ -126,9 +124,9 @@ describe("native RSVP detail", () => {
       ],
     });
     render(<MeetingRsvp occurrenceId={id} />);
-    await screen.findByText("Participant responses");
+    await screen.findByText("Current participants' recorded responses");
     expect(
-      screen.getByText("8: Accepted for the current schedule"),
+      screen.getByText("#8 · Accepted"),
     ).toBeTruthy();
   });
   it("discards a late snapshot after account invalidation", async () => {
@@ -140,9 +138,10 @@ describe("native RSVP detail", () => {
         }),
     );
     render(<MeetingRsvp occurrenceId={id} />);
+    await waitFor(() => expect(m.api).toHaveBeenCalledOnce());
     m.current = false;
     resolve(observation);
     await waitFor(() => expect(m.api).toHaveBeenCalledTimes(1));
-    expect(screen.queryByText("Accept invitation")).toBeNull();
+    expect(screen.queryByText("Review acceptance")).toBeNull();
   });
 });

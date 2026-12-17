@@ -1,0 +1,66 @@
+import {render,screen,fireEvent,within,cleanup} from "@testing-library/react";
+import {QueryClient,QueryClientProvider} from "@tanstack/react-query";
+import {afterEach,expect,it,vi} from "vitest";
+import SiteAwarenessCard from "./site-awareness-card";
+vi.mock("@/hooks/use-auth",()=>({useAuth:()=>({user:{userId:7,role:"admin",activeMembershipId:1}})}));
+vi.mock("@/hooks/use-brand",()=>({useBrand:()=>({name:"Example",primary:"#00a6b2"}),brandStyleVars:()=>({})}));
+vi.mock("@/hooks/use-gate-selector-options",()=>({useGateSelectorOptions:()=>({data:{sites:[{id:1,name:"North site"},{id:2,name:"South site"},{id:3,name:"West site"},{id:4,name:"East site"}],gates:[{id:"north",siteId:1,name:"Gate"},{id:"south",siteId:2,name:"Gate"},{id:"west",siteId:3,name:"Gate"},{id:"east",siteId:4,name:"Gate"}]}})}));
+vi.mock("@/components/ui/dialog",async()=>({Dialog:(await import("@radix-ui/react-dialog")).Root}));
+vi.mock("@/components/sitecom-youtube-video",()=>({default:({title,muted=true}:{title:string;muted?:boolean})=><div aria-label={`${title} recorded demo`} data-muted={String(muted)} />}));
+afterEach(()=>{cleanup();vi.unstubAllGlobals();});
+it("lists all six existing recordings even when the live registry denies access",async()=>{
+  const request=vi.fn(async(_url:string)=>({ok:false,status:403}));
+  vi.stubGlobal("fetch",request);
+  render(<QueryClientProvider client={new QueryClient({defaultOptions:{queries:{retry:false}}})}><SiteAwarenessCard /></QueryClientProvider>);
+  const picker=screen.getByRole("combobox",{name:"Camera view 1"}) as HTMLSelectElement;
+  expect(Array.from(picker.options).filter(option=>option.value.startsWith("demo-"))).toHaveLength(6);
+  expect(picker.value).toBe("demo-JxOcsddLx6o");
+  expect(screen.getByLabelText("Cam 1 · Gate traffic recorded demo")).toBeTruthy();
+  fireEvent.change(screen.getByRole("combobox",{name:"1 through 4"}),{target:{value:"4"}});
+  expect(screen.getAllByTestId("site-awareness-panel")).toHaveLength(4);
+  expect(screen.getByLabelText("Cam 4 · Water station detail recorded demo")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button",{name:"Open Cam 1 · Gate traffic in larger view"}));
+  const modal=await screen.findByRole("dialog",{name:"Cam 1 · Gate traffic"});
+  expect(within(modal).getByLabelText("Cam 1 · Gate traffic recorded demo")).toBeTruthy();
+  expect(within(modal).getByRole("button",{name:/^Close$/})).toBeTruthy();
+  expect(within(modal).queryByRole("button",{name:"Cancel"})).toBeNull();
+  fireEvent.click(within(modal).getByRole("button",{name:"Expand camera to full screen"}));
+  expect(modal.classList.contains("hub-site-camera-modal-expanded")).toBe(true);
+  fireEvent.click(within(modal).getByRole("button",{name:"Exit camera fullscreen"}));
+  expect(modal.classList.contains("hub-site-camera-modal-expanded")).toBe(false);
+  fireEvent.click(within(modal).getByRole("button",{name:"Unmute camera sound"}));
+  expect(within(modal).getByLabelText("Cam 1 · Gate traffic recorded demo").getAttribute("data-muted")).toBe("false");
+  expect(screen.getAllByLabelText("Cam 2 · Lease road recorded demo")[0].getAttribute("data-muted")).toBe("true");
+  fireEvent.click(within(modal).getByRole("button",{name:"Mute camera sound"}));
+  expect(within(modal).getByLabelText("Cam 1 · Gate traffic recorded demo").getAttribute("data-muted")).toBe("true");
+  expect(request.mock.calls.every(args=>!String(args[0]).includes("/playback"))).toBe(true);
+  expect(screen.queryByText("Camera access is not available for this account.")).toBeNull();
+});
+it("selects four different sites independently, caps views to the selected site's cameras, and enlarges a selected camera",async()=>{
+  const channels=[
+    [{id:"north-1",name:"North camera"},{id:"north-2",name:"North second"},{id:"north-3",name:"North third"}],
+    [{id:"south-1",name:"South camera"}],[{id:"west-1",name:"West camera"}],[{id:"east-1",name:"East camera"}],
+  ];
+  vi.stubGlobal("fetch",vi.fn(async(url:string)=>({ok:true,json:async()=>url.includes("/playback")?{url:"https://camera.example/stream.m3u8",protocol:"hls",expiresAt:"2099-01-01"}:{gateways:[{status:"online",devices:[{name:"Device",status:"online",channels:channels[Number(url.match(/sites\/(\d+)/)?.[1])-1].map(channel=>({...channel,enabled:true,status:"online"}))}]}]}})));
+  render(<QueryClientProvider client={new QueryClient({defaultOptions:{queries:{retry:false}}})}><SiteAwarenessCard /></QueryClientProvider>);
+  expect(await within(screen.getByRole("combobox",{name:"Camera view 1"})).findByRole("option",{name:"East site | East camera"})).toBeTruthy();
+  const count=screen.getByRole("combobox",{name:"1 through 4"}) as HTMLSelectElement;
+  fireEvent.change(count,{target:{value:"4"}});
+  const values=["north-1","south-1","west-1","east-1"];
+  values.forEach((value,index)=>fireEvent.change(screen.getByRole("combobox",{name:`Camera view ${index+1}`} ),{target:{value}}));
+  values.forEach((value,index)=>expect((screen.getByRole("combobox",{name:`Camera view ${index+1}`}) as HTMLSelectElement).value).toBe(value));
+  fireEvent.click(screen.getByRole("button",{name:"Open South camera in larger view"}));
+  const modal=await screen.findByRole("dialog",{name:"South camera"});
+  expect(within(modal).getByText("South site")).toBeTruthy();
+  fireEvent.click(within(modal).getByRole("button",{name:/^Close$/}));
+  expect((screen.getByRole("combobox",{name:"Camera view 2"}) as HTMLSelectElement).value).toBe("south-1");
+  const scope=screen.getByRole("combobox",{name:"Site | Gate"});
+  fireEvent.change(scope,{target:{value:"north"}});
+  expect(Array.from(count.options).map(option=>option.value)).toEqual(["1","2","3"]);
+  expect(screen.getAllByTestId("site-awareness-panel")).toHaveLength(3);
+  fireEvent.change(scope,{target:{value:"south"}});
+  expect(Array.from(count.options).map(option=>option.value)).toEqual(["1"]);
+  expect(screen.getAllByTestId("site-awareness-panel")).toHaveLength(1);
+  fireEvent.change(scope,{target:{value:""}});
+  expect(screen.getAllByTestId("site-awareness-panel")).toHaveLength(4);
+});

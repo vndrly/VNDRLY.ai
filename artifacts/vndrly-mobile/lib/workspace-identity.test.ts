@@ -7,6 +7,9 @@ it('identifies Ask V on selection and directly reloaded routes, independently of
  }
 });
 it('preserves the existing portal identities including contextual Work Hub AskV',()=>{
+ expect(workspaceForPath('/gate-admin')).toBe('workflows');
+ expect(workspaceForPath('/equipment')).toBe('equipment');
+ expect(workspaceMenuKey(workspaceForPath('/gate-admin'))).toBe('menu-workflows');
  expect(workspaceForPath('/site-security')).toBe('gate');
  expect(workspaceForPath('/work-hub/askv')).toBe('work-hub');
  expect(workspaceForPath('/work-hub/library')).toBe('university');

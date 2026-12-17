@@ -1,3 +1,7 @@
+vi.mock("expo-camera",()=>({CameraView:()=>null,useCameraPermissions:()=>[null,vi.fn()]}));
+vi.mock("@/hooks/use-auth",()=>({useAuth:()=>({user:{id:7,role:"vendor",vendorId:9,activeMembershipId:10}})}));
+vi.mock("@/lib/native-document-picker",()=>({getDocumentAsync:vi.fn()}));
+vi.mock("expo-file-system",()=>({File:class {},Paths:{cache:"file:///cache"}}));
 import React, { useState } from "react";
 vi.mock("@/components/GateWebPage", () => ({ default: () => null }));
 import {
