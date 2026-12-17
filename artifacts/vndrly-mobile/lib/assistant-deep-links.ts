@@ -7,6 +7,7 @@ export type AssistantLinkTarget =
 
 /** Web routes from api-server `DEEP_LINK_SCREENS` (screen slug → path pattern). */
 const WEB_PATH_BY_SCREEN: Record<string, string> = {
+  "vndrly-u":"/vndrly-u", "equipment-tracking":"/equipment-tracking", "workflows":"/workflows",
   dashboard: "/",
   "onboarding-partner": "/onboarding/partner",
   "onboarding-vendor": "/onboarding/vendor",
@@ -43,6 +44,7 @@ const WEB_PATH_BY_SCREEN: Record<string, string> = {
 
 /** Screens that map to an in-app Expo route (no browser handoff). */
 const MOBILE_ROUTE_BY_SCREEN: Record<string, string> = {
+  "vndrly-u":"/work-hub/library", "equipment-tracking":"/equipment", "workflows":"/gate-admin",
   "gate-billing": "/gate-billing",
   "gate-map": "/(tabs)/gate-map", "gate-log": "/(tabs)/gate-history",
   fleet: "/(tabs)/fleet", "fleet-log": "/(tabs)/fleet-log", "fleet-map": "/(tabs)/fleet-map",
@@ -64,6 +66,7 @@ const MOBILE_ROUTE_BY_SCREEN: Record<string, string> = {
 };
 
 const MOBILE_ROUTE_BY_WEB_PATH: Record<string, string> = {
+  "/vndrly-u":"/work-hub/library", "/equipment-tracking":"/equipment", "/workflows":"/gate-admin",
   "/admin/tasks-crews": "/admin/tasks-crews",
   "/work-hub/managed-crews": "/admin/tasks-crews",
   "/gate/history/billing": "/gate-billing",

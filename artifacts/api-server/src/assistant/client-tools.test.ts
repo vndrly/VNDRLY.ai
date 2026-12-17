@@ -109,3 +109,14 @@ describe("AskV client tools", () => {
 });
 
 it("preserves an exact authorized staff-device target and rejects unbound devices",()=>{const field={userId:17,role:"field_employee",vendorId:4};const value=JSON.parse(runClientTool("open_screen",{screen:"gate-map",staffUserId:23,staffDeviceId:"phone-1"},field));expect(value.ok).toBe(true);expect(value.intent.arguments.path).toContain("staffDeviceId=phone-1");expect(JSON.parse(runClientTool("open_screen",{screen:"gate-map",staffDeviceId:"phone-1"},field)).ok).toBe(false);});
+
+it.each(["admin","vendor","partner","field_employee"])("opens current product destinations for signed-in %s without admin substitution",role=>{
+ for(const [screen,path,mobilePath] of [["vndrly-u","/vndrly-u","/work-hub/library"],["equipment-tracking","/equipment-tracking","/equipment"],["workflows","/workflows","/gate-admin"]])expect(JSON.parse(runClientTool("open_screen",{screen},{userId:10,role}))).toMatchObject({ok:true,intent:{arguments:{screen,path,mobilePath}}});
+ expect(JSON.parse(runClientTool("open_screen",{screen:"workflows"},{role}))).toMatchObject({ok:false});
+});
+
+it("targets exact training and equipment records without substituting a product root",()=>{
+ expect(JSON.parse(runClientTool("open_screen",{screen:"vndrly-u",subjectType:"course",itemId:"VUC003-course"},field))).toMatchObject({ok:true,intent:{arguments:{path:"/vndrly-u/course/VUC003-course",mobilePath:"/work-hub/course/VUC003-course"}}});
+ const itemId="10000000-0000-4000-8000-000000000001";expect(JSON.parse(runClientTool("open_screen",{screen:"equipment-tracking",itemId},field))).toMatchObject({ok:true,intent:{arguments:{path:`/equipment-tracking?equipmentId=${itemId}`,mobilePath:`/equipment?assetId=${itemId}`}}});
+ for(const input of [{screen:"vndrly-u",subjectType:"course",itemId:"../admin"},{screen:"vndrly-u",subjectType:"admin",itemId:"item"},{screen:"equipment-tracking",itemId:"invalid"}])expect(JSON.parse(runClientTool("open_screen",input,field))).toMatchObject({ok:false});
+});

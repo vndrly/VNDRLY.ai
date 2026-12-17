@@ -109,6 +109,10 @@ export function runClientTool(
     });
     if (typeof link !== "string") return fail(link.error);
     args.path = link;
+    const productMobile:Record<string,string>={"vndrly-u":"/work-hub/library","equipment-tracking":"/equipment","workflows":"/gate-admin"};
+    if(Object.hasOwn(productMobile,args.screen)){
+      args.mobilePath=args.screen==="vndrly-u"&&link.startsWith("/vndrly-u/")?link.replace("/vndrly-u/","/work-hub/"):args.screen==="equipment-tracking"&&args.itemId?`/equipment?assetId=${encodeURIComponent(String(args.itemId))}`:productMobile[args.screen];
+    }
   }
   if (name === "launch_scanner") { args.path = "/work-hub/my-work"; args.mobilePath = "/work-hub/my-work"; }
   if (name === "start_ticket_entry") {
