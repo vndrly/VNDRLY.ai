@@ -5,6 +5,25 @@ on:
 permissions:
   contents: read
 jobs:
+  focused-regression-recheck:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.9
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Recheck the sole failed file without concurrent jsdom workers
+        run: |
+          set -euo pipefail
+          for attempt in 1 2 3; do
+            pnpm --filter @workspace/vndrly-mobile exec vitest run components/WorkHubMessageReactions.test.tsx components/MeetingVideoNative.test.tsx --maxWorkers=1
+          done
   reproduce:
     runs-on: macos-26
     timeout-minutes: 35
@@ -49,7 +68,8 @@ jobs:
           tar -xzf "$probe/app.tar.gz" -C "$probe/AppBuild/Build/Products/Release-iphonesimulator"
           app=$(find "$probe/AppBuild/Build/Products/Release-iphonesimulator" -maxdepth 1 -name '*.app' -print -quit)
           test -n "$app"
-          pnpm exec expo export:embed --entry-file node_modules/expo-router/entry --platform ios --dev false --bytecode --bundle-output "$app/main.jsbundle" --assets-dest "$app" --sourcemap-output "$probe/fixed-bundle.map" > "$probe/fixed-export.log" 2>&1
+          entry=$(node -e 'console.log(require.resolve("expo-router/entry"))')
+          pnpm exec expo export:embed --entry-file "$entry" --platform ios --dev false --bytecode --bundle-output "$app/main.jsbundle" --assets-dest "$app" --sourcemap-output "$probe/fixed-bundle.map" > "$probe/fixed-export.log" 2>&1
           export PROBE_APP="$app"
           python3 - <<'PY'
           import os,pathlib,plistlib,json,hashlib
@@ -85,4 +105,5 @@ jobs:
             ${{ runner.temp }}/native-probe/*.json
             ${{ runner.temp }}/native-probe/crashes
             ${{ runner.temp }}/native-probe/SignIn.xcresult
+
 
