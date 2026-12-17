@@ -1,17 +1,24 @@
 import XCTest
 
 final class NativeSignInProbe: XCTestCase {
+  private func enter(_ text: String, into field: XCUIElement) {
+    field.tap()
+    for character in text {
+      field.typeText(String(character))
+      Thread.sleep(forTimeInterval: 0.2)
+    }
+  }
   func testSignInReachesWorkHub() throws {
     continueAfterFailure = false
     let app = XCUIApplication(bundleIdentifier: "com.vndrly.field")
     app.launch()
     let email = app.textFields.firstMatch
     XCTAssertTrue(email.waitForExistence(timeout: 90), "Sign-in never appeared")
-    email.tap()
-    email.typeText(ProcessInfo.processInfo.environment["PROBE_USERNAME"]!)
+    let username = ProcessInfo.processInfo.environment["PROBE_USERNAME"]!
+    enter(username, into: email)
+    XCTAssertEqual(email.value as? String, username, "Automated email entry was incomplete")
     let password = app.secureTextFields.firstMatch
-    password.tap()
-    password.typeText(ProcessInfo.processInfo.environment["PROBE_PASSWORD"]!)
+    enter(ProcessInfo.processInfo.environment["PROBE_PASSWORD"]!, into: password)
     let submit = app.buttons["Sign in to VNDRLY.ai"].firstMatch
     XCTAssertTrue(submit.waitForExistence(timeout: 10), "Sign-in action missing")
     submit.tap()
