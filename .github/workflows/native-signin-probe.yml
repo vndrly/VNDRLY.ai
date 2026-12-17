@@ -1,0 +1,59 @@
+name: Native iOS sign-in reproduction
+on:
+  push:
+    branches: [codex/ios-native-signin-probe-20261217]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  reproduce:
+    runs-on: macos-15
+    timeout-minutes: 90
+    env:
+      EXPO_PUBLIC_DOMAIN: http://127.0.0.1:8787
+      SENTRY_DISABLE_AUTO_UPLOAD: 'true'
+      CI: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.9
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.14.0
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Prepare native simulator source
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/native-probe"
+          node scripts/prepare-askv-ios.mjs
+          cd artifacts/vndrly-mobile
+          pnpm exec expo prebuild --platform ios --no-install > "$RUNNER_TEMP/native-probe/prebuild.log" 2>&1
+          cd ios
+          pod install > "$RUNNER_TEMP/native-probe/pods.log" 2>&1
+      - name: Build release app for simulator
+        run: |
+          set -euo pipefail
+          cd artifacts/vndrly-mobile/ios
+          workspace=$(find . -maxdepth 1 -name '*.xcworkspace' -print -quit)
+          scheme=$(xcodebuild -list -json -workspace "$workspace" | python3 -c 'import sys,json; x=json.load(sys.stdin); print(next(s for s in x["workspace"]["schemes"] if "Pods" not in s))')
+          xcodebuild -workspace "$workspace" -scheme "$scheme" -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/native-probe/AppBuild" CODE_SIGNING_ALLOWED=NO > "$RUNNER_TEMP/native-probe/build.log" 2>&1
+      - name: Boot simulator and capture native sign-in
+        run: bash scripts/native-signin-probe.sh
+      - name: Preserve native evidence even on crash
+        if: always()
+        run: |
+          mkdir -p "$RUNNER_TEMP/native-probe/crashes"
+          find "$HOME/Library/Logs/DiagnosticReports" -maxdepth 1 -type f \( -name '*.ips' -o -name '*.crash' \) -mmin -90 -exec cp {} "$RUNNER_TEMP/native-probe/crashes/" \; 2>/dev/null || true
+          find "$RUNNER_TEMP/native-probe" -maxdepth 1 -name '*.log' -exec tail -n 45 {} \;
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-ios-signin-evidence
+          path: |
+            ${{ runner.temp }}/native-probe/*.log
+            ${{ runner.temp }}/native-probe/*.png
+            ${{ runner.temp }}/native-probe/*.json
+            ${{ runner.temp }}/native-probe/crashes
+            ${{ runner.temp }}/native-probe/SignIn.xcresult
