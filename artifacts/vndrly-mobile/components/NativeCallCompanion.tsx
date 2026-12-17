@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { AppState, Pressable, ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -20,21 +20,28 @@ type CallCompanion = {
   respond: (call: WorkHubCall, action: CallAction) => void;
 };
 const CallContext = createContext<CallCompanion | null>(null);
+type BoundCompanion = { scope: string; value: CallCompanion };
 
 export function useNativeCallCompanion() { return useContext(CallContext); }
 
 export function NativeCallCompanionProvider({ children }: { children: ReactNode }) {
   const { user } = useAuth();
-  if (!user || (!user.vendorId && !user.partnerId)) return <>{children}</>;
-  const scope = [user.id, user.activeMembershipId, user.vendorId, user.partnerId].join(":");
-  return <SignedInCallCompanion key={scope} scope={scope} userId={user.id}>{children}</SignedInCallCompanion>;
+  const [companion, setCompanion] = useState<BoundCompanion | null>(null);
+  const scope = user && (user.vendorId || user.partnerId)
+    ? [user.id, user.activeMembershipId, user.vendorId, user.partnerId].join(":") : null;
+  // AuthGate owns the root navigator. Never reparent it when authentication or
+  // company changes; only the account-bound call controller should remount.
+  return <CallContext.Provider value={scope !== null && companion?.scope === scope ? companion.value : null}>
+    {children}
+    {scope !== null && user && <SignedInCallCompanion key={scope} scope={scope} userId={user.id} publish={setCompanion} />}
+  </CallContext.Provider>;
 }
 
-function SignedInCallCompanion({ children, scope, userId }: { children: ReactNode; scope: string; userId: number }) {
+function SignedInCallCompanion({ scope, userId, publish }: { scope: string; userId: number; publish: React.Dispatch<React.SetStateAction<BoundCompanion | null>> }) {
   const colors = useColors();
   const safeArea = useSafeAreaInsets();
   const queryClient = useQueryClient();
-  const key = ["native-live-calls", scope];
+  const key = useMemo(() => ["native-live-calls", scope], [scope]);
   const [trackedId, setTrackedId] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
   const [contacts, setContacts] = useState<{ id: number; displayName: string }[]>([]);
@@ -67,11 +74,11 @@ function SignedInCallCompanion({ children, scope, userId }: { children: ReactNod
     refetchInterval: 5_000,
     retry: false,
   });
-  const track = (call: WorkHubCall) => {
+  const track = useCallback((call: WorkHubCall) => {
     if (call.status !== "active" && call.status !== "ringing") return;
     setTrackedId(call.id);
     queryClient.setQueryData<WorkHubCall[]>(key, rows => [call, ...(rows ?? []).filter(row => row.id !== call.id)]);
-  };
+  }, [key, queryClient]);
   const response = useMutation({
     mutationFn: async ({ call, action }: { call: WorkHubCall; action: CallAction }) => {
       const identity = action === "accept" ? await nativeWorkHubDeviceIdentity() : null;
@@ -89,7 +96,12 @@ function SignedInCallCompanion({ children, scope, userId }: { children: ReactNod
     },
     onSettled: () => { void queryClient.invalidateQueries({ queryKey: key }); },
   });
-  const respond = (call: WorkHubCall, action: CallAction) => response.mutate({ call, action });
+  const respond = useCallback((call: WorkHubCall, action: CallAction) => response.mutate({ call, action }), [response.mutate]);
+  const companion = useMemo(() => ({ trackedId, track, respond }), [trackedId, track, respond]);
+  useEffect(() => {
+    publish({ scope, value: companion });
+    return () => publish(current => current?.scope === scope ? null : current);
+  }, [scope, companion, publish]);
   const name = open ? (open.incoming ? open.callerName : open.recipientName) : "";
   const error = response.error;
   const openAdd = () => {
@@ -107,8 +119,7 @@ function SignedInCallCompanion({ children, scope, userId }: { children: ReactNod
       .catch(cause => setAddError(cause instanceof Error ? cause.message : "That person could not be added."));
   };
   return (
-    <CallContext.Provider value={{ trackedId, track, respond }}>
-      {children}
+    <>
       {open && !connected && (
         <View accessibilityLabel={incoming ? "Incoming call" : "Outgoing call"}
           style={{ position: "absolute", right: 12, top: safeArea.top + 52, width: "92%", maxWidth: 420, zIndex: 110, padding: 12, gap: 8, borderRadius: 14, borderWidth: 1, borderColor: colors.primary, backgroundColor: colors.card }}>
@@ -151,6 +162,6 @@ function SignedInCallCompanion({ children, scope, userId }: { children: ReactNod
           {error && <Text accessibilityRole="alert" style={{ color: colors.destructive }}>{error.message}</Text>}
         </View>
       )}
-    </CallContext.Provider>
+    </>
   );
 }

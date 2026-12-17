@@ -1,12 +1,12 @@
 import React, { useEffect, useState } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 import { NativeCallCompanionProvider, useNativeCallCompanion } from "./NativeCallCompanion";
 
 const mocks = vi.hoisted(() => ({
   request: vi.fn(), dispose: vi.fn(), ring: vi.fn(), stopRing: vi.fn(),
-  user: { id: 7, vendorId: 4, activeMembershipId: 12 },
+  user: { id: 7, vendorId: 4, activeMembershipId: 12 } as { id: number; vendorId: number; activeMembershipId: number } | null,
   device: { deviceId: "iphone", connectionId: "test-connection" },
 }));
 vi.mock("@/hooks/use-auth", () => ({ useAuth: () => ({ user: mocks.user }) }));
@@ -28,6 +28,37 @@ vi.mock("@/components/WorkHubAudioRoom", () => ({
     return <div>{autoStartCall ? "Audio attached" : "Waiting to join audio"}</div>;
   },
 }));
+
+it("keeps the root navigator mounted through sign-in, company changes and sign-out", async () => {
+  cleanup();
+  const signedIn = {id: 7, vendorId: 4, activeMembershipId: 12};
+  mocks.user = null;
+  mocks.request.mockResolvedValue([]);
+  const mounted = vi.fn(), unmounted = vi.fn();
+  function RootNavigator() {
+    useEffect(() => {mounted(); return () => unmounted();}, []);
+    return <div>Root navigator</div>;
+  }
+  const client = new QueryClient({defaultOptions: {queries: {retry: false}}});
+  const App = () => <QueryClientProvider client={client}><NativeCallCompanionProvider><RootNavigator /></NativeCallCompanionProvider></QueryClientProvider>;
+  const view = render(<App />);
+  mocks.request.mockClear();
+  mocks.user = signedIn;
+  view.rerender(<App />);
+  expect(mounted).toHaveBeenCalledTimes(1);
+  expect(unmounted).not.toHaveBeenCalled();
+  await waitFor(() => expect(mocks.request).toHaveBeenCalledWith("/api/work-hub/calls?filter=live", expect.anything()));
+  mocks.user = {...signedIn, activeMembershipId: 13};
+  view.rerender(<App />);
+  expect(mounted).toHaveBeenCalledTimes(1);
+  expect(unmounted).not.toHaveBeenCalled();
+  mocks.user = null;
+  view.rerender(<App />);
+  expect(mounted).toHaveBeenCalledTimes(1);
+  expect(unmounted).not.toHaveBeenCalled();
+  view.unmount();
+  mocks.user = signedIn;
+});
 
 it("answers on the current iOS screen, renders both caption colors, and keeps the room while the screen changes", async () => {
   const call = { id: "call1", occurrenceId: "room1", callerName: "Jordan", incoming: true };
