@@ -10,7 +10,7 @@ const pendingRequests=vi.hoisted(()=>({personal:false,company:false}));
 vi.mock("@/hooks/useColors", () => ({ useColors: () => ({ card: "#242426", primary: "#00b8d8", border: "#444", text: "#ececec" }) }));
 vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key === "workHubLibrary.assignmentMine" ? "Mine" : key === "workHubLibrary.assignmentCompany" ? "All" : key }) }));
 vi.mock("expo-router", () => ({ router: { push: vi.fn() } }));
-vi.mock("@/lib/use-form-campaigns", () => ({ useFormCampaigns: (path: string) => {requestedPaths.push(path);if(path.endsWith("/resume-course"))return {data:{course:resumeState.course},loading:false,reload:vi.fn()};return { data: ((pendingRequests.personal && path.endsWith('/to-complete')) || (pendingRequests.company && path.endsWith('/assignments'))) ? null : { items: path.endsWith('/assignments') ? [{instanceId:'assignment-1',title:'Assigned course',completionPercent:resumeState.companyPercent,name:'Worker',status:'assigned',dueAt:'2026-12-20T12:00:00Z'}] : path.endsWith('/to-complete') ? [{instanceId:'personal-1',title:'My course',completionPercent:resumeState.personalPercent,kind:'training',href:'/work-hub/training/personal-1',assignment:{status:'in_progress',dueAt:'2026-12-20T12:00:00Z'}}] : [], anonymous: [] }, error: "", reload: vi.fn() };} }));
+vi.mock("@/lib/use-form-campaigns", () => ({ useFormCampaigns: (path: string, _parse: unknown, enabled = true) => {if(!enabled)return {data:null,error:"",loading:false,reload:vi.fn()};requestedPaths.push(path);if(path.endsWith("/resume-course"))return {data:{course:resumeState.course},loading:false,reload:vi.fn()};return { data: ((pendingRequests.personal && path.endsWith('/to-complete')) || (pendingRequests.company && path.endsWith('/assignments'))) ? null : { items: path.endsWith('/assignments') ? [{instanceId:'assignment-1',title:'Assigned course',completionPercent:resumeState.companyPercent,name:'Worker',status:'assigned',dueAt:'2026-12-20T12:00:00Z'}] : path.endsWith('/to-complete') ? [{instanceId:'personal-1',title:'My course',completionPercent:resumeState.personalPercent,kind:'training',href:'/work-hub/training/personal-1',assignment:{status:'in_progress',dueAt:'2026-12-20T12:00:00Z'}}] : [], anonymous: [] }, error: "", reload: vi.fn() };} }));
 vi.mock("../NativeRepository", () => ({ NativeRepository: ({ filesOnly }: { filesOnly?: boolean }) => <div>{filesOnly ? "Library files" : "Vendor augmented"}</div> }));
 vi.mock("./VndrlyUCatalog", () => ({ default: ({ kind, courseProgramId, onOpenProgram }: { kind: string; courseProgramId?:string; onOpenProgram?:(id:string)=>void }) => <div>{kind === "programs" ? "Certification catalog" : "Course catalog"}{kind === "programs" && <button onClick={()=>onOpenProgram?.("VUC001")}>Energy Safety Core</button>}{courseProgramId && <span>Filtered: {courseProgramId}</span>}</div> }));
 
@@ -24,6 +24,8 @@ it("starts with the certification catalog and opens library files only in their 
   render(<LibraryWorkspace canManage />);
   expect(screen.getByText("Certification catalog")).toBeTruthy();
   expect(screen.queryByText("Library files")).toBeNull();
+  expect(requestedPaths).not.toContain("/api/work-hub/library/to-complete");
+  expect(requestedPaths).not.toContain("/api/work-hub/library/resume-course");
   expect(screen.getByRole("button", { name: "VNDRLY/U Certifications" })).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "From Library" }));
   expect(screen.getByText("Library files")).toBeTruthy();

@@ -397,3 +397,15 @@ it("awaits asynchronous control refusal instead of reporting early success", asy
   expect(await pending).toMatchObject({ok:false,message:"The canonical save was rejected."});
  }finally{remove();}
 });
+
+it.each([["vndrly-u","/work-hub/library"],["equipment-tracking","/equipment"],["workflows","/gate-admin"]])("opens %s in the current native product",async(screen,path)=>{
+ ui.current.mockReturnValue(true);
+ const emitted=JSON.parse(runClientTool("open_screen",{screen},{userId:10,role:"vendor"}));
+ expect(emitted.ok).toBe(true);expect(await executeAskVClientIntent(emitted.intent,"/askv")).toMatchObject({ok:true,saved:false});expect(ui.push).toHaveBeenLastCalledWith(path);
+});
+
+it("opens the exact native course and equipment record from the validated server handoff",async()=>{
+ ui.current.mockReturnValue(true);
+ for(const [args,path] of [[{screen:"vndrly-u",subjectType:"course",itemId:"VUC003-course"},"/work-hub/course/VUC003-course"],[{screen:"equipment-tracking",itemId:"10000000-0000-4000-8000-000000000001"},"/equipment?assetId=10000000-0000-4000-8000-000000000001"]] as const){const emitted=JSON.parse(runClientTool("open_screen",args,{userId:10,role:"vendor"}));expect(await executeAskVClientIntent(emitted.intent,"/askv")).toMatchObject({ok:true,saved:false});expect(ui.push).toHaveBeenLastCalledWith(path);}
+ expect(await executeAskVClientIntent({name:"open_screen",arguments:{screen:"vndrly-u",subjectType:"course",itemId:"../admin"}},"/askv")).toMatchObject({ok:false});
+});

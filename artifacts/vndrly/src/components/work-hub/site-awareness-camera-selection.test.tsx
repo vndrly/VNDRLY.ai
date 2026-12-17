@@ -8,6 +8,16 @@ vi.mock("@/hooks/use-gate-selector-options",()=>({useGateSelectorOptions:()=>({d
 vi.mock("@/components/ui/dialog",async()=>({Dialog:(await import("@radix-ui/react-dialog")).Root}));
 vi.mock("@/components/sitecom-youtube-video",()=>({default:({title,muted=true}:{title:string;muted?:boolean})=><div aria-label={`${title} recorded demo`} data-muted={String(muted)} />}));
 afterEach(()=>{cleanup();vi.unstubAllGlobals();});
+it("keeps only the selected site's registry subscribed while its data is pending",()=>{
+  vi.stubGlobal("fetch",vi.fn(()=>new Promise(()=>{})));
+  const client=new QueryClient({defaultOptions:{queries:{retry:false}}});
+  render(<QueryClientProvider client={client}><SiteAwarenessCard/></QueryClientProvider>);
+  const activeRegistries=()=>client.getQueryCache().findAll({queryKey:["site-awareness-cameras"]}).filter(query=>query.getObserversCount()>0);
+  expect(activeRegistries()).toHaveLength(4);
+  fireEvent.change(screen.getByRole("combobox",{name:"Site | Gate"}),{target:{value:"north"}});
+  expect(activeRegistries()).toHaveLength(1);
+  expect(activeRegistries()[0].queryKey.at(-1)).toBe(1);
+});
 it("lists all six existing recordings even when the live registry denies access",async()=>{
   const request=vi.fn(async(_url:string)=>({ok:false,status:403}));
   vi.stubGlobal("fetch",request);

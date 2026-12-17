@@ -93,6 +93,9 @@ export type DeepLinkScreenDef = {
 };
 
 export const DEEP_LINK_SCREENS: ReadonlyArray<DeepLinkScreenDef> = [
+  {screen:"vndrly-u",pattern:"/vndrly-u"},
+  {screen:"equipment-tracking",pattern:"/equipment-tracking"},
+  {screen:"workflows",pattern:"/workflows"},
   // The dashboard route is the root path "/" for authenticated
   // non-field users; "/dashboard" does not exist.
   { screen: "dashboard", pattern: "/" },
@@ -201,6 +204,14 @@ export function buildDeepLink(
     url = url.replace(":token", encodeURIComponent(input.token));
   }
 
+  if(input.screen==="vndrly-u"&&(input.itemId!==undefined||input.subjectType!==undefined)){
+    if(!["course","bundle","assignment","training","checklist","library"].includes(input.subjectType??"")||typeof input.itemId!=="string"||!/^[a-z0-9_-]{1,200}$/i.test(input.itemId))return {error:"Choose an exact authorized training item and its type."};
+    url+=`/${input.subjectType}/${encodeURIComponent(input.itemId)}`;
+  }
+  if(input.screen==="equipment-tracking"&&input.itemId!==undefined){
+    if(typeof input.itemId!=="string"||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(input.itemId))return {error:"Choose an exact equipment record."};
+    return `/equipment-tracking?equipmentId=${encodeURIComponent(input.itemId)}`;
+  }
   const query: Record<string, string> = {};
   if (input.screen === "work-hub-search") {
     if (input.query != null && (typeof input.query !== "string" || input.query.length > 1000)) return { error: "Choose a valid search query." };

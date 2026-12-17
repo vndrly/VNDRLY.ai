@@ -1,8 +1,9 @@
-import { useEffect, useState, useSyncExternalStore } from "react";
+import {useAskVSurfaceControls} from "@/hooks/use-askv-surface-controls";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { Waypoints, Search } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import {useWorkflowCatalog} from "@/hooks/use-workflow-catalog";
-import {launchWorkflowOperation} from "@/lib/launch-workflow-operation";
+import {launchWorkflowOperation,workflowOperationGuide} from "@/lib/launch-workflow-operation";
 import {embeddedGatePage} from "@/lib/gate-dashboard-session";
 import PageBackButton from "@/components/page-back-button";
 import { useNextSteps } from "@/components/next-steps";
@@ -19,7 +20,7 @@ export default function WorkflowsPage() {
   const { user } = useAuth();
   const next = useNextSteps();
   const catalog=useWorkflowCatalog();
-  useSyncExternalStore(subscribeGateHelpers,gateHelpersRevision,gateHelpersRevision);
+  const helperRevision=useSyncExternalStore(subscribeGateHelpers,gateHelpersRevision,gateHelpersRevision);
   const [query,setQuery]=useState("");
   const [access,setAccess]=useState("all");
   const [sort,setSort]=useState("usage");
@@ -28,21 +29,26 @@ export default function WorkflowsPage() {
   const [revision,setRevision]=useState(0);
   useEffect(()=>{const update=()=>setRevision(value=>value+1); window.addEventListener(WORKFLOW_USAGE_CHANGED,update);window.addEventListener("storage",update);return()=>{window.removeEventListener(WORKFLOW_USAGE_CHANGED,update);window.removeEventListener("storage",update);};},[]);
   const scope=next?.scope ?? "";
-  const usage=readWorkflowUsage(scope);
-  void revision;
+  const usage=useMemo(()=>readWorkflowUsage(scope),[scope,revision]);
   const admin=Boolean(next?.canManageStaff);
   const office=admin || user?.vendorRole==="office" || user?.vendorRole==="gate_supervisor";
-  const rows=workflowDirectory(next?.workflows ?? [],registeredGateHelpers(),{gate:Boolean(user?.vendorId && next?.canRunWorkflows),office,admin},catalog.data??[]);
+  const rows=useMemo(()=>workflowDirectory(next?.workflows ?? [],registeredGateHelpers(),{gate:Boolean(user?.vendorId && next?.canRunWorkflows),office,admin},catalog.data??[]),[next?.workflows,next?.canRunWorkflows,user?.vendorId,office,admin,catalog.data,helperRevision]);
+  const categories=useMemo(()=>[...new Set(rows.map(row=>row.category))].sort(),[rows]);
   const visible=filterWorkflowDirectory(rows,query,access,usage,sort,category);
   function launch(row:DirectoryWorkflow) {
     if(!next)return;
     if(next.selected && next.selected.id!==row.id && next.selected.kind!=="card-guide") {setNotice("Finish or stop the active workflow before starting another.");return;}
-    if(row.operation){setNotice("");launchWorkflowOperation(row.operation,scope);return;}
+    if(row.operation){const guide=workflowOperationGuide(row.operation);if(guide&&!next.showCardGuide(guide)){setNotice("Finish or stop the active workflow before starting another.");return;}setNotice("");launchWorkflowOperation(row.operation,scope);return;}
     const started=row.helper ? next.startHelper(row.helper.key,row.saved?.context ?? undefined) : Boolean(row.saved);
     if(!started){setNotice("This workflow is not available in the current company context.");return;}
     if(!row.helper && row.saved)next.select(row.saved);
     setNotice("");selectGuidance("steps");next.show();
   }
+  useAskVSurfaceControls(()=>[
+    {id:"workflow-search",label:"Search workflows",kind:"text",value:query,run:value=>{setQuery(value);return {ok:true,message:"Workflow search updated."};}},
+    ...([{id:"workflow-access",label:"Filter workflows",value:access,options:["all","gate",...(office?["office"]:[]),...(admin?["admin"]:[]),"account"],set:setAccess},{id:"workflow-product",label:"Product workflows",value:category,options:["all",...categories],set:setCategory},{id:"workflow-sort",label:"Sort workflows",value:sort,options:["usage","name"],set:setSort}]).map(control=>({id:control.id,label:control.label,kind:"choice" as const,value:control.value,options:control.options,run:(value:string)=>{control.set(value);return {ok:true,message:"Workflow filter updated."};}})),
+    {id:"workflow-open",label:"Open a matching workflow",kind:"choice",options:visible.map(row=>row.id),disabled:!next,run:id=>{const row=visible.find(row=>row.id===id);if(!row)return {ok:false,message:"Choose a currently matching workflow."};launch(row);return {ok:true,message:"Workflow launch requested. No business change has been submitted."};}},
+  ]);
   return <div className="work-hub-home workflows-page" data-embedded={embeddedGatePage||undefined}>
     <header className="workflows-heading"><PageBackButton fallbackHref="/work-hub"/><Waypoints aria-hidden="true"/><h1>Workflows</h1></header>
     <section className="hub-home-card workflow-registry" aria-label="Workflow registry">
@@ -50,7 +56,7 @@ export default function WorkflowsPage() {
       <div className="workflow-registry-filters">
         <label className="workflow-registry-search"><Search aria-hidden="true"/><BrandedInput aria-label="Search workflows" placeholder="What do you want to do?" value={query} onChange={event=>setQuery(event.target.value)}/></label>
         <BrandedSelect aria-label="Filter workflows" value={access} onChange={event=>setAccess(event.target.value)}><option value="all">All workflows</option><option value="gate">SiteCom</option>{office&&<option value="office">Office workflows</option>}{admin&&<option value="admin">Admin workflows</option>}<option value="account">Account workflows</option></BrandedSelect>
-        <BrandedSelect aria-label="Product workflows" value={category} onChange={event=>setCategory(event.target.value)}><option value="all">All products</option>{[...new Set(rows.map(row=>row.category))].sort().map(name=><option key={name} value={name}>{name}</option>)}</BrandedSelect>
+        <BrandedSelect aria-label="Product workflows" value={category} onChange={event=>setCategory(event.target.value)}><option value="all">All products</option>{categories.map(name=><option key={name} value={name}>{name}</option>)}</BrandedSelect>
         <BrandedSelect aria-label="Sort workflows" value={sort} onChange={event=>setSort(event.target.value)}><option value="usage">Most used</option><option value="name">Name</option></BrandedSelect>
       </div>
       {notice&&<p role="alert">{notice}</p>}

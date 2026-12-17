@@ -77,6 +77,7 @@ export default function VndrlyUCatalog({kind,search='',mine=false,courseProgramI
  const catalog=useLibrary('/api/work-hub/catalog',v=>schema.parse(v));
  const personal=useLibrary('/api/work-hub/catalog/training/state',v=>z.object({requests:z.array(z.object({targetId:z.string(),status:z.string()})).optional(),programs:z.array(z.object({id:z.string(),complete:z.boolean().optional(),percent:z.number().optional(),expiresAt:z.string().nullable().optional(),awardedAt:z.string().nullable().optional(),certNumber:z.string().optional(),courses:z.array(z.object({id:z.string(),percent:z.number().optional(),completedAt:z.string().nullable().optional()})).optional()}))}).parse(v),kind==='programs');
  const [courseView,setCourseView]=React.useState<'grouped'|'all'>('grouped');
+ const [openGroups,setOpenGroups]=React.useState<Set<string>>(()=>new Set());
  const matches=(value:string)=>value.toLowerCase().includes(search.trim().toLowerCase());
  // Shared courses keep their canonical ID; grouping creates no course records.
  const selectedCourses=courseProgramId?new Set(catalog.data?.programs.find(program=>program.id===courseProgramId)?.courseIds??[]):null;
@@ -116,11 +117,11 @@ export default function VndrlyUCatalog({kind,search='',mine=false,courseProgramI
        </div>}</div>
 
      </article>}):courseView==='all'?visibleCourses.map(course=><CatalogCourseRow key={course.id} {...course}/>):<>
-       {grouped.map(({program,courses:members})=><details key={program.id} open={search.trim()?true:undefined} className="rounded-xl border border-[var(--brand-primary)] p-3">
+       {grouped.map(({program,courses:members})=><details key={program.id} open={Boolean(search.trim())||openGroups.has(program.id)} onToggle={event=>{const open=event.currentTarget.open;setOpenGroups(previous=>{if(previous.has(program.id)===open)return previous;const next=new Set(previous);if(open)next.add(program.id);else next.delete(program.id);return next;});}} className="rounded-xl border border-[var(--brand-primary)] p-3">
          <summary className="cursor-pointer py-2 font-semibold">{catalogTitle(program.title)} <span className="text-sm font-normal text-muted-foreground">({members.length})</span></summary>
-         <div className="mt-3 space-y-3">{members.map(course=><CatalogCourseRow key={course.id} {...course}/>)}</div>
+         {(search.trim()||openGroups.has(program.id))&&<div className="mt-3 space-y-3">{members.map(course=><CatalogCourseRow key={course.id} {...course}/>)}</div>}
        </details>)}
-       {standalone.length>0&&<details open={search.trim()?true:undefined} className="rounded-xl border border-[var(--brand-primary)] p-3"><summary className="cursor-pointer py-2 font-semibold">Standalone courses ({standalone.length})</summary><div className="mt-3 space-y-3">{standalone.map(course=><CatalogCourseRow key={course.id} {...course}/>)}</div></details>}
+       {standalone.length>0&&<details open={Boolean(search.trim())||openGroups.has('standalone')} onToggle={event=>{const open=event.currentTarget.open;setOpenGroups(previous=>{if(previous.has('standalone')===open)return previous;const next=new Set(previous);if(open)next.add('standalone');else next.delete('standalone');return next;});}} className="rounded-xl border border-[var(--brand-primary)] p-3"><summary className="cursor-pointer py-2 font-semibold">Standalone courses ({standalone.length})</summary>{(search.trim()||openGroups.has('standalone'))&&<div className="mt-3 space-y-3">{standalone.map(course=><CatalogCourseRow key={course.id} {...course}/>)}</div>}</details>}
      </>}
    </div>
  </section>;
