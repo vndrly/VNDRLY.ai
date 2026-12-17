@@ -483,14 +483,16 @@ export async function switchContext(membershipId: number): Promise<StoredUser> {
 }
 
 export async function refreshAuthMe(): Promise<StoredUser | null> {
+  const scope = captureAuthScope();
   try {
     const data = await apiFetch<
       StoredUser & {
         activeMembershipId?: number | null;
         availableMemberships?: unknown;
       }
-    >("/api/auth/me");
+    >("/api/auth/me", {}, scope);
     const existing = await getUser();
+    if (!isAuthScopeCurrent(scope)) return null;
     const { user } = buildStoredUser({
       ...(existing ?? ({} as StoredUser)),
       ...data,
@@ -498,6 +500,9 @@ export async function refreshAuthMe(): Promise<StoredUser | null> {
       activeMembershipId?: number | null;
       availableMemberships?: unknown;
     });
+    if (!Number.isInteger(user.id) || user.id <= 0 || !user.username || !user.role) {
+      return null;
+    }
     await setUser(user);
     await confirmSignIn(user).catch(() => undefined);
     return user;

@@ -25,7 +25,7 @@ beforeEach(()=>{
    from:()=>query,leftJoin:()=>query,where:()=>query,
    limit:async()=>{
     if(state.failure==='user') throw new Error('Database connection timed out');
-    return state.missingUser?[]:[{id:7123,role:'admin',activeMembershipId:null,preferredLanguage:'en',mustChangePassword:false}];
+    return state.missingUser?[]:[{id:7123,username:'restored@example.invalid',displayName:'Restored Account',role:'admin',activeMembershipId:null,preferredLanguage:'en',mustChangePassword:false}];
    },
    orderBy:async()=>{
     if(state.failure==='context') throw new Error('Membership query connection reset');
@@ -37,6 +37,12 @@ beforeEach(()=>{
 });
 
 describe('GET /auth/me transient availability versus invalid authentication',()=>{
+ it('returns the complete authenticated identity without relying on a saved client user record',async()=>{
+  state.failure=null;
+  const response=await request(app).get('/api/auth/me').set('Cookie',buildTestCookie(session));
+  expect(response.status).toBe(200);
+  expect(response.body).toMatchObject({userId:7123,id:7123,username:'restored@example.invalid',displayName:'Restored Account',role:'admin'});
+ });
  it.each(['user','context'] as const)('preserves the signed cookie when the %s database lookup fails, then accepts it after recovery',async failure=>{
   state.failure=failure;
   const cookie=buildTestCookie(session);
