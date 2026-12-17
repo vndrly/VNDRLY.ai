@@ -39,6 +39,13 @@ it("recovers account and organization from the server when a persisted token has
   await waitFor(() => expect(screen.getByTestId("account").textContent).toBe("1054:1054:vendor"));
 });
 
+it("recovers an incomplete saved identity instead of opening the authenticated shell with it", async () => {
+  mocks.getUser.mockResolvedValue({role:"vendor",vendorId:1054});
+  setup();
+  await waitFor(() => expect(mocks.refreshAuthMe).toHaveBeenCalledTimes(1));
+  await waitFor(() => expect(screen.getByTestId("account").textContent).toBe("1054:1054:vendor"));
+});
+
 it("recovers when reading SecureStore also notifies the token subscribers", async () => {
   mocks.getToken.mockImplementationOnce(async () => {
     mocks.tokenListener?.("persisted-session-token");
