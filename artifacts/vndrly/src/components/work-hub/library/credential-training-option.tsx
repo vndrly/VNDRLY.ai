@@ -25,7 +25,7 @@ export function CredentialTrainingOption({ program, preview }: { program: Certif
   const assigned = sampleAssigned || training.data?.programs.some((entry) => entry.id === program.id);
   const pending = sent || training.data?.requests.some((entry) => entry.targetId === program.id && entry.status === "pending");
   const canEnroll = preview ? isWorkHubAdmin(user) : training.data?.canManage === true;
-  const href = `/work-hub/bundle/${encodeURIComponent(program.id)}`;
+  const href = `/vndrly-u/bundle/${encodeURIComponent(program.id)}`;
   return (
     <section className="credential-training-option" aria-label="VNDRLY/U training option">
       <h4 className="credential-training-wordmark"><VndrlyUWordmark /></h4>

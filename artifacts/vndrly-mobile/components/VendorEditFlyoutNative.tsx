@@ -19,7 +19,7 @@ export default function VendorEditFlyoutNative({
   draftValue,
   onClose,
   children,
-  showDefaultFooter = false,calendar=false,
+  showDefaultFooter = false,calendar=false,fullscreen=false,
 }: {
   visible: boolean;
   title: string;
@@ -28,7 +28,7 @@ export default function VendorEditFlyoutNative({
   draftValue?: unknown;
   onClose: () => void;
   children: React.ReactNode;
-  showDefaultFooter?: boolean;calendar?:boolean;
+  showDefaultFooter?: boolean;calendar?:boolean;fullscreen?:boolean;
 }) {
   const brand = useBrand(),
     { primary } = useColors(),
@@ -56,7 +56,7 @@ export default function VendorEditFlyoutNative({
           testID="vendor-native-flyout"
           style={{
             width: "100%",
-            maxWidth: 640,
+            maxWidth: fullscreen ? undefined : 640,
             maxHeight: height - 32,
             padding:calendar?12:16,
             gap:calendar?8:12,

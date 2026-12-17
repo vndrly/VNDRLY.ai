@@ -11,5 +11,5 @@ it('shows who has and has not completed training and keeps original, remediated 
  expect(screen.getByText('1 completed · 1 not completed')).toBeTruthy();
  expect(screen.getByText('Unassigned Person')).toBeTruthy();expect(screen.getByText('not assigned')).toBeTruthy();
  for(const score of ['75.0%','100.0%','95.0%'])expect(screen.getByText(score)).toBeTruthy();
- expect(screen.getByRole('link',{name:'Review record'}).getAttribute('href')).toBe('/work-hub/assignment/record');
+ expect(screen.getByRole('link',{name:'Review record'}).getAttribute('href')).toBe('/vndrly-u/assignment/record');
 });

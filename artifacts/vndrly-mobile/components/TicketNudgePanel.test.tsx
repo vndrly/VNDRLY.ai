@@ -41,7 +41,7 @@ afterEach(() => {
 });
 
 describe("TicketNudgePanel", () => {
-  it("always renders both nudge up and nudge down buttons for field employees", () => {
+  it("shows only the permitted upward nudge for field employees", () => {
     render(
       <TicketNudgePanel
         ticketId={101}
@@ -51,6 +51,6 @@ describe("TicketNudgePanel", () => {
     );
 
     expect(screen.getByTestId("button-nudge-up")).toBeTruthy();
-    expect(screen.getByTestId("button-nudge-down")).toBeTruthy();
+    expect(screen.queryByTestId("button-nudge-down")).toBeNull();
   });
 });

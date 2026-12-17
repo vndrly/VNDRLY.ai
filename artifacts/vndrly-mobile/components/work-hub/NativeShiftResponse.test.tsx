@@ -2,7 +2,7 @@ import React from "react";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 const env = vi.hoisted(() => ({ api: vi.fn(), confirm: null as null | (() => void) }));
-vi.mock("react-native", () => ({
+vi.mock("react-native", async () => ({ ...(await vi.importActual<typeof import("react-native")>("react-native-web")),
   View: ({ children }: any) => <div>{children}</div>, Text: ({ children }: any) => <span>{children}</span>,
   TextInput: ({ value, onChangeText, editable, accessibilityLabel }: any) => <input aria-label={accessibilityLabel} value={value} disabled={!editable} onChange={event => onChangeText(event.target.value)} />,
   Alert: { alert: (_title: string, _message: string, buttons: any[]) => { env.confirm = buttons[1].onPress; } },

@@ -1,3 +1,5 @@
+import WorkHubIcon from "./WorkHubIcon";
+import ProfileMiniCardButton from "@/components/ProfileMiniCardButton";
 import StatusShield from '../StatusShield';
 import { expirationShield } from '@workspace/api-zod/profile-status';
 import { ModalTextInput as TextInput, ModalPressable as Pressable } from "@/components/ModalDraft";
@@ -28,14 +30,15 @@ export function NativeRepository({
   completedOnly = false,
   filesOnly = false,
   trainingOnly = false,
-  libraryMode,
+  libraryMode, sourceView, onOpenTravel, showFolders=true, showUpload=true, uploadFirst=false,
 }: {
   progressOnly?: boolean;
   augmentationsOnly?: boolean;
   completedOnly?: boolean;
   filesOnly?: boolean;
   trainingOnly?: boolean;
-  libraryMode?:"files"|"travel";
+  libraryMode?:"files"|"travel"; showFolders?:boolean;showUpload?:boolean;uploadFirst?:boolean;
+  sourceView?:"channel"|"meeting"; onOpenTravel?:()=>void;
 }) {
   const { user, activeMembershipId } = useAuth(),
     colors = useColors(),
@@ -44,7 +47,7 @@ export function NativeRepository({
     [error, setError] = useState(""),
     [open, setOpen] = useState<string | null>(null),[addToFile,setAddToFile]=useState<string|null>(null),
     [authorizeOpen, setAuthorizeOpen] = useState(false),
-    [tripId, setTripId] = useState(""),
+    [tripId, setTripId] = useState(""), [folderView,setFolderView]=useState(""),
     [audience, setAudience] = useState(empty),
     [form, setForm] = useState<Record<string, string>>({ currency: "USD" }),
     [expense, setExpense] = useState<Record<string, string>>({
@@ -136,23 +139,8 @@ export function NativeRepository({
       padding: 12,
       gap: 10,
     },
-    text = { color: colors.text };
-  const button = (label: string, run: () => void) => (
-    <Pressable
-      accessibilityRole="button"
-      disabled={busy}
-      onPress={run}
-      style={{
-        borderWidth: 1,
-        borderColor: colors.primary,
-        borderRadius: 7,
-        padding: 10,
-        minHeight: 44,
-      }}
-    >
-      <Text style={text}>{label}</Text>
-    </Pressable>
-  );
+    text = { color: colors.text,fontFamily:"Inter_400Regular",fontSize:12,lineHeight:18 };
+  const button = (label:string, run:()=>void) => <ProfileMiniCardButton borderColor={colors.primary} style={{marginTop:0}} disabled={busy} onPress={run}>{label}</ProfileMiniCardButton>;
   const share = async (path: string) => {
     const authScope = captureAuthScope(),
       controller = new AbortController(),
@@ -197,8 +185,8 @@ export function NativeRepository({
           borderColor: colors.primary,
           borderWidth: 1,
           borderRadius: 8,
-          padding: 10,
-          minHeight: 44,
+          paddingHorizontal: 12, paddingVertical: 6,
+          height:36,minHeight:36,
         }}
       />
     </View>
@@ -256,7 +244,7 @@ export function NativeRepository({
     return <View>{button("Back to File Library", () => setAddToFile(null))}<NativeAugmented key={addToFile} seedDocumentId={addToFile} owner={owner} identity={key} setAudience={setAudience} data={d} save={save} audience={audience} audienceList={audienceList}/></View>;
   if (filesOnly && owner)
     return (
-      <NativeRepositoryFiles
+      <NativeRepositoryFiles showUpload={showUpload} uploadFirst={uploadFirst} embedded={!!libraryMode} folderView={folderView} sourceView={sourceView}
         owner={owner}
         data={d}
         save={save}
@@ -332,24 +320,11 @@ export function NativeRepository({
             ))}
           </View>
         ))}
-      {!progressOnly && libraryMode!=="travel" && owner && (
-        <NativeRepositoryFiles
-          owner={owner}
-          data={d}
-          save={save}
-          activeTrip={tripId} onAddTo={doc=>{setAudience(empty);setAddToFile(doc.id);}}
-          onUseReceipt={(document) =>
-            setExpense({ ...expense, documentId: document.id, receiptId: "" })
-          }
-        />
-      )}
-      {!progressOnly && (
-        <>
-          {libraryMode!=="travel"&&<View style={card}>
-            <Text style={{ ...text, fontWeight: "700" }}>Logical folders</Text>
+          {!progressOnly&&showFolders&&libraryMode!=="travel"&&<View testID="file-library-logical-folders" style={card}>
+            <View style={{flexDirection:"row",alignItems:"center",gap:8}}><WorkHubIcon name="folder-lock" size={20} color={colors.primary}/><Text style={{color:colors.text,fontFamily:"Inter_700Bold",fontSize:17,lineHeight:22}}>Logical folders</Text></View>
             {d.folders.map((f: Row) => (
               <View key={f.id}>
-                <Text style={text}>{f.data.name}</Text>
+                {button(f.data.name,()=>f.data.category==="Travel"&&onOpenTravel?onOpenTravel():setFolderView(f.id))}
                 {d.canAdmin &&
                   button("Edit folder: " + f.data.name, () => {
                     setFolderEditing(f);
@@ -479,6 +454,20 @@ export function NativeRepository({
               </>
             )}
           </View>}
+      {folderView&&button("All folders",()=>setFolderView(""))}
+      {!progressOnly && libraryMode!=="travel" && owner && (
+        <NativeRepositoryFiles showUpload={showUpload} uploadFirst={uploadFirst} embedded={!!libraryMode} folderView={folderView} sourceView={sourceView}
+          owner={owner}
+          data={d}
+          save={save}
+          trainingOnly={trainingOnly} activeTrip={tripId} onAddTo={doc=>{setAudience(empty);setAddToFile(doc.id);}}
+          onUseReceipt={(document) =>
+            setExpense({ ...expense, documentId: document.id, receiptId: "" })
+          }
+        />
+      )}
+      {!progressOnly && (
+        <>
           {libraryMode!=="files"&&<>
           {d.canAdmin && (
             <View style={card}>

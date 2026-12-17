@@ -42,6 +42,7 @@ it("requires selected existing-ticket services and sends them without creating a
   fireEvent.change(screen.getByLabelText("Ticket number"), { target: { value: "42" } });
   fireEvent.click(screen.getByRole("button", { name: "Find ticket" }));
   await screen.findByText(/Synthetic partner/);
+  fireEvent.change(screen.getByLabelText("Search service codes and descriptions"),{target:{value:"WELD"}});
   fireEvent.click(screen.getByLabelText("WELD · Welding"));
   fireEvent.change(screen.getByLabelText("Search service codes and descriptions"), { target: { value: "Pressure" } });
   fireEvent.click(screen.getByLabelText("TEST · Inspection"));
@@ -55,8 +56,19 @@ it("requires selected existing-ticket services and sends them without creating a
 it("invalidates the service selection when the ticket number changes", async () => {
   setup(); fireEvent.change(screen.getByLabelText("Title"), { target: { value: "Field work" } }); fireEvent.click(screen.getByLabelText("Attach to ticket"));
   fireEvent.change(screen.getByLabelText("Ticket number"), { target: { value: "42" } }); fireEvent.click(screen.getByRole("button", { name: "Find ticket" }));
-  await screen.findByText(/Synthetic partner/); fireEvent.click(screen.getByLabelText("WELD · Welding"));
+  await screen.findByText(/Synthetic partner/); fireEvent.change(screen.getByLabelText("Search service codes and descriptions"),{target:{value:"WELD"}}); fireEvent.click(screen.getByLabelText("WELD · Welding"));
   fireEvent.change(screen.getByLabelText("Ticket number"), { target: { value: "43" } });
   expect((screen.getByRole("button", { name: "Add Task" }) as HTMLButtonElement).disabled).toBe(true);
   expect(screen.queryByText(/Synthetic partner/)).toBeNull();
+});
+it("requires a named individual for the Ticket Assignment Builder and never sends an unassigned save",async()=>{
+ const saved=vi.fn();m.api.mockImplementation(async(path:string,options?:RequestInit)=>options?.method==='POST'?{resource:{id:'saved'}}:path.endsWith('/people')?[{id:8,displayName:'Amy'},{id:7,displayName:'Zoe'}]:[]);
+ render(<QueryClientProvider client={new QueryClient({defaultOptions:{queries:{retry:false}}})}><CalendarCreationForm kind="Task" requireAssignment owner={{type:'vendor',id:12}} selectedDay="" onSaved={saved} onClose={()=>{}}/></QueryClientProvider>);
+ fireEvent.change(screen.getByLabelText('Title'),{target:{value:'Assigned work'}});
+ expect((screen.getByRole('button',{name:'Add Task'}) as HTMLButtonElement).disabled).toBe(true);
+ const amy=await screen.findByRole('checkbox',{name:'Amy'});expect(screen.queryByRole('switch',{name:'Crew / Individual'})).toBeNull();
+ fireEvent.click(amy);fireEvent.click(screen.getByRole('button',{name:'Add Task'}));
+ await waitFor(()=>expect(saved).toHaveBeenCalledOnce());
+ const writes=m.api.mock.calls.filter(([,options])=>options?.method==='POST');expect(writes).toHaveLength(1);expect(JSON.parse(writes[0][1].body).payload).toMatchObject({assigneeUserId:8,title:'Assigned work'});
+ expect(m.api.mock.calls.some(([path])=>path==='/api/work-hub/crews')).toBe(false);
 });

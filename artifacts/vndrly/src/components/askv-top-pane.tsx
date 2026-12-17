@@ -79,6 +79,7 @@ export function AskVCompanion() {
   useEffect(() => {
     if (!workflowPrompt) return;
     setWorkflowPrompt("");
+    if ((window as Window & {ReactNativeWebView?:unknown}).ReactNativeWebView) { nativeSend(workflowPrompt); return; }
     voice.setModalVoice?.(true);
     void voice.sendText(workflowPrompt).catch(() => setSendError("Could not start workflow guidance. Try again in Ask V."));
   }, [workflowPrompt, voice.sendText, voice.setModalVoice]);

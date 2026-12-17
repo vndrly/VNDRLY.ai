@@ -98,7 +98,7 @@ export default function BundleDetail({ itemId }: { itemId: string }) {
       setReview(null);
       if (action === "revise")
         router.push(
-          `/work-hub/bundle/${z.uuid().parse(result.resource.itemId)}` as never,
+          `/vndrly-u/bundle/${z.uuid().parse(result.resource.itemId)}` as never,
         );
       else setNotice(t("workHubLibrary.responseSaved"));
     } catch (e) {
@@ -120,7 +120,7 @@ export default function BundleDetail({ itemId }: { itemId: string }) {
           </Text>
           <Text style={{...label, whiteSpace: "pre-line"}}>{data.bundle.description}</Text>
           {data.bundle.entries.map((entry) => (
-            <Link key={entry.templateId} href={`/work-hub/library/${entry.templateId}?view=training`} className="block border-t border-white/10 py-3 text-inherit hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-current">
+            <Link key={entry.templateId} href={`/vndrly-u/library/${entry.templateId}?view=training`} className="block border-t border-white/10 py-3 text-inherit hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-current">
               {formatTrainingTitle(data.entries.find(x=>x.itemId===entry.templateId)?.title??t("workHubLibrary.savedContent"))} · {t("workHubLibrary.version")} {entry.contentVersion}
             </Link>
           ))}
@@ -194,7 +194,7 @@ export default function BundleDetail({ itemId }: { itemId: string }) {
                 setEdit(false);
                 if (isNew)
                   router.push(
-                    `/work-hub/bundle/${z.uuid().parse(result.resource.itemId)}` as never,
+                    `/vndrly-u/bundle/${z.uuid().parse(result.resource.itemId)}` as never,
                   );
               }}
             />
@@ -331,7 +331,7 @@ export default function BundleDetail({ itemId }: { itemId: string }) {
                 setReview(null);
                 if (isNew)
                   router.push(
-                    `/work-hub/bundle/${z.uuid().parse(result.resource.itemId)}` as never,
+                    `/vndrly-u/bundle/${z.uuid().parse(result.resource.itemId)}` as never,
                   );
               })
               .catch((e) => setNotice(e.message))

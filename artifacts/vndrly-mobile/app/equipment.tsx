@@ -11,5 +11,5 @@ import { captureAuthScope } from "@/lib/auth";
 
 export default function EquipmentScreen() {
   const { assetId } = useLocalSearchParams<{ assetId?: string }>(), { user } = useAuth(), { i18n } = useTranslation();
-  return <ScreenSafeArea><ScrollView contentContainerStyle={{ padding: 16, paddingHorizontal: pageSideInset(16), gap: 14 }}><WorkHubPageTitle title={i18n.language.startsWith("es") ? "Equipo" : "Equipment"} /><EquipmentWorkbench key={`${user?.id}:${user?.activeMembershipId}:${captureAuthScope().generation}`} initialAssetId={assetId} /></ScrollView></ScreenSafeArea>;
+  return <ScreenSafeArea><ScrollView contentContainerStyle={{ padding: 8, gap: 12 }}><WorkHubPageTitle title={i18n.language.startsWith("es") ? "Equipo y seguimiento" : "Equipment & Tracking"} /><EquipmentWorkbench key={`${user?.id}:${user?.activeMembershipId}:${captureAuthScope().generation}`} initialAssetId={assetId} /></ScrollView></ScreenSafeArea>;
 }

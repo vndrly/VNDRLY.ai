@@ -1,7 +1,10 @@
+import {QueryClient,QueryClientProvider} from "@tanstack/react-query";
+vi.mock("@/hooks/use-auth",()=>({useAuth:()=>({user:{id:7,role:"vendor",vendorId:9,activeMembershipId:10}})}));
+vi.mock("@/hooks/use-brand",()=>({useBrand:()=>({primary:"#08b5d5",name:"Synthetic company"})}));
 vi.mock("@/components/WorkHubCallPolicy", () => ({ default: () => null }));
 vi.mock("@/components/WorkHubDeviceSettings", () => ({ default: () => <div data-testid="device-panel" /> }));
 vi.mock("@/components/NativeCallCompanion", () => ({ useNativeCallCompanion: () => null }));
-vi.mock("@expo/vector-icons", () => ({ Ionicons: () => null }));
+vi.mock("@expo/vector-icons", () => ({ Ionicons: () => null, Feather: () => null }));
 vi.mock("expo-crypto", () => ({ randomUUID: mocks.uuid }));
 vi.mock("@/lib/account-device-registration", () => ({ registerAccountWorkDevice: async () => "10000000-0000-4000-8000-000000000001" }));
 import React from "react";
@@ -10,7 +13,7 @@ import {
   act,
   cleanup,
   fireEvent,
-  render,
+  render as renderWithoutProviders,
   screen,
   waitFor,
 } from "@testing-library/react";
@@ -264,11 +267,11 @@ describe("mobile internal Calls", () => {
 it("keeps the contact directory in New call instead of filling the main screen", async () => {
   mocks.api.mockImplementation(async (path: string) => defaults(path));
   render(<WorkHubCalls />);
-  expect(screen.queryByLabelText("Find a contact")).toBeNull();
+  expect(screen.queryByLabelText("Find a call contact")).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "New call" }));
-  expect(await screen.findByLabelText("Find a contact")).toBeTruthy();
-  fireEvent.click(screen.getByRole("button", { name: "Close contacts" }));
-  await waitFor(() => expect(screen.queryByLabelText("Find a contact")).toBeNull());
+  expect(await screen.findByLabelText("Find a call contact")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Exit" }));
+  await waitFor(() => expect(screen.queryByLabelText("Find a call contact")).toBeNull());
 });
 
 
@@ -303,10 +306,10 @@ it("filters the picker by company and role and recovers from a failed native req
   });
   render(<WorkHubCalls />);
   fireEvent.click(screen.getByRole("button", { name: "New call" }));
-  await screen.findByText("New Tech · Gatekeeper");
-  fireEvent.change(screen.getByLabelText("Find a contact"), { target: { value: "New Tech gatekeepers" } });
+  fireEvent.click(await screen.findByRole("button",{name:"Show call contacts"})); await screen.findByText("New Tech · Site Security");
+  fireEvent.change(screen.getByLabelText("Find a call contact"), { target: { value: "New Tech Site Security" } });
   expect(screen.queryByRole("button", { name: "Riley" })).toBeNull();
-  fireEvent.click(screen.getByRole("button", { name: "Jordan" }));
+  fireEvent.click(screen.getByRole("button", { name: /^Jordan/ }));
   fireEvent.click(screen.getByRole("button", { name: "Call" }));
   expect((await screen.findByRole("alert")).textContent).toBe("Could not create the call request");
   fireEvent.click(screen.getByRole("button", { name: "Call" }));
@@ -314,3 +317,5 @@ it("filters the picker by company and role and recovers from a failed native req
     method: "POST", body: JSON.stringify({ recipientUserId: 14, operationId: "6acd4d8a-6501-4860-bd50-90199dffc99d" }),
   }));
 });
+
+function render(ui:React.ReactNode){const client=new QueryClient({defaultOptions:{queries:{retry:false}}});return renderWithoutProviders(ui,{wrapper:({children})=><QueryClientProvider client={client}>{children}</QueryClientProvider>});}

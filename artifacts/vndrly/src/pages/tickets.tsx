@@ -31,6 +31,8 @@ import { PngPillButton } from "@/components/png-pill-rollover";
 import { brandStyleVars, useBrand } from "@/hooks/use-brand";
 import LiveConnectionPill, { type LiveConnectionStatus } from "@/components/live-connection-pill";
 import { useAuth } from "@/hooks/use-auth";
+import DashboardTasks from "@/components/work-hub/dashboard-tasks";
+import { isWorkHubAdmin } from "@/lib/work-hub-client";
 import { useToast } from "@/hooks/use-toast";
 import { useTicketsRateLimitGate } from "@/hooks/use-tickets-rate-limit-gate";
 import { useTicketNudgeFlash } from "@/hooks/use-ticket-nudge-flash";
@@ -1737,6 +1739,7 @@ export default function Tickets() {
       )}
 
       {!isFieldEmployee && <DashboardTicketJourneys scope={`${user?.userId}:${user?.activeMembershipId}:${user?.role}:${user?.vendorId ?? user?.partnerId}`} enabled={ticketSummaryEnabled} headerAction={<DashboardTicketLocationCount query={ticketSummary} />} />}
+      {!user?.managedSubcontractor && isWorkHubAdmin(user) && <DashboardTasks requireAssignment title="Ticket Assignment Builder" createLabel="Add Ticket Assignment" />}
       <Card id="all-tickets-history" className="ticket-history-card" data-testid="card-all-tickets-history">
         <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3">
           <CardTitle>{t("tickets.allHistoryTitle", {defaultValue:"All tickets/history"})}</CardTitle>

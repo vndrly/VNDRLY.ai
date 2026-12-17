@@ -135,7 +135,11 @@ export async function workHubRequest<T>(
   const experimentHeaders: Record<string, string> = experiment && ["baseline", "server", "render", "cache"].includes(experiment)
     ? { "x-vndrly-progress-method": experiment } : {};
   return withRequestDeadline(async signal => {
-  const response = await fetch(`/api/work-hub${path}`, {
+  // Local event streams can occupy the preview's HTTP/1 slots. Directory reads
+  // use the existing API listener and its normal session authorization.
+  const localDirectoryRead = path.split("?")[0] === "/people" && (!init?.method || init.method.toUpperCase() === "GET")
+    && typeof window !== "undefined" && window.location.origin === "http://localhost:5173";
+  const response = await fetch(`${localDirectoryRead ? "http://localhost:8080" : ""}/api/work-hub${path}`, {
     credentials: "include",
     ...init,
     headers: { "Content-Type": "application/json", ...experimentHeaders, ...init?.headers },

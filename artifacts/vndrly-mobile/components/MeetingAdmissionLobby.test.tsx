@@ -1,3 +1,4 @@
+vi.mock("@/hooks/use-auth",()=>({useAuth:()=>({user:{id:7,role:"vendor",vendorId:9,activeMembershipId:10}})}));
 import React from "react";
 import { render,screen,fireEvent,cleanup } from "@testing-library/react";
 import { afterEach,it,expect,vi } from "vitest";
@@ -13,10 +14,10 @@ afterEach(()=>{cleanup();mock.send.mockClear();});
 it("keeps room contents hidden until admission and requests only this user's entry",()=>{
  mock.data={meeting,requests:[],members:[]};render(<Lobby occurrenceId={id}><div>Private room contents</div></Lobby>);
  expect(screen.queryByText("Private room contents")).toBeNull();fireEvent.click(screen.getByText("Ask to join"));
- expect(mock.send).toHaveBeenCalledWith(`/api/work-hub/live-meetings/${id}/request-admission`,{},null,"POST");
+ expect(mock.send).toHaveBeenCalledWith(`/api/work-hub/live-meetings/${id}/request-admission`,{},2,"POST");
 });
 it("dismisses the popup without deciding and keeps the waiting-room control",()=>{
  mock.data={meeting:{...meeting,ownAdmissionState:"admitted",canManage:true,canEnter:true},requests:[{userId:12,name:"Alex",requestedAt:"2026-10-14T17:00:00Z"}],members:[]};render(<Lobby occurrenceId={id}><div>Private room contents</div></Lobby>);
- expect(screen.getByText("Private room contents")).toBeTruthy();expect(screen.getByText("Alex")).toBeTruthy();fireEvent.click(screen.getByText("Close"));expect(mock.send).not.toHaveBeenCalled();
+ expect(screen.getByText("Private room contents")).toBeTruthy();expect(screen.getByText("Alex")).toBeTruthy();fireEvent.click(screen.getByText("Close waiting room"));expect(mock.send).not.toHaveBeenCalled();
  fireEvent.click(screen.getByText("Waiting room · 1"));fireEvent.click(screen.getByText("Admit"));expect(mock.send).toHaveBeenCalledWith(`/api/work-hub/live-meetings/${id}/admission/12`,{decision:"admit"},2,"POST");
 });

@@ -47,6 +47,7 @@ describe("Work Hub navigation", () => {
     expect(screen.queryByRole("button", { name: "More" })).toBeNull();
     expect(screen.queryByText("Import & Export")).toBeNull();
     expect(screen.queryByTestId("nav-profile")).toBeNull();
+    expect(screen.queryByRole("link",{name:"VNDRLY/U"})).toBeNull();
   });
 
   it("returns to the web admin page from Calendar with the left arrow", () => {

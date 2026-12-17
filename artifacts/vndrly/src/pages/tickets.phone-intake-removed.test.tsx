@@ -5,7 +5,8 @@ vi.mock("@/hooks/use-eligible-vendor-field-employees", async (importOriginal) =>
   const api = await import("@workspace/api-client-react");
   return { ...actual, useServiceEmployees: () => api.useListFieldEmployees() };
 });
-vi.mock("@/components/dashboard-ticket-journeys", () => ({ DashboardTicketJourneys: () => null }));
+vi.mock("@/components/dashboard-ticket-journeys", () => ({ DashboardTicketJourneys: () => <section aria-label="Ticket Status" /> }));
+vi.mock("@/components/work-hub/dashboard-tasks",()=>({default:({title,requireAssignment}:{title:string;requireAssignment:boolean})=><section aria-label={title} data-required-assignment={String(requireAssignment)} />}));
 import * as React from "react";
 import { expect, it, vi } from "vitest";
 
@@ -410,4 +411,18 @@ it("removes phone intake from the vendor office ticket page", () => {
   expect(screen.queryByTestId("button-phone-intake")).toBeNull();
   expect(screen.queryByTestId("button-submit-phone-intake")).toBeNull();
   expect(createTicketMock).not.toHaveBeenCalled();
+});
+
+it("places Ticket Assignment Builder below Ticket Status on the tracking list for admins only",()=>{
+  const {rerender}=render(<Tickets />);
+  const builder=screen.getByRole("region",{name:"Ticket Assignment Builder"});
+  expect(builder.previousElementSibling).toBe(screen.getByRole("region",{name:"Ticket Status"}));
+  expect(builder.nextElementSibling?.id).toBe("all-tickets-history");
+  expect(builder.getAttribute("data-required-assignment")).toBe("true");
+  const memberships=vendorOfficeUser.availableMemberships;
+  try {
+    vendorOfficeUser.availableMemberships=[];
+    rerender(<Tickets />);
+    expect(screen.queryByRole("region",{name:"Ticket Assignment Builder"})).toBeNull();
+  } finally {vendorOfficeUser.availableMemberships=memberships;}
 });
