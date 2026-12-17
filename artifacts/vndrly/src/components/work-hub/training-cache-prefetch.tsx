@@ -17,7 +17,9 @@ export default function TrainingCachePrefetch() {
   const owner = ownerForUser(user);
   const method = effectiveTrainingProgressMethod();
   const enabled = method === "cache" || method === "render";
-  const pageNeedsPrefetch = !/^\/work-hub\/(?:profile|calendar)\/?$/.test(location);
+  const productWithoutTraining = /^\/(?:work-hub|site-security|equipment-tracking|workflows)\/?$/.test(location);
+  const pageNeedsPrefetch = !/^\/work-hub\/(?:profile|calendar)\/?$/.test(location) &&
+    (!productWithoutTraining || trainingProgressMethod() !== null);
   const canPrefetch = pageNeedsPrefetch && enabled && !isLoading && !!user && !!owner &&
     !user.offlineOnly && !user.requiresContextChoice && !user.mustChangePassword;
   const context = canPrefetch

@@ -19,3 +19,10 @@ it("covers the product families and preserves actual write/confirmation contract
  expect(new Set(rows.map(row=>row.category))).toEqual(new Set(["Work Hub","SiteCom","VNDRLY/U","Equipment & Tracking","Admin","Fleet"]));
  for(const row of rows){const original=toolsForRole("admin").find(tool=>tool.name===row.toolName)!;expect(row.confirmation).toBe(original.confirmation==="required");expect(row.mutating).toBe(original.mutating);}
 });
+
+it("defines ordered current-product workflows before helper handoff",()=>{
+ const rows=workflowCatalogForSession({role:"vendor",membershipRole:"admin"});
+ const destinations:Record<string,string>={"Work Hub":"/work-hub","SiteCom":"/site-security","VNDRLY/U":"/vndrly-u","Equipment & Tracking":"/equipment-tracking"};
+ for(const row of rows.filter(row=>Object.hasOwn(destinations,row.category))){expect(row.destination).toBe(destinations[row.category]);expect(row.steps).toHaveLength(4);expect(row.steps?.[2]).toContain(row.toolName.replaceAll("_"," ").replace(/\bwork hub\b/g,"Work Hub"));if(row.mutating)expect(row.steps?.[2]).toContain("explicit confirmation");}
+ for(const name of ["operate_equipment","assign_catalog_training","list_work_hub_tasks","confirm_visitor_check_in"])expect(rows.some(row=>row.toolName===name&&row.steps?.length===4),name).toBe(true);
+});

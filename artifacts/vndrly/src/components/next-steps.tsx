@@ -1,7 +1,7 @@
 import { howTosForPage } from "@/lib/page-how-tos";
 import { recordWorkflowUse } from "@/lib/workflow-usage";
 import {useWorkflowCatalog} from "@/hooks/use-workflow-catalog";
-import {launchWorkflowOperation} from "@/lib/launch-workflow-operation";
+import {launchWorkflowOperation,workflowOperationGuide} from "@/lib/launch-workflow-operation";
 import {filterWorkflowDirectory} from "@/lib/workflow-directory";
 import {readWorkflowUsage} from "@/lib/workflow-usage";
 import { selectGuidance, useGuidanceMode } from "./guidance-surface";
@@ -396,7 +396,7 @@ function NextStepsPanel({ groups,inModal=false }: { groups: ReturnType<typeof ne
       </section>}
       <div id="next-steps-page-help"/>
       <input aria-label="Search workflows" placeholder="Search workflows" value={search} onChange={event => setSearch(event.target.value)} className="w-full rounded-full border bg-transparent px-3 py-2 mb-2" />
-      {search.trim() && <section className="next-steps-function" aria-label="Workflow registry"><h3>Workflow registry</h3>{catalog.isFetching&&<p role="status">Searching all permitted workflows…</p>}{catalog.isError&&<p role="status">The full workflow catalog could not be refreshed.</p>}<ul>{catalogMatches.map(row=><li key={row.id}><button type="button" className="next-steps-workflow" disabled={Boolean(state.selected&&state.selected.kind!=="card-guide")} onClick={()=>{state.close();launchWorkflowOperation(row.operation!,state.scope);}}>{row.title}</button></li>)}</ul></section>}
+      {search.trim() && <section className="next-steps-function" aria-label="Workflow registry"><h3>Workflow registry</h3>{catalog.isFetching&&<p role="status">Searching all permitted workflows…</p>}{catalog.isError&&<p role="status">The full workflow catalog could not be refreshed.</p>}<ul>{catalogMatches.map(row=><li key={row.id}><button type="button" className="next-steps-workflow" disabled={Boolean(state.selected&&state.selected.kind!=="card-guide")} onClick={()=>{const guide=workflowOperationGuide(row.operation!);if(guide&&!state.showCardGuide(guide))return;state.close();launchWorkflowOperation(row.operation!,state.scope);}}>{row.title}</button></li>)}</ul></section>}
       {state.pageHelp.length > 0 && <section className="next-steps-function" aria-label="Help on this page">
         <h3>Help on this page</h3>
         <ul>{state.pageHelp.filter(choice => matches(choice.title)).map(choice => <li key={choice.id}><button type="button" className="next-steps-workflow" disabled={Boolean(state.selected && state.selected.kind !== "card-guide")} onClick={() => state.openPageHelp(choice)}><span>{/^how to\b/i.test(choice.title) ? choice.title : `How to ${choice.title.charAt(0).toLowerCase()}${choice.title.slice(1)}`}<small>Start walkthrough</small></span><ArrowRight aria-hidden="true" /></button></li>)}</ul>

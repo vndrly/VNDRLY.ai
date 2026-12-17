@@ -166,6 +166,9 @@ export function registerAskVControlAliases(
   return () => remove.forEach((unregister) => unregister());
 }
 const screens: Record<string, string> = {
+  "vndrly-u":"/work-hub/library",
+  "equipment-tracking":"/equipment",
+  "workflows":"/gate-admin",
   "field-employees": "/employees",
   "gate-map": "/(tabs)/gate-map",
   "gate-dashboard": "/(tabs)/site-security",
