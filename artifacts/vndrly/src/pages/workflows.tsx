@@ -57,10 +57,10 @@ export default function WorkflowsPage() {
       {catalog.isError&&<p role="alert">The full workflow catalog could not be loaded. <WorkHubMiniCardButton onClick={()=>void catalog.refetch()}>Retry catalog</WorkHubMiniCardButton></p>}
       {catalog.isPending&&<p role="status">Loading the full workflow catalog…</p>}
       {next?.isError&&<p role="alert">Saved workflows could not be refreshed. <WorkHubMiniCardButton onClick={()=>void next.refresh()}>Retry</WorkHubMiniCardButton></p>}
-      {next?.isPending&&<p role="status">Loading saved workflows…</p>}
+      {next?.canRunWorkflows&&next.isPending&&<p role="status">Loading saved workflows…</p>}
       <p className="workflow-result-count" role="status">{visible.length} {visible.length===1?"workflow":"workflows"}</p>
       <ul className="workflow-registry-list">{visible.map(row=><li key={row.id}><button className="workflow-registry-row" type="button" onClick={()=>launch(row)}><span><strong>{row.title}</strong><small>{row.description}</small></span><span className="workflow-usage">{usage[row.id] ? `${usage[row.id]} uses` : ""}</span></button></li>)}</ul>
-      {!visible.length&&!next?.isPending&&<p role="status">{query || access!=="all" ? "No workflows match your search and filters." : "No workflows are available for your current account."}</p>}
+      {!visible.length&&!(next?.canRunWorkflows&&next.isPending)&&<p role="status">{query || access!=="all" ? "No workflows match your search and filters." : "No workflows are available for your current account."}</p>}
     </section>
   </div>;
 }

@@ -8,7 +8,7 @@ vi.mock("@/hooks/use-auth",()=>({useAuth:()=>({user:{role:"vendor",vendorRole:"o
 vi.mock("@/components/next-steps",()=>({useNextSteps:()=>state.next}));
 vi.mock("@/components/guidance-surface",()=>({selectGuidance:vi.fn()}));
 vi.mock("@/components/page-back-button",()=>({default:()=> <button>Back</button>}));
-beforeEach(()=>{localStorage.clear();vi.clearAllMocks();state.operations=[];state.next.canManageStaff=true;state.next.canRunWorkflows=true;});
+beforeEach(()=>{localStorage.clear();vi.clearAllMocks();state.operations=[];state.next.canManageStaff=true;state.next.canRunWorkflows=true;state.next.isPending=false;});
 afterEach(cleanup);
 it("searches actual workflow names, descriptions and keywords as the user types",()=>{
   render(<WorkflowsPage/>);
@@ -39,6 +39,13 @@ it("does not expose the helper catalog without workflow access",()=>{
   state.next.canRunWorkflows=false;
   render(<WorkflowsPage/>);
   expect(screen.queryAllByRole("listitem")).toHaveLength(0);
+});
+it("does not show a permanent loading state when the saved queue is disabled",()=>{
+  state.next.canRunWorkflows=false;
+  state.next.isPending=true;
+  render(<WorkflowsPage/>);
+  expect(screen.queryByText("Loading saved workflows…")).toBeNull();
+  expect(screen.getByText("No workflows are available for your current account.")).toBeTruthy();
 });
 it("includes non-Gate operations from the canonical catalog and filters by product",()=>{
  state.operations=[{id:"operation:create_task",title:"Create a task",description:"Create work for an employee.",keywords:["add work"],category:"Work Hub",access:"account",toolName:"create_task",packs:["tasks"],requiredFields:["title"],confirmation:true,mutating:true}];
