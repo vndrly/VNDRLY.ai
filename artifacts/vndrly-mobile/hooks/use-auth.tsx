@@ -57,7 +57,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           setUser(null);
           return;
         }
-        if (u) {
+        if (u && Number.isInteger(u.id) && u.id > 0 && u.username && u.role) {
           setUser(u);
           if (!savedSessionRefreshed) {
             savedSessionRefreshed = true;
