@@ -37,6 +37,8 @@ export interface Brand {
   logoSquareUrl: string | null;
   name: string | null;
   isOrgBranded: boolean;
+  isLoading?: boolean;
+  startupError?: Error | null;
 }
 
 const DEFAULT_BRAND: Brand = {
@@ -223,7 +225,7 @@ export function BrandProvider({ children }: { children: ReactNode }) {
   // through to amber DEFAULT. `staleTime: 0` + `refetchOnMount: "always"`
   // guarantees a fresh network round-trip every time BrandProvider
   // remounts (i.e. every cold start and every login transition).
-  const { data: partner, isFetching: isPartnerFetching } = useGetPartner(
+  const { data: partner, isFetching: isPartnerFetching, error: partnerError } = useGetPartner(
     partnerId,
     {
       query: {
@@ -235,7 +237,7 @@ export function BrandProvider({ children }: { children: ReactNode }) {
       },
     },
   );
-  const { data: vendor, isFetching: isVendorFetching } = useGetVendor(
+  const { data: vendor, isFetching: isVendorFetching, error: vendorError } = useGetVendor(
     vendorId,
     {
       query: {
@@ -386,9 +388,12 @@ export function BrandProvider({ children }: { children: ReactNode }) {
     applyAppIcon(target);
   }, [brand.name]);
 
-  void hydrated;
-
-  return <BrandContext.Provider value={brand}>{children}</BrandContext.Provider>;
+  const unresolvedOrg = !!user && (partnerId ? !partner : vendorId ? !vendor : false);
+  const orgError = partnerId ? partnerError : vendorId ? vendorError : null;
+  const startupError = unresolvedOrg && orgError && !isPartnerFetching && !isVendorFetching
+    ? new Error("Your company branding could not load. Please try again.") : null;
+  const isLoading = !hydrated || unresolvedOrg;
+  return <BrandContext.Provider value={{ ...brand, isLoading, startupError }}>{children}</BrandContext.Provider>;
 }
 
 export function useBrand(): Brand {

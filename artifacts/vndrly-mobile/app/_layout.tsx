@@ -45,7 +45,7 @@ import SafeKeyboardProvider from "@/components/SafeKeyboardProvider";
 import SplashLogo from "@/components/SplashLogo";
 import { AuthProvider, useAuth } from "@/hooks/use-auth";
 import { AskVVoiceProvider } from "@/hooks/use-askv-voice-session";
-import { BrandProvider } from "@/hooks/use-brand";
+import { BrandProvider, useBrand } from "@/hooks/use-brand";
 import ContextPickerModal from "@/components/ContextPickerModal";
 import AskVVoiceIndicator from "@/components/AskVVoiceIndicator";
 
@@ -56,7 +56,6 @@ import { MeetingCompanionProvider } from "@/components/MeetingCompanionProvider"
 import { NativeCallCompanionProvider } from "@/components/NativeCallCompanion";
 import {
   getCachedToken,
-  getCachedRole,
   getToken,
   isTokenCacheReady,
   subscribeToken,
@@ -113,6 +112,11 @@ const queryClient = new QueryClient({
 
 function AuthScreenLayout({ children }: { children: React.ReactNode }) {
   const { user } = useAuth();
+  const startupBrand = useBrand();
+  if (user && user.role !== "guest") {
+    if (startupBrand.startupError) throw startupBrand.startupError;
+    if (startupBrand.isLoading) return <SplashLogo />;
+  }
   return user && user.role !== "guest" ? <GateAppShell>{children}</GateAppShell> : <>{children}</>;
 }
 
@@ -123,6 +127,7 @@ const RootSlot = Slot as React.ComponentType<React.ComponentProps<typeof Slot> &
 }>;
 
 function AuthGate() {
+  const { user: sessionUser, isLoading: sessionLoading } = useAuth();
   useEffect(
     () =>
       subscribeAskVDataChanged(() => {
@@ -133,8 +138,9 @@ function AuthGate() {
   const segments = useSegments();
   const pathname = usePathname();
   const [checked, setChecked] = useState(isTokenCacheReady());
-  const [hasAuth, setHasAuth] = useState(!!getCachedToken());
-  const [role, setRole] = useState<string | null>(getCachedRole());
+  const [hasToken, setHasToken] = useState(!!getCachedToken());
+  const hasAuth = hasToken && !!sessionUser;
+  const role = sessionUser?.role ?? null;
   const [minSplashElapsed, setMinSplashElapsed] = useState(false);
   useWorkHubDevicePresence(pathname, checked && hasAuth && role !== "guest");
 
@@ -174,8 +180,7 @@ function AuthGate() {
         const t = await getToken();
         const u = await getUser();
         if (!cancelled) {
-          setHasAuth(!!t);
-          setRole(u?.role ?? null);
+          setHasToken(!!t);
           setChecked(true);
           tagUser(u);
         }
@@ -184,15 +189,13 @@ function AuthGate() {
       (async () => {
         const u = await getUser();
         if (!cancelled) {
-          setRole(u?.role ?? null);
           tagUser(u);
         }
       })();
     }
     const unsub = subscribeToken(async (t) => {
       const u = t ? await getUser() : null;
-      setRole(u?.role ?? null);
-      setHasAuth(!!t);
+      setHasToken(!!t);
       setChecked(true);
       tagUser(u);
     });
@@ -203,7 +206,7 @@ function AuthGate() {
   }, []);
 
   useEffect(() => {
-    if (!checked) return;
+    if (!checked || sessionLoading) return;
     let cancelled = false;
     const seg0 = segments[0] as string | undefined;
     const inLogin = seg0 === "login";
@@ -239,7 +242,7 @@ function AuthGate() {
     return () => {
       cancelled = true;
     };
-  }, [checked, hasAuth, role, segments]);
+  }, [checked, sessionLoading, hasAuth, role, segments]);
 
   // After the user is authenticated, gate location consent and start the
   // live-location reporter when consent is active.
@@ -408,7 +411,8 @@ function AuthGate() {
 
   const skipWorkHubSplash = (Platform.OS === "ios" || (__DEV__ && Platform.OS === "web"))
     && ["/work-hub", "/work-hub/managed-crews", "/work-hub/files", "/work-hub/assets", "/work-hub/search", "/work-hub/library"].includes(pathname) && hasAuth;
-  if (!checked || (!minSplashElapsed && !skipWorkHubSplash)) {
+  const publicScreen = ["login", "guest-login", "activate-account", "onboarding"].includes(segments[0] ?? "");
+  if (!checked || sessionLoading || (!hasAuth && !publicScreen) || (!minSplashElapsed && !skipWorkHubSplash)) {
     return <SplashLogo />;
   }
 
