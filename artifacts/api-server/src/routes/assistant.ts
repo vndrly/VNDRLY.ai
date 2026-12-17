@@ -1,6 +1,7 @@
 import { confirmationContext } from "../assistant/confirmation-context";
 import { needsCapabilityReview } from "../assistant/capability-review";
 import { discoverPermittedTools } from "../assistant/tool-discovery";
+import { workflowCatalogForSession } from "../assistant/workflow-catalog";
 import { checkoutSpeech } from "@workspace/gate-booth";
 import { continuationContext } from "../assistant/continuation-context";
 import { CHAT_TURN_ROUNDS, chatExecutionBoundary, exposeChatRoundText, isChatReportingRound } from "../assistant/chat-turn-budget";
@@ -107,6 +108,12 @@ import { estimateVCost } from "../assistant/cooperative-v-usage";
 
 const router: IRouter = Router();
 
+router.get("/assistant/workflow-catalog", (req, res) => {
+  const session = requireSession(req, res);
+  if (!session) return;
+  res.setHeader("Cache-Control", "private, no-store");
+  res.json({ workflows: workflowCatalogForSession(session) });
+});
 router.get("/assistant/cooperation", async (req, res) => {
   const session = requireSession(req, res);
   if (!session) return;

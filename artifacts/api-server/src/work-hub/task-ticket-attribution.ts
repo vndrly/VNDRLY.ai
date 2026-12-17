@@ -1,6 +1,6 @@
 import { taskTicketPlanPayload, taskWorkContributionPayload } from "./task-ticket-payload";
 import { and, desc, eq, inArray, or, sql } from "drizzle-orm";
-import { db, siteLocationsTable, ticketsTable, ticketStatusHistoryTable, workHubTaskEventsTable, workHubTasksTable, partnersTable, workTypesTable, vendorWorkTypesTable, usersTable } from "@workspace/db";
+import { db, siteLocationsTable, ticketsTable, ticketStatusHistoryTable, workHubTaskEventsTable, workHubTasksTable, partnersTable, workTypesTable, usersTable } from "@workspace/db";
 import { z } from "zod/v4";
 import { canReadTicket } from "../lib/field-ticket-access";
 import type { SessionPayload } from "../lib/session";
@@ -113,9 +113,8 @@ export async function readTaskTicketCatalog(database: Database, session: Session
     .from(ticketsTable).innerJoin(siteLocationsTable, eq(siteLocationsTable.id, ticketsTable.siteLocationId))
     .innerJoin(partnersTable, eq(partnersTable.id, siteLocationsTable.partnerId)).where(eq(ticketsTable.id, ticketId));
   if (!record) throw new WorkHubAccessError("not_found");
-  const offered = await database.select({ id: vendorWorkTypesTable.workTypeId }).from(vendorWorkTypesTable).where(eq(vendorWorkTypesTable.vendorId, record.vendorId));
-  const services = offered.length ? await database.select({ id: workTypesTable.id, code: workTypesTable.partnerCatalogCode, name: workTypesTable.name, description: workTypesTable.description })
-    .from(workTypesTable).where(and(eq(workTypesTable.partnerId, record.partnerId), or(inArray(workTypesTable.id, offered.map(row => row.id)), inArray(workTypesTable.sourceWorkTypeId, offered.map(row => row.id))))).orderBy(workTypesTable.name) : [];
+  const services = await database.select({ id: workTypesTable.id, code: workTypesTable.partnerCatalogCode, name: workTypesTable.name, description: workTypesTable.description })
+    .from(workTypesTable).where(eq(workTypesTable.partnerId, record.partnerId)).orderBy(workTypesTable.name);
   return { ...ticket, ...record, owner, services };
 }
 
@@ -123,7 +122,7 @@ export async function attachTaskTicketPlan(database: Database, session: SessionP
   await assertTicketAcceptsTaskLink(database, payload.ticketId, true);
   const catalog = await readTaskTicketCatalog(database, session, { type: task.ownerOrgType as WorkHubOwner["type"], id: task.ownerOrgId }, payload.ticketId);
   const services = payload.serviceIds.map(id => catalog.services.find(service => service.id === id));
-  if (services.some(service => !service)) throw new ChangeOverError(409, "work_hub.service_not_available", "Select services offered by this vendor from this ticket's partner catalog.");
+  if (services.some(service => !service)) throw new ChangeOverError(409, "work_hub.service_not_available", "Select services from this ticket's partner catalog.");
   await assertTaskHasNoTicket(database, task.id);
   await database.insert(workHubTaskEventsTable).values({ taskId: task.id, actorUserId: session.userId, eventType: taskTicketEventType,
     detail: { ticketId: payload.ticketId, minutesWorked: 0, services, partnerId: catalog.partnerId, partnerName: catalog.partnerName } });

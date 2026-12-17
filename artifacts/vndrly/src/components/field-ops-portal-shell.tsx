@@ -1,3 +1,4 @@
+import { ProductNavigation } from "./product-navigation";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "wouter";
 import { useTranslation } from "react-i18next";
@@ -216,34 +217,7 @@ export function FieldOpsPortalShell({
         <nav
           className="portal-sidebar-navigation"
         >
-          {tabs.map((tab) => {
-            const isActive = tab.match(location);
-            const Icon = tab.icon;
-            if (tab.voiceEntry) {
-              return <GateVoiceEntryCircle key={tab.testId} testId={tab.testId} />;
-            }
-            return (
-              <Link key={tab.testId} href={tab.href} onClick={(event) => {
-                if (tab.onSelect) {
-                  event.preventDefault();
-                  tab.onSelect();
-                  return;
-                }
-                setSidebarOpen(false);
-              }}>
-                <SidebarButton
-                  isActive={isActive}
-                  testId={tab.testId}
-                  branded={branded}
-                  brandPrimary={brand.primary}
-                  brandAccent={brand.accent}
-                >
-                  <Icon className="w-4 h-4" />
-                  {t(tab.labelKey)}
-                </SidebarButton>
-              </Link>
-            );
-          })}
+          <ProductNavigation onNavigate={()=>setSidebarOpen(false)} />
 
           {user && (
             <div>

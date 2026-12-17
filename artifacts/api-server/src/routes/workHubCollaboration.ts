@@ -29,6 +29,7 @@ import { appendWorkHubAudit } from "../work-hub/audit";
 import { awayActor, createDatabaseAwayResponder, readAwayResponder, listAwayResponderChannels, readAwayResponderOperation } from "../services/work-hub-away-responder-repository";
 import {
   listEligibleWorkHubPeople,
+  listCompanyWorkHubPeople,
   resolveWorkHubInviteEligibility,
 } from "../work-hub/people-directory";
 
@@ -467,6 +468,7 @@ router.get("/work-hub/crews/:id/channels", async (req, res) => {
 });
 router.get("/work-hub/people", async (req, res) => {
   const a = res.locals.collaborationActor as Actor;
+  if (req.query.companyOnly === "1") return res.json(await listCompanyWorkHubPeople(a));
   const search = z
     .string()
     .trim()
