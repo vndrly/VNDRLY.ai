@@ -135,7 +135,7 @@ export default function LibraryWorkspace({
     tab === "assignments"
   );
   const assignmentItems = companyScope
-    ? assignments.data?.items.map(item => ({...item,href:`/work-hub/assignment/${item.instanceId}`}))
+    ? assignments.data?.items.map(item => ({...item,href:`/vndrly-u/assignment/${item.instanceId}`}))
     : checklist.data?.items.map(item => ({instanceId:item.instanceId,title:item.title,name:signedInName,completionPercent:item.completionPercent,status:item.assignment.status,dueAt:item.assignment.dueAt,href:item.href}));
   const libraryItemPercent=(itemId:string)=>{
     if(!checklist.data)return undefined;
@@ -216,7 +216,7 @@ export default function LibraryWorkspace({
               color="brand"
               onPress={() =>
                 tab === "bundles"
-                  ? router.push("/work-hub/bundle/new" as never)
+                  ? router.push("/vndrly-u/bundle/new" as never)
                   : setCreate(!create)
               }
             >
@@ -246,7 +246,7 @@ export default function LibraryWorkspace({
               const result = await list.send("/api/work-hub/library", draft);
               const id = z.uuid().parse(result.resource.itemId);
               setCreate(false);
-              router.push(`/work-hub/library/${id}` as never);
+              router.push(`/vndrly-u/library/${id}` as never);
             }}
           />
           {list.uncertain && (
@@ -258,7 +258,7 @@ export default function LibraryWorkspace({
                   .then((result) => {
                     setCreate(false);
                     router.push(
-                      `/work-hub/library/${z.uuid().parse(result.resource.itemId)}` as never,
+                      `/vndrly-u/library/${z.uuid().parse(result.resource.itemId)}` as never,
                     );
                   })
                   .catch((e) => setNotice(e.message))
@@ -304,7 +304,7 @@ export default function LibraryWorkspace({
                     <p className="font-semibold">{formatTrainingTitle(item.title)}</p>
                     <Text style={label}>{t(`workHubLibrary.state_${item.state}`)} · {t("workHubLibrary.version")} {item.contentVersion}</Text>
                   </div>
-                  <TogglePillButton color="brand" onPress={() => router.push(`/work-hub/bundle/${item.itemId}`)}>{t("workHubLibrary.view")}</TogglePillButton>
+                  <TogglePillButton color="brand" onPress={() => router.push(`/vndrly-u/bundle/${item.itemId}`)}>{t("workHubLibrary.view")}</TogglePillButton>
                 </li>
               ))}
             </ul>
@@ -369,7 +369,7 @@ export default function LibraryWorkspace({
             <TogglePillButton
               color="brand"
               onPress={() =>
-                router.push(`/work-hub/library/${item.itemId}` as never)
+                router.push(`/vndrly-u/library/${item.itemId}` as never)
               }
             >
               {t("workHubLibrary.view")}

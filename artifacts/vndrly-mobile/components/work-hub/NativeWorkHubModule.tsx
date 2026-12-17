@@ -19,7 +19,7 @@ function NativeModuleContent({module}:{module:Module}) {
  const {user,activeMembershipId}=useAuth();
  const params=useLocalSearchParams<{equipmentId?:string;assetId?:string}>();
  return <ScrollView testID={`native-work-hub-${module}`} style={{flex:1}} keyboardShouldPersistTaps="handled" contentContainerStyle={{padding:16,paddingHorizontal:pageSideInset(16),gap:16,paddingBottom:20}}>
-  <InPageHeader title={module==="files"?"File Library":module==="assets"?"Inventory":"Tasks & Crews"} right={module==="files"||module==="assets"||module==="managed-crews"?<View style={{flexShrink:0}}><AskVPttButton logo testID={module==="files"?"file-library-askv":module==="assets"?"inventory-askv":"tasks-crews-askv"}/></View>:undefined}/>
+  <InPageHeader title={module==="files"?"File Library":module==="assets"?"Equipment & Tracking":"Tasks & Crews"} right={module==="files"||module==="assets"||module==="managed-crews"?<View style={{flexShrink:0}}><AskVPttButton logo testID={module==="files"?"file-library-askv":module==="assets"?"inventory-askv":"tasks-crews-askv"}/></View>:undefined}/>
   <View style={{gap:12}}>
    {module==="managed-crews"&&<ManagedCrews/>}
    {module==="files"&&<NativeFileLibrary/>}

@@ -8,16 +8,36 @@ vi.mock("@/hooks/use-brand", () => ({ useBrand: () => ({ primary: "#eabf38", nam
 vi.mock("@/components/ui/dialog", async () => ({ Dialog: (await import("@radix-ui/react-dialog")).Root }));
 vi.mock("@/lib/work-hub-client", async () => ({ ...await vi.importActual("@/lib/work-hub-client"), workHubRequest: vi.fn(async (path: string) => path === "/people" ? [{ id: 7, displayName: "Bob", onShift: true }] : path === "/crews" ? [{ id: "crew-1", name: "Booth crew" }] : path.includes("/members") ? [{ userId: 7 }] : {}) }));
 afterEach(() => { cleanup(); vi.mocked(workHubRequest).mockClear(); });
-function mount(canAssign = true) {
-  render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><CalendarTaskFlyout owner={{ type: "vendor", id: 1115 }} canAssign={canAssign} /></QueryClientProvider>);
+function mount(canAssign = true, requireAssignment = false) {
+  render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><CalendarTaskFlyout owner={{ type: "vendor", id: 1115 }} canAssign={canAssign} requireAssignment={requireAssignment} /></QueryClientProvider>);
   fireEvent.click(screen.getByRole("button", { name: "Add Task" }));
   return within(screen.getByRole("dialog"));
 }
 const writes = () => vi.mocked(workHubRequest).mock.calls.filter(([, options]) => options?.method === "POST");
 describe("Add Task flyout", () => {
+  it("requires an assignee for ticket assignments before submitting", async () => {
+    const dialog=mount(true,true);
+    expect(dialog.queryByRole("button",{name:/^Close/})).toBeNull();
+    fireEvent.change(dialog.getByLabelText("Title"),{target:{value:"Required assignment"}});
+    const submit=dialog.getByRole("button",{name:"Add Task"});
+    expect(submit.hasAttribute("disabled")).toBe(true);
+    expect(dialog.queryByText("Assign (optional)")).toBeNull();
+    fireEvent.submit(dialog.getByRole("form"));
+    expect(await dialog.findByRole("alert")).toBeTruthy();
+    expect(writes()).toHaveLength(0);
+    fireEvent.click(dialog.getByText("Assign individuals"));
+    expect(dialog.queryByText("Assign",{exact:true})).toBeNull();
+    expect(dialog.queryByRole("button",{name:"Crew"})).toBeNull();
+    expect(vi.mocked(workHubRequest).mock.calls.some(([path])=>path==="/crews")).toBe(false);
+    fireEvent.click(await dialog.findByRole("checkbox",{name:"Bob"}));
+    expect(submit.hasAttribute("disabled")).toBe(false);
+    fireEvent.click(submit);
+    await waitFor(()=>expect(writes()).toHaveLength(1));
+    expect(JSON.parse(writes()[0][1]!.body as string).payload.assigneeUserId).toBe(7);
+  });
   it("selects services on the existing ticket before saving the attached task", async () => {
     const original = vi.mocked(workHubRequest).getMockImplementation()!;
-    vi.mocked(workHubRequest).mockImplementation(async(path,options) => path.startsWith("/task-ticket-options?") ? {id:42,partnerName:"Example partner",siteName:"Existing site",services:[{id:8,code:"W-01",name:"Weld",description:"Pipe weld"}]} : path === "/tasks" && options?.method === "POST" ? {resource:{id:"saved-task",title:"Repair barrier"}} : original(path,options));
+    vi.mocked(workHubRequest).mockImplementation(async(path,options) => path.startsWith("/task-ticket-options?") ? {id:42,partnerName:"Example partner",siteName:"Existing site",services:[{id:8,code:"W-01",name:"Weld",description:"Pipe weld"},{id:9,code:"H2S",name:"H2S monitoring",description:"Gas monitoring"}]} : path === "/tasks" && options?.method === "POST" ? {resource:{id:"saved-task",title:"Repair barrier"}} : original(path,options));
     try {
       const dialog=mount(false);
       fireEvent.change(dialog.getByLabelText("Title"),{target:{value:"Repair barrier"}});
@@ -25,6 +45,17 @@ describe("Add Task flyout", () => {
       expect(dialog.getByRole("button",{name:"Add Task"}).hasAttribute("disabled")).toBe(true);
       fireEvent.change(dialog.getByLabelText("Ticket number"),{target:{value:"42"}});
       fireEvent.click(dialog.getByRole("button",{name:"Find ticket"}));
+      const serviceSearch=await dialog.findByRole("textbox",{name:"Search service codes and descriptions"});
+      expect(dialog.queryByLabelText("Partner service catalog")).toBeNull();
+      fireEvent.change(serviceSearch,{target:{value:"H2S"}});
+      expect(await dialog.findByRole("checkbox",{name:/H2S/})).toBeTruthy();
+      expect(dialog.queryByRole("checkbox",{name:/W-01/})).toBeNull();
+      fireEvent.change(serviceSearch,{target:{value:"Weld"}});
+      expect(await dialog.findByRole("checkbox",{name:/W-01/})).toBeTruthy();
+      expect(dialog.queryByRole("checkbox",{name:/H2S/})).toBeNull();
+      fireEvent.change(serviceSearch,{target:{value:""}});
+      expect(dialog.queryByLabelText("Partner service catalog")).toBeNull();
+      fireEvent.change(serviceSearch,{target:{value:"Weld"}});
       fireEvent.click(await dialog.findByRole("checkbox",{name:/W-01/}));
       fireEvent.click(dialog.getByRole("button",{name:"Add Task"}));
       await waitFor(()=>expect(writes()).toHaveLength(1));
@@ -43,13 +74,22 @@ describe("Add Task flyout", () => {
   it("allows an on-shift person to be assigned and uses the shared local date/time picker", async () => {
     const dialog = mount();
     fireEvent.change(dialog.getByLabelText("Title"), { target: { value: "Check fence" } });
-    fireEvent.change(dialog.getByLabelText("Due (optional)"), { target: { value: "2026-11-02T14:30" } });
+    const due = dialog.getByRole("button", {name:"Choose due (optional) date and time"});
+    expect(due.textContent).toBe("");
+    fireEvent.click(due);
+    const picker=within(dialog.getByRole("region",{name:"Due (optional) date and time picker"}));
+    fireEvent.click(picker.getByRole("button",{name:/^Today/}));
+    fireEvent.change(picker.getByRole("combobox",{name:"Hour"}),{target:{value:"2"}});
+    fireEvent.change(picker.getByRole("combobox",{name:"Minute"}),{target:{value:"30"}});
+    fireEvent.change(picker.getByRole("combobox",{name:"AM or PM"}),{target:{value:"PM"}});
+    fireEvent.click(due);
     fireEvent.click(dialog.getByText("Assign crew or individuals (optional)"));
     fireEvent.click(dialog.getByRole("button", { name: "Individual" }));
     fireEvent.click(await dialog.findByRole("checkbox", { name: "Bob" }));
     fireEvent.click(dialog.getByRole("button", { name: "Add Task" }));
     await waitFor(() => expect(writes()).toHaveLength(1));
-    expect(JSON.parse(writes()[0][1]!.body as string).payload).toMatchObject({ assigneeUserId: 7, dueAt: new Date(2026, 10, 2, 14, 30).toISOString() });
+    const expectedDue=new Date();expectedDue.setHours(14,30,0,0);
+    expect(JSON.parse(writes()[0][1]!.body as string).payload).toMatchObject({ assigneeUserId: 7, dueAt: expectedDue.toISOString() });
   });
   it("gatekeepers have no assignment picker and create only unassigned tasks", async () => {
     const dialog = mount(false);

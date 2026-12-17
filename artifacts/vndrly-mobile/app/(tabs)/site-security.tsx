@@ -1984,7 +1984,7 @@ function GatekeeperWorkspace() {
             </View>
             <View style={styles.twoCol}>
               <View style={styles.field}>
-                <Text style={[styles.label, { color: colors.foreground }]}>{t("visitor.vehiclePlate")} *</Text>
+                <Text style={[styles.label, { color: colors.foreground }]}>{c("Vehicle plate", "Placa del vehículo")} *</Text>
                 <TextInput
                   ref={plateInputRef}
                   accessibilityLabel={t("visitor.vehiclePlate")}
@@ -2016,7 +2016,7 @@ function GatekeeperWorkspace() {
             <View style={styles.twoCol}>
               <View style={styles.field}>
                 <Text style={[styles.label, { color: colors.foreground }]}>
-                  {t("visitor.firstName")} *
+                  {c("First name", "Nombre")} *
                 </Text>
                 <TextInput
                   ref={firstNameInputRef}
@@ -2035,7 +2035,7 @@ function GatekeeperWorkspace() {
               </View>
               <View style={styles.field}>
                 <Text style={[styles.label, { color: colors.foreground }]}>
-                  {t("visitor.lastName")} *
+                  {c("Last name", "Apellido")} *
                 </Text>
                 <TextInput
                   ref={lastNameInputRef}
@@ -2192,11 +2192,11 @@ function GatekeeperWorkspace() {
                 multiline
                 placeholder={t("gatekeeper.notesPlaceholder")}
                 placeholderTextColor={colors.mutedForeground}
-                style={[brandField, styles.notesInput, {height:panelFullscreen ? 120 : 80, minHeight:panelFullscreen ? 120 : 80, maxHeight:panelFullscreen ? 120 : 80}]}
+                style={[brandField, styles.notesInput, {paddingVertical:6,paddingHorizontal:2,height:panelFullscreen ? 120 : 80, minHeight:panelFullscreen ? 120 : 80, maxHeight:panelFullscreen ? 120 : 80}]}
               />
             </View>
-            {iosPageLayout ? <View testID="gate-entry-footer" style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
-              <GateEntryWatchButton key={selectedGate?.id} stationId={selectedGate?.id} onOpenHandoff={() => { setSiteActivityOpen(false); setHandoffOpen(true); }} />
+            {iosPageLayout ? <View testID="gate-entry-footer" style={{ flexDirection: "row", justifyContent: selectedGate?.id ? "space-between" : "flex-end", alignItems: "center", gap: 8 }}>
+              {selectedGate?.id && <GateEntryWatchButton key={selectedGate?.id} stationId={selectedGate?.id} onOpenHandoff={() => { setSiteActivityOpen(false); setHandoffOpen(true); }} />}
               <View style={{ flexDirection: "row", justifyContent: "flex-end", gap: 8 }}>
                 <WorkHubMiniCardButton
                   style={{ paddingHorizontal: 4 }}
@@ -2213,7 +2213,7 @@ function GatekeeperWorkspace() {
                   onPress={() => void onCheckIn()}
                   disabled={busy || !ctxQuery.data || !operatingContext.canOperate(selectedSiteId, selectedGate?.id)}
                 >
-                  {busy ? c("Working…", "Trabajando…") : c("Check-in", "Entrada")}
+                  {busy ? c("Working…", "Trabajando…") : c("Start Check-in", "Iniciar entrada")}
                 </WorkHubMiniCardButton>
               </View>
             </View> : null}

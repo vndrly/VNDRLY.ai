@@ -69,3 +69,12 @@ body:has(.file-library-page) :is(.file-library-page,[role=dialog]) ::-webkit-scr
  .file-library-heading .hub-page-heading-copy {min-width:0;flex:1;}
  .file-library-heading h1 {font:700 22px/28px Inter,sans-serif!important;white-space:nowrap;}
 }
+
+.portal-layout[data-work-hub=true] .file-library-page[data-comms-embedded=true] {border:0!important;border-radius:0;}
+
+.portal-layout[data-work-hub=true] .hub-chat-page .file-library-page .hub-file-library-header {box-sizing:border-box;display:flex;align-items:flex-start;height:38px;min-height:38px;padding:8px 8px 0;margin:-8px 0 6px;gap:8px;position:relative;}
+.portal-layout[data-work-hub=true] .hub-chat-page .file-library-page .hub-file-library-header > .hub-comms-section-title {display:flex;align-items:center;gap:8px;font:700 16px/20px Inter,sans-serif!important;margin:0!important;}
+.portal-layout[data-work-hub=true] .hub-chat-page .file-library-page .hub-file-library-header .hub-comms-icon-slot {width:auto!important;min-width:0;height:24px;flex:0 0 auto!important;}
+.portal-layout[data-work-hub=true] .hub-chat-page .file-library-page .hub-file-library-header .hub-comms-icon-slot > svg {width:20px;height:20px;color:var(--brand-primary);}
+
+.portal-layout[data-work-hub=true] .hub-chat-page .file-library-page .hub-file-library-header > div {position:absolute;right:8px;top:7.5px;display:flex;align-items:center;gap:8px;}

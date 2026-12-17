@@ -28,8 +28,19 @@
 
 import path from "node:path";
 import Module from "node:module";
-import { vi } from "vitest";
+import { beforeEach, vi } from "vitest";
 import { randomUUID } from "node:crypto";
+
+// jsdom has no layout pass. Anchored native selectors still need their
+// measurement callback to run during the interaction, rather than a later
+// browser layout timer. Layout-specific tests can override this boundary.
+beforeEach(async () => {
+  const { UIManager } = await vi.importActual<{UIManager:{measureInWindow:(node:HTMLElement,callback:(x:number,y:number,width:number,height:number)=>void)=>void}}>("react-native-web");
+  vi.spyOn(UIManager, "measureInWindow").mockImplementation((node, callback) => {
+    const rect = node?.getBoundingClientRect();
+    callback(rect?.x ?? 0, rect?.y ?? 0, rect?.width || 320, rect?.height || 32);
+  });
+});
 
 // Native Expo fetch is the incremental transport. Tests supply their controlled fetch.
 vi.mock("expo/fetch", () => ({ fetch: (...args: Parameters<typeof fetch>) => globalThis.fetch(...args) }));
