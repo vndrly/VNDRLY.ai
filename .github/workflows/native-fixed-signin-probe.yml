@@ -5,27 +5,12 @@ on:
 permissions:
   contents: read
 jobs:
-  focused-regression-recheck:
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-        with:
-          version: 9.15.9
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - name: Recheck the sole failed file without concurrent jsdom workers
-        run: |
-          set -euo pipefail
-          for attempt in 1 2 3; do
-            pnpm --filter @workspace/vndrly-mobile exec vitest run components/WorkHubMessageReactions.test.tsx components/MeetingVideoNative.test.tsx --maxWorkers=1
-          done
   reproduce:
-    runs-on: macos-26
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [macos-26, xcode-27]
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 35
     env:
       EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
@@ -98,7 +83,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: native-fixed-startup-evidence
+          name: native-fixed-startup-evidence-${{ matrix.runner }}
           path: |
             ${{ runner.temp }}/native-probe/*.log
             ${{ runner.temp }}/native-probe/*.png
