@@ -38,12 +38,13 @@ _Module._extensions[".png"] = (m, filename) => {
   m.exports = filename;
 };
 
-const { tabsCalls, stackCalls, authView, brandView, replaceRoute } = vi.hoisted(() => ({
+const { tabsCalls, stackCalls, authView, brandView, replaceRoute, slotLifetime } = vi.hoisted(() => ({
   tabsCalls: [] as Array<{ screenOptions?: Record<string, unknown> }>,
   stackCalls: [] as Array<{ screenOptions?: Record<string, unknown> }>,
   authView: { user: { id: 1, role: "field_employee" } as { id: number; role: string } | null, isLoading: false },
   replaceRoute: vi.fn(),
   brandView: { isLoading: false },
+  slotLifetime: { mounts: 0, unmounts: 0 },
 }));
 
 vi.mock("expo-router", () => {
@@ -66,6 +67,7 @@ vi.mock("expo-router", () => {
     }, [cb]);
   };
   const Slot = ({ screenLayout }: { screenLayout?: React.ComponentType<React.PropsWithChildren> }) => {
+    ReactLib.useEffect(() => { slotLifetime.mounts += 1; return () => { slotLifetime.unmounts += 1; }; }, []);
     const content = ReactLib.createElement("div", { "data-testid": "router-slot" });
     return screenLayout ? ReactLib.createElement(screenLayout, null, content) : content;
   };
@@ -265,9 +267,20 @@ beforeEach(() => {
   authView.isLoading = false;
   replaceRoute.mockClear();
   brandView.isLoading = false;
+  slotLifetime.mounts = 0; slotLifetime.unmounts = 0;
 });
 
 describe("ActiveOrgIndicator wiring (Task #186)", () => {
+  it("keeps navigation mounted when signing out and returning to login", async () => {
+    const RootLayout = (await import("../_layout")).default;
+    const view = render(<RootLayout />);
+    await screen.findByTestId("authenticated-shell", {}, { timeout: 5000 });
+    authView.user = null;
+    view.rerender(<RootLayout />);
+    await waitFor(() => expect(replaceRoute).toHaveBeenCalledWith("/login"));
+    expect(slotLifetime.mounts).toBe(1);
+    expect(slotLifetime.unmounts).toBe(0);
+  }, 30_000);
   it("holds the loading screen until company branding is ready, then mounts navigation", async () => {
     brandView.isLoading = true;
     const RootLayout = (await import("../_layout")).default;
