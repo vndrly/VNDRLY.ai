@@ -1,3 +1,5 @@
+vi.mock("expo-crypto",()=>({randomUUID:()=>"11111111-1111-4111-8111-111111111111"}));
+vi.mock("@/hooks/use-auth",()=>({useAuth:()=>({user:env.user,activeMembershipId:8})}));
 import React from "react";
 import {
   act,
@@ -43,7 +45,7 @@ vi.mock("@/components/ProfileMiniCardButton", () => ({
   ),
 }));
 vi.mock("@/hooks/use-brand", () => ({ useBrand: () => ({ primary: "#00bcd4" }) }));
-vi.mock("react-native", () => ({
+vi.mock("react-native", async () => ({ ...(await vi.importActual<typeof import("react-native")>("react-native-web")),
   View: ({ children }: any) => <div>{children}</div>,
   Text: ({ children }: any) => <span>{children}</span>,
   TextInput: ({ value, onChangeText, accessibilityLabel, editable }: any) => (
@@ -84,6 +86,10 @@ const rule = {
   updatedAt: "2026-10-07T10:00:00.000Z",
 };
 beforeEach(() => {
+  vi.useFakeTimers({toFake:["Date"]});
+  vi.setSystemTime(new Date("2026-10-07T10:00:00Z"));
+  sessionStorage.clear();
+  env.user={id:17,role:"vendor",vendorId:4};
   env.api.mockReset();
   env.generation = 1;
   env.api.mockImplementation(async (path: string) =>
@@ -99,13 +105,14 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
+  vi.useRealTimers();
 });
 it("loads only after opening and never configures merely by editing", async () => {
   render(<WorkHubAwaySettings />);
   expect(env.api).not.toHaveBeenCalled();
-  fireEvent.click(screen.getByText("workHubAway.open"));
-  await screen.findByLabelText("workHubAway.reply");
-  fireEvent.change(screen.getByLabelText("workHubAway.reply"), {
+  fireEvent.click(screen.getByText("Away replies"));
+  await screen.findByLabelText("Exact reply");
+  fireEvent.change(screen.getByLabelText("Exact reply"), {
     target: { value: "Edited" },
   });
   expect(env.api.mock.calls.some((c) => c[1]?.method === "POST")).toBe(false);
@@ -140,13 +147,13 @@ it("saves only the explicitly selected current conversation and reviewed window"
       : { rule, version: 2, providerDeliveryVerified: false };
   });
   render(<WorkHubAwaySettings />);
-  fireEvent.click(screen.getByText("workHubAway.open"));
-  await screen.findByLabelText("workHubAway.reply");
-  fireEvent.change(screen.getByLabelText("workHubAway.reply"), {
+  fireEvent.click(screen.getByText("Away replies"));
+  await screen.findByLabelText("Exact reply");
+  fireEvent.change(screen.getByLabelText("Exact reply"), {
     target: { value: "I will reply tomorrow." },
   });
-  fireEvent.click(screen.getByText("workHubAway.save"));
-  await screen.findByText("workHubAway.saved");
+  fireEvent.click(screen.getByRole("checkbox",{name:"Use this exact reply in the selected conversations during this window."})); fireEvent.click(screen.getByText("Save away reply"));
+  await screen.findByText("The exact request was saved. Replies depend on current conversation access; delivery is not verified.");
   expect(
     JSON.parse(
       env.api.mock.calls.find((c) => c[1]?.method === "POST")![1].body,
@@ -157,7 +164,7 @@ it("saves only the explicitly selected current conversation and reviewed window"
     channelIds: [channel],
     replyText: "I will reply tomorrow.",
   });
-  expect(env.api.mock.calls.every((call) => call[2]?.generation === 1)).toBe(
+  expect(env.api.mock.calls.every((call) => call[1]?.signal instanceof AbortSignal)).toBe(
     true,
   );
 });
@@ -172,10 +179,10 @@ it("does not show an old-company rule returned under the new current account", a
         },
   );
   render(<WorkHubAwaySettings />);
-  fireEvent.click(screen.getByText("workHubAway.open"));
-  await screen.findByText("workHubAway.loadFailed");
+  fireEvent.click(screen.getByText("Away replies"));
+  await screen.findByText("The current setting could not be read. Refresh before saving.");
   expect(screen.queryByDisplayValue("Neutral saved reply")).toBeNull();
-  expect(screen.queryByText("workHubAway.pause")).toBeNull();
+  expect(screen.queryByText("Pause")).toBeNull();
 });
 it("records explicit pause for exact saved rule revision", async () => {
   env.api.mockImplementation(async (path: string, init: any) =>
@@ -197,10 +204,10 @@ it("records explicit pause for exact saved rule revision", async () => {
         : { rule, version: 2, providerDeliveryVerified: false },
   );
   render(<WorkHubAwaySettings />);
-  fireEvent.click(screen.getByText("workHubAway.open"));
-  await screen.findByText("workHubAway.pause");
-  fireEvent.click(screen.getByText("workHubAway.pause"));
-  await screen.findByText("workHubAway.saved");
+  fireEvent.click(screen.getByText("Away replies"));
+  await screen.findByText("Pause");
+  fireEvent.click(screen.getByText("Pause"));
+  await screen.findByText("The exact request was saved. Replies depend on current conversation access; delivery is not verified.");
   expect(
     JSON.parse(
       env.api.mock.calls.find((c) => c[1]?.method === "POST")![1].body,
@@ -208,17 +215,17 @@ it("records explicit pause for exact saved rule revision", async () => {
   ).toMatchObject({ action: "pause", expectedVersion: 2, ruleId: rule.id });
 });
 it("clears saved text and pending controls on current-account invalidation", async () => {
-  render(<WorkHubAwaySettings />);
-  fireEvent.click(screen.getByText("workHubAway.open"));
+  const view=render(<WorkHubAwaySettings />);
+  fireEvent.click(screen.getByText("Away replies"));
   await screen.findByDisplayValue("Neutral saved reply");
   await act(async () => {
-    env.generation++;
+    env.generation++; env.user={id:18,role:"vendor",vendorId:5}; view.rerender(<WorkHubAwaySettings/>);
     env.listeners.forEach((f) => f());
   });
   expect(screen.queryByDisplayValue("Neutral saved reply")).toBeNull();
-  expect(screen.queryByText("workHubAway.pause")).toBeNull();
+  expect(screen.queryByText("Pause")).toBeNull();
 });
-it("requires an explicit current refresh after a definitive version conflict", async () => {
+it("refreshes current state after a definitive version conflict without retrying the rejected request", async () => {
   env.api.mockImplementation(async (path: string, init: any) => {
     if (init?.method === "POST")
       throw Object.assign(Error("Conflict"), { status: 409 });
@@ -231,13 +238,13 @@ it("requires an explicit current refresh after a definitive version conflict", a
       : { rule, version: 2, providerDeliveryVerified: false };
   });
   render(<WorkHubAwaySettings />);
-  fireEvent.click(screen.getByText("workHubAway.open"));
-  fireEvent.click(await screen.findByText("workHubAway.pause"));
-  await screen.findByText("workHubAway.conflict");
-  expect(screen.queryByText("workHubAway.retry")).toBeNull();
-  expect(screen.queryByText("workHubAway.pause")).toBeNull();
-  fireEvent.click(screen.getByText("workHubAway.refresh"));
-  await screen.findByText("workHubAway.pause");
+  fireEvent.click(screen.getByText("Away replies"));
+  fireEvent.click(await screen.findByText("Pause"));
+  await screen.findByText("The request was refused or the setting changed. Review the current setting before creating a new request.");
+  expect(screen.queryByText("Check / retry exact request")).toBeNull();
+  expect(screen.getByText("Pause")).toBeTruthy();
+  fireEvent.click(screen.getByText("Refresh saved setting"));
+  await screen.findByText("Pause");
   expect(
     env.api.mock.calls.filter((call) => call[1]?.method === "POST"),
   ).toHaveLength(1);
@@ -259,9 +266,9 @@ it("retains an unknown operation and retries readback before identical POST", as
       : { rule, version: 2, providerDeliveryVerified: false };
   });
   render(<WorkHubAwaySettings />);
-  fireEvent.click(screen.getByText("workHubAway.open"));
-  fireEvent.click(await screen.findByText("workHubAway.pause"));
-  fireEvent.click(await screen.findByText("workHubAway.retry"));
+  fireEvent.click(screen.getByText("Away replies"));
+  fireEvent.click(await screen.findByText("Pause"));
+  fireEvent.click(await screen.findByText("Check / retry exact request"));
   await waitFor(() => expect(posts).toBe(2));
   const calls = env.api.mock.calls.filter((c) => c[1]?.method === "POST");
   expect(calls[0][1].body).toBe(calls[1][1].body);

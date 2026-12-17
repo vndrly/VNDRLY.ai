@@ -5,7 +5,8 @@ export function Assets() {
   return (
     <ImplementationSurface
       module="assets"
-      title="Inventory"
+      title="Equipment & Tracking"
+      backFallbackHref="/"
       description="Asset identity, custody, condition, and evidence history."
       currentTheme
     >

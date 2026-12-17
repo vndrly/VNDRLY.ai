@@ -13,7 +13,10 @@ import { DashboardTaskTicketLink } from "./dashboard-task-ticket-link";
 import { WorkspacePanel, WorkspaceRow } from "./workspace-panel";
 
 /** The server returns personal tasks or the authorized company's complete task list. */
-export default function DashboardTasks({ liveScope, taskPath = "/work-hub/tasks", startupRead = workHubRequest, ticketAttribution = false, actions }: {
+export default function DashboardTasks({ title, createLabel, requireAssignment = false, liveScope, taskPath = "/work-hub/tasks", startupRead = workHubRequest, ticketAttribution = false, actions }: {
+  title?: string;
+  createLabel?: string;
+  requireAssignment?: boolean;
   actions?: ReactNode;
   liveScope?: string;
   taskPath?: "/work-hub/tasks" | "/work-hub/managed-crews" | "/admin/tasks-crews";
@@ -65,7 +68,7 @@ export default function DashboardTasks({ liveScope, taskPath = "/work-hub/tasks"
     if (selectedTaskId) navigate(taskHref(), { replace: true });
     setPanel(activePanel === next ? null : next);
   };
-  return <WorkspacePanel title={c("Tasks", "Tareas")} subtitle={c("Work assignments, standalone or linked to an existing ticket", "Asignaciones de trabajo, independientes o vinculadas a un ticket existente")} icon={CheckSquare2} className="hub-task-overview" actions={actions ?? (ownerForUser(user) ? <CalendarTaskFlyout owner={ownerForUser(user)!} canAssign={isWorkHubAdmin(user) || user?.vendorRole === "office" || user?.vendorRole === "both"} triggerLabel={c("Create task", "Crear tarea")} /> : undefined)}>
+  return <WorkspacePanel title={title ?? c("Tasks", "Tareas")} subtitle={c("Work assignments, standalone or linked to an existing ticket", "Asignaciones de trabajo, independientes o vinculadas a un ticket existente")} icon={CheckSquare2} className="hub-task-overview" actions={actions ?? (ownerForUser(user) ? <CalendarTaskFlyout requireAssignment={requireAssignment} owner={ownerForUser(user)!} canAssign={isWorkHubAdmin(user) || user?.vendorRole === "office" || user?.vendorRole === "both"} iconOnly={createLabel === "Add Ticket Assignment"} triggerLabel={createLabel ?? c("Create task", "Crear tarea")} /> : undefined)}>
     {rows.map(row => {
       const failed = summary.isError || summary.data === null && tasks.isError;
       const group = tasks.data ? dashboardTasksForGroup(allTasks, row.key, Boolean(company), now) : undefined;

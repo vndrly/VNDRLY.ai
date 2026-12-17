@@ -1,3 +1,4 @@
+vi.mock("@/hooks/use-auth",()=>({useAuth:()=>({user:{id:7,role:"vendor",vendorId:9,activeMembershipId:10}})}));
 import React from "react";
 import {
   act,
@@ -35,8 +36,7 @@ vi.mock("@/components/AdaptiveNavigationShell", () => ({
   REGULAR_NAVIGATION_BREAKPOINT: 768,
 }));
 vi.mock("react-native-svg", () => ({
-  default: () => null,
-  Defs: () => null,
+  default: () => null, Path: () => null, Polyline: () => null, Polygon: () => null, Ellipse: () => null, Circle: () => null, G: () => null, Line: () => null, Defs: () => null,
   LinearGradient: () => null,
   Rect: () => null,
   Stop: () => null,

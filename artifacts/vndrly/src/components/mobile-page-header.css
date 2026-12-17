@@ -167,7 +167,7 @@ body:has(.portal-layout[data-fixed-chrome=true]) { margin: 0; height: 100dvh; ov
   }
   .portal-condensed-fallback {
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     gap: 8px;
     margin-bottom: 12px;
     color: inherit;

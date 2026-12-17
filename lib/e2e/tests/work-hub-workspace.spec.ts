@@ -70,8 +70,7 @@ test.describe("Work Hub workspace persisted flow", () => {
     await expect(groups.getByRole("button", { name: `Edit Review Group ${stamp}`, exact: true })).toBeVisible();
 
     await page.goto("/work-hub/chat?view=channels");
-    await page.getByRole("button", { name: "Create new", exact: true }).click();
-    await page.getByRole("tab", { name: "Channel", exact: true }).click();
+    await page.getByRole("button", { name: "Start channel", exact: true }).click();
     await page.getByLabel("New channel name", { exact: true }).fill(`Review Group ${stamp}`);
     await page.getByRole("button", { name: "Create Channel", exact: true }).click();
     const message = `Synthetic handover message ${stamp}`;
@@ -156,32 +155,21 @@ test.describe("Work Hub workspace persisted flow", () => {
       timeout: 120000,
     });
 
-    await page.goto("/work-hub/files");
-    await expect(
-      page.getByRole("tab", { name: "File library", exact: true }),
-    ).toBeVisible();
-    await page.getByRole("tab", { name: "Channel notes", exact: true }).click();
-    // The wrapping label also contains the select's channel option text.
-    const notesChannel = page.getByLabel(/^Notes shared with/);
-    await notesChannel.selectOption({ label: `Review Group ${stamp}` });
-    await page
-      .getByLabel("Note title", { exact: true })
-      .fill(`Working note ${stamp}`);
-    await page
-      .getByLabel("Note text", { exact: true })
-      .fill("Synthetic native note survives the new file library.");
-    await page.getByRole("button", { name: "Save note", exact: true }).click();
-    await expect(
-      page.getByRole("heading", { name: `Working note ${stamp}`, exact: true }),
-    ).toBeVisible();
-    await page.reload();
-    await page.getByRole("tab", { name: "Channel notes", exact: true }).click();
-    await notesChannel.selectOption({ label: `Review Group ${stamp}` });
-    const savedNote = page.getByRole("article").filter({
-      has: page.getByRole("heading", { name: `Working note ${stamp}`, exact: true }),
-    });
-    await expect(savedNote).toBeVisible();
-    await expect(savedNote.getByText("Synthetic native note survives the new file library.", { exact: true })).toBeVisible();
+    await page.goto("/work-hub?view=files");
+    await expect(page.getByRole("tab", {name:"File library",exact:true})).toBeVisible();
+    await page.getByRole("tab",{name:"From Channels",exact:true}).click();
+    // Channel note persistence remains an API contract; the current File Library
+    // uses source filters instead of the retired Channel notes tab.
+    const channelsResponse=await page.request.get("/api/work-hub/channels");
+    expect(channelsResponse.ok()).toBeTruthy();
+    const channel=(await channelsResponse.json()).find((row:{name:string})=>row.name===`Review Group ${stamp}`);
+    expect(channel).toBeTruthy();
+    const noteTitle=`Working note ${stamp}`, noteBody="Synthetic note survives the new file library.";
+    const savedNote=await page.request.post(`/api/work-hub/channels/${channel.id}/notes`,{data:{operationId:crypto.randomUUID(),payloadVersion:1,expectedVersion:null,owner:{type:"vendor",id:vendorId},context:{kind:"organization",id:vendorId},payload:{title:noteTitle,body:noteBody}}});
+    expect(savedNote.ok(),await savedNote.text()).toBeTruthy();
+    const readNotes=await page.request.get(`/api/work-hub/channels/${channel.id}/notes`);
+    expect(readNotes.ok()).toBeTruthy();
+    expect(await readNotes.json()).toEqual(expect.arrayContaining([expect.objectContaining({title:noteTitle,body:noteBody})]));
     await page
       .getByRole("tab", { name: "Existing uploads", exact: true })
       .click();
@@ -190,7 +178,7 @@ test.describe("Work Hub workspace persisted flow", () => {
         "Files uploaded before the new library remain available with their original access permissions.",
       ),
     ).toBeVisible();
-    await page.getByRole("link", { name: "Calendar", exact: true }).first().click();
+    await page.goto("/work-hub/calendar");
     await expect(page.getByTestId("work-hub-calendar-layout")).toBeVisible();
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/field-employees#manage-groups");

@@ -31,9 +31,9 @@ type Command = ReturnType<typeof mobileCommandEnvelope>;
 const priorities = ["low", "normal", "high", "urgent"].map(value => ({ value, label: value[0].toUpperCase() + value.slice(1) }));
 const toggle = <T,>(entries: T[], value: T) => entries.includes(value) ? entries.filter(entry => entry !== value) : [...entries, value];
 
-export default function CalendarCreationForm(props:{kind:"Task"|"Event";owner:Owner;selectedDay:string;onClose:()=>void;onSaved:()=>void;canAssign?:boolean}){return props.kind==="Event"?<CalendarEventFormNative owner={props.owner} onClose={props.onClose} onSaved={props.onSaved}/>:<TaskCreationForm {...props}/>;}
-function TaskCreationForm({ kind, owner, selectedDay, onClose, onSaved, canAssign=true }: {
-  kind: "Task" | "Event"; owner: Owner; selectedDay: string; onClose: () => void; onSaved: () => void;canAssign?:boolean;
+export default function CalendarCreationForm(props:{kind:"Task"|"Event";owner:Owner;selectedDay:string;onClose:()=>void;onSaved:()=>void;canAssign?:boolean;requireAssignment?:boolean}){return props.kind==="Event"?<CalendarEventFormNative owner={props.owner} onClose={props.onClose} onSaved={props.onSaved}/>:<TaskCreationForm {...props}/>;}
+function TaskCreationForm({ kind, owner, selectedDay, onClose, onSaved, canAssign=true,requireAssignment=false }: {
+  kind: "Task" | "Event"; owner: Owner; selectedDay: string; onClose: () => void; onSaved: () => void;canAssign?:boolean;requireAssignment?:boolean;
 }) {
   const { primary } = useColors();
   const brand = useBrand();
@@ -50,7 +50,7 @@ function TaskCreationForm({ kind, owner, selectedDay, onClose, onSaved, canAssig
   const [ticket, setTicket] = useState<TaskTicketSelection | null>(null);
   const [people, setPeople] = useState<number[]>([]);
   const [crews, setCrews] = useState<string[]>([]);
-  const [showPeople, setShowPeople] = useState(kind === "Event");
+  const [showPeople, setShowPeople] = useState(kind === "Event" || requireAssignment);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const commands = useRef<Command[]>([]);
@@ -62,7 +62,7 @@ function TaskCreationForm({ kind, owner, selectedDay, onClose, onSaved, canAssig
     queryFn: async ({ signal }) => {
       const [people, crews] = await Promise.all([
         apiFetch<Person[]>("/api/work-hub/people", { signal }, scope),
-        apiFetch<Crew[]>("/api/work-hub/crews", { signal }, scope),
+        requireAssignment ? Promise.resolve([] as Crew[]) : apiFetch<Crew[]>("/api/work-hub/crews", { signal }, scope),
       ]);
       return { people, crews };
     },
@@ -74,6 +74,7 @@ function TaskCreationForm({ kind, owner, selectedDay, onClose, onSaved, canAssig
     setMessage("");
     try {
       if (!commands.current.length) {
+        if (task && requireAssignment && !people.length) throw new Error("Select at least one individual.");
         if (task && attachTicket && !ticket?.serviceIds.length) throw new Error("Find a ticket and select its services.");
         const start = task && !startDay && !startTime ? null : localMeetingTime(startDay, startTime);
         const end = task ? null : localMeetingTime(endDay, endTime);
@@ -122,10 +123,10 @@ function TaskCreationForm({ kind, owner, selectedDay, onClose, onSaved, canAssig
           <View style={{ flex: 1 }}><StaffingDateField label="End date" caption="End date" mode="date" value={endDay} onChange={setEndDay} disabled={locked} /></View>
           <View style={{ flex: 1 }}><StaffingDateField label="End time" caption="End time" mode="time" value={endTime} onChange={setEndTime} disabled={locked} /></View>
         </View>}
-      {task?canAssign&&<Pressable accessibilityRole="button" accessibilityLabel="Assign crew or individuals (optional)" accessibilityState={{expanded:showPeople}} aria-expanded={showPeople} disabled={locked} onPress={()=>setShowPeople(value=>!value)} style={{minHeight:44,flexDirection:'row',alignItems:'center',gap:4}}><Text style={{color:'#ececec',fontFamily:'Inter_600SemiBold',fontSize:13,lineHeight:20,fontWeight:'600'}}>Assign crew or individuals (optional)</Text></Pressable>:<ProfileMiniCardButton borderColor={primary} disabled={locked} onPress={()=>setShowPeople(value=>!value)}>Invite crews or individuals</ProfileMiniCardButton>}
+      {task?canAssign&&<Pressable accessibilityRole="button" accessibilityLabel={requireAssignment?"Assign individuals":"Assign crew or individuals (optional)"} accessibilityState={{expanded:showPeople}} aria-expanded={showPeople} disabled={locked} onPress={()=>setShowPeople(value=>!value)} style={{minHeight:44,flexDirection:'row',alignItems:'center',gap:4}}><Text style={{color:'#ececec',fontFamily:'Inter_600SemiBold',fontSize:13,lineHeight:20,fontWeight:'600'}}>{requireAssignment?"Assign individuals":"Assign crew or individuals (optional)"}</Text></Pressable>:<ProfileMiniCardButton borderColor={primary} disabled={locked} onPress={()=>setShowPeople(value=>!value)}>Invite crews or individuals</ProfileMiniCardButton>}
       {showPeople&&(!task||canAssign) && <>
-        {team.isError && <StaffingNote error>{task?"Assignments could not load. You can still add this task unassigned.":"Crews and individuals could not load."}</StaffingNote>}
-        {!team.isError&&<CalendarAssigneePickerNative compact people={team.data?.people??[]} crews={team.data?.crews??[]} userIds={people} crewIds={crews} disabled={locked} onUsers={setPeople} onCrews={setCrews}/>}
+        {team.isError && <StaffingNote error>{task?(requireAssignment?"Assignments could not load.":"Assignments could not load. You can still add this task unassigned."):"Crews and individuals could not load."}</StaffingNote>}
+        {!team.isError&&<CalendarAssigneePickerNative compact individualsOnly={requireAssignment} required={requireAssignment} people={team.data?.people??[]} crews={team.data?.crews??[]} userIds={people} crewIds={crews} disabled={locked} onUsers={setPeople} onCrews={setCrews}/>}
 
       </>}
       {!!message && <StaffingNote error>{message}</StaffingNote>}
@@ -133,7 +134,7 @@ function TaskCreationForm({ kind, owner, selectedDay, onClose, onSaved, canAssig
         {attachTicket && <TaskTicketPicker owner={owner} value={ticket} onChange={setTicket} disabled={locked} />}</>}
       </ScrollView>
       <View style={{flexShrink:0, flexDirection: "row", justifyContent: "flex-end", alignItems: "center", gap: 8, borderTopWidth: 1, borderTopColor: "#3a3a3a", paddingTop: 8 }}>
-      <ProfileMiniCardButton inHeader style={{minWidth:88,paddingHorizontal:14}} borderColor={primary} disabled={!title.trim() || (task && attachTicket && !ticket?.serviceIds.length)} loading={busy} onPress={() => void save()}>
+      <ProfileMiniCardButton inHeader style={{minWidth:88,paddingHorizontal:14}} borderColor={primary} disabled={!title.trim() || (task && requireAssignment && !people.length) || (task && attachTicket && !ticket?.serviceIds.length)} loading={busy} onPress={() => void save()}>
         {busy?'Adding…':`Add ${kind}`}
       </ProfileMiniCardButton>
       <ProfileMiniCardButton inHeader style={{minWidth:88,paddingHorizontal:14}} borderColor={primary} disabled={busy} onPress={onClose}>Cancel</ProfileMiniCardButton>

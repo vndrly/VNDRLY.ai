@@ -1,3 +1,5 @@
+import { SiteComMiniButton } from "@/components/sitecom-mini-button";
+import { Files, FolderPlus, Upload } from "lucide-react";
 import "./file-library-surface.css";
 import {RepositoryFolders} from "./repository-folders";
 import {TravelDesk} from "./travel-desk";
@@ -236,13 +238,18 @@ function ExistingUploads() {
     </div>
   );
 }
-export function FilesAndNotes() {
+export function FilesAndNotes({embedded=false}:{embedded?:boolean}={}) {
   const [tab, setTab] = useState("files");
   const [folderView,setFolderView]=useState<string|null>(null);
+  const [showFolders,setShowFolders]=useState(false);
+  const [showUpload,setShowUpload]=useState(false);
+  const libraryControls = <div className="flex items-center gap-2" style={{marginLeft:"auto",flexShrink:0}}><SiteComMiniButton aria-label="Create logical folders" title="Create logical folders" aria-expanded={showFolders} aria-controls="file-library-logical-folders" onClick={()=>{setShowFolders(value=>!value);setTab("files");}} icon={<FolderPlus aria-hidden="true" />} />
+        <SiteComMiniButton aria-label="Upload a file" title="Upload a file" aria-expanded={showUpload} aria-controls="file-library-upload-card" onClick={()=>{setShowUpload(value=>!value);setTab("files");}} icon={<Upload aria-hidden="true" />} /></div>;
   return (
     <>
-    <div className="file-library-heading mx-auto mb-3 max-w-7xl"><WorkHubPageHeading module="files" title="File Library" /></div>
-    <section data-work-hub-card className="mx-auto max-w-7xl p-4 md:p-6 rounded-xl vendor-repository file-library-page">
+    {!embedded && <div className="file-library-heading mx-auto mb-3 max-w-7xl"><WorkHubPageHeading module="files" title="File Library" actions={libraryControls} /></div>}
+    <section data-work-hub-card data-comms-embedded={embedded || undefined} className="mx-auto max-w-7xl p-4 md:p-6 rounded-xl vendor-repository file-library-page">
+      {embedded && <div className="hub-email-header hub-file-library-header"><h2 className="hub-comms-section-title"><span className="hub-comms-icon-slot"><Files aria-hidden="true" /></span>File Library</h2>{libraryControls}</div>}
       <div className="my-5 flex flex-wrap gap-2" role="tablist">
         {["files", "channels", "meetings", "training", "travel", "existing"].map((key) => (
           <button type="button" className="repo-action"
@@ -257,9 +264,10 @@ export function FilesAndNotes() {
               : key === "travel" ? "Travel" : key === "channels" ? "From Channels" : key === "meetings" ? "From Meetings" : key === "training" ? "Training Materials" : "Existing uploads"}
           </button>
         ))}
+
       </div>
       {tab === "travel" ? <TravelDesk/> : tab === "files" ? (
-        <><RepositoryFolders onSelect={(id,category)=>category==="Travel"?setTab("travel"):setFolderView(id)}/>{folderView&&<button className="repo-action" onClick={()=>setFolderView(null)}>All folders</button>}<WorkHubFiles folderView={folderView}/></>
+        <div className="file-library-stack"><div id="file-library-logical-folders" hidden={!showFolders}><RepositoryFolders onSelect={(id,category)=>category==="Travel"?setTab("travel"):setFolderView(id)}/></div>{folderView&&<button className="repo-action" onClick={()=>setFolderView(null)}>All folders</button>}<WorkHubFiles folderView={folderView} uploadFirst showUpload={showUpload}/></div>
       ) : tab === "channels" ? <WorkHubFiles key="channel-files" sourceView="channel"/> : tab === "meetings" ? <WorkHubFiles key="meeting-files" sourceView="meeting"/> : tab === "training" ? <WorkHubFiles key="training-files" trainingMaterials/> : (
         <ExistingUploads />
       )}

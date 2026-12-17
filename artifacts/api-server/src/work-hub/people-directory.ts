@@ -35,6 +35,22 @@ export type WorkHubDirectoryPerson = {
   sameCompany: boolean;
 };
 
+/** Meeting pickers need current-company members, not relationship/channel expansion. */
+export async function listCompanyWorkHubPeople(actor: WorkHubDirectoryActor) {
+  const owner = activeOwner(actor);
+  const people = await db.select({ id: usersTable.id, displayName: usersTable.displayName })
+    .from(userOrgMembershipsTable)
+    .innerJoin(usersTable, eq(usersTable.id, userOrgMembershipsTable.userId))
+    .where(and(
+      eq(userOrgMembershipsTable.orgType, owner.type),
+      owner.type === "vendor" ? eq(userOrgMembershipsTable.vendorId, owner.id) : eq(userOrgMembershipsTable.partnerId, owner.id),
+      ne(usersTable.id, actor.userId),
+      isNull(usersTable.suspendedAt),
+    ))
+    .orderBy(asc(usersTable.displayName));
+  return people.map(person => ({ ...person, sameCompany: true }));
+}
+
 type DirectoryMembership = {
   userId: number;
   orgType: string;

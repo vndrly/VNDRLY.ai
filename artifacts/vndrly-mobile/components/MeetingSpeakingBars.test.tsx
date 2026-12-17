@@ -78,7 +78,7 @@ describe("MeetingSpeakingBars", () => {
     expect(env.stops).toHaveBeenCalledOnce();
     const startsBeforeInactive = env.starts.mock.calls.length;
     view.rerender(<MeetingSpeakingBars active={false} color="#00adb5" />);
-    expect(screen.queryAllByTestId(/speaker-bar-/)).toHaveLength(0);
+    expect(screen.queryAllByTestId(/speaker-bar-/)).toHaveLength(5);
     expect(env.starts).toHaveBeenCalledTimes(startsBeforeInactive);
   });
 

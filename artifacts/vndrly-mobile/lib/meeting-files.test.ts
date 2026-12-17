@@ -1,3 +1,5 @@
+vi.mock("@/lib/native-document-picker",()=>({getDocumentAsync:async()=>({canceled:false,assets:[await env.pick(undefined,"*/*")]})}));
+vi.mock("react-native",async()=>({...await vi.importActual<typeof import("react-native")>("react-native-web"),Platform:{OS:"android"}}));
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const env = vi.hoisted(() => ({
