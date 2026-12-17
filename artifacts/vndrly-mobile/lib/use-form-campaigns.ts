@@ -15,6 +15,7 @@ import { useAuth } from "@/hooks/use-auth";
 export function useFormCampaigns<T>(
   path: string,
   parse: (value: unknown) => T,
+  enabled = true,
 ) {
   const { user } = useAuth(),
     owner = mobileOwner(user),
@@ -44,12 +45,15 @@ export function useFormCampaigns<T>(
     key: string;
     view: string;
   } | null>(null);
+  const readEnabled = useRef(enabled);
+  readEnabled.current = enabled;
   const reload = useCallback(async () => {
     const view = `${key}:${path}`;
     const current = scope.current;
     const readKey = `${view}:${current.generation}`;
     if (
       !mounted.current ||
+      !readEnabled.current ||
       pendingRead.current.has(readKey) ||
       !foreground.current ||
       currentView.current !== view
@@ -124,7 +128,6 @@ export function useFormCampaigns<T>(
     foreground.current = !["inactive", "background"].includes(
       AppState.currentState ?? "active",
     );
-    void reload();
     const interval = setInterval(() => void reload(), 15000);
     return () => {
       mounted.current = false;
@@ -134,6 +137,7 @@ export function useFormCampaigns<T>(
       clearInterval(interval);
     };
   }, [key, reload]);
+  useEffect(() => { if (enabled) void reload(); }, [enabled, reload]);
   const send = async (
     target: string,
     payload: unknown,

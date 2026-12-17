@@ -93,6 +93,9 @@ export type DeepLinkScreenDef = {
 };
 
 export const DEEP_LINK_SCREENS: ReadonlyArray<DeepLinkScreenDef> = [
+  {screen:"vndrly-u",pattern:"/vndrly-u"},
+  {screen:"equipment-tracking",pattern:"/equipment-tracking"},
+  {screen:"workflows",pattern:"/workflows"},
   // The dashboard route is the root path "/" for authenticated
   // non-field users; "/dashboard" does not exist.
   { screen: "dashboard", pattern: "/" },

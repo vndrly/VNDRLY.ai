@@ -1,3 +1,5 @@
+import { TRAINING_TOOL_NAMES } from "./training-tools";
+import { EQUIPMENT_TOOL_NAMES } from "./equipment-tools";
 import { STAFF_PROFILE_TOOL_NAMES } from "./staff-profile-tools";
 import {FLEET_AUXILIARY_TOOLS,FLEET_COMMERCIAL_TOOLS,FLEET_COMMERCIAL_READ_TOOLS} from "./fleet-commercial-tools";
 import { INVITATION_CAPABILITY_TOOLS } from "./capabilities/invitations";
@@ -137,6 +139,7 @@ export const VOICE_WORKFLOWS = [
   "accounts",
   "collaboration",
   "tasks",
+  "training",
   "scheduling",
   "calls",
   "meetings",
@@ -161,9 +164,10 @@ const TASK_SPECIALIST_TOOLS = new Set([
   "get_ticket_approval_route", "get_ticket_preparation", "save_ticket_preparation", "record_ticket_routing_event",
   "manage_work_hub_form_template", "manage_work_hub_checklist_template",
 ]);
-const TASK_EXECUTION_TOOLS = [...WORK_HUB_TOOL_NAMES_BY_FAMILY.tasks].filter(name => !TASK_SPECIALIST_TOOLS.has(name));
+const TASK_EXECUTION_TOOLS = [...WORK_HUB_TOOL_NAMES_BY_FAMILY.tasks].filter(name => !TASK_SPECIALIST_TOOLS.has(name) && !TRAINING_TOOL_NAMES.has(name) && !EQUIPMENT_TOOL_NAMES.has(name));
 const WORKFLOW_TOOLS: Record<Exclude<VoiceWorkflow, "auto">, Set<string>> = {
-  assets: new Set(ASSET_CAPABILITY_TOOLS.map(tool => tool.name)),
+  assets: new Set([...ASSET_CAPABILITY_TOOLS.map(tool => tool.name),...EQUIPMENT_TOOL_NAMES]),
+  training: new Set([...TRAINING_TOOL_NAMES,...[...WORK_HUB_TOOL_NAMES_BY_FAMILY.tasks].filter(name=>name.includes("library"))]),
   workforce: new Set([...WORKFORCE_CAPABILITY_TOOLS, ...INVITATION_CAPABILITY_TOOLS].map(tool => tool.name).concat("find_work_hub_people",...STAFF_PROFILE_TOOL_NAMES)),
   trips: new Set(TRIP_CAPABILITY_TOOLS.map(tool => tool.name)),
   accounts: new Set(ACCOUNT_CAPABILITY_TOOLS.map(tool => tool.name)),
@@ -330,6 +334,8 @@ export function toolsForRealtime(args: {
   if (siteSecurity || /(?:^|\/)gate(?:[/?#]|$)|gate-history(?:[/?#]|$)/i.test(path)) {
     for (const name of ["admit_gate_visit", "query_native_work_status", "set_my_shift_status"]) allowed.add(name);
   }
+  if(args.workflow === "assets" || /\/(?:equipment-tracking|equipment)(?:[/?#]|$)/i.test(path)) for(const name of EQUIPMENT_TOOL_NAMES)allowed.add(name);
+  if(/\/vndrly-u(?:[/?#]|$)/i.test(path)) for(const name of WORK_HUB_TOOL_NAMES_BY_FAMILY.tasks)if(name.includes("library"))allowed.add(name);
   const inWorkHub = /\/work-hub(?:\/|$)/i.test(path);
   if (/\/(?:profile|compliance)(?:\/|$)/i.test(path)) {
     for (const name of ["get_work_hub_settings", "set_work_hub_language", "get_work_hub_connections", "prepare_work_hub_profile", "confirm_work_hub_profile", "get_work_hub_gate_locations", "prepare_work_hub_gate_location", "confirm_work_hub_gate_location"]) allowed.add(name);
@@ -384,6 +390,7 @@ export function toolsForRealtime(args: {
       ]) allowed.add(name);
     }
   }
+  if(args.workflow === "training" || /\/(?:vndrly-u|work-hub\/(?:library|bundle|course|assignment|training|checklist))(?:[/?#]|$)/i.test(path))for(const name of TRAINING_TOOL_NAMES)allowed.add(name);
   return ASK_V_TOOL_REGISTRY.filter((tool) => {
     if (/shift-notes/i.test(path) && tool.mutating && !(args.workflow === "gate_notes" && tool.name === "manage_gate_shift")) return false;
     if (!allowed.has(tool.name)) return false;

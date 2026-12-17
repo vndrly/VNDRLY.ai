@@ -1,3 +1,5 @@
+import { TRAINING_TOOL_NAMES, trainingToolRequest } from "./training-tools";
+import { EQUIPMENT_TOOL_NAMES, equipmentToolRequest } from "./equipment-tools";
 import { STAFF_PROFILE_TOOL_NAMES, staffProfileRequest } from "./staff-profile-tools";
 import {GATE_DAILY_BILLING_NAMES,gateDailyBillingToolRequest} from "./gate-daily-billing-tools";
 import { GATE_MOVEMENT_TOOL_NAMES, gateMovementRequest, projectGateMovements } from "./gate-movement-tools";
@@ -541,6 +543,10 @@ export function resolveWorkHubToolRequest(
   rawInput: unknown,
 ): WorkHubToolRequest | null {
   const input = record(rawInput);
+  const equipment = equipmentToolRequest(name,input);
+  if(equipment)return equipment;
+  const training=trainingToolRequest(name,input);
+  if(training)return training;
   if (name === "query_gate_setup_progress") return Object.keys(input).length === 0
     ? request("GET", "/account-next-steps") : { error: "Gate setup progress uses only your signed-in company; no user, company or record override is accepted." };
   const payload = record(input.payload);
@@ -1344,6 +1350,7 @@ export function bindWorkHubToolScope(
   toolName?: string,
 ): Input {
   const input = record(rawInput);
+  if (TRAINING_TOOL_NAMES.has(toolName ?? "") || EQUIPMENT_TOOL_NAMES.has(toolName ?? "")) return input;
   if ((STAFF_PROFILE_TOOL_NAMES as readonly string[]).includes(toolName ?? "")) return input;
   if (toolName === "query_gate_setup_progress") return input;
   if ((GATE_MOVEMENT_TOOL_NAMES as readonly string[]).includes(toolName ?? "")) return input;
