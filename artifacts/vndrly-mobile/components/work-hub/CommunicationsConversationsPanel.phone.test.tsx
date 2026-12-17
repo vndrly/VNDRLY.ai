@@ -1,3 +1,6 @@
+vi.mock("@/lib/native-document-picker",()=>({getDocumentAsync:vi.fn()}));
+vi.mock("expo-file-system",()=>({File:class {},Paths:{cache:"file:///cache"}}));
+vi.mock("expo-router",()=>({router:{push:vi.fn(),replace:vi.fn()},useLocalSearchParams:()=>({}),usePathname:()=>"/work-hub/chat",useFocusEffect:()=>{}}));
 vi.mock("./StartConversationButton", () => ({ default: () => null }));
 vi.mock("@/lib/api", () => ({ apiFetch: vi.fn() }));
 vi.mock("@/lib/i18n", () => ({}));

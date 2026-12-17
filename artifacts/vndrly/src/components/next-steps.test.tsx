@@ -24,6 +24,19 @@ beforeEach(() => {
 });
 afterEach(() => { cleanup(); cache.clear(); cleanDefinitions.splice(0).forEach(clean => clean()); vi.unstubAllGlobals(); });
 import { useCardNextSteps } from "./card-next-steps";
+function RegistryLaunchProbe() {
+  const state=useNextSteps();
+  return <><button onClick={()=>{if(state?.startHelper("gate-vehicle-check-in"))state.show();}}>Launch registry workflow</button><output data-testid="registry-selected">{state?.selected?.id}</output></>;
+}
+it("launches a registry workflow with no pending account work and retains selection while opening",async()=>{
+  mocks.location="/workflows";
+  render(<QueryClientProvider client={cache}><NextStepsProvider><RegistryLaunchProbe/></NextStepsProvider></QueryClientProvider>);
+  await waitFor(()=>expect(fetch).toHaveBeenCalled());
+  fireEvent.click(screen.getByRole("button",{name:"Launch registry workflow"}));
+  expect(await screen.findByTestId("next-steps-panel")).toBeTruthy();
+  expect(screen.getByTestId("registry-selected").textContent).toBe("gate-vehicle-check-in");
+  expect(screen.getByText("Check in a vehicle")).toBeTruthy();
+});
 const noOffers: NextStepWorkflow[] = [];
 function ContextProbe({ offers = noOffers }: { offers?: NextStepWorkflow[] }) {
   const state = useNextSteps();

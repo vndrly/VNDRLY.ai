@@ -32,14 +32,13 @@ function NativeWorkHubPage() {
   const es = i18n.language?.startsWith("es");
   return (
     <ProfileScrollHost.Provider value={pageScroll}><ScrollView ref={pageScroll} testID="work-hub-page-scroll" scrollEnabled={!fullscreen} style={{ flex: 1, backgroundColor: "#3a3d42" }} keyboardShouldPersistTaps="handled">
-      <View style={{ display: fullscreen ? "none" : "flex", backgroundColor: "#3a3d42", paddingHorizontal: 2, paddingTop: SCREEN_TOP_GAP, gap: 12 }}>
+      <View style={{ display: fullscreen ? "none" : "flex", backgroundColor: "#3a3d42", paddingHorizontal: 8, paddingTop: SCREEN_TOP_GAP, gap: 12 }}>
         <View testID="work-hub-native-header" style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
           <View style={{ flex: 1, flexDirection: "row", alignItems: "center", gap: 10 }}>
             <SphereBackButton size={40} accessibilityLabel={es ? "Atrás" : "Back"} onPress={() => router.canGoBack() ? router.back() : router.replace("/")} />
             <Feather name="briefcase" size={20} color={brand.primary} style={gateDashboardTitleIcon} />
             <Text accessibilityRole="header" numberOfLines={1} style={{ flexShrink: 1, color: "#ececec", fontFamily: "Inter_700Bold", fontSize: 24, lineHeight:29, letterSpacing:-0.6, fontWeight: "700" }}>Workhub Dashboard</Text>
           </View>
-          <View accessibilityLiveRegion="polite" style={{flexShrink:0,flexDirection:"row",alignItems:"center",gap:6,borderWidth:2,borderColor:brand.primary,borderRadius:8,paddingHorizontal:12,minHeight:36}}><Feather name="message-square" size={16} color="#ececec"/><Text style={{color:"#ececec",fontFamily:"Inter_700Bold",fontSize:14}}>{frame?.unread ?? "…"} New Messages</Text></View>
         </View>
         <View testID="work-hub-native-workday">
           <WorkdayControls webCard showSyncLabels={false} centerControl={companyLogo ? <AuthedImage uri={companyLogo} accessibilityLabel={brand.name??""} style={{width:150,height:44}} resizeMode="contain" fallback={brand.logoSquareUrl&&brand.logoSquareUrl!==companyLogo?<AuthedImage uri={brand.logoSquareUrl} accessibilityLabel={brand.name??""} style={{width:150,height:44}} resizeMode="contain"/>:undefined} /> : undefined} />

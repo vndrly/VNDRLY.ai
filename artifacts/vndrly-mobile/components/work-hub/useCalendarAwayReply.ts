@@ -38,6 +38,7 @@ export function useCalendarAwayReply(actorId: number, membershipId: number | nul
         request("/channels", { signal }).then(value => WorkHubAwayChannelsSchema.parse(value)),
       ]);
       if (signal.aborted) return;
+      if (raw.rule && (raw.rule.userId !== actorId || raw.rule.owner.type !== owner.type || raw.rule.owner.id !== owner.id)) throw Error("Away setting belongs to a different account");
       const rule = draft?.action === "configure" ? draft : raw.rule;
       setSnapshot(raw);
       setChannels(available.channels);

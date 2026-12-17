@@ -6,7 +6,7 @@ vi.mock("expo-crypto",()=>({randomUUID:()=>"10000000-0000-4000-8000-000000000001
 vi.mock("@/hooks/useColors",()=>({useColors:()=>({})}));
 vi.mock("react-i18next",()=>({useTranslation:()=>({t:(key:string)=>key.split('.').reduce((value:any,k)=>value?.[k],en)??key})}));
 vi.mock("../../TogglePillButton",()=>({default:({children,onPress,disabled}:any)=><button disabled={disabled} onClick={onPress}>{children}</button>}));
-vi.mock("react-native",()=>({Platform:{OS:"web"},Switch:({accessibilityLabel,value,onValueChange,disabled}:any)=><input type="checkbox" aria-label={accessibilityLabel} checked={value} disabled={disabled} onChange={e=>onValueChange(e.target.checked)}/>,View:({children}:any)=><div>{children}</div>,Text:({children}:any)=><span>{children}</span>,TextInput:({value,onChangeText,accessibilityLabel}:any)=><input aria-label={accessibilityLabel} value={value} onChange={e=>onChangeText(e.target.value)}/> }));
+vi.mock("react-native", async () => ({ ...(await vi.importActual<typeof import("react-native")>("react-native-web")),Platform:{OS:"web"},Switch:({accessibilityLabel,value,onValueChange,disabled}:any)=><input type="checkbox" aria-label={accessibilityLabel} checked={value} disabled={disabled} onChange={e=>onValueChange(e.target.checked)}/>,View:({children}:any)=><div>{children}</div>,Text:({children}:any)=><span>{children}</span>,TextInput:({value,onChangeText,accessibilityLabel}:any)=><input aria-label={accessibilityLabel} value={value} onChange={e=>onChangeText(e.target.value)}/> }));
 import LibraryEditor from "./LibraryEditor";
 afterEach(cleanup);
 it("saves only a draft and retains a 30-day relative deadline",async()=>{

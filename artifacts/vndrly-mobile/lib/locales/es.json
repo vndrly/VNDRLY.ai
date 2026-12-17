@@ -2639,8 +2639,8 @@
       "nameRequired": "El nombre de la certificación es obligatorio.",
       "issuerLabel": "Emisor",
       "numberLabel": "Certificado #",
-      "issuedLabel": "Emitido (AAAA-MM-DD)",
-      "expiresLabel": "Vence (AAAA-MM-DD)",
+      
+      
       "takePhoto": "Tomar foto de la credencial",
       "uploadingPhoto": "Subiendo foto...",
       "photoAttached": "Foto de la credencial adjunta",
@@ -2754,15 +2754,15 @@
     "privateMessage": "Mensaje privado",
     "noOneSpeaking": "Nadie está hablando",
     "speaking": "{{name}} está hablando",
-    "speakingState": "Hablando",
-    "choosePrivate": "Elija a alguien para enviarle un mensaje privado",
-    "closeAttendees": "Cerrar asistentes",
-    "close": "Cerrar",
+    
+    
+    
+    
     "announceEntry": "{{name}}: {{message}}",
     "title": "Reunión",
-    "attendees": "Asistentes",
-    "present": "Presente",
-    "notConnected": "Sin conexión",
+    
+    
+    
     "elapsed": "Transcurrido",
     "target": "Objetivo",
     "overtime": "Tiempo extra",
@@ -2777,13 +2777,13 @@
     "emptyPrivate": "Su conversación privada comienza aquí.",
     "privateLabel": "Privado · {{name}}",
     "typed": "Escrito",
-    "spoken": "Hablado",
+    
     "fileRemoved": "Archivo eliminado por el anfitrión",
-    "removedByHost": "Eliminado por el anfitrión",
-    "left": "Salió",
-    "neverJoined": "Nunca se unió",
-    "connected": "Conectado",
-    "filterPerson": "Filtrar por {{name}}",
+    
+    
+    
+    
+    
     "transcriptLabel": "Transcripción de la reunión",
     "privateMessagesLabel": "Mensajes privados de la reunión",
     "ownMessage": "Su mensaje",
@@ -2794,12 +2794,12 @@
     "addingFile": "está agregando un archivo…",
     "messageMeeting": "Enviar mensaje a la reunión",
     "privateTo": "Mensaje privado para {{name}}",
-    "backMeeting": "Volver a la reunión",
+    
     "messagePlaceholder": "Enviar mensaje a la reunión…",
     "privatePlaceholder": "Mensaje privado para {{name}}…",
     "send": "Enviar",
     "addFile": "Agregar archivo",
-    "fileChoices": "Elegir origen del archivo",
+    
     "camera": "Cámara",
     "photoLibrary": "Fototeca",
     "files": "Archivos",
@@ -2809,19 +2809,19 @@
     "fileAddedRefresh": "Archivo agregado. Actualice para cargarlo en la cronología.",
     "meetingTools": "Herramientas de reunión",
     "manageAttendees": "Administrar asistentes",
-    "manageAttendeesHelp": "Silencie a un asistente o elimínelo si es el anfitrión.",
+    
     "mutedByHost": "Silenciado por el anfitrión",
-    "hostMute": "Silenciar asistente",
-    "releaseHostMute": "Permitir hablar",
+    
+    
     "requestToSpeak": "Solicitar hablar",
     "speakRequested": "Solicitud enviada",
     "hostMuteApplied": "El asistente está silenciado en todos los dispositivos.",
     "hostMuteReleased": "El asistente puede elegir activar su micrófono.",
     "endMeeting": "Finalizar reunión",
-    "removeTitle": "¿Quitar a {{name}}?",
-    "removeBody": "Quitar a {{name}} termina su acceso en vivo. Sus contribuciones anteriores permanecen en el registro de la reunión.",
-    "endTitle": "¿Finalizar esta reunión?",
-    "endBody": "Esto finaliza la reunión para todos. Se conserva el registro guardado de la reunión.",
+    
+    
+    
+    
     "cancel": "Cancelar",
     "confirmRemove": "Quitar a {{name}}",
     "confirmEnd": "Finalizar la reunión para todos",
@@ -2833,10 +2833,10 @@
     "search": "Buscar en la reunión",
     "searchPlaceholder": "Buscar texto, nombres o archivos",
     "everyone": "Todos",
-    "emptySummary": "El resumen guardado aparecerá aquí cuando esté disponible.",
-    "emptyActionItems": "Aún no se han publicado acciones.",
-    "emptyDecisions": "Aún no se han publicado decisiones.",
-    "emptyAgenda": "No se agregó una agenda.",
+    
+    
+    
+    
     "errors": {
       "moderation": "No se pudo cambiar el silencio del asistente. Inténtelo de nuevo.",
       "speakRequest": "No se pudo confirmar el resultado. Inténtelo de nuevo para consultar la misma solicitud.",
@@ -2886,7 +2886,7 @@
     "fileOpenFailed": "No se pudo abrir el archivo compartido.",
     "gap": "Esta parte de la reunión no tiene audio grabado.",
     "assignCatchUp": "Asignar puesta al día",
-    "selectAttendee": "Seleccionar a {{name}}",
+    
     "dueDate": "Fecha límite",
     "assign": "Asignar",
     "assignFailed": "No se pudo asignar la puesta al día."
@@ -3286,32 +3286,31 @@
     "savedRefresh": "Registro canónico guardado. Actualice el panel de recuperación antes de otra acción; los registros actuales no están disponibles."
   },
   "workHubAway": {
-    "conflict": "La configuración cambió y se rechazó esta solicitud. Actualiza la configuración actual antes de revisar una solicitud nueva.",
-    "replacePrevious": "Guardar aquí reemplaza tu configuración de ausencia anterior. Su texto privado y sus conversaciones no se muestran en esta organización.",
-    "open": "Respuestas de ausencia",
-    "title": "Respuestas de ausencia de Work Hub",
-    "description": "Envía tu respuesta neutral aprobada una vez por conversación seleccionada y período cuando llega un mensaje nuevo. Se guarda una respuesta en la aplicación; no se garantiza entrega, lectura ni sonido.",
-    "neutral": "Estoy ausente. Responderé cuando esté disponible.",
-    "loadFailed": "La configuración de ausencia no está disponible en esta cuenta.",
-    "saveFailed": "Revisa el período, la respuesta y las conversaciones seleccionadas. No se confirmó que se guardara.",
-    "unknown": "El resultado no está resuelto. Comprueba y reintenta la solicitud original exacta; no supongas que se guardó.",
-    "saved": "Se guardó la configuración canónica.",
-    "retry": "Comprobar y reintentar solicitud exacta",
-    "windowHint": "Introduce inicio y fin con zona horaria, por ejemplo 2026-10-08T08:00:00-05:00. El fin debe ser futuro y el período no puede superar 31 días.",
-    "start": "Inicio de ausencia con zona horaria",
-    "end": "Fin de ausencia con zona horaria",
-    "reply": "Texto neutral de respuesta",
-    "channels": "Selecciona conversaciones con acceso de escritura en las que participas",
-    "noChannels": "No hay conversaciones elegibles disponibles.",
-    "partial": "Solo se muestran las primeras conversaciones elegibles.",
-    "save": "Guardar respuesta de ausencia aprobada",
-    "pause": "Pausar respuestas de ausencia",
-    "revoke": "Revocar respuestas de ausencia",
-    "refresh": "Actualizar configuración actual",
-    "active": "Regla guardada: activa",
-    "paused": "Regla guardada: pausada",
-    "revoked": "Regla guardada: revocada",
-    "notConfigured": "No hay una regla configurada para esta organización."
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
   },
   "meetingScheduling": {
     "participantChoicesUnavailableRefreshThisScreen": "Participantes no disponibles. Actualiza esta pantalla.",
@@ -3702,14 +3701,14 @@
     "start": "Iniciar reunión",
     "starting": "Iniciando…",
     "title": "Título de la reunión",
-    "description": "Descripción de la reunión",
+    
     "titleHint": "¿De qué vamos a hablar?",
-    "descriptionHint": "Descripción o agenda (opcional)",
-    "who": "¿Quién puede entrar?",
+    
+    
     "approval": "Aprobación del anfitrión",
     "members": "Miembros de la empresa",
-    "approvalHint": "Los miembros solicitan entrar; el anfitrión o administrador los admite.",
-    "openHint": "Los miembros actuales de la empresa pueden entrar directamente.",
+    
+    
     "findInvitees": "Buscar personas para invitar",
     "inviteHint": "Invitar personas (opcional)",
     "invite": "Invitar personas",
@@ -3727,23 +3726,23 @@
     "waitingHost": "Esperando al anfitrión",
     "copy": "Copiar enlace de la reunión",
     "copied": "Enlace copiado",
-    "copyFailed": "No se pudo copiar el enlace.",
+    
     "noLive": "No hay reuniones en curso.",
     "unavailable": "Las reuniones en vivo no están disponibles ahora.",
     "close": "Cerrar",
-    "retry": "Reintentar",
-    "retryStart": "Reintentar la solicitud original",
+    
+    
     "hostedBy": "Anfitrión: ",
     "live": "EN VIVO",
-    "ended": "REUNIÓN TERMINADA",
+    
     "loading": "Cargando reunión…",
-    "companyOpen": "Abierta a los miembros de la empresa",
+    
     "switchApproval": "Usar aprobación del anfitrión",
     "switchOpen": "Abrir a la empresa"
   },
   "formCampaignLabels": {
     "c031": "Demora de escalamiento en horas",
-    "c029": "Administrador de escalamiento",
+    
     "c028": "Escalamiento por atraso",
     "c027": "Hora del informe",
     "c018": "Archivo existente de política de la empresa",
@@ -3780,28 +3779,28 @@
     "c059": "Abrir formulario asignado",
     "c060": "Progreso y configuración",
     "c061": "Cancelar",
-    "c062": "horas después de publicar",
+    
     "c063": "Informe diario:",
     "c064": "· Recordatorios:",
     "c066": "Aún falta el contenido real de la política antes de publicar.",
     "c067": "Título",
-    "c068": "Descripción (opcional)",
-    "c069": "Pegar la política real aprobada de la empresa",
-    "c070": "Archivo existente opcional de política de la empresa",
-    "c071": "Los acuses son nominales y requieren que el empleado reconozca esta versión expresamente.",
+    
+    
+    
+    
     "c072": "Una opción por línea",
     "c073": "Duración de campaña",
     "c074": "Buscar destinatarios de campaña",
     "c075": "Buscar empleados",
-    "c076": "Hora del informe diario",
+    
     "c077": "08:00",
-    "c078": "Escalamiento opcional por atraso",
-    "c079": "Escalar después de horas vencidas",
+    
+    
     "c080": "Las campañas de políticas y encuestas no están disponibles hasta instalar la actualización correspondiente de la API.",
     "c081": "Reintentar",
     "c082": "Plazo:",
     "c083": "Compartir resumen de progreso",
-    "c084": "Se requiere el contenido real de la política antes de publicar.",
+    
     "c085": "Publicar",
     "c086": "para",
     "c087": "? El plazo será de",

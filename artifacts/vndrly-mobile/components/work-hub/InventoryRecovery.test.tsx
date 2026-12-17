@@ -7,7 +7,7 @@ vi.mock('@/lib/api',()=>({apiFetch:env.api}));
 vi.mock('@/lib/auth',()=>({getUser:async()=>env.user,captureAuthScope:()=>({generation:env.generation}),isAuthScopeCurrent:(s:any)=>s.generation===env.generation,subscribeUser:(f:()=>void)=>{env.listeners.push(f);return()=>{}},subscribeToken:()=>()=>{}}));
 vi.mock('@/hooks/useColors',()=>({useColors:()=>({text:'#fff',mutedForeground:'#aaa',border:'#444'})}));
 vi.mock('@/components/TogglePillButton',()=>({default:({children,onPress,disabled,accessibilityLabel}:any)=><button disabled={disabled} onClick={onPress} aria-label={accessibilityLabel}>{children}</button>}));
-vi.mock('react-native',()=>({View:({children}:any)=><div>{children}</div>,Text:({children}:any)=><span>{children}</span>,TextInput:({onChangeText,accessibilityLabel,value,editable}:any)=><input aria-label={accessibilityLabel} disabled={editable===false} value={value} onChange={e=>onChangeText(e.target.value)}/>}));
+vi.mock('react-native',async()=>({...await vi.importActual<typeof import('react-native')>('react-native-web'),View:({children}:any)=><div>{children}</div>,Text:({children}:any)=><span>{children}</span>,TextInput:({onChangeText,accessibilityLabel,value,editable}:any)=><input aria-label={accessibilityLabel} disabled={editable===false} value={value} onChange={e=>onChangeText(e.target.value)}/>}));
 vi.mock('react-i18next',()=>({useTranslation:()=>({t:(key:string)=>key.split('.').reduce((v:any,k)=>v?.[k],en)??key})}));
 vi.mock('@/lib/native-uuid',()=>({nativeUuid:()=>crypto.randomUUID()}));
 import {InventoryRecovery} from './InventoryRecovery';
