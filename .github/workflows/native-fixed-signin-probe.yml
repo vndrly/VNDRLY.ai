@@ -6,7 +6,7 @@ permissions:
   contents: read
 jobs:
   reproduce:
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 35
     env:
       EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
@@ -85,3 +85,4 @@ jobs:
             ${{ runner.temp }}/native-probe/*.json
             ${{ runner.temp }}/native-probe/crashes
             ${{ runner.temp }}/native-probe/SignIn.xcresult
+
