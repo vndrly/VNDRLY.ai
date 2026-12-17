@@ -38,9 +38,11 @@ _Module._extensions[".png"] = (m, filename) => {
   m.exports = filename;
 };
 
-const { tabsCalls, stackCalls } = vi.hoisted(() => ({
+const { tabsCalls, stackCalls, authView, replaceRoute } = vi.hoisted(() => ({
   tabsCalls: [] as Array<{ screenOptions?: Record<string, unknown> }>,
   stackCalls: [] as Array<{ screenOptions?: Record<string, unknown> }>,
+  authView: { user: { id: 1, role: "field_employee" } as { id: number; role: string } | null, isLoading: false },
+  replaceRoute: vi.fn(),
 }));
 
 vi.mock("expo-router", () => {
@@ -70,7 +72,7 @@ vi.mock("expo-router", () => {
     Tabs,
     Stack,
     Slot,
-    router: { push: vi.fn(), replace: vi.fn(), back: vi.fn() },
+    router: { push: vi.fn(), replace: replaceRoute, back: vi.fn() },
     useFocusEffect,
     usePathname: () => "/work-hub",
     useSegments: () => [],
@@ -135,7 +137,8 @@ vi.mock("@/hooks/use-askv-voice-session", () => ({
 
 vi.mock("@/hooks/use-auth", () => ({
   useAuth: () => ({
-    user: { id: 1, role: "field_employee" },
+    user: authView.user,
+    isLoading: authView.isLoading,
     availableMemberships: [
       { id: 1, orgType: "vendor", orgName: "Acme Vendor" },
       { id: 2, orgType: "partner", orgName: "Globex Partner" },
@@ -251,15 +254,41 @@ vi.mock("@/lib/sentry", () => ({
 
 vi.mock("@/lib/i18n", () => ({}));
 
-import { cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 
 beforeEach(() => {
   cleanup();
   tabsCalls.length = 0;
   stackCalls.length = 0;
+  authView.user = { id: 1, role: "field_employee" };
+  authView.isLoading = false;
+  replaceRoute.mockClear();
 });
 
 describe("ActiveOrgIndicator wiring (Task #186)", () => {
+  it("does not render protected content or accept a stored token without a user identity", async () => {
+    authView.user = null;
+    const RootLayout = (await import("../_layout")).default;
+    render(<RootLayout />);
+    await waitFor(() => expect(replaceRoute).toHaveBeenCalledWith("/login"));
+    expect(screen.queryByTestId("router-slot")).toBeNull();
+    expect(screen.queryByTestId("authenticated-shell")).toBeNull();
+  }, 30_000);
+
+  it("waits for account restoration before rendering the authenticated shell", async () => {
+    authView.user = null;
+    authView.isLoading = true;
+    const RootLayout = (await import("../_layout")).default;
+    const view = render(<RootLayout />);
+    await act(async () => { await Promise.resolve(); });
+    expect(screen.queryByTestId("router-slot")).toBeNull();
+    expect(replaceRoute).not.toHaveBeenCalled();
+    authView.user = { id: 1, role: "field_employee" };
+    authView.isLoading = false;
+    view.rerender(<RootLayout />);
+    expect(await screen.findByTestId("authenticated-shell", {}, { timeout: 5000 })).toBeTruthy();
+    expect(screen.getByTestId("router-slot")).toBeTruthy();
+  }, 30_000);
   it("keeps the tab layout Slot-based instead of reintroducing native Tabs chrome", async () => {
     const TabLayout = (await import("../(tabs)/_layout")).default;
     render(<TabLayout />);
