@@ -110,9 +110,13 @@ const queryClient = new QueryClient({
   }),
 });
 
+const AuthScreenReadyContext = React.createContext(false);
+
 function AuthScreenLayout({ children }: { children: React.ReactNode }) {
   const { user } = useAuth();
   const startupBrand = useBrand();
+  const ready = React.useContext(AuthScreenReadyContext);
+  if (!ready) return <SplashLogo />;
   if (user && user.role !== "guest") {
     if (startupBrand.startupError) throw startupBrand.startupError;
     if (startupBrand.isLoading) return <SplashLogo />;
@@ -412,12 +416,11 @@ function AuthGate() {
   const skipWorkHubSplash = (Platform.OS === "ios" || (__DEV__ && Platform.OS === "web"))
     && ["/work-hub", "/work-hub/managed-crews", "/work-hub/files", "/work-hub/assets", "/work-hub/search", "/work-hub/library"].includes(pathname) && hasAuth;
   const publicScreen = ["login", "guest-login", "activate-account", "onboarding"].includes(segments[0] ?? "");
-  if (!checked || sessionLoading || (!hasAuth && !publicScreen) || (!minSplashElapsed && !skipWorkHubSplash)) {
-    return <SplashLogo />;
-  }
-
+  const screenReady = checked && !sessionLoading && (hasAuth || publicScreen) && (minSplashElapsed || skipWorkHubSplash);
   return (
+    <AuthScreenReadyContext.Provider value={screenReady}>
     <RootSlot screenLayout={AuthScreenLayout} />
+    </AuthScreenReadyContext.Provider>
   );
 }
 
