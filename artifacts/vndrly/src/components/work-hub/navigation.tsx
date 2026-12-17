@@ -4,7 +4,7 @@ import { canUseOfficeNavigation } from "@/lib/office-navigation";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link, useLocation } from "wouter";
 import { Fragment, type ReactNode } from "react";
-import { ArrowLeft, BookOpen, User } from "lucide-react";
+import { ArrowLeft, User } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import { useBrand } from "@/hooks/use-brand";
 import { workHubRequest } from "@/lib/work-hub-client";
@@ -101,12 +101,6 @@ export function WorkHubNavigation({ onNavigate, footer }: { onNavigate?: () => v
     <div className="space-y-0" aria-label="Work Hub navigation">
       {items.filter(item => item.key !== "askv").filter(item => office || preferences.pinned.includes(item.key)).map(render)}
       {(office || preferences.pinned.includes("askv")) && items.filter(item => item.key === "askv").map(render)}
-      <Link href="/work-hub/library" onClick={onNavigate} className="block" data-testid="nav-library" aria-current={location.startsWith("/work-hub/library") ? "page" : undefined}>
-        <SidebarButton isActive={location.startsWith("/work-hub/library")}>
-          <BookOpen className="h-4 w-4 shrink-0" strokeWidth={1.6} />
-          <span>VNDRLY/U</span>
-        </SidebarButton>
-      </Link>
 
       {!office && !preferences.pinned.includes("activity") && profileLink}
       {office && <>

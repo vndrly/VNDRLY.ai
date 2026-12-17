@@ -18,6 +18,15 @@ type DateTimeFieldProps = {
   onChange: (value: string) => void;
 };
 
+export function SingleDateTimeField(props: DateTimeFieldProps) {
+  const id = useId();
+  const [open, setOpen] = useState(false);
+  return <div className="hub-meeting-datetime-single">
+    <MeetingDateTimeField {...props} pickerId={id} open={open} onToggle={() => setOpen(value => !value)} placeholder="" />
+    {open && <MeetingDateTimePicker {...props} id={id} align="start" />}
+  </div>;
+}
+
 export function MeetingDateTimeRange({
   startsAt,
   endsAt,
@@ -51,7 +60,8 @@ function MeetingDateTimeField({
   pickerId,
   open,
   onToggle,
-}: Pick<DateTimeFieldProps, "label" | "value"> & { pickerId: string; open: boolean; onToggle: () => void }) {
+  placeholder = "Choose date",
+}: Pick<DateTimeFieldProps, "label" | "value"> & { pickerId: string; open: boolean; onToggle: () => void; placeholder?: string }) {
   const date = value ? new Date(value) : null;
   const display = date?.toLocaleString(undefined, {
     year: "2-digit", month: "numeric", day: "numeric", hour: "numeric", minute: "2-digit",
@@ -63,7 +73,7 @@ function MeetingDateTimeField({
       <button type="button" className="hub-branded-field hub-meeting-picker-toggle"
         aria-label={`Choose ${label.toLowerCase()} date and time${fullDate ? `, ${fullDate}` : ""}`}
         title={fullDate} aria-controls={open ? pickerId : undefined} aria-expanded={open} onClick={onToggle}>
-        <span data-placeholder={!display}>{display || "Choose date"}</span>
+        <span data-placeholder={!display}>{display || placeholder}</span>
         <CalendarDays aria-hidden="true" />
       </button>
     </div>

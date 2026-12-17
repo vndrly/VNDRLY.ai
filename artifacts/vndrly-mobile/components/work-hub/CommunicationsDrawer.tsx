@@ -18,11 +18,11 @@ function openSearchResult(destination: WorkHubSearchDestination) {
 const sections: readonly [string, WorkHubIconName, string][] = [
   ["channels", "hash", "Channels"], ["chat", "message-square", "Chats"],
   ["calls", "phone-incoming", "Calls & Voicemail"], ["meetings", "calendar-days", "Meetings"],
-  ["notifications", "bell-ring", "Notifications"], ["connected", "mail", "Email"],
+  ["notifications", "bell-ring", "Notifications"], ["connected", "mail", "Email"], ["files", "files", "File Library"],
 ];
-export default function CommunicationsDrawer({ open, onHome, fullscreen, onFullscreen, search, onSearch, section }: {
+export default function CommunicationsDrawer({ open, onHome, fullscreen, onFullscreen, search, onSearch, section,onProfile,profileOpen=false }: {
   open: (href: string) => void; onHome: () => void; fullscreen: boolean; onFullscreen: () => void;
-  search: string; onSearch: (value: string) => void; section?: string;
+  search: string; onSearch: (value: string) => void; section?: string;onProfile?:()=>void;profileOpen?:boolean;
 }) {
   const { primary } = useColors();
   const conversationTools=useConversationTools();
@@ -34,6 +34,7 @@ export default function CommunicationsDrawer({ open, onHome, fullscreen, onFulls
     <View style={{ height: 32, flexDirection: "row", alignItems: "center", gap: 8 }}>
       <WorkHubIcon name="radio" color={primary} /><Text accessibilityRole="header" style={{ color: "#ececec", flex: 1, fontFamily: "Inter_700Bold", fontSize: 17, lineHeight: 22 }}>Comms</Text>
       {!section&&<SphereBackButton size={33} accessibilityLabel={searching ? "Hide Work Hub search" : "Show Work Hub search"} accessibilityState={{ expanded: searching }} onPress={() => { setSearching(value => !value); if (searching) onSearch(""); }} overlay={<WorkHubIcon name="search" color="#fff" />} />}
+      {onProfile&&<SphereBackButton size={33} accessibilityLabel="Profile & Settings" accessibilityState={{expanded:profileOpen}} onPress={onProfile} overlay={<WorkHubIcon name="user-cog" color="#fff"/>}/>}
       <SphereBackButton size={33} accessibilityLabel={fullscreen ? "Exit full screen" : "Expand Communications to full screen"} accessibilityState={{ selected: fullscreen }} onPress={onFullscreen} overlay={<WorkHubIcon name={fullscreen ? "minimize-2" : "maximize-2"} color="#fff" />} />
     </View>
     <View accessibilityRole="toolbar" accessibilityLabel="Comms menu" style={{width:'100%', minHeight:28, flexDirection: "row",flexWrap:'wrap', alignItems: "center", gap: 8, borderBottomWidth: 1, borderBottomColor: primary }}>

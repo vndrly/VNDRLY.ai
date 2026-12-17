@@ -1,4 +1,8 @@
 vi.mock("./StartConversationButton", () => ({ default: () => null }));
+vi.mock("@/lib/native-document-picker",()=>({getDocumentAsync:vi.fn()}));
+vi.mock("expo-file-system",()=>({File:class {},Paths:{cache:'fixture-cache',document:'fixture-document'}}));
+vi.mock("./NativeFileLibrary",()=>({default:()=> <div>Embedded file library</div>}));
+vi.mock("@/app/(tabs)/profile",()=>({WorkHubProfileCard:()=> <div data-testid="comms-profile-panel">Profile & Settings panel</div>}));
 vi.mock("./FullscreenAssistant", () => ({ default: ({ children, title }: any) => <div>{title}{children}</div> }));
 vi.mock("@/components/work-hub/NativeAutoflows", () => ({ default: () => <div data-testid="autoflows-workspace">Workspace</div> }));
 import React from "react";
@@ -8,6 +12,7 @@ import { afterEach, expect, it, vi } from "vitest";
 import { apiFetch } from "@/lib/api";
 import NativeWorkHubToday from "./NativeWorkHubToday";
 import NativeWorkHubCommunications from "./NativeWorkHubCommunications";
+import {CommunicationsOverview} from "./NativeCommunicationsWorkspace";
 import CommunicationsPage from "@/app/work-hub/chat";
 
 const navigation = vi.hoisted(() => ({ params: {} as Record<string, string>, push: vi.fn(), fullscreen: vi.fn(), width: 1024, height: 768, phone: false }));
@@ -78,7 +83,7 @@ it("shares authenticated summaries and preserves scoped counts and deep links", 
     "/api/field/open-tickets?assignedToMe=1": [{ id: 31, ticketNumber: "Ticket 31", status: "in_progress" }],
     "/api/gate-change-over/sites": { sites: [{ id: 4, name: "North gate" }] },
     "/api/safety/events?limit=50": { data: [{ id: 10, title: "Active safety event", status: "open" }] },
-    "/api/work-hub/channels": [
+    "/api/work-hub/channels?limit=100": [
       { id: "group channel", name: "Group", contextKind: "chat", contextId: "group:site" },
       { id: "direct", name: "Direct", contextKind: "chat" },
     ],
@@ -147,7 +152,7 @@ it("shows seven overview totals and overlays unread badges independently", async
     "/api/work-hub/calendar?kind=meetings&start=1970-01-01T00:00:00.000Z&end=2100-01-01T00:00:00.000Z": {
       meetings: [{ item: { meeting: { title: "Invited meeting" }, occurrence: { id: "meeting" } } }],
     },
-    "/api/work-hub/channels": [
+    "/api/work-hub/channels?limit=100": [
       { id: "channel", contextKind: "crew", unreadCount: 2 },
       { id: "chat", contextKind: "chat", unreadCount: 3 },
     ],
@@ -185,7 +190,7 @@ it("keeps the same Communications card through fullscreen and returns to Workspa
  fireEvent.click(screen.getByRole("button",{name:"Expand Communications to full screen"}));
  expect(navigation.fullscreen).toHaveBeenLastCalledWith(true,true);
  expect(screen.getByTestId("work-hub-native-communications")).toBe(card);
- expect(getComputedStyle(card).borderTopWidth).toBe("2px");
+ expect(getComputedStyle(card).borderTopWidth).toBe("0px");
  expect(screen.queryByTestId("in-page-header")).toBeNull();
  fireEvent.click(screen.getByRole("button",{name:"Exit full screen"}));
  expect(navigation.fullscreen).toHaveBeenLastCalledWith(false);
@@ -215,7 +220,7 @@ it("shows one native chat pane in both iPhone orientations", async () => {
   navigation.phone = true;
   navigation.width = 390;
   navigation.height = 844;
-  vi.mocked(apiFetch).mockImplementation(path => path === "/api/work-hub/channels" ? Promise.resolve([
+  vi.mocked(apiFetch).mockImplementation(path => path === "/api/work-hub/channels?limit=100" ? Promise.resolve([
     { id: "chat-1", contextKind: "chat", name: "Crew lead chat" },
     { id: "chat-2", contextKind: "chat", name: "Dispatch chat" },
   ]) : new Promise(() => {}));
@@ -243,7 +248,7 @@ it.each([
   { name: "Chats", category: "chats", entry: "Crew lead chat" },
 ])("opens $name and its conversations inside the master card", async ({ name, category, entry }) => {
   navigation.push.mockClear();
-  vi.mocked(apiFetch).mockImplementation(path => path === "/api/work-hub/channels" ? Promise.resolve([
+  vi.mocked(apiFetch).mockImplementation(path => path === "/api/work-hub/channels?limit=100" ? Promise.resolve([
     { id: "channel", contextKind: "crew", name: "Safety channel" },
     { id: "chat", contextKind: "chat", name: "Crew lead chat" },
   ]) : new Promise(() => {}));
@@ -260,4 +265,15 @@ it.each([
   fireEvent.click(screen.getByRole("button", { name }));
   expect(card.contains(await screen.findByTestId(`communications-${category}-panel`))).toBe(true);
   expect(navigation.push).not.toHaveBeenCalled();
+});
+
+it("opens Profile & Settings inside Comms and returns without leaving the dashboard",async()=>{
+ navigation.push.mockClear();
+ vi.mocked(apiFetch).mockImplementation(()=>new Promise(()=>{}));
+ render(<QueryClientProvider client={new QueryClient({defaultOptions:{queries:{retry:false}}})}><CommunicationsOverview inline/></QueryClientProvider>);
+ fireEvent.click(screen.getByRole("button",{name:"Profile & Settings"}));
+ expect(await screen.findByTestId("comms-profile-panel")).toBeTruthy();
+ expect(navigation.push).not.toHaveBeenCalled();
+ fireEvent.click(screen.getByRole("button",{name:"Profile & Settings"}));
+ expect(screen.queryByTestId("comms-profile-panel")).toBeNull();
 });

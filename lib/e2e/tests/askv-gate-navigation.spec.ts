@@ -45,7 +45,8 @@ test("Ask V opens the map and Site Security composite from real server navigatio
       expect(output.ok, JSON.stringify(output)).toBe(true);
     });
     for (const [question, destination, heading] of [["Open Sand Roman two on the Map", "/gate/map", "Site Map"], ["Open Gate Map", "/gate/map", "Site Map"], ["Open Gate Dashboard", "/site-security", "Site Security"], ["Open San Roman", "/site-security", "Site Security"], ["Open Warwick San Roman Completions 2", "/site-security", "Site Security"], ["Open San Romen completion two on the Map", "/gate/map", "Site Map"]]) {
-      await page.goto("/work-hub/askv");
+      await page.goto("/work-hub");
+      await page.getByRole("button",{name:"Open Ask V",exact:true}).click();
       await page.getByTestId("assistant-input").fill(question);
       await page.getByTestId("assistant-send").click();
       await expect(page).toHaveURL(new RegExp(`${destination}(\\?|$)`));

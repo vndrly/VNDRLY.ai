@@ -1,10 +1,11 @@
+vi.mock("@/hooks/useColors",()=>({useColors:()=>({primary:"#08b5d5"})}));
 import React from "react";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 const env = vi.hoisted(() => ({ request: vi.fn(), generation: 1, user: { id: 17, activeMembershipId: 8, vendorId: 4 } }));
 vi.mock("@/hooks/use-auth", () => ({ useAuth: () => ({ user: env.user }) }));
 vi.mock("react-i18next", () => ({ useTranslation: () => ({ i18n: { language: "en" } }) }));
-vi.mock("react-native", () => ({ View: ({ children }: any) => <div>{children}</div>, Text: ({ children }: any) => <span>{children}</span> }));
+vi.mock("react-native", async () => ({ ...(await vi.importActual<typeof import("react-native")>("react-native-web")), View: ({ children }: any) => <div>{children}</div>, Text: ({ children }: any) => <span>{children}</span> }));
 vi.mock("@/components/TogglePillButton", () => ({ default: ({ children, accessibilityLabel, disabled, onPress }: any) => <button aria-label={accessibilityLabel} disabled={disabled} onClick={onPress}>{children}</button> }));
 vi.mock("@/lib/api", () => ({ apiFetch: env.request }));
 vi.mock("@/lib/auth", () => ({ captureAuthScope: () => ({ generation: env.generation }), isAuthScopeCurrent: (scope: any) => scope.generation === env.generation }));
@@ -18,10 +19,11 @@ it("retains exact desired state and UUID after a dropped response and denied ret
   env.request.mockRejectedValueOnce(Error("Dropped")).mockRejectedValueOnce(Object.assign(Error("Denied"), { status: 403 })).mockImplementation((_path, options) => Promise.resolve(receipt(options)));
   render(<MessageReactions channel={channel} message={message} onSaved={async () => {}} />);
   fireEvent.click(screen.getByLabelText("React 👍"));
-  fireEvent.click(await screen.findByText("Retry original request"));
+  await waitFor(()=>expect((screen.getByRole("button",{name:"Retry original request"}) as HTMLButtonElement).disabled).toBe(false)); fireEvent.click(screen.getByRole("button",{name:"Retry original request"}));
   await waitFor(() => expect(env.request).toHaveBeenCalledTimes(2));
-  fireEvent.click(screen.getByText("Retry original request"));
-  await screen.findByText("Reaction saved.");
+  await waitFor(()=>expect((screen.getByRole("button",{name:"Retry original request"}) as HTMLButtonElement).disabled).toBe(false));
+  fireEvent.click(screen.getByRole("button",{name:"Retry original request"}));
+  await waitFor(()=>expect(screen.queryByRole("button",{name:"Retry original request"})).toBeNull());
   expect(env.request.mock.calls[1]).toEqual(env.request.mock.calls[0]);
   expect(env.request.mock.calls[2]).toEqual(env.request.mock.calls[0]);
   expect(JSON.parse(env.request.mock.calls[0][1].body)).toMatchObject({ expectedVersion: 2, payload: { emoji: "👍", action: "add" } });

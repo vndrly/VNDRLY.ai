@@ -710,7 +710,7 @@ describe("GatekeeperScreen", () => {
     expect(reset.textContent).toBe("Reset");
     expect(reset.parentElement).toBe(submitButtons[0].parentElement);
     expect(header.textContent).toContain("Check-ins");
-    expect(submitButtons[0].textContent).toBe("Check-in");
+    expect(submitButtons[0].textContent).toBe("Start Check-in");
     expect(header.contains(submitButtons[0])).toBe(false);
   });
 

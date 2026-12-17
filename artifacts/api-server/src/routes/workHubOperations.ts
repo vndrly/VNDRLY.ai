@@ -622,6 +622,16 @@ router.get("/work-hub/tasks", async (req, res) => {
       "auth.unauthenticated",
       "Authentication required",
     );
+  if (req.query.calendar === "mine") {
+    const rows = await db.select({ ...getTableColumns(workHubTasksTable), ticketNumber: ticketsTable.id, siteName: siteLocationsTable.name })
+      .from(workHubTasksTable)
+      .leftJoin(workHubTaskEventsTable, and(eq(workHubTaskEventsTable.taskId, workHubTasksTable.id), eq(workHubTaskEventsTable.eventType, taskTicketEventType)))
+      .leftJoin(ticketsTable, sql`${workHubTaskEventsTable.detail}->>'ticketId' = ${ticketsTable.id}::text`)
+      .leftJoin(siteLocationsTable, eq(siteLocationsTable.id, ticketsTable.siteLocationId))
+      .where(and(ownerFilter(session), eq(workHubTasksTable.assigneeUserId, session.userId), sql`${workHubTasksTable.status} NOT IN ('completed', 'cancelled')`))
+      .orderBy(asc(workHubTasksTable.dueAt), desc(workHubTasksTable.createdAt));
+    return res.json(rows);
+  }
   if (req.query.dashboard === "summary") {
     const company = dashboardCompanyScope(session);
     const boundary = ownerFilter(session) ?? sql`true`;

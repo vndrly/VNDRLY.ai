@@ -18,6 +18,9 @@
 .hub-calendar-dialog { box-sizing:border-box;max-width:calc(100vw - 24px);max-height:calc(100dvh - 32px);overflow:hidden; }
 .hub-calendar-dialog.vendor-edit-flyout { padding:12px;gap:8px; }
 .hub-calendar-dialog .platform-agreement-header { min-height:44px;gap:8px;align-items:center;padding:0; }
+.hub-ticket-assignment-dialog .platform-agreement-header { align-items:flex-start; }
+.hub-ticket-assignment-dialog .platform-agreement-header > div { padding-right:0; }
+.hub-ticket-assignment-dialog .platform-agreement-header h2 { margin:0; }
 .hub-calendar-dialog .platform-agreement-logo { width:44px;height:44px; }
 .hub-calendar-dialog.vendor-edit-flyout .vendor-edit-flyout-body { padding:0 !important;min-width:0; }
 .hub-calendar-dialog .hub-gap-editor.hub-shift-panel { padding:0 !important;border:0;background:transparent; }
@@ -41,6 +44,9 @@
 .hub-calendar-dialog :is(.gate-definition-gates,.hub-schedule-attendees-list) label { min-height:32px; }
 .hub-calendar-dialog :is(.hub-task-flyout-hint,p) { margin:0;font-size:12px;line-height:18px;color:#b3b3b3; }
 .hub-calendar-dialog :is(.hub-schedule-section,.hub-schedule-attendees) { margin:0;padding:8px 0 0;border:0;border-top:1px solid #3a3a3a;border-radius:0;background:transparent; }
+.hub-calendar-dialog .hub-task-flyout-form > label:has(> input[type=checkbox]) { min-height:20px; }
+.hub-calendar-dialog .hub-task-flyout-form > .hub-task-assignees > summary { min-height:24px; margin:0; padding:0; }
+.hub-calendar-dialog .hub-task-flyout-form .hub-schedule-attendees[data-individuals-only=true] { padding-top:4px; }
 .hub-calendar-dialog :is(.gate-definition-actions,.hub-gap-actions,.hub-schedule-crew-switch) { display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:0; }
 .hub-calendar-dialog .gate-definition-actions,.hub-calendar-dialog .hub-gap-actions { justify-content:flex-end; }
 .hub-calendar-dialog :is(.vendor-mini-card-button,button:not([role=checkbox]):not([role=switch]):not([role=combobox]):not([data-modal-plain-control]):not(.sitecom-mini-button)) { box-sizing:border-box;min-height:32px !important;height:32px !important;max-height:32px;padding-block:0 !important;font:400 12px/16px Inter,sans-serif !important; }

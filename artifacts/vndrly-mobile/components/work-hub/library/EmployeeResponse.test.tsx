@@ -25,7 +25,7 @@ vi.mock("../../TogglePillButton", () => ({
     </button>
   ),
 }));
-vi.mock("react-native", () => ({
+vi.mock("react-native", async () => ({ ...(await vi.importActual<typeof import("react-native")>("react-native-web")),
   View: ({ children }: any) => <div>{children}</div>,
   Text: ({ children }: any) => <span>{children}</span>,
   TextInput: ({ accessibilityLabel, value, onChangeText }: any) => (

@@ -30,6 +30,7 @@ vi.mock("@/lib/work-hub-client", async (original) => ({
   workHubRequest: env.request,
 }));
 beforeEach(() => {
+  sessionStorage.clear();
   vi.stubGlobal("ResizeObserver", class {
     observe() {}
     unobserve() {}
@@ -40,10 +41,20 @@ afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
 });
+it("opens the scheduler from the plus mini button without creating a meeting", async () => {
+  env.request.mockReset().mockImplementation(async (path: string) => path === "/people" ? [] : []);
+  render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })}><MeetingsModule embedded scheduleOnly /></QueryClientProvider>);
+  const button = screen.getByRole("button", { name: "Schedule meeting" });
+  expect(button.querySelector("svg.lucide-plus")).toBeTruthy();
+  expect(screen.queryByRole("region", { name: "Schedule meeting" })).toBeNull();
+  fireEvent.click(button);
+  expect(await screen.findByRole("region", { name: "Schedule meeting" })).toBeTruthy();
+  expect(env.request.mock.calls.some(([, init]) => init?.method === "POST")).toBe(false);
+});
 it("an uncertain start-now also blocks the scheduled creation entrypoint", async () => {
   env.request.mockReset().mockImplementation(async (path: string, init?: RequestInit) => {
     if (init?.method === "POST") throw Error("Response lost");
-    if (path === "/people") return [{ id: 1074, displayName: "Joe", sameCompany: true }];
+    if (path.startsWith("/people")) return [{ id: 1074, displayName: "Joe", sameCompany: true }];
     if (path.startsWith("/calendar")) return { meetings: [] };
     return [];
   });
@@ -63,7 +74,7 @@ it("reuses the command on an unchanged resubmission and clears the form after su
       if (loseResponse) throw Error("Response lost");
       return {};
     }
-    if (path === "/people")
+    if (path.startsWith("/people"))
       return [
         { id: 1074, displayName: "Joe", sameCompany: true },
         { id: 999, displayName: "Foreign", sameCompany: false },
@@ -187,7 +198,7 @@ it.each(["update", "cancel"] as const)("can %s a saved meeting through the saved
       editableParticipants: [1074],
       inviteeResponses: [{ name: "Joe", acknowledged: false }, { name: "Zoe", acknowledged: true }],
     }] };
-    if (path === "/people") return [
+    if (path.startsWith("/people")) return [
       { id: 1075, displayName: "Zoe", sameCompany: true },
       { id: 1074, displayName: "Joe", sameCompany: true },
     ];

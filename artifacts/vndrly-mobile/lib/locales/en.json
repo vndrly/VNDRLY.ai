@@ -2639,8 +2639,8 @@
       "nameRequired": "Certification name is required.",
       "issuerLabel": "Issuer",
       "numberLabel": "Certificate #",
-      "issuedLabel": "Issued (YYYY-MM-DD)",
-      "expiresLabel": "Expires (YYYY-MM-DD)",
+      
+      
       "takePhoto": "Take credential photo",
       "uploadingPhoto": "Uploading photo...",
       "photoAttached": "Credential photo attached",
@@ -2754,15 +2754,15 @@
     "privateMessage": "Private Message",
     "noOneSpeaking": "No one speaking",
     "speaking": "{{name}} speaking",
-    "speakingState": "Speaking",
-    "choosePrivate": "Choose someone to message privately",
-    "closeAttendees": "Close attendees",
-    "close": "Close",
+    
+    
+    
+    
     "announceEntry": "{{name}}: {{message}}",
     "title": "Meeting",
-    "attendees": "Attendees",
-    "present": "Present",
-    "notConnected": "Not connected",
+    
+    
+    
     "elapsed": "Elapsed",
     "target": "Target",
     "overtime": "Overtime",
@@ -2777,13 +2777,13 @@
     "emptyPrivate": "Your private conversation starts here.",
     "privateLabel": "Private · {{name}}",
     "typed": "Typed",
-    "spoken": "Spoken",
+    
     "fileRemoved": "File removed by host",
-    "removedByHost": "Removed by host",
-    "left": "Left",
-    "neverJoined": "Never joined",
-    "connected": "Connected",
-    "filterPerson": "Filter {{name}}",
+    
+    
+    
+    
+    
     "transcriptLabel": "Meeting transcript",
     "privateMessagesLabel": "Private meeting messages",
     "ownMessage": "Your message",
@@ -2794,12 +2794,12 @@
     "addingFile": "is adding a file…",
     "messageMeeting": "Message the meeting",
     "privateTo": "Private message to {{name}}",
-    "backMeeting": "Back to meeting",
+    
     "messagePlaceholder": "Message the meeting…",
     "privatePlaceholder": "Private message to {{name}}…",
     "send": "Send",
     "addFile": "Add File",
-    "fileChoices": "Choose file source",
+    
     "camera": "Camera",
     "photoLibrary": "Photo Library",
     "files": "Files",
@@ -2809,19 +2809,19 @@
     "fileAddedRefresh": "File added. Refresh to load it in the timeline.",
     "meetingTools": "Meeting Tools",
     "manageAttendees": "Manage Attendees",
-    "manageAttendeesHelp": "Mute an attendee, or remove them if you are the host.",
+    
     "mutedByHost": "Muted by host",
-    "hostMute": "Mute attendee",
-    "releaseHostMute": "Allow to speak",
+    
+    
     "requestToSpeak": "Request to speak",
     "speakRequested": "Request sent",
     "hostMuteApplied": "The attendee is muted on every device.",
     "hostMuteReleased": "The attendee may choose to unmute.",
     "endMeeting": "End meeting",
-    "removeTitle": "Remove {{name}}?",
-    "removeBody": "Removal ends {{name}}'s live access. Their prior contributions stay in the meeting record.",
-    "endTitle": "End this meeting?",
-    "endBody": "This ends the meeting for everyone. The saved meeting record is retained.",
+    
+    
+    
+    
     "cancel": "Cancel",
     "confirmRemove": "Remove {{name}}",
     "confirmEnd": "End meeting for everyone",
@@ -2833,10 +2833,10 @@
     "search": "Search meeting",
     "searchPlaceholder": "Search text, names, or filenames",
     "everyone": "Everyone",
-    "emptySummary": "The saved meeting summary will appear here when available.",
-    "emptyActionItems": "No action items have been published yet.",
-    "emptyDecisions": "No decisions have been published yet.",
-    "emptyAgenda": "No agenda was added.",
+    
+    
+    
+    
     "errors": {
       "moderation": "The attendee mute could not be changed. Try again.",
       "speakRequest": "The result could not be confirmed. Try again to check the same request.",
@@ -2886,7 +2886,7 @@
     "fileOpenFailed": "The shared file could not be opened.",
     "gap": "This portion of the meeting has no recorded audio.",
     "assignCatchUp": "Assign catch-up",
-    "selectAttendee": "Select {{name}}",
+    
     "dueDate": "Due date",
     "assign": "Assign",
     "assignFailed": "Catch-up could not be assigned."
@@ -3286,32 +3286,31 @@
     "savedRefresh": "Canonical record saved. Refresh the recovery panel before another action; current records are unavailable."
   },
   "workHubAway": {
-    "conflict": "The setting changed and this request was refused. Refresh the current setting before reviewing a new request.",
-    "replacePrevious": "Saving here replaces your previous away setting. Its private text and conversations are not shown in this organization.",
-    "open": "Away replies",
-    "title": "Work Hub away replies",
-    "description": "Send your approved neutral reply once per selected conversation and time window when a new message arrives. This saves an in-app reply; delivery, reading and sound are not guaranteed.",
-    "neutral": "I am away. I will reply when available.",
-    "loadFailed": "Away settings are unavailable in this account.",
-    "saveFailed": "Check the time window, reply and selected conversations. The setting was not confirmed saved.",
-    "unknown": "The outcome is unresolved. Check and retry the exact original request; do not assume it was saved.",
-    "saved": "Canonical setting saved.",
-    "retry": "Check and retry exact request",
-    "windowHint": "Enter start and end with a timezone, for example 2026-10-08T08:00:00-05:00. The window must end in the future and last no more than 31 days.",
-    "start": "Away start with timezone",
-    "end": "Away end with timezone",
-    "reply": "Neutral reply text",
-    "channels": "Select joined writable conversations",
-    "noChannels": "No eligible joined conversations are available.",
-    "partial": "Only the first eligible conversations are shown.",
-    "save": "Save approved away reply",
-    "pause": "Pause away replies",
-    "revoke": "Revoke away replies",
-    "refresh": "Refresh current setting",
-    "active": "Saved rule: active",
-    "paused": "Saved rule: paused",
-    "revoked": "Saved rule: revoked",
-    "notConfigured": "No rule is configured for this organization."
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
   },
   "meetingScheduling": {
     "participantChoicesUnavailableRefreshThisScreen": "Participant choices unavailable. Refresh this screen.",
@@ -3702,14 +3701,14 @@
     "start": "Start meeting",
     "starting": "Starting…",
     "title": "Meeting title",
-    "description": "Meeting description",
+    
     "titleHint": "What are we meeting about?",
-    "descriptionHint": "Description or agenda (optional)",
-    "who": "Who can join?",
+    
+    
     "approval": "Host approval",
     "members": "Company members",
-    "approvalHint": "Members ask to join; the host or company admin admits them.",
-    "openHint": "Current company members can join immediately.",
+    
+    
     "findInvitees": "Find people to invite",
     "inviteHint": "Invite people (optional)",
     "invite": "Invite people",
@@ -3727,23 +3726,23 @@
     "waitingHost": "Waiting for host",
     "copy": "Copy meeting link",
     "copied": "Meeting link copied",
-    "copyFailed": "Could not copy the meeting link.",
+    
     "noLive": "No meetings in progress.",
     "unavailable": "Live meetings are unavailable right now.",
     "close": "Close",
-    "retry": "Retry",
-    "retryStart": "Retry original start request",
+    
+    
     "hostedBy": "Hosted by ",
     "live": "LIVE",
-    "ended": "MEETING ENDED",
+    
     "loading": "Loading meeting…",
-    "companyOpen": "Open to company members",
+    
     "switchApproval": "Use host approval",
     "switchOpen": "Open to company"
   },
   "formCampaignLabels": {
     "c031": "Escalation delay hours",
-    "c029": "Escalation administrator",
+    
     "c028": "Overdue escalation",
     "c027": "Briefing time",
     "c018": "Existing company policy attachment",
@@ -3780,28 +3779,28 @@
     "c059": "Open assigned form",
     "c060": "Progress and settings",
     "c061": "Cancel",
-    "c062": "hours after publication",
+    
     "c063": "Daily briefing:",
     "c064": "· Reminders:",
     "c066": "Actual policy content is still needed before publication.",
     "c067": "Title",
-    "c068": "Description (optional)",
-    "c069": "Paste the actual approved company policy",
-    "c070": "Optional existing company policy attachment",
-    "c071": "Acknowledgements are named and require the employee to explicitly acknowledge this version.",
+    
+    
+    
+    
     "c072": "One choice per line",
     "c073": "Campaign duration",
     "c074": "Find campaign recipients",
     "c075": "Search employees",
-    "c076": "Daily briefing time",
+    
     "c077": "08:00",
-    "c078": "Optional overdue escalation",
-    "c079": "Escalate after overdue hours",
+    
+    
     "c080": "Policy and poll campaigns are unavailable until the matching API update is installed.",
     "c081": "Retry",
     "c082": "Deadline:",
     "c083": "Share progress summary",
-    "c084": "Actual policy content is required before publishing.",
+    
     "c085": "Publish",
     "c086": "to",
     "c087": "? Deadline will be",

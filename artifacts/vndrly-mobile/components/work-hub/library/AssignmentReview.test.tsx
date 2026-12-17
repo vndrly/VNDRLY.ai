@@ -10,7 +10,7 @@ vi.mock("@/lib/auth",()=>({captureAuthScope:()=>({}),isAuthScopeCurrent:()=>true
 vi.mock("@/hooks/useColors",()=>({useColors:()=>({})}));
 vi.mock("react-i18next",()=>({useTranslation:()=>({t:(key:string)=>key.split('.').reduce((value:any,k)=>value?.[k],en)??key})}));
 vi.mock("../../TogglePillButton",()=>({default:({children,onPress,disabled}:any)=><button disabled={disabled} onClick={onPress}>{children}</button>}));
-vi.mock("react-native",()=>({View:({children}:any)=><div>{children}</div>,Text:({children}:any)=><span>{children}</span>,Platform:{OS:"web"},Switch:({accessibilityLabel,value,onValueChange,disabled}:any)=><input type="checkbox" aria-label={accessibilityLabel} checked={value} disabled={disabled} onChange={e=>onValueChange(e.target.checked)}/>,TextInput:({accessibilityLabel,value,onChangeText}:any)=><input aria-label={accessibilityLabel} value={value} onChange={e=>onChangeText(e.target.value)}/> }));
+vi.mock("react-native", async () => ({ ...(await vi.importActual<typeof import("react-native")>("react-native-web")),View:({children}:any)=><div>{children}</div>,Text:({children}:any)=><span>{children}</span>,Platform:{OS:"web"},Switch:({accessibilityLabel,value,onValueChange,disabled}:any)=><input type="checkbox" aria-label={accessibilityLabel} checked={value} disabled={disabled} onChange={e=>onValueChange(e.target.checked)}/>,TextInput:({accessibilityLabel,value,onChangeText}:any)=><input aria-label={accessibilityLabel} value={value} onChange={e=>onChangeText(e.target.value)}/> }));
 import AssignmentReview from "./AssignmentReview";
 afterEach(()=>{cleanup();m.api.mockReset();m.send.mockReset();});
 it("reviews the canonical audience before assigning and binds its fingerprint and version",async()=>{

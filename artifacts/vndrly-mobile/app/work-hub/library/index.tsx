@@ -15,8 +15,8 @@ export default function Page() {
   const { user, activeMembershipId, activeMembership } = useAuth();
   if (!user) return null;
   const canManage = user.role === "admin" || activeMembership?.role === "admin";
-  return <ScrollView testID="native-work-hub-library" indicatorStyle="black" style={[{ flex: 1, minHeight: 0 },thinDarkScrollbar]} contentContainerStyle={{padding:12,paddingHorizontal:pageSideInset(12),gap:12}} keyboardShouldPersistTaps="handled">
-    <InPageHeader title="VNDRLY/U" titleVisual={<Image accessibilityLabel="VNDRLY/U" source={require("@/assets/images/vndrly-u-wordmark.png")} resizeMode="contain" style={{ width: 220, height: 32, flexShrink: 1 }} />} />
+  return <ScrollView testID="native-work-hub-library" indicatorStyle="black" style={[{ flex: 1, minHeight: 0 },thinDarkScrollbar]} contentContainerStyle={{padding:8,gap:12}} keyboardShouldPersistTaps="handled">
+    <InPageHeader title="VNDRLY/U" titleVisual={<Image accessibilityLabel="VNDRLY/U" source={require("@/assets/images/vndrly-u-wordmark.png")} resizeMode="contain" style={{ width: 165, height: 24, flexShrink: 1 }} />} />
     <HomeCertificates />
     <LibraryWorkspace pageScroll key={`${user.id}:${activeMembershipId}`} canManage={canManage} quiet selectedTab={tab} signedInName={user.displayName ?? ""} resumeRefreshKey={resumeRefreshKey} />
   </ScrollView>;

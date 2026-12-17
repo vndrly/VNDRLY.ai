@@ -54,7 +54,7 @@ export default function CatalogTrainingButton({id,resume=false}:{id:string;resum
    </div>
    {progress&&<p role="status" className="text-sm text-muted-foreground">{busy?'Saving…':`Saved ${new Date(progress.updatedAt).toLocaleString()}. You can leave and resume this section.`}</p>}
   </div>}
-  {/^(VUC003|VUC051)-/.test(id)&&progress&&sessions.length>0&&sessions.every(s=>progress.reviewed.includes(s.id)&&s.checks.every(q=>progress.responses[q.id]?.attempts.some(a=>a.correct)))&&<Link className="library-action" href={`/work-hub/bundle/${id.split('-')[0]}`}>Course complete · Return to certification</Link>}
+  {/^(VUC003|VUC051)-/.test(id)&&progress&&sessions.length>0&&sessions.every(s=>progress.reviewed.includes(s.id)&&s.checks.every(q=>progress.responses[q.id]?.attempts.some(a=>a.correct)))&&<Link className="library-action" href={`/vndrly-u/bundle/${id.split('-')[0]}`}>Course complete · Return to certification</Link>}
   {notice&&<p role="alert">{notice}</p>}
  </section>;
 }

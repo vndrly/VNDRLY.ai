@@ -8,12 +8,12 @@ import VndrlyUCatalog, {CatalogCoursePage, CatalogCourseRow, certificationValidi
 it('reads the shared catalog and material without any company-library lookup',()=>{
  const view=render(<VndrlyUCatalog kind="programs"/>);
  expect(screen.getByText('Equivalent certification: H2S qualification')).toBeTruthy();
- expect(screen.getByRole('link',{name:'Hydrogen Sulfide Safety'}).getAttribute('href')).toBe('/work-hub/bundle/VUC003');
+ expect(screen.getByRole('link',{name:'Hydrogen Sulfide Safety'}).getAttribute('href')).toBe('/vndrly-u/bundle/VUC003');
  view.rerender(<VndrlyUCatalog kind="courses"/>);fireEvent.click(screen.getByRole('button',{name:'All courses'}));fireEvent.click(screen.getByRole('button',{name:'Course'}));
  expect(screen.getByText('Original lesson instruction')).toBeTruthy();
- expect(screen.getByRole('link',{name:'View Course'}).getAttribute('href')).toBe('/work-hub/course/VUC003-C01');
+ expect(screen.getByRole('link',{name:'View Course'}).getAttribute('href')).toBe('/vndrly-u/course/VUC003-C01');
  expect(screen.getByText('Applies to certifications (2)')).toBeTruthy();
- expect(screen.getByRole('link',{name:/Other certification/,hidden:true}).getAttribute('href')).toBe('/work-hub/bundle/VUC004');
+ expect(screen.getByRole('link',{name:/Other certification/,hidden:true}).getAttribute('href')).toBe('/vndrly-u/bundle/VUC004');
  expect(calls.every(p=>p.startsWith('/api/work-hub/catalog'))).toBe(true);
 });
 it('shows the course immediately with its training action on the same page',()=>{

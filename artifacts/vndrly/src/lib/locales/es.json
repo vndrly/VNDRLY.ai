@@ -5507,7 +5507,6 @@
     "gateMode": "SiteCom",
     "returnToAdmin": "Volver a Administración",
     "goToWorkHub": "Centro de trabajo",
-    "returnToGate": "Volver a SiteCom",
     "aria": "Navegación de SiteCom"
   },
   "plateStatePicker": {
