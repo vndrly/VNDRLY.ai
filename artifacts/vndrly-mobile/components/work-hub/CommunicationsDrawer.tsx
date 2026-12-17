@@ -18,7 +18,7 @@ function openSearchResult(destination: WorkHubSearchDestination) {
 const sections: readonly [string, WorkHubIconName, string][] = [
   ["channels", "hash", "Channels"], ["chat", "message-square", "Chats"],
   ["calls", "phone-incoming", "Calls & Voicemail"], ["meetings", "calendar-days", "Meetings"],
-  ["notifications", "bell-ring", "Notifications"], ["connected", "mail", "Email"],
+  ["notifications", "bell-ring", "Notifications"], ["connected", "mail", "Email"], ["files", "files", "File Library"],
 ];
 export default function CommunicationsDrawer({ open, onHome, fullscreen, onFullscreen, search, onSearch, section }: {
   open: (href: string) => void; onHome: () => void; fullscreen: boolean; onFullscreen: () => void;

@@ -30,7 +30,54 @@ export default defineConfig({
     // can mount, competing with normal API reads for localhost connections.
     include: ["@workspace/api-zod", "@workspace/gate-booth", "@workspace/plate-state"],
   },
-  plugins: [react(), {
+  plugins: [{
+    name: 'local-bundled-recovery',
+    apply: 'serve',
+    configureServer(server) {
+      const enabled = path.resolve(import.meta.dirname, '../../.local/workhub-bundled-recovery.enabled');
+      if (!fs.existsSync(enabled)) return;
+      const root = path.resolve(import.meta.dirname, 'dist/public');
+      server.middlewares.use((req, res, next) => {
+        if (!['GET', 'HEAD'].includes(req.method ?? '')) return next();
+        const url = new URL(req.url ?? '/', 'http://localhost');
+        if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/@') || url.pathname.startsWith('/src/')) return next();
+        let file = path.resolve(root, '.' + decodeURIComponent(url.pathname));
+        if (!file.startsWith(root + path.sep)) file = path.join(root, 'index.html');
+        if (!fs.existsSync(file) || !fs.statSync(file).isFile()) file = path.join(root, 'index.html');
+        const types: Record<string, string> = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2' };
+        res.setHeader('Content-Type', types[path.extname(file)] ?? 'application/octet-stream');
+        res.setHeader('Cache-Control', 'no-store');
+        // Keep startup bundles off localhost's HTTP/1 API connection pool.
+        // Long-lived event streams in other preview tabs must not block JavaScript.
+        const localOrigin = req.headers.origin;
+        if (localOrigin && /^http:\/\/(?:localhost|127\.0\.0\.1):5173$/.test(localOrigin)) {
+          res.setHeader('Access-Control-Allow-Origin', localOrigin);
+          res.setHeader('Vary', 'Origin');
+        }
+        const body = fs.readFileSync(file);
+        res.end(req.method === 'HEAD' ? undefined : path.extname(file) === '.html'
+          ? body.toString()
+            .replaceAll('"/assets/', '"http://127.0.0.1:5173/assets/')
+            .replace('<script type="module"', `<script>
+              // Local SSE streams can occupy every HTTP/1 slot on :5173.
+              // Bootstrap uses the existing API listener and the same host's cookie.
+              // Other hosts and every other request keep their configured routing.
+              if (location.origin === 'http://localhost:5173') {
+                const localFetch = window.fetch.bind(window);
+                window.fetch = (input, init) => {
+                  const url = new URL(input instanceof Request ? input.url : String(input), location.href);
+                  if (url.origin !== location.origin || !['/api/auth/me', '/api/auth/login', '/api/auth/logout'].includes(url.pathname)) return localFetch(input, init);
+                  const target = new URL(url.pathname + url.search, 'http://localhost:8080');
+                  return localFetch(input instanceof Request ? new Request(target, input) : target, { ...init, credentials: 'include' });
+                };
+              }
+            </script><script type="module"`)
+          : path.extname(file) === '.js'
+            ? body.toString().replace('function(r){return"/"+r}', 'function(r){return"http://127.0.0.1:5173/"+r}').replaceAll('"/assets/', '"http://127.0.0.1:5173/assets/')
+            : path.extname(file) === '.css' ? body.toString().replaceAll('/assets/', 'http://127.0.0.1:5173/assets/') : body);
+      });
+    },
+  }, react(), {
     name: 'public-privacy-document',
     configureServer(server) {
       server.middlewares.use('/legal-assets', (req, res, next) => {
@@ -97,7 +144,8 @@ export default defineConfig({
   root: path.resolve(import.meta.dirname),
   build: {
     outDir: path.resolve(import.meta.dirname, "dist/public"),
-    emptyOutDir: true,
+    // Existing preview tabs may still reference the previous build's hashed chunks.
+    emptyOutDir: !fs.existsSync(path.resolve(import.meta.dirname, '../../.local/workhub-bundled-recovery.enabled')),
     rollupOptions: {
       output: {
         manualChunks(id) {

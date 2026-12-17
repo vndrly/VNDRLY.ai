@@ -12,7 +12,7 @@ vi.mock('./use-library',()=>({useLibrary:(path:string)=>({data:path.includes('/o
 afterEach(cleanup);
 it('opens actual version-pinned course content from the certification and does not mislabel assignment deadlines as course hours',()=>{
  render(<BundleDetail itemId="bundle"/>);
- expect(screen.getByRole('link',{name:/Rig Safety/}).getAttribute('href')).toBe('/work-hub/library/course-a?view=training');
+ expect(screen.getByRole('link',{name:/Rig Safety/}).getAttribute('href')).toBe('/vndrly-u/library/course-a?view=training');
  expect(screen.queryByText(/720/)).toBeNull();
  expect(screen.getByText(/Practical evaluation remains separate/).style.whiteSpace).toBe('pre-line');
 });

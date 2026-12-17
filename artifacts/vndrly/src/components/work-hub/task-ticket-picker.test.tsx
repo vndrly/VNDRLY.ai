@@ -15,6 +15,7 @@ it("resolves an existing ticket, searches actual catalog codes and descriptions,
   fireEvent.click(screen.getByRole("button",{name:"Find ticket"}));
   expect(await screen.findByText(/Example partner/)).toBeTruthy();
   expect(request).toHaveBeenCalledWith(expect.stringContaining("ownerId=4"));
+  fireEvent.change(screen.getByLabelText("Search service codes and descriptions"),{target:{value:"W-01"}});
   fireEvent.click(screen.getByRole("checkbox",{name:/W-01/}));
   fireEvent.change(screen.getByLabelText("Search service codes and descriptions"),{target:{value:"completed joints"}});
   expect(screen.queryByRole("checkbox",{name:/W-01/})).toBeNull();

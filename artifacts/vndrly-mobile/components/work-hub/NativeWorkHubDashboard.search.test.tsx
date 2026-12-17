@@ -10,6 +10,7 @@ vi.mock('@/lib/askv-client-tools',()=>({registerAskVControlAliases:()=>()=>{}}))
 vi.mock('./NativeWorkHubToday',()=>({default:()=>null}));
 vi.mock('./NativeCommunicationsWorkspace',()=>({CommunicationsOverview:()=> <div data-testid="communications-card">Communications</div>}));
 vi.mock('./NativeCalendarPage',()=>({default:()=>null}));
+vi.mock('./NativeSiteAwarenessCard',()=>({default:()=> <div data-testid="site-awareness-card">Site awareness</div>}));
 vi.mock('@/app/(tabs)/profile',()=>({WorkHubProfileCard:()=>null}));
 vi.mock('./MyTasksCard',()=>({default:()=>null}));
 vi.mock('./CreateTaskButton',()=>({default:()=>null}));
@@ -21,5 +22,6 @@ afterEach(()=>{cleanup();vi.clearAllMocks();});
 it('keeps the search off the dashboard after relocating it to Communications',()=>{
  render(<QueryClientProvider client={new QueryClient()}><NativeWorkHubDashboard/></QueryClientProvider>);
  expect(screen.getByTestId('communications-card')).toBeTruthy();
+ expect(screen.getByTestId('site-awareness-card')).toBeTruthy();
  expect(screen.queryByRole('textbox',{name:'Search Work Hub'})).toBeNull();
 });

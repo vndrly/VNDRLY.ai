@@ -20,6 +20,7 @@ vi.mock("@/components/brand-pill-button", () => ({
 }));
 beforeEach(() => {
   cleanup();
+  sessionStorage.clear();
   mocks.request.mockReset();
 });
 it("selects only current company names and returns canonical IDs", async () => {
@@ -100,5 +101,27 @@ it.each(["denied", "malformed"])("%s directory never enables scheduling", async 
   expect(ready).toHaveBeenLastCalledWith(false);
   expect(ready).not.toHaveBeenCalledWith(true);
   expect(screen.queryByRole("checkbox")).toBeNull();
-  expect(screen.queryByRole("button")).toBeNull();
+  expect(screen.getByRole("alert")).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Retry company participants" })).toBeTruthy();
+});
+it("recovers directory loading on retry and makes names selectable", async () => {
+  mocks.request.mockRejectedValueOnce(Error("Network unavailable")).mockResolvedValueOnce([{ id: 17, displayName: "Synthetic Coworker", sameCompany: true }]);
+  const change = vi.fn(), ready = vi.fn();
+  render(<MeetingParticipants identity="retry-company" selected={[]} onChange={change} onReady={ready} />);
+  fireEvent.click(await screen.findByRole("button", { name: "Retry company participants" }));
+  fireEvent.click(await screen.findByRole("checkbox", { name: "Synthetic Coworker" }));
+  expect(change).toHaveBeenLastCalledWith([17]);
+  expect(ready).toHaveBeenLastCalledWith(true);
+});
+it("shows the verified company list immediately on reopen while refreshing", async () => {
+  mocks.request.mockResolvedValueOnce([{ id: 18, displayName: "Cached Coworker", sameCompany: true }]);
+  const first = render(<MeetingParticipants identity="same-company-cache" selected={[]} onChange={vi.fn()} onReady={vi.fn()} />);
+  await screen.findByRole("checkbox", { name: "Cached Coworker" });
+  first.unmount();
+  mocks.request.mockImplementation(() => new Promise(() => {}));
+  const ready = vi.fn();
+  render(<MeetingParticipants identity="same-company-cache" selected={[]} onChange={vi.fn()} onReady={ready} />);
+  expect(screen.getByRole("checkbox", { name: "Cached Coworker" })).toBeTruthy();
+  expect(ready).toHaveBeenLastCalledWith(true);
+  expect(mocks.request).toHaveBeenLastCalledWith("/people?companyOnly=1", expect.anything());
 });

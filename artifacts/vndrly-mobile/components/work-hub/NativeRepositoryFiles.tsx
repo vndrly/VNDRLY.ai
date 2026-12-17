@@ -1,4 +1,7 @@
 import { ModalPressable as Pressable } from "@/components/ModalDraft";
+import GateSelectField from "@/components/GateSelectField";
+import ProfileMiniCardButton from "@/components/ProfileMiniCardButton";
+import WorkHubIcon from "./WorkHubIcon";
 import { GATE_ONLY_RELEASE } from "@/lib/gate-release";
 import React, { useRef, useState, useEffect } from "react";
 import { View, Text, TextInput, Switch } from "react-native";
@@ -19,12 +22,12 @@ export default function NativeRepositoryFiles({
   data,
   save,
   activeTrip,
-  trainingOnly = false,
+  trainingOnly = false, sourceView, folderView, embedded=false, showUpload=true, uploadFirst=false,
   onUseReceipt,
   onAddTo,
 }: {
   activeTrip?: string;
-  trainingOnly?: boolean;
+  showUpload?:boolean;uploadFirst?:boolean;embedded?:boolean; folderView?:string; trainingOnly?: boolean; sourceView?:"channel"|"meeting";
   onUseReceipt?: (document: any) => void;
   onAddTo?: (document: any) => void;
   owner: { type: string; id: number };
@@ -42,9 +45,9 @@ export default function NativeRepositoryFiles({
     [training, setTraining] = useState(trainingOnly),
     [detail, setDetail] = useState<any>(null),
     [search, setSearch] = useState(""),
-    [sort, setSort] = useState<"updated" | "name">("updated"),
-    [view, setView] = useState<"all" | "personal" | "shared">("all"),
-    [folderOpen, setFolderOpen] = useState(false),
+    [sort, setSort] = useState<string>("updated"),
+    [view, setView] = useState<string>("all"),
+    [selectedSource, setSelectedSource] = useState(""),
     [selectedFileName, setSelectedFileName] = useState(""),
     [busy, setBusy] = useState(false),
     [error, setError] = useState("");
@@ -92,23 +95,10 @@ export default function NativeRepositoryFiles({
       gap: 10,
       backgroundColor: c.card,
     },
-    text = { color: c.text };
-  const button = (label: string, action: () => void, disabled = false) => (
-    <Pressable
-      accessibilityRole="button"
-      disabled={busy || disabled}
-      onPress={action}
-      style={{
-        borderWidth: 1,
-        borderColor: c.primary,
-        borderRadius: 7,
-        padding: 10,
-        minHeight: 44,
-      }}
-    >
-      <Text style={text}>{label}</Text>
-    </Pressable>
-  );
+    text = { color: c.text, fontFamily:"Inter_400Regular",fontSize:12,lineHeight:18 };
+  const button = (label:string, action:()=>void, disabled=false) => <ProfileMiniCardButton borderColor={c.primary} style={{marginTop:0}} disabled={busy||disabled} onPress={action}>{label}</ProfileMiniCardButton>;
+  const sources=useQuery({queryKey:["native-file-sources",scope,sourceView],enabled:!!sourceView,queryFn:()=>apiFetch<any>(sourceView==="channel"?"/api/work-hub/channels?limit=100":"/api/work-hub/calendar?kind=meetings&start=1970-01-01T00:00:00.000Z&end=2100-01-01T00:00:00.000Z",{},scope)});
+  const sourceOptions=sourceView==="channel"?(Array.isArray(sources.data)?sources.data:[]).filter((r:any)=>r.contextKind!=="chat").map((r:any)=>({value:r.id,label:r.name??r.title??r.id})):(sources.data?.meetings??[]).map((r:any)=>({value:r.item.occurrence.id,label:`${r.item.meeting.title} · ${new Date(r.item.occurrence.startsAt).toLocaleDateString()}`}));
   const run = async (fn: (s: any) => Promise<void>) => {
     setBusy(true);
     setError("");
@@ -219,37 +209,25 @@ export default function NativeRepositoryFiles({
       await cache.invalidateQueries({ queryKey: ["native-repository-files"] });
     });
   const visibleFiles = (q.data ?? [])
-    .filter((file: any) => file.data.state === "active" && (!trainingOnly || file.data.purpose === "training"))
-    .filter((file: any) => view === "all" || (view === "personal" ? file.data.scope === "personal" : file.data.scope !== "personal"))
-    .filter((file: any) => String(file.data.name ?? "").toLowerCase().includes(search.trim().toLowerCase()))
-    .sort((a: any, b: any) => sort === "name"
-      ? String(a.data.name ?? "").localeCompare(String(b.data.name ?? ""))
-      : String(b.updatedAt ?? "").localeCompare(String(a.updatedAt ?? "")));
-  return (
-    <View style={card}>
-      <Text style={{ ...text, fontWeight: "700" }}>File library</Text>
-      <Text style={{ ...text, fontWeight: "600" }}>Sort by</Text>
-      {button(sort === "updated" ? "Last updated  ⌄" : "Name  ⌄", () => setSort(sort === "updated" ? "name" : "updated"))}
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-        <TextInput accessibilityLabel="Search files" placeholder="Search files" placeholderTextColor={c.mutedForeground} value={search} onChangeText={setSearch} style={{ ...text, flex: 1, minHeight: 44, borderWidth: 1, borderColor: c.primary, borderRadius: 20, paddingHorizontal: 12 }} />
-        {button(view === "all" ? "All files  ⌄" : view === "personal" ? "Personal  ⌄" : "Company & channel  ⌄", () => setView(view === "all" ? "personal" : view === "personal" ? "shared" : "all"))}
-      </View>
-      <View style={{ ...card, borderWidth: 1 }}>
-        <Text style={{ ...text, fontWeight: "700" }}>↥  Upload a file</Text>
-        <Text style={text}>Files are visible to the chosen audience and authorized administrators. Replacement uploads preserve earlier versions. Word and Excel files can be downloaded; edit them in their own applications.</Text>
-        <View style={{ flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
+    .filter((f:any)=>f.data.state===(view==="recycle"?"recycled":"active"))
+    .filter((f:any)=>!folderView||f.data.folderId===folderView)
+    .filter((f:any)=>!trainingOnly||(f.data.purpose==="training"&&f.data.scope==="company"))
+    .filter((f:any)=>!sourceView||(!!selectedSource&&(sourceView==="channel"?f.data.channelId===selectedSource:f.data.scope==="meeting"&&f.data.occurrenceId===selectedSource)))
+    .filter((f:any)=>view==="personal"?f.data.scope==="personal":view==="shared"?f.data.scope!=="personal":view==="favorites"?f.favorite:true)
+    .filter((f:any)=>String(f.data.name??"").toLowerCase().includes(search.trim().toLowerCase()))
+    .sort((a:any,b:any)=>{if(sort==="size")return (b.data.byteSize??0)-(a.data.byteSize??0);const value=(r:any)=>sort==="name"?r.data.name:sort==="creator"?data?.creators?.find((p:any)=>p.id===r.createdBy)?.name:sort==="type"?r.data.contentType:sort==="source"?r.data.uploadSource:sort==="folder"?data?.folders?.find((f:any)=>f.id===r.data.folderId)?.data.name:sort==="created"?r.createdAt:r.updatedAt;return String(value(a)??"").localeCompare(String(value(b)??""))*(sort==="updated"||sort==="created"?-1:1);});
+  const uploadCard = !sourceView&&showUpload&&<View testID="file-library-upload-card" style={{ ...card, borderWidth: 1 }}>
+        <View style={{flexDirection:"row",alignItems:"center",gap:8}}><WorkHubIcon name="upload" size={20} color={c.primary}/><Text style={{color:c.text,fontFamily:"Inter_700Bold",fontSize:17,lineHeight:22}}>{trainingOnly?"Upload training material":"Upload a file"}</Text></View>
+        {!trainingOnly&&<><Text style={text}>Files are visible to the chosen audience and authorized administrators. Replacement uploads preserve earlier versions. Word and Excel files can be downloaded; edit them in their own applications.</Text>
+        <View style={{gap:6}}>
           <Text style={text}>Add to…</Text>
-          {button(`${(data?.folders ?? []).find((f: any) => f.id === folder)?.data.name ?? "General repository"}  ⌄`, () => setFolderOpen(!folderOpen))}
+          <GateSelectField label="Add to logical folder" value={folder} onChange={setFolder} fontSize={12} options={[{value:"",label:"General repository"},...(data?.folders??[]).map((f:any)=>({value:f.id,label:f.data.name}))]}/>
         </View>
-        {folderOpen && <View style={{ gap: 6 }}>
-          {button(folder ? "General repository" : "✓ General repository", () => { setFolder(""); setFolderOpen(false); })}
-          {(data?.folders ?? []).map((f: any) => button(`${folder === f.id ? "✓ " : ""}${f.data.name}`, () => { setFolder(f.id); setFolderOpen(false); }))}
-        </View>}
         <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
-          <Text style={text}>Designate as training materials</Text>
-          <Switch accessibilityLabel="Designate as training materials" disabled={!!attempt.current} value={training} trackColor={{ false: "#666", true: c.primary }} onValueChange={setTraining} />
+          <Text style={text}>Designate as training materials</Text><Switch accessibilityLabel="Designate as training materials" disabled={!!attempt.current} value={training} trackColor={{false:"#666",true:c.primary}} onValueChange={setTraining}/>
         </View>
-      {!GATE_ONLY_RELEASE && (
+      </>}
+      {!trainingOnly&&!GATE_ONLY_RELEASE && (
         <>
           <Text style={text}>Associate with authorized Travel</Text>
           {button("No trip", () => setTrip(""))}
@@ -270,20 +248,28 @@ export default function NativeRepositoryFiles({
         <Text style={text}>{selectedFileName || "No file selected"}</Text>
         {button(attempt.current?.reserved ? "Retry upload" : "Upload", () => upload("files"), !selectedFileName)}
       </View>
-      {!attempt.current &&
-        button(
-          GATE_ONLY_RELEASE
-            ? "Capture document photo"
-            : "Capture receipt photo",
-          () => upload("camera"),
-        )}
+      </View>;
+  return (
+    <View style={[card,embedded&&{borderWidth:0,padding:0}]}>
+      {uploadFirst&&uploadCard}
+
+      {sourceView&&<><GateSelectField label={sourceView==="channel"?"Files from channel":"Files from meeting"} value={selectedSource} onChange={setSelectedSource} fontSize={12} options={[{value:"",label:sourceView==="channel"?"Choose a channel":"Choose a meeting"},...sourceOptions]}/><Text style={text}>Files uploaded through the selected {sourceView}. Original access permissions apply.</Text></>}
+      <Text style={{ ...text, fontWeight: "600" }}>Sort by</Text>
+      <GateSelectField label="Sort files" value={sort} onChange={setSort} fontSize={12} options={[["updated","Last updated"],["created","Created on"],["name","Name"],["creator","Created by"],["size","Size"],["type","File type"],["source","Attribution/source"],["folder","Folder"]].map(([value,label])=>({value,label}))}/>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+        <TextInput accessibilityLabel="Search files" placeholder="Search files" placeholderTextColor={c.mutedForeground} value={search} onChangeText={setSearch} style={{ ...text, flex: 1, height:36, minHeight:36, borderWidth: 1, borderColor: c.primary, borderRadius: 20, paddingHorizontal: 12 }} />
+        <GateSelectField label="File filter" value={view} onChange={setView} fontSize={12} options={(trainingOnly?[["all","All"],["favorites","Favorites"],["recycle","Recycle bin"]]:[["all","All files"],["personal","Personal"],["shared","Company & channel"],["favorites","Favorites"],["recycle","Recycle bin"]]).map(([value,label])=>({value,label}))}/>
       </View>
+
+      {!uploadFirst&&uploadCard}
+      {sourceView&&!selectedSource&&<Text style={text}>Choose a {sourceView} to see its files.</Text>}
       {error && (
         <Text accessibilityRole="alert" style={text}>
           {error}
         </Text>
       )}
       {q.error && <Text accessibilityRole="alert" style={text}>{q.error.message}</Text>}
+      {!q.isLoading&&!q.error&&visibleFiles.length===0&&(!sourceView||selectedSource)&&<Text style={text}>No files match this view.</Text>}
       {visibleFiles.map((f: any) => (
           <View key={f.id}>
             {button(f.data.name, () => {

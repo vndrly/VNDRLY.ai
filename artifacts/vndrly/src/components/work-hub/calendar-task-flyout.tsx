@@ -13,7 +13,7 @@ import { useBrand } from "@/hooks/use-brand";
 import { BrandedSelect } from "./chrome";
 import Picker from "./calendar-assignee-picker";
 import { TaskTicketPicker, type TaskTicketSelection } from "./task-ticket-picker";
-import { TicketDateInput } from "@/components/ticket-date-input";
+import { SingleDateTimeField } from "./meeting-date-time-field";
 import { commandEnvelope, createWorkHubOperationId, workHubRequest } from "@/lib/work-hub-client";
 import "./calendar-create-cards.css";
 
@@ -21,7 +21,8 @@ type Row = Record<string, any>;
 type Owner = { type: "vendor" | "partner"; id: number };
 const emptyTask = () => ({ title: "", description: "", dueAt: "", priority: "normal", userIds: [] as number[], crewIds: [] as string[] });
 
-export default function CalendarTaskFlyout({ owner, canAssign, triggerLabel = "Add Task", iconOnly = false }: { owner: Owner; canAssign: boolean; triggerLabel?: string; iconOnly?: boolean }) {
+export default function CalendarTaskFlyout({ owner, canAssign, triggerLabel = "Add Task", iconOnly = false, requireAssignment = false }: { owner: Owner; canAssign: boolean; triggerLabel?: string; iconOnly?: boolean; requireAssignment?: boolean }) {
+  const actionTitle = triggerLabel === "Add Ticket Assignment" ? triggerLabel : "Add Task";
   const formId = useId();
   const [, navigate] = useLocation();
   const [open, setOpen] = useState(false);
@@ -31,14 +32,15 @@ export default function CalendarTaskFlyout({ owner, canAssign, triggerLabel = "A
   const attempts = useRef(new Map<string, string>());
   const qc = useQueryClient(), brand = useBrand();
   const people = useQuery<Row[]>({ queryKey: ["work-hub", "calendar-people", owner], queryFn: () => workHubRequest("/people"), enabled: open && canAssign });
-  const crews = useQuery<Row[]>({ queryKey: ["work-hub", "calendar-crews", owner], queryFn: () => workHubRequest("/crews"), enabled: open && canAssign });
+  const crews = useQuery<Row[]>({ queryKey: ["work-hub", "calendar-crews", owner], queryFn: () => workHubRequest("/crews"), enabled: open && canAssign && !requireAssignment });
   const createTask = useMutation({
     mutationFn: async () => {
       if (attachTicket && !ticket?.serviceIds.length) throw new Error("Find a ticket and select its services.");
       const due = task.dueAt ? new Date(task.dueAt) : null;
       if (due && Number.isNaN(due.getTime())) throw new Error("Choose a valid due date.");
-      const members = canAssign ? await Promise.all(task.crewIds.map(id => workHubRequest(`/crews/${id}/members`) as Promise<Row[]>)) : [];
+      const members = canAssign && !requireAssignment ? await Promise.all(task.crewIds.map(id => workHubRequest(`/crews/${id}/members`) as Promise<Row[]>)) : [];
       const assignees = canAssign ? [...new Set([...task.userIds, ...members.flat().map(member => Number(member.userId)).filter(Boolean)])] : [];
+      if (requireAssignment && !assignees.length) throw new Error("Select an individual to assign.");
       // No assignee creates one company hopper task; an on-shift person remains assignable.
       const targets = assignees.length ? assignees : [null];
       return Promise.all(targets.map(assigneeUserId => {
@@ -58,20 +60,20 @@ export default function CalendarTaskFlyout({ owner, canAssign, triggerLabel = "A
   return <>
     {iconOnly ? <SiteComMiniButton icon={<CheckSquare2 aria-hidden="true" />} aria-label={triggerLabel} title={triggerLabel} onClick={() => setOpen(true)} /> : <button type="button" className="hub-task-mini-card" onClick={() => setOpen(true)}><CheckSquare2 size={16} aria-hidden="true" />{triggerLabel}</button>}
     <Dialog open={open} onOpenChange={value => value ? setOpen(true) : close()}>
-      <VendorEditFlyout className="hub-calendar-dialog" title="Add Task" logoSrc={brand.logoSquareUrl || brand.logoUrl || undefined} logoAlt={`${brand.name} logo`} onClose={close} dismissDisabled={createTask.isPending} footerAction={ <button type="submit" form={formId} className="vendor-mini-card-button" disabled={createTask.isPending || !task.title.trim() || (attachTicket && !ticket?.serviceIds.length)}>{createTask.isPending ? "Adding…" : "Add Task"}</button>}>
-        {<form id={formId} aria-label="Create Task" className="hub-schedule-form hub-task-flyout-form grid gap-3" onSubmit={event => { event.preventDefault(); createTask.mutate(); }}>
+      <VendorEditFlyout description={requireAssignment ? "Use to add billable assignments to a ticket" : undefined} showCloseButton={!requireAssignment} className={`hub-calendar-dialog${requireAssignment ? " hub-ticket-assignment-dialog" : ""}`} title={actionTitle} logoSrc={brand.logoSquareUrl || brand.logoUrl || undefined} logoAlt={`${brand.name} logo`} onClose={close} dismissDisabled={createTask.isPending} footerAction={ <button type="submit" form={formId} className="vendor-mini-card-button" disabled={createTask.isPending || !task.title.trim() || (requireAssignment && !task.userIds.length) || (attachTicket && !ticket?.serviceIds.length)}>{createTask.isPending ? "Adding…" : actionTitle}</button>}>
+        {<form id={formId} aria-label={actionTitle} className="hub-schedule-form hub-task-flyout-form grid gap-3" onSubmit={event => { event.preventDefault(); createTask.mutate(); }}>
           <label className="grid gap-1">Title<Input required maxLength={200} value={task.title} onChange={event => setTask({ ...task, title: event.target.value })} /></label>
           <label className="grid gap-1">Description<Textarea maxLength={20000} value={task.description} onChange={event => setTask({ ...task, description: event.target.value })} /></label>
           <div className="hub-schedule-fields">
-            <label className="grid gap-1">Due (optional)<TicketDateInput type="datetime-local" value={task.dueAt} onChange={event => setTask({ ...task, dueAt: event.target.value })} /></label>
+            <SingleDateTimeField label="Due (optional)" value={task.dueAt} onChange={dueAt => setTask({ ...task, dueAt })} />
             <label className="grid gap-1">Priority<SiteComSelect aria-label="Priority" value={task.priority} onChange={event => setTask({ ...task, priority: event.target.value })}>{["low", "normal", "high", "urgent"].map(value => <option key={value} value={value}>{value[0].toUpperCase() + value.slice(1)}</option>)}</SiteComSelect></label>
           </div>
-          {canAssign && <details className="hub-task-assignees"><summary>Assign crew or individuals (optional)</summary>
-            {people.isError || crews.isError ? <p role="alert">Assignments could not load. You can still add this task unassigned.</p> : <Picker people={people.data ?? []} crews={crews.data ?? []} userIds={task.userIds} crewIds={task.crewIds} onUsers={userIds => setTask({ ...task, userIds })} onCrews={crewIds => setTask({ ...task, crewIds })} />}
-          </details>}
-          {createTask.error && <p role="alert">{createTask.error instanceof Error ? createTask.error.message : "Unable to create task."}</p>}
           <label className="flex items-center gap-2"><input type="checkbox" checked={attachTicket} onChange={event=>{setAttachTicket(event.target.checked);if(!event.target.checked)setTicket(null);}}/>Attach to ticket</label>
           {attachTicket && <TaskTicketPicker owner={owner} value={ticket} onChange={setTicket} />}
+          {canAssign && <details className="hub-task-assignees"><summary>{requireAssignment ? "Assign individuals" : "Assign crew or individuals (optional)"}</summary>
+            {people.isError || (!requireAssignment && crews.isError) ? <p role="alert">{requireAssignment ? "Assignments could not load." : "Assignments could not load. You can still add this task unassigned."}</p> : <Picker individualsOnly={requireAssignment} required={requireAssignment} twoColumns people={people.data ?? []} crews={crews.data ?? []} userIds={task.userIds} crewIds={task.crewIds} onUsers={userIds => setTask({ ...task, userIds })} onCrews={crewIds => setTask({ ...task, crewIds })} />}
+          </details>}
+          {createTask.error && <p role="alert">{createTask.error instanceof Error ? createTask.error.message : "Unable to create task."}</p>}
         </form>}
       </VendorEditFlyout>
     </Dialog>
