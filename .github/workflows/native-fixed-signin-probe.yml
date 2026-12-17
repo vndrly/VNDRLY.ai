@@ -1,0 +1,87 @@
+name: Verify repaired native iOS startup
+on:
+  push:
+    branches: [codex/ios-native-fixed-probe-20261217]
+permissions:
+  contents: read
+jobs:
+  reproduce:
+    runs-on: macos-15
+    timeout-minutes: 35
+    env:
+      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+      EXPO_PUBLIC_DOMAIN: http://127.0.0.1:8787
+      SENTRY_DISABLE_AUTO_UPLOAD: 'true'
+      CI: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.9
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.14.0
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Fetch existing simulator binary and embed corrected JavaScript
+        timeout-minutes: 15
+        run: |
+          set -euo pipefail
+          probe="$RUNNER_TEMP/native-probe"
+          mkdir -p "$probe/AppBuild/Build/Products/Release-iphonesimulator"
+          cd artifacts/vndrly-mobile
+          for attempt in {1..30}; do
+            pnpm exec eas build:view a3d99700-3223-4362-a120-be05b6efbbe3 --json > "$probe/eas-native-build.json"
+            state=$(node -e 'console.log(JSON.parse(require("fs").readFileSync(process.env.RUNNER_TEMP+"/native-probe/eas-native-build.json")).status)')
+            if [ "$state" = FINISHED ]; then break; fi
+            if [ "$state" = ERRORED ] || [ "$state" = CANCELED ]; then exit 1; fi
+            sleep 20
+          done
+          node - <<'JS'
+          const fs=require('fs');(async()=>{
+            const b=JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP+'/native-probe/eas-native-build.json','utf8'));
+            if(b.status!=='FINISHED'||b.gitCommitHash!=='256c95b1d870193f9b349257597138196a51fed2'||b.buildProfile!=='signin-simulator')throw Error('Unexpected simulator binary');
+            const response=await fetch(b.artifacts.applicationArchiveUrl||b.artifacts.buildUrl);
+            if(!response.ok)throw Error('Simulator download failed');
+            fs.writeFileSync(process.env.RUNNER_TEMP+'/native-probe/app.tar.gz',Buffer.from(await response.arrayBuffer()));
+          })().catch(e=>{console.error(e.message);process.exitCode=1});
+          JS
+          tar -xzf "$probe/app.tar.gz" -C "$probe/AppBuild/Build/Products/Release-iphonesimulator"
+          app=$(find "$probe/AppBuild/Build/Products/Release-iphonesimulator" -maxdepth 1 -name '*.app' -print -quit)
+          test -n "$app"
+          pnpm exec expo export:embed --entry-file node_modules/expo-router/entry --platform ios --dev false --bytecode --bundle-output "$app/main.jsbundle" --assets-dest "$app" --sourcemap-output "$probe/fixed-bundle.map" > "$probe/fixed-export.log" 2>&1
+          export PROBE_APP="$app"
+          python3 - <<'PY'
+          import os,pathlib,plistlib,json,hashlib
+          app=pathlib.Path(os.environ['PROBE_APP'])
+          # Only the isolated simulator copy is changed. Exercise the corrected
+          # embedded bundle without downloading an unrelated production update.
+          expo=app/'Expo.plist'
+          config=plistlib.loads(expo.read_bytes());config['EXUpdatesEnabled']=False;expo.write_bytes(plistlib.dumps(config))
+          info=app/'Info.plist'
+          config=plistlib.loads(info.read_bytes());config.setdefault('NSAppTransportSecurity',{})['NSAllowsArbitraryLoads']=True;info.write_bytes(plistlib.dumps(config))
+          proof={'appSourceCommit':os.environ['GITHUB_SHA'],'nativeBuild':'a3d99700-3223-4362-a120-be05b6efbbe3','bundleSha256':hashlib.sha256((app/'main.jsbundle').read_bytes()).hexdigest(),'updatesDisabledForIsolatedProbe':True,'businessSaves':'stubbed by loopback API proxy'}
+          pathlib.Path(os.environ['RUNNER_TEMP']+'/native-probe/bundle-proof.json').write_text(json.dumps(proof,indent=2))
+          PY
+          codesign --force --deep --sign - "$app" > "$probe/adhoc-sign.log" 2>&1
+      - name: Verify native fresh sign-in and signed-in cold launch
+        timeout-minutes: 12
+        run: bash scripts/native-signin-probe.sh
+      - name: Preserve diagnostic evidence
+        if: always()
+        run: |
+          mkdir -p "$RUNNER_TEMP/native-probe/crashes"
+          find "$HOME/Library/Logs/DiagnosticReports" -maxdepth 1 -type f -name '*.ips' -mmin -40 -exec cp {} "$RUNNER_TEMP/native-probe/crashes/" \; 2>/dev/null || true
+          data=$(xcrun simctl get_app_container booted com.vndrly.field data 2>/dev/null || true)
+          if [ -n "$data" ]; then find "$data" -name expo-error.log -exec cp {} "$RUNNER_TEMP/native-probe/expo-error.log" \; ; fi
+          find "$RUNNER_TEMP/native-probe" -maxdepth 1 -name '*.log' -exec tail -n 25 {} \;
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-fixed-startup-evidence
+          path: |
+            ${{ runner.temp }}/native-probe/*.log
+            ${{ runner.temp }}/native-probe/*.png
+            ${{ runner.temp }}/native-probe/*.json
+            ${{ runner.temp }}/native-probe/crashes
+            ${{ runner.temp }}/native-probe/SignIn.xcresult
