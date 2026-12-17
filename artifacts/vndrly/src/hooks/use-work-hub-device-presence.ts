@@ -37,8 +37,9 @@ export function workHubDeviceIdentity(userId: number | null | undefined) {
   return { deviceId: storedId(localStorage, `${DEVICE_KEY}:${userId}`), connectionId: storedId(sessionStorage, `${CONNECTION_KEY}:${userId}`) };
 }
 
-export function registerWorkHubBrowserDevice(deviceId: string) {
+export function registerWorkHubBrowserDevice(deviceId: string, signal?: AbortSignal) {
   return workHubRequest("/devices/register", {
+    signal,
     method: "POST",
     body: JSON.stringify({
       deviceId, friendlyName: navigator.platform || "Web browser",
@@ -48,8 +49,9 @@ export function registerWorkHubBrowserDevice(deviceId: string) {
   });
 }
 
-export function reportWorkHubBrowserPresence({ deviceId, connectionId }: { deviceId: string; connectionId: string }) {
+export function reportWorkHubBrowserPresence({ deviceId, connectionId }: { deviceId: string; connectionId: string }, signal?: AbortSignal) {
   return workHubRequest(`/devices/${deviceId}/heartbeat`, {
+    signal,
     method: "POST",
     body: JSON.stringify({
       connectionId, foreground: document.visibilityState === "visible", microphonePermission: "unknown",
@@ -64,22 +66,27 @@ export function useWorkHubDevicePresence(path: string, enabled: boolean, userId:
     let stopped = false;
     let timer: ReturnType<typeof setInterval> | undefined;
     let registered = false;
+    let inFlight = false;
+    const controller = new AbortController();
     const identity = workHubDeviceIdentity(userId);
     if (!identity) return;
     const heartbeat = async () => {
-      if (stopped) return;
+      if (stopped || inFlight) return;
+      inFlight = true;
+      try {
       if (!registered) {
-        await registerWorkHubBrowserDevice(identity.deviceId);
+        await registerWorkHubBrowserDevice(identity.deviceId, controller.signal);
         if (stopped) return;
         registered = true;
       }
-      await reportWorkHubBrowserPresence(identity);
+      await reportWorkHubBrowserPresence(identity, controller.signal);
+      } finally { inFlight = false; }
     };
     const send = () => { void heartbeat().catch(() => { registered = false; }); };
     send();
     timer = setInterval(send, 12_000);
     document.addEventListener("visibilitychange", send);
     window.addEventListener("focus", send);
-    return () => { stopped = true; if (timer) clearInterval(timer); document.removeEventListener("visibilitychange", send); window.removeEventListener("focus", send); };
+    return () => { stopped = true; controller.abort(); if (timer) clearInterval(timer); document.removeEventListener("visibilitychange", send); window.removeEventListener("focus", send); };
   }, [enabled, path, userId, organizationKey]);
 }

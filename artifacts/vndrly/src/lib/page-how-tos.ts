@@ -13,11 +13,11 @@ const pageHowTos: Record<string, PageHowTo[]> = {
   "/work-hub/calendar": [{title:"How to review your schedule",steps:["Select the date you want to review.","Open a scheduled item to review its details."]}],
   "/work-hub/managed-crews": [{title:"How to review tasks and crews",steps:["Open the task or crew list you need.","Select an item to review its details and available actions."]}],
   "/work-hub/chat": [{title:"How to open a conversation",steps:["Choose a conversation from the list.","Read the messages and enter your reply.","Select Send when the reply is ready."]}],
-  "/work-hub/library": [{title:"How to find a course",steps:["Choose Courses or Certifications.","Search for the training you need.","Open its card to review the course or certification details."]}],
+  "/vndrly-u": [{title:"How to find a course",steps:["Choose Courses or Certifications.","Search for the training you need.","Open its card to review the course or certification details."]}],
   "/gate/history": [{title:"How to find a gate record",steps:["Choose the site, gate, and date range.","Select the record type and open a matching record."]}],
 };
 export function howTosForPage(path: string): PageHowTo[] {
   const route = path.split("?")[0].replace(/\/\(tabs\)/, "").replace(/\/$/, "");
-  const aliases: Record<string, string> = { "/profile": "/work-hub/profile", "/edit-profile": "/work-hub/profile", "/calendar": "/work-hub/calendar", "/work-hub/library/index": "/work-hub/library" };
+  const aliases: Record<string, string> = { "/profile": "/work-hub/profile", "/edit-profile": "/work-hub/profile", "/calendar": "/work-hub/calendar", "/vndrly-u/library/index": "/vndrly-u" };
   return pageHowTos[aliases[route] ?? route] ?? [];
 }

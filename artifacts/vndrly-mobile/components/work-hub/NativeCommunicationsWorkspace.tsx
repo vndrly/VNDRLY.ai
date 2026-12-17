@@ -1,6 +1,7 @@
+import NativeFileLibrary from "./NativeFileLibrary";
 import {ConversationToolsProvider} from './ConversationTools';
 import NativeAutoflows from "./NativeAutoflows";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, lazy, Suspense } from "react";
 import { pageSideInset } from "@/lib/screen-insets";
 import { router, useLocalSearchParams, type Href } from "expo-router";
 import { Platform, ScrollView, View, useWindowDimensions } from "react-native";
@@ -23,9 +24,10 @@ import { isIPhoneCommunications } from "../../../vndrly/src/lib/communications-d
 import { useWorkHubFullscreen } from "./WorkHubFullscreen";
 import FullscreenAssistant from "./FullscreenAssistant";
 
-type Section = "polls" | "channels" | "chat" | "connected" | "calls" | "notifications" | "meetings" | "attention";
+const ProfilePanel=lazy(()=>import("@/app/(tabs)/profile").then(module=>({default:module.WorkHubProfileCard})));
+type Section = "files" | "polls" | "channels" | "chat" | "connected" | "calls" | "notifications" | "meetings" | "attention";
 function inlineSection(view: unknown): Section | undefined {
-  if (view === "attention" || view === "polls" || view === "channels" || view === "chat" || view === "connected" || view === "calls" || view === "notifications" || view === "meetings") return view;
+  if (view === "files" || view === "attention" || view === "polls" || view === "channels" || view === "chat" || view === "connected" || view === "calls" || view === "notifications" || view === "meetings") return view;
 }
 
 export default function CommunicationsPage() {
@@ -39,15 +41,18 @@ export default function CommunicationsPage() {
 }
 
 export function CommunicationsOverview({ initialSection, initialChannel, inline = false }: { initialSection?: Section; initialChannel?: string; inline?: boolean }) {
+  const [profileOpen,setProfileOpen]=useState(false);
   const frame = useWorkHubFullscreen();
   const { i18n } = useTranslation();
   const { primary } = useColors();
   const spanish = i18n.language.startsWith("es");
   const [search, setSearch] = useState("");
   const [fullscreen, setFullscreen] = useState(false);
-  const [section, setSection] = useState(initialSection);
-  const [channel, setChannel] = useState(initialChannel);
   const params=useLocalSearchParams();
+  const [section, setSection] = useState(initialSection??inlineSection(params.view));
+  useEffect(()=>{const next=inlineSection(params.view);if(next)setSection(next);},[params.view]);
+  const [channel, setChannel] = useState(initialChannel);
+
   const [accountId,setAccountId]=useState(typeof params.accountId==="string"?params.accountId:undefined);
   const { width } = useWindowDimensions();
   const phoneLayout = Platform.OS === "ios" ? !Platform.isPad : Platform.OS === "web" && isIPhoneCommunications();
@@ -61,8 +66,9 @@ export function CommunicationsOverview({ initialSection, initialChannel, inline 
     setShellFullscreen?.(true, true);
     return () => setShellFullscreen?.(false);
   }, [fullscreen, inline, frame?.setActive, setShellFullscreen]);
-  const home = () => { setSection(undefined); setChannel(undefined); setSearch(""); };
+  const home = () => { setProfileOpen(false); setSection(undefined); setChannel(undefined); setSearch(""); };
   const open = (href: string) => {
+    setProfileOpen(false);
     const target = new URL(href, "https://vndrly.ai");
     const next = target.pathname === "/work-hub/chat" ? inlineSection(target.searchParams.get("view")) : undefined;
     if (next) {
@@ -86,9 +92,9 @@ export function CommunicationsOverview({ initialSection, initialChannel, inline 
       else router.replace("/work-hub");
     }} right={<View style={{ flexShrink: 0 }}><AskVPttButton logo testID="communications-askv" /></View>} />}
     <NativeWorkHubCommunications onNavigate={open} attentionOnly={section === "attention"} overviewCounters search={search} fullscreen={fullscreen} conversationOnly={conversationOnly}
-      panel={({ channels, polls }) => !section ? <NativeAutoflows /> : section === "meetings" ? <CommunicationsMeetingsPanel/> : section === "connected" ? <CommunicationsEmailPanel accountId={accountId}/> : section === "calls" ? <WorkHubCalls embedded/> : section === "notifications" ? <View style={{flex:1,minHeight:0}}><NotificationsScreen embedded comms onBack={home}/></View> : section === "polls" ? <CommunicationsPollsPanel polls={polls} search={search} onSearch={setSearch} /> :
+      panel={({ channels, polls }) => profileOpen ? <ScrollView nestedScrollEnabled style={{flex:1,minHeight:0}} keyboardShouldPersistTaps="handled"><Suspense fallback={<View accessibilityLabel="Loading profile"/>}><ProfilePanel/></Suspense></ScrollView> : !section ? <NativeAutoflows /> : section === "files" ? <ScrollView nestedScrollEnabled style={{flex:1,minHeight:0}} keyboardShouldPersistTaps="handled"><NativeFileLibrary embedded/></ScrollView> : section === "meetings" ? <CommunicationsMeetingsPanel/> : section === "connected" ? <CommunicationsEmailPanel accountId={accountId}/> : section === "calls" ? <WorkHubCalls embedded/> : section === "notifications" ? <View style={{flex:1,minHeight:0}}><NotificationsScreen embedded comms onBack={home}/></View> : section === "polls" ? <CommunicationsPollsPanel polls={polls} search={search} onSearch={setSearch} /> :
         <CommunicationsConversationsPanel section={section === "attention" ? "chat" : section} channels={channels} selected={channel} onSelect={setChannel} search={search} onSearch={setSearch} fullscreen={fullscreen} layout={chatLayout} />}
-      controls={<>{fullscreen && <FullscreenAssistant title="Communications" />}<CommunicationsDrawer section={section} open={open} onHome={home} fullscreen={fullscreen} onFullscreen={() => setFullscreen(value => !value)} search={search} onSearch={setSearch} /></>} />
+      controls={<>{fullscreen && <FullscreenAssistant title="Communications" />}<CommunicationsDrawer onProfile={()=>setProfileOpen(value=>!value)} profileOpen={profileOpen} section={section} open={open} onHome={home} fullscreen={fullscreen} onFullscreen={() => setFullscreen(value => !value)} search={search} onSearch={setSearch} /></>} />
 
   </ScrollView></ConversationToolsProvider>;
 }

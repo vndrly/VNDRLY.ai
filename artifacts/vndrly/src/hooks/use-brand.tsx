@@ -114,6 +114,7 @@ export function BrandProvider({ children }: { children: ReactNode }) {
   const partnerId = user?.partnerId ?? 0;
   const vendorId = user?.vendorId ?? 0;
   const gatePage = typeof window !== "undefined" && /^\/gate(?:\/(?:change-over|map|history|shift-notes))?\/?$/.test(window.location.pathname);
+  const workHubPage = typeof window !== "undefined" && window.location.pathname.startsWith("/work-hub");
   useGateSelectorOptions(gatePage);
   const gateCompanyBrand = useQuery({
     queryKey: ["gate-company-brand", user?.userId, user?.activeMembershipId, partnerId, vendorId],
@@ -271,9 +272,26 @@ export function BrandProvider({ children }: { children: ReactNode }) {
       return value?.isOrgBranded && typeof value.primary === "string" ? value : null;
     } catch { return null; }
   }, [brandCacheKey]);
-  const brand = gatePage && !resolvedBrand.isOrgBranded
+  // Only public presentation colors survive refresh; no identity or account records.
+  const startupColors = useMemo(() => {
+    try {
+      const value = JSON.parse(sessionStorage.getItem("work-hub-presentation-colors") ?? "null");
+      return /^#[0-9a-f]{6}$/i.test(value?.primary) && /^#[0-9a-f]{6}$/i.test(value?.accent) ? value : null;
+    } catch { return null; }
+  }, []);
+  const companyBrand = (gatePage || workHubPage) && !resolvedBrand.isOrgBranded
     ? gateCompanyBrand.data?.isOrgBranded ? gateCompanyBrand.data : cachedBrand ?? resolvedBrand
     : resolvedBrand;
+  const brand = workHubPage && authLoading && !user
+    ? { ...DEFAULT_BRAND, primary: startupColors?.primary ?? DEFAULT_BRAND_ACCENT, accent: startupColors?.accent ?? DEFAULT_BRAND_ACCENT }
+    : companyBrand;
+  useEffect(() => {
+    if (!workHubPage) return;
+    try {
+      if (user && brand.isOrgBranded) sessionStorage.setItem("work-hub-presentation-colors", JSON.stringify({ primary: brand.primary, accent: brand.accent }));
+      else if (!authLoading && !user) sessionStorage.removeItem("work-hub-presentation-colors");
+    } catch { /* Presentation storage may be unavailable. */ }
+  }, [workHubPage, user, authLoading, brand]);
   useEffect(() => {
     if (!brandCacheKey || !brand.isOrgBranded) return;
     try { sessionStorage.setItem(brandCacheKey, JSON.stringify(brand)); } catch { /* Storage may be unavailable. */ }

@@ -7,8 +7,8 @@ export function MeetingRequirements({ checked, onChange }: {
   return (
     <div className="hub-meeting-requirements">
       <label>
-        Mandatory / acknowledgement required
         <BrandedCheckbox checked={checked} onCheckedChange={value => onChange(value === true)} />
+        Mandatory / acknowledgement required
       </label>
     </div>
   );

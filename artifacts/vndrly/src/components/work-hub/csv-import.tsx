@@ -309,7 +309,7 @@ export function CsvImport() {
                 ? "/groups"
                 : category === "tasks"
                   ? "/work-hub/tasks"
-                  : "/work-hub/files"
+                  : "/work-hub"
             }
           >
             Open imported work

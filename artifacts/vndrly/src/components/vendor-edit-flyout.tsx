@@ -7,7 +7,7 @@ import { APP_MODAL_ALWAYS_DARK } from "./app-modal-tokens";
 
 import "./platform-eula-modal.css";
 
-export function VendorEditFlyout({ title, titleIcon, description, logoSrc, logoAlt, onClose, children, headerAction, footerAction, showHeaderImage = false, showDefaultFooter = true, dismissDisabled = false, protectDraft = true, className = "" }: { title: string; titleIcon?: ReactNode; description?: string; logoSrc?: string; logoAlt: string; onClose: () => void; children: ReactNode; headerAction?: ReactNode; footerAction?: ReactNode; showHeaderImage?: boolean; showDefaultFooter?: boolean; dismissDisabled?: boolean; protectDraft?: boolean; className?: string }) {
+export function VendorEditFlyout({ title, titleIcon, description, logoSrc, logoAlt, onClose, children, headerAction, footerAction, dismissLabel, showHeaderImage = false, showDefaultFooter = true, showCloseButton = true, dismissDisabled = false, protectDraft = true, className = "" }: { title: string; titleIcon?: ReactNode; description?: string; logoSrc?: string; logoAlt: string; onClose: () => void; children: ReactNode; headerAction?: ReactNode; footerAction?: ReactNode; dismissLabel?: string; showHeaderImage?: boolean; showDefaultFooter?: boolean; showCloseButton?: boolean; dismissDisabled?: boolean; protectDraft?: boolean; className?: string }) {
   const heading = <Dialog.Title>{titleIcon}{title}</Dialog.Title>;
   return <Dialog.Portal>
     <Dialog.Overlay className="platform-agreement-backdrop" />
@@ -19,10 +19,10 @@ export function VendorEditFlyout({ title, titleIcon, description, logoSrc, logoA
           {description ? <div>{heading}<Dialog.Description>{description}</Dialog.Description></div> : heading}
           {headerAction}
         </div>
-        <button type="button" disabled={dismissDisabled} data-modal-plain-control className="platform-agreement-close" aria-label={`Close ${title.toLowerCase()}`} onClick={onClose}><X size={18} /></button>
+        {showCloseButton && <button type="button" disabled={dismissDisabled} data-modal-plain-control className="platform-agreement-close" aria-label={`Close ${title.toLowerCase()}`} onClick={onClose}><X size={18} /></button>}
       </header>
       <div className="vendor-edit-flyout-body">{children}</div>
-      {showDefaultFooter && !hasDismissAction(children) && <footer className="modal-safe-footer">{footerAction}<ModalDismissButton disabled={dismissDisabled} onClick={onClose} /></footer>}
+      {showDefaultFooter && !hasDismissAction(children) && <footer className="modal-safe-footer">{footerAction}<ModalDismissButton label={dismissLabel} disabled={dismissDisabled} onClick={onClose} /></footer>}
     </Dialog.Content>
   </Dialog.Portal>;
 }

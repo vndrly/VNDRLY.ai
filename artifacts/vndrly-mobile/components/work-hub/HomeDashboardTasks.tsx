@@ -151,11 +151,13 @@ export default function HomeDashboardTasks({
   webCard = true,
   onPanelChange,
   action,
+  title: titleOverride,
   ticketAttribution = false,
 }: {
   webCard?: boolean;
   onPanelChange?: (panel: Group) => void;
   action?: React.ReactNode;
+  title?: string;
   ticketAttribution?: boolean;
 } = {}) {
   const { user, activeMembershipId } = useAuth();
@@ -209,7 +211,7 @@ export default function HomeDashboardTasks({
     panel === "unassigned" && selectedTask && unassigned(selectedTask)
       ? panel
       : ((selectedTask && taskGroup(selectedTask, now)) ?? panel);
-  const title = c("Tasks", "Tareas");
+  const title = titleOverride ?? c("Tasks", "Tareas");
   const subtitle = c(
     "Work assignments, standalone or linked to an existing ticket",
     "Asignaciones de trabajo independientes o vinculadas a un ticket existente",

@@ -1,5 +1,6 @@
 import { AskVCompanion } from "@/components/askv-top-pane";
 import { WorkHubCallSession } from "@/components/work-hub/floating-call";
+import { EmbeddedWorkHubHome as ImmediateWorkHubHome } from "@/components/work-hub/home";
 import PersonalAgreements from "@/pages/personal-agreements";
 import FirstLoginLanguage from "@/components/first-login-language";
 import NotificationsBell from "@/components/notifications-bell";
@@ -14,7 +15,9 @@ import { trainingProgressMethod } from "@/lib/training-progress-experiment";
 import { Redirect, Switch, Route, Router as WouterRouter, useLocation, useRoute, useSearch } from "wouter";
 import { lazy, Suspense, useEffect } from "react";
 const ConversationBridge = lazy(() => import("@/pages/conversation-bridge"));
-const WorkHubLibraryPage = lazy(() => import("@/pages/work-hub-library"));
+const VndrlyUPage = lazy(() => import("@/pages/vndrly-u"));
+const EquipmentTrackingPage = lazy(() => import("@/pages/equipment-tracking"));
+const WorkflowsPage = lazy(() => import("@/pages/workflows"));
 const PayrollPage = lazy(() => import("@/pages/payroll"));
 import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
 import { fleetClient } from "@/lib/fleet-client";
@@ -151,8 +154,6 @@ const FleetPage = lazy(() => import("@/pages/fleet"));
 const MarketingHome = lazy(() => import("@/pages/marketing-home"));
 
 function RouteFallback() {
-  if (/^\/work-hub\/profile\/?$/.test(window.location.pathname)) return null;
-  if (/^\/work-hub\/?$/.test(window.location.pathname)) return null;
   return (
     <div className="min-h-[40vh] flex items-center justify-center">
       <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-amber-500" />
@@ -233,7 +234,7 @@ function AdminRoutes() {
         <Route path="/groups"><Redirect to="/field-employees#manage-groups" replace /></Route>
         <Route path="/flagged"><Redirect to="/tickets#flagged-tickets" /></Route>
         <Route path="/safety-rubric" component={SafetyRubricPage} />
-        <Route path="/safety-score">{() => <Redirect to="/work-hub/library?tab=certifications" replace />}</Route>
+        <Route path="/safety-score">{() => <Redirect to="/vndrly-u?tab=certifications" replace />}</Route>
         <Route path="/safety"><div className="current-theme-page current-theme-legacy"><SafetyInboxPage /></div></Route>
         <Route path="/safety-report"><div className="current-theme-page current-theme-legacy"><SafetyReportPage /></div></Route>
         <Route path="/safety-training"><div className="current-theme-page current-theme-legacy"><SafetyTrainingPage /></div></Route>
@@ -285,13 +286,13 @@ function PersistentWorkHub({ renderProgressMethod }: { renderProgressMethod: boo
         <Route path="/work-hub/campaign/:campaignId" component={FormCampaignLinkRedirect}/>
         <Route path="/work-hub/meeting/:occurrenceId" component={MeetingLinkRedirect}/>
         <Route path="/work-hub/meetings/:occurrenceId" component={MeetingLinkRedirect}/>
-        <Route path="/work-hub/assignment/:instanceId">{params=><WorkHubLibraryPage kind="assignment" id={params.instanceId}/>}</Route>
-        <Route path="/work-hub/course/:courseId">{params=><WorkHubLibraryPage kind="course" id={params.courseId}/>}</Route>
-        <Route path="/work-hub/library/:itemId">{params=><WorkHubLibraryPage id={params.itemId}/>}</Route>
-        <Route path="/work-hub/bundle/:itemId">{params=><WorkHubLibraryPage kind="bundle" id={params.itemId}/>}</Route>
-        <Route path="/work-hub/training/:instanceId">{params=><WorkHubLibraryPage kind="training" id={params.instanceId}/>}</Route>
-        <Route path="/work-hub/checklist/:instanceId">{params=><WorkHubLibraryPage kind="checklist" id={params.instanceId}/>}</Route>
-        <Route path="/work-hub/library"><WorkHubLibraryPage/></Route>
+        <Route path="/work-hub/assignment/:instanceId">{params=><Redirect to={`/vndrly-u/assignment/${params.instanceId}${window.location.search}${window.location.hash}`} replace />}</Route>
+        <Route path="/work-hub/course/:courseId">{params=><Redirect to={`/vndrly-u/course/${params.courseId}${window.location.search}${window.location.hash}`} replace />}</Route>
+        <Route path="/work-hub/library/:itemId">{params=><Redirect to={`/vndrly-u/library/${params.itemId}${window.location.search}${window.location.hash}`} replace />}</Route>
+        <Route path="/work-hub/bundle/:itemId">{params=><Redirect to={`/vndrly-u/bundle/${params.itemId}${window.location.search}${window.location.hash}`} replace />}</Route>
+        <Route path="/work-hub/training/:instanceId">{params=><Redirect to={`/vndrly-u/training/${params.instanceId}${window.location.search}${window.location.hash}`} replace />}</Route>
+        <Route path="/work-hub/checklist/:instanceId">{params=><Redirect to={`/vndrly-u/checklist/${params.instanceId}${window.location.search}${window.location.hash}`} replace />}</Route>
+        <Route path="/work-hub/library"><Redirect to={`/vndrly-u${window.location.search}${window.location.hash}`} replace /></Route>
         <Route path="/work-hub/profile">{embeddedIosGatePage ? <div className="gate-portal-workspace"><GateProfile /></div> : <Redirect to={`/work-hub${window.location.search}${window.location.hash || "#profile-settings"}`} replace />}</Route>
         <Route path="/work-hub/profile/edit">{embeddedIosGatePage ? <div className="gate-portal-workspace"><FieldEditProfile /></div> : <Redirect to="/work-hub#profile-settings" replace />}</Route>
         <Route path="/work-hub/operations-health"><Redirect to="/work-hub" replace /></Route>
@@ -354,12 +355,14 @@ function AuthenticatedRouter() {
     return <Redirect to={`/work-hub${window.location.search}`} replace />;
   }
 
-  if (!renderProgressMethod && embeddedIosGatePage && location === "/work-hub" && (isLoading || user)) {
+  // Keep the approved dashboard mounted while session and account reads resolve.
+  if (!renderProgressMethod && !embeddedIosGatePage && location === "/work-hub" && (isLoading || user)) {
+    return <Layout><div inert={isLoading || undefined} aria-busy={isLoading || undefined}><ImmediateWorkHubHome /></div></Layout>;
+  }
+  if (!renderProgressMethod && embeddedIosGatePage && location === "/work-hub" && user) {
     return <EmbeddedWorkspace><Suspense fallback={null}><EmbeddedWorkHubHome /></Suspense></EmbeddedWorkspace>;
   }
   if (isLoading) {
-    if (/^\/work-hub\/profile\/?$/.test(location)) return null;
-    if (/^\/work-hub\/?$/.test(location)) return null;
     return (
       <div className="min-h-screen flex items-center justify-center">
         <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-amber-500" />
@@ -431,6 +434,9 @@ function AuthenticatedRouter() {
         {user && <Route path="/fleet/equipment/:id"><Layout><FleetPage /></Layout></Route>}
         {user && <Route path="/fleet/:section"><Layout><FleetPage /></Layout></Route>}
         {user && <Route path="/fleet"><Layout><FleetPage /></Layout></Route>}
+        {user && <Route path="/workflows">{embeddedGatePage ? <Suspense fallback={<RouteFallback />}><WorkflowsPage /></Suspense> : <Layout><Suspense fallback={<RouteFallback />}><WorkflowsPage /></Suspense></Layout>}</Route>}
+        {user && <Route path="/equipment-tracking"><Layout><Suspense fallback={<RouteFallback />}><EquipmentTrackingPage /></Suspense></Layout></Route>}
+        {user && <Route path={/^\/vndrly-u(?:\/.*)?$/}><Layout><Suspense fallback={<RouteFallback />}><VndrlyUPage /></Suspense></Layout></Route>}
         {user && <Route path={/^\/work-hub(?:\/.*)?$/}><PersistentWorkHub renderProgressMethod={renderProgressMethod} /></Route>}
         {!user && <Route path="/" component={MarketingHome} />}
         {!user ? (
