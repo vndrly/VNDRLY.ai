@@ -1,4 +1,4 @@
-import {
+import React, {
   createContext,
   useContext,
   useEffect,
@@ -257,7 +257,7 @@ export function BrandProvider({ children }: { children: ReactNode }) {
   // We always fetch (no `enabled` gate) because this is the FLOOR brand
   // for unaffiliated users AND for unauthenticated visitors on the
   // login screen — partner/vendor still wins above when present.
-  const { data: platformBrand } = useGetPublicPlatformBrand({
+  const { data: platformBrand, isPending: isPlatformPending, isFetching: isPlatformFetching, error: platformError } = useGetPublicPlatformBrand({
     query: {
       queryKey: getGetPublicPlatformBrandQueryKey(),
       // Brand changes are rare; cache aggressively so we don't refetch
@@ -389,10 +389,13 @@ export function BrandProvider({ children }: { children: ReactNode }) {
   }, [brand.name]);
 
   const unresolvedOrg = !!user && (partnerId ? !partner : vendorId ? !vendor : false);
+  const needsPlatformBrand = !!user && !partnerId && !vendorId;
   const orgError = partnerId ? partnerError : vendorId ? vendorError : null;
-  const startupError = unresolvedOrg && orgError && !isPartnerFetching && !isVendorFetching
-    ? new Error("Your company branding could not load. Please try again.") : null;
-  const isLoading = !hydrated || unresolvedOrg;
+  const sourceError = unresolvedOrg ? orgError : needsPlatformBrand && !platformBrand ? platformError : null;
+  const sourceFetching = unresolvedOrg ? isPartnerFetching || isVendorFetching : needsPlatformBrand && isPlatformFetching;
+  const startupError = sourceError && !sourceFetching
+    ? new Error("Your account branding could not load. Please try again.") : null;
+  const isLoading = !hydrated || unresolvedOrg || (needsPlatformBrand && isPlatformPending);
   return <BrandContext.Provider value={{ ...brand, isLoading, startupError }}>{children}</BrandContext.Provider>;
 }
 
