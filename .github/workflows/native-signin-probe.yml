@@ -37,7 +37,8 @@ jobs:
           set -euo pipefail
           cd artifacts/vndrly-mobile/ios
           workspace=$(find . -maxdepth 1 -name '*.xcworkspace' -print -quit)
-          scheme=$(xcodebuild -list -json -workspace "$workspace" | python3 -c 'import sys,json; x=json.load(sys.stdin); print(next(s for s in x["workspace"]["schemes"] if "Pods" not in s))')
+          project=$(find . -maxdepth 1 -name '*.xcodeproj' -print -quit)
+          scheme=$(basename "$project" .xcodeproj)
           xcodebuild -workspace "$workspace" -scheme "$scheme" -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/native-probe/AppBuild" CODE_SIGNING_ALLOWED=NO > "$RUNNER_TEMP/native-probe/build.log" 2>&1
       - name: Boot simulator and capture native sign-in
         run: bash scripts/native-signin-probe.sh
@@ -57,3 +58,4 @@ jobs:
             ${{ runner.temp }}/native-probe/*.json
             ${{ runner.temp }}/native-probe/crashes
             ${{ runner.temp }}/native-probe/SignIn.xcresult
+
