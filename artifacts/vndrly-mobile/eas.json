@@ -56,6 +56,18 @@
       "env": {
         "EXPO_PUBLIC_ASKV_TIMING": "1"
       }
+    },
+    "signin-simulator": {
+      "extends": "production",
+      "autoIncrement": false,
+      "distribution": "internal",
+      "channel": "signin-diagnostics",
+      "env": {
+        "EXPO_PUBLIC_DOMAIN": "http://127.0.0.1:8787"
+      },
+      "ios": {
+        "simulator": true
+      }
     }
   },
   "submit": {

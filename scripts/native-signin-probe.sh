@@ -5,7 +5,7 @@ node scripts/native-signin-proxy.mjs > "$probe/api-proxy.log" 2>&1 &
 proxy_pid=$!
 trap 'kill "$proxy_pid" 2>/dev/null || true' EXIT
 device=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; d=json.load(sys.stdin); print(next(x["udid"] for rows in d["devices"].values() for x in rows if "iPhone" in x["name"]))')
-xcrun simctl boot "$device"
+xcrun simctl boot "$device" || xcrun simctl list devices booted | grep -q "$device"
 xcrun simctl bootstatus "$device" -b
 app=$(find "$probe/AppBuild/Build/Products/Release-iphonesimulator" -maxdepth 1 -name '*.app' -print -quit)
 test -n "$app"

@@ -1,0 +1,65 @@
+name: Native iOS sign-in EAS reproduction
+on:
+  push:
+    branches: [codex/ios-native-signin-eas-20261217]
+permissions:
+  contents: read
+jobs:
+  reproduce:
+    runs-on: macos-15
+    timeout-minutes: 90
+    env:
+      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+      EXPO_PUBLIC_DOMAIN: http://127.0.0.1:8787
+      SENTRY_DISABLE_AUTO_UPLOAD: 'true'
+      CI: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.9
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.14.0
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Build Release simulator app on EAS
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/native-probe"
+          cd artifacts/vndrly-mobile
+          pnpm exec eas build --platform ios --profile signin-simulator --non-interactive --freeze-credentials --wait --message "Native sign-in diagnostic ($GITHUB_SHA)" --json > "$RUNNER_TEMP/native-probe/eas-simulator-build.json"
+          node - <<'JS'
+          const fs=require('fs');(async()=>{
+            const data=JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP+'/native-probe/eas-simulator-build.json','utf8'));
+            const b=Array.isArray(data)?data[0]:data;
+            if(b.status!=='FINISHED'||b.gitCommitHash!==process.env.GITHUB_SHA||b.buildProfile!=='signin-simulator'||b.platform!=='IOS'||b.project.id!=='2b63b072-00bc-4330-aac5-fafaaa7f7ff5')throw Error('Unexpected simulator artifact');
+            const response=await fetch(b.artifacts.applicationArchiveUrl||b.artifacts.buildUrl);
+            if(!response.ok)throw Error('Simulator download failed');
+            fs.writeFileSync(process.env.RUNNER_TEMP+'/native-probe/app.tar.gz',Buffer.from(await response.arrayBuffer()));
+            console.log('Verified simulator build '+b.id+' for '+b.gitCommitHash);
+          })().catch(e=>{console.error(e.message);process.exitCode=1});
+          JS
+          mkdir -p "$RUNNER_TEMP/native-probe/AppBuild/Build/Products/Release-iphonesimulator"
+          tar -xzf "$RUNNER_TEMP/native-probe/app.tar.gz" -C "$RUNNER_TEMP/native-probe/AppBuild/Build/Products/Release-iphonesimulator"
+      - name: Run native sign-in and capture logs
+        run: bash scripts/native-signin-probe.sh
+      - name: Preserve crash reports and simulator app
+        if: always()
+        run: |
+          mkdir -p "$RUNNER_TEMP/native-probe/crashes"
+          find "$HOME/Library/Logs/DiagnosticReports" -maxdepth 1 -type f \( -name '*.ips' -o -name '*.crash' \) -mmin -90 -exec cp {} "$RUNNER_TEMP/native-probe/crashes/" \; 2>/dev/null || true
+          data=$(xcrun simctl get_app_container booted com.vndrly.field data 2>/dev/null || true)
+          if [ -n "$data" ]; then find "$data" -name 'expo-error.log' -exec cp {} "$RUNNER_TEMP/native-probe/expo-error.log" \; ; fi
+          find "$RUNNER_TEMP/native-probe" -maxdepth 1 -name '*.log' -exec tail -n 35 {} \;
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-ios-signin-eas-evidence
+          path: |
+            ${{ runner.temp }}/native-probe/*.log
+            ${{ runner.temp }}/native-probe/*.png
+            ${{ runner.temp }}/native-probe/*.json
+            ${{ runner.temp }}/native-probe/app.tar.gz
+            ${{ runner.temp }}/native-probe/crashes
+            ${{ runner.temp }}/native-probe/SignIn.xcresult

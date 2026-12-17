@@ -25,5 +25,10 @@ final class NativeSignInProbe: XCTestCase {
     XCTAssertTrue(arrived, "Work Hub did not appear; inspect simulator crash reports and test logs")
     sleep(15)
     XCTAssertTrue(app.state == .runningForeground, "App exited after dashboard appeared")
+    app.terminate()
+    app.launch()
+    XCTAssertTrue(dashboard.waitForExistence(timeout: 90), "Work Hub did not survive a signed-in cold launch")
+    sleep(15)
+    XCTAssertTrue(app.state == .runningForeground, "App exited after restoring sign-in")
   }
 }
