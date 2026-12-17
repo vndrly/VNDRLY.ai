@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import WorkflowsPage from "./workflows";
 import { recordWorkflowUse } from "@/lib/workflow-usage";
@@ -9,7 +9,19 @@ vi.mock("@/components/next-steps",()=>({useNextSteps:()=>state.next}));
 vi.mock("@/components/guidance-surface",()=>({selectGuidance:vi.fn()}));
 vi.mock("@/components/page-back-button",()=>({default:()=> <button>Back</button>}));
 beforeEach(()=>{localStorage.clear();vi.clearAllMocks();state.operations=[];state.next.canManageStaff=true;state.next.canRunWorkflows=true;state.next.isPending=false;});
-afterEach(cleanup);
+afterEach(()=>{cleanup();vi.restoreAllMocks();});
+it("reuses account usage while typing and refreshes it after a recorded launch",()=>{
+  const get=vi.spyOn(Storage.prototype,"getItem");
+  render(<WorkflowsPage/>);
+  const usageReads=()=>get.mock.calls.filter(([key])=>String(key).startsWith("vndrly:workflow-usage:")).length;
+  const initial=usageReads();
+  for(const value of ["check","check in","vehicle"])fireEvent.change(screen.getByRole("textbox",{name:"Search workflows"}),{target:{value}});
+  expect(usageReads()).toBe(initial);
+  fireEvent.change(screen.getByRole("textbox",{name:"Search workflows"}),{target:{value:""}});
+  act(()=>recordWorkflowUse(state.next.scope,"gate-vehicle-check-out"));
+  expect(usageReads()).toBeGreaterThan(initial);
+  expect(screen.getAllByRole("listitem")[0].textContent).toContain("Check out a vehicle");
+});
 it("searches actual workflow names, descriptions and keywords as the user types",()=>{
   render(<WorkflowsPage/>);
   fireEvent.change(screen.getByRole("textbox",{name:"Search workflows"}),{target:{value:"check visitor in"}});

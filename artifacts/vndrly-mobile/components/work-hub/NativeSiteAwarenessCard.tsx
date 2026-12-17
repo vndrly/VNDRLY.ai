@@ -32,10 +32,11 @@ export default function NativeSiteAwarenessCard(){
  const {user}=useAuth(),colors=useColors(),frame=useWorkHubFullscreen();
  const choices=useGateSelectorOptions(),sites=choices.data?.sites??[];
  const [gate,setGate]=useState(''),[count,setCount]=useState('4'),[selected,setSelected]=useState<string[]>([]),[opened,setOpened]=useState<number|null>(null),[sound,setSound]=useState(false),[large,setLarge]=useState(false);
- const queries=useQueries({queries:sites.map(site=>({queryKey:['native-site-awareness-cameras',user?.id,user?.activeMembershipId,site.id],queryFn:()=>apiFetch<Registry>(`/api/sites/${site.id}/cameras`),enabled:!!user,retry:false,staleTime:30000,refetchInterval:30000}))});
- const live:Camera[]=queries.flatMap((query,index)=>(query.data?.gateways??[]).flatMap(gateway=>gateway.devices.flatMap(device=>device.channels.filter(channel=>channel.enabled).map(channel=>({id:channel.id,name:channel.name,siteId:sites[index].id,siteName:sites[index].name,online:gateway.status==='online'&&device.status==='online'&&channel.status==='online'})))));
+ const siteId=choices.data?.gates.find(item=>item.id===gate)?.siteId,registrySites=sites.filter(site=>!siteId||site.id===siteId);
+ const queries=useQueries({queries:registrySites.map(site=>({queryKey:['native-site-awareness-cameras',user?.id,user?.activeMembershipId,site.id],queryFn:()=>apiFetch<Registry>(`/api/sites/${site.id}/cameras`),enabled:!!user,retry:false,staleTime:30000,refetchInterval:30000}))});
+ const live:Camera[]=queries.flatMap((query,index)=>(query.data?.gateways??[]).flatMap(gateway=>gateway.devices.flatMap(device=>device.channels.filter(channel=>channel.enabled).map(channel=>({id:channel.id,name:channel.name,siteId:registrySites[index].id,siteName:registrySites[index].name,online:gateway.status==='online'&&device.status==='online'&&channel.status==='online'})))));
  const all:Camera[]=[...live,...siteComDemoCameras.map(camera=>({id:`demo-${camera.id}`,name:camera.name,siteId:null,siteName:'Recorded demo',online:true,demoId:camera.id}))];
- const siteId=choices.data?.gates.find(item=>item.id===gate)?.siteId,cameras=all.filter(camera=>!siteId||camera.siteId===siteId),maximum=Math.min(4,cameras.length||4),shown=Math.min(Number(count),maximum);
+ const cameras=all.filter(camera=>!siteId||camera.siteId===siteId),maximum=Math.min(4,cameras.length||4),shown=Math.min(Number(count),maximum);
  const at=(index:number)=>cameras.find(camera=>camera.id===selected[index])??cameras[index],current=opened===null?undefined:at(opened),expanded=frame?.active==='awareness';
  const icon=(name:React.ComponentProps<typeof Feather>['name'])=><Feather name={name} size={18} color={colors.primary}/>;
  return <View accessibilityLabel="Site awareness" testID="native-site-awareness" style={{backgroundColor:'#242426',borderWidth:2,borderColor:colors.primary,borderRadius:14,padding:12,gap:8,...(expanded?{flex:1}:null)}}>

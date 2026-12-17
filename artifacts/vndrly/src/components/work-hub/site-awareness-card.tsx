@@ -19,8 +19,8 @@ export default function SiteAwarenessCard() {
   const [modalExpanded,setModalExpanded] = useState(false);
   const [cameraSound,setCameraSound] = useState<Record<string,boolean>>({});
   const brand=useBrand();
-  const registry=useAwarenessCameras(choices.data?.sites??[]);
   const selectedSite=choices.data?.gates.find(gate=>gate.id===gateId)?.siteId;
+  const registry=useAwarenessCameras((choices.data?.sites??[]).filter(site=>!selectedSite||site.id===selectedSite));
   const cameras=registry.cameras.filter(camera=>!selectedSite||camera.siteId===selectedSite);
   const maxViews=cameras.length?Math.min(4,cameras.length):4;
   const visibleCount=Math.min(Number(count),maxViews);

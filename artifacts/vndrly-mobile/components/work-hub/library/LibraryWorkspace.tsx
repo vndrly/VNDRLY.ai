@@ -85,7 +85,7 @@ export default function LibraryWorkspace({
 }) {
   const { t } = useTranslation(),
     colors = useColors(),
-    [tab, setTab] = useState(canManage ? "bundles" : "toComplete"),
+    [tab, setTab] = useState(()=>selectedTab && ["library", "training", "bundles", "augmented", "assignments", "toComplete"].includes(selectedTab) ? selectedTab : canManage ? "bundles" : "toComplete"),
     [search, setSearch] = useState(""),
     [archived] = useState(false);
   const [assignmentScope,setAssignmentScope] = useState<"mine"|"company">("mine");
@@ -107,9 +107,11 @@ export default function LibraryWorkspace({
   const list = useFormCampaigns(
     `/api/work-hub/library?archived=${archived}&myServices=${tab === "training" && myServices}${tab === "bundles" ? "&kind=bundle" : ""}`,
     (v) => itemsSchema.parse(v),
+    tab === "training" || tab === "bundles",
   );
   const checklist = useFormCampaigns("/api/work-hub/library/to-complete", (v) =>
     checklistSchema.parse(v),
+    tab === "toComplete" || tab === "training" || (tab === "assignments" && !companyScope),
   );
   const assignments = useFormCampaigns(
     companyScope
@@ -117,10 +119,12 @@ export default function LibraryWorkspace({
       : "/api/work-hub/library/to-complete",
     (v) =>
       companyScope ? assignmentsSchema.parse(v) : { items: [], anonymous: [] },
+    companyScope && tab === "assignments",
   );
   const resumeCourse = useFormCampaigns(
-    (tab === "assignments" ? "/api/work-hub/library/resume-course" : "/api/work-hub/library/to-complete"),
-    value => (tab === "assignments" ? resumeCourseSchema.parse(value) : {course:null}),
+    "/api/work-hub/library/resume-course",
+    value => resumeCourseSchema.parse(value),
+    tab === "assignments",
   );
   useEffect(()=>{if(resumeRefreshKey>0 && tab==='assignments')void resumeCourse.reload();},[resumeRefreshKey]);
   const assignmentItems = companyScope
