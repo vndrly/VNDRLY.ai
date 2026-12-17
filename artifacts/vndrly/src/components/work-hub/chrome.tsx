@@ -34,6 +34,7 @@ export function WorkHubPageHeading({
   title,
   actions,
   compact = false,
+  showIcon = true,
   className,
   backFallbackHref = "/work-hub",
   backFallbackOnEmpty = false,
@@ -43,6 +44,7 @@ export function WorkHubPageHeading({
   description?: string;
   actions?: ReactNode;
   compact?: boolean;
+  showIcon?: boolean;
   className?: string;
   backFallbackHref?: string;
   backFallbackOnEmpty?: boolean;
@@ -50,12 +52,12 @@ export function WorkHubPageHeading({
   const Icon = workHubIcons[module];
   return (
     <header className={cn("hub-page-heading", className)} data-compact={compact}>
-      <div className="hub-page-heading-title">
+      <div className="hub-page-heading-title" style={showIcon ? undefined : { gridTemplateColumns: "auto minmax(0, 1fr)", flex: 1 }}>
         <PageBackButton fallbackHref={backFallbackHref} fallbackOnEmpty={backFallbackOnEmpty} />
-        <Icon
+        {showIcon && <Icon
           aria-hidden="true"
           data-work-hub-heading-icon={module}
-        />
+        />}
         <div className="hub-page-heading-copy">
           <h1>
             {title}

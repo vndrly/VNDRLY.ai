@@ -31,7 +31,7 @@ import "./collaboration.css";
 import { Fragment, lazy, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import { useSearch, useLocation } from "wouter";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Maximize2, Minimize2, Mail, CalendarDays, Radio, ListTodo, MessageSquare, Hash, Star, Search, Users, Folder, StickyNote, ReceiptText, Trash2, ChevronRight, Check, Reply, Pencil, Vote, Plus, BellRing, PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { Files, UserRoundCog, Maximize2, Minimize2, Mail, CalendarDays, Radio, ListTodo, MessageSquare, Hash, Star, Search, Users, Folder, StickyNote, ReceiptText, Trash2, ChevronRight, Check, Reply, Pencil, Vote, Plus, BellRing, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import { useBrand } from "@/hooks/use-brand";
 import {
@@ -169,7 +169,7 @@ export function PeoplePicker({
 
 const WorkHubFiles = lazy(() => import("./files").then(module => ({ default: module.WorkHubFiles })));
 
-export function CollaborationWorkspace({ chat = false, groupsEmbedded = false, callsList, meetingsPanel, conversationEmbedded = false, dashboard = false, onUnreadTotalChange, abovePanel }: { onUnreadTotalChange?: (count: number) => void; dashboard?: boolean; abovePanel?:ReactNode; chat?: boolean; groupsEmbedded?: boolean; callsList?: ReactNode; meetingsPanel?: ReactNode; conversationEmbedded?: boolean }) {
+export function CollaborationWorkspace({ chat = false, groupsEmbedded = false, callsList, meetingsPanel, fileLibraryPanel, profilePanel, conversationEmbedded = false, dashboard = false, onUnreadTotalChange, abovePanel }: { onUnreadTotalChange?: (count: number) => void; dashboard?: boolean; abovePanel?:ReactNode; chat?: boolean; groupsEmbedded?: boolean; callsList?: ReactNode; meetingsPanel?: ReactNode; fileLibraryPanel?:ReactNode; profilePanel?:ReactNode; conversationEmbedded?: boolean }) {
   const [,navigateAttention]=useLocation();
   const [attentionNotification,setAttentionNotification]=useState<number | undefined>();
   function openAttention(item:AttentionItem){
@@ -189,6 +189,15 @@ export function CollaborationWorkspace({ chat = false, groupsEmbedded = false, c
   const [notificationsActive, setNotificationsActive] = useState(false);
   const connectorScope = useConnectorScope();
   useEffect(() => { setConnectedActive(false); setConnectedSelection(null); }, [connectorScope]);
+  const [filesActive,setFilesActive]=useState(false);
+  const [profileOpen, setProfileOpen] = useState(() => window.location.hash === "#profile-settings");
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    if (profileOpen) url.hash = "profile-settings";
+    else if (url.hash === "#profile-settings") url.hash = "";
+    else return;
+    window.history.replaceState(window.history.state, "", url);
+  }, [profileOpen]);
   const [connectedActive, setConnectedActive] = useState(false);
   const [connectedSelection, setConnectedSelection] = useState<ConnectedSelection | null>(null);
   function selectConnected(value: ConnectedSelection | null) { setConnectedSelection(value); setConnectedActive(true); setChooserOpen(false); setCallsActive(false); setMeetingsActive(false); setPollsActive(false); setNotificationsActive(false); setCreateOpen(false); }
@@ -299,7 +308,8 @@ export function CollaborationWorkspace({ chat = false, groupsEmbedded = false, c
   useEffect(() => {
     const params = new URLSearchParams(searchParams);
     const view = params.get("view");
-    if (!["meetings", "calls", "polls", "notifications", "channels", "chat", "connected"].includes(view ?? "")) return;
+    if (!["meetings", "calls", "polls", "notifications", "channels", "chat", "connected", "files"].includes(view ?? "")) return;
+    setFilesActive(view === "files" && !!fileLibraryPanel);
     const account = linkedAccount;
     setConnectedActive(view === "connected");
     setConnectedSelection(account ? { account, kind: "email" } : null);
@@ -675,7 +685,7 @@ export function CollaborationWorkspace({ chat = false, groupsEmbedded = false, c
     );
   }
   return (
-    <section aria-label={dashboard ? "Communications" : undefined} className={`hub-chat-page hub-communications-page${conversationEmbedded ? " hub-native-conversation" : ""}`} data-iphone={nativePhone} data-phone-conversation={nativePhone && !connectedActive && !chooserOpen && !meetingsActive && !pollsActive && !notificationsActive && !selectedPollId && !callsActive && !createOpen ? phoneConversationOpen ? "detail" : "list" : undefined} data-testid={chat ? "work-hub-chat" : "work-hub-channels"}>
+    <section aria-label={dashboard ? "Communications" : undefined} className={`hub-chat-page hub-communications-page${conversationEmbedded ? " hub-native-conversation" : ""}`} data-iphone={nativePhone} data-phone-conversation={nativePhone && !filesActive && !connectedActive && !chooserOpen && !meetingsActive && !pollsActive && !notificationsActive && !selectedPollId && !callsActive && !createOpen ? phoneConversationOpen ? "detail" : "list" : undefined} data-testid={chat ? "work-hub-chat" : "work-hub-channels"}>
       {!dashboard && <WorkHubPageHeading module="chat" title="Communications" compact actions={<span className="hub-new-message-total" aria-live="polite"><MessageSquare aria-hidden="true" /><strong>{unreadCounts.total} New Messages</strong></span>} />}
       {abovePanel}
       <div className="hub-conversation-layout" data-controls-collapsed={!controlsExpanded}>
@@ -700,7 +710,8 @@ export function CollaborationWorkspace({ chat = false, groupsEmbedded = false, c
               role="toolbar"
 
               aria-label="Comms menu"
-              data-active-panel={connectedActive ? "Email" : callsActive ? "Calls & Voicemail" : meetingsActive ? "Meetings" : notificationsActive ? "Notifications" : chooserOpen ? "Workspace" : workspaceCategory}
+              onClickCapture={event=>{const button=(event.target as Element).closest("button");if(button){setProfileOpen(false);if(button.getAttribute("aria-label")!=="File Library")setFilesActive(false);}}}
+              data-active-panel={filesActive ? "File Library" : connectedActive ? "Email" : callsActive ? "Calls & Voicemail" : meetingsActive ? "Meetings" : notificationsActive ? "Notifications" : chooserOpen ? "Workspace" : workspaceCategory}
               aria-orientation="horizontal"
               className="hub-conversation-drawer hub-comms-menu"
             >
@@ -736,6 +747,7 @@ export function CollaborationWorkspace({ chat = false, groupsEmbedded = false, c
                   </Fragment>
                 ))}
                 <button type="button" className="hub-conversation-tool hub-category-tool" aria-label="Email" title="Email" onClick={() => selectConnected(nativePhone && connectedSelection?.kind === "email" ? connectedSelection : null)}><Mail className="hub-icon-medium" /></button>
+                {fileLibraryPanel&&<button type="button" className="hub-conversation-tool hub-category-tool" aria-label="File Library" title="File Library" aria-pressed={filesActive} onClick={()=>{setFilesActive(true);setConnectedActive(false);setCallsActive(false);setMeetingsActive(false);setNotificationsActive(false);setPollsActive(false);setChooserOpen(false);setSelectedPollId("");setSelected("");setCreateOpen(false);}}><Files className="hub-icon-medium" aria-hidden="true"/></button>}
 {active && (
                   <button
                     type="button"
@@ -815,6 +827,9 @@ export function CollaborationWorkspace({ chat = false, groupsEmbedded = false, c
             aria-expanded={overviewSearchOpen} aria-controls="comms-overview-search"
             onClick={() => setOverviewSearchOpen(open => !open)}>
             <SphereBackButton size={32} backStyle overlay={<Search className="hub-icon-medium" />} />
+          </button>}
+          {profilePanel && <button type="button" className="hub-conversation-tool hub-conversation-profile group" aria-label="Profile & Settings" title="Profile & Settings" aria-expanded={profileOpen} aria-controls="comms-profile-panel" onClick={() => { setProfileOpen(open => !open); setCreateOpen(false); }}>
+            <SphereBackButton size={32} backStyle overlay={<UserRoundCog className="hub-icon-medium" aria-hidden="true" />} />
           </button>}
           <button type="button" className="hub-conversation-tool hub-conversation-fullscreen group" aria-label={commsExpanded ? "Exit full screen" : "Expand Communications to full screen"} title={commsExpanded ? "Exit full screen" : "Expand Communications to full screen"} aria-pressed={commsExpanded} onClick={() => setCommsExpanded(value => !value)}>
             <SphereBackButton size={32} backStyle overlay={commsExpanded ? <Minimize2 className="hub-icon-medium" /> : <Maximize2 className="hub-icon-medium" />} />
@@ -1048,10 +1063,13 @@ export function CollaborationWorkspace({ chat = false, groupsEmbedded = false, c
       <main
         aria-label="Selected conversation workspace"
         className="hub-selected-workspace"
-        data-chat-split={!nativePhone && !connectedActive && !chooserOpen && !meetingsActive && !pollsActive && !notificationsActive && !selectedPollId && !callsActive && sidebarVisible[workspaceCategory]}
+        data-profile-open={profileOpen || undefined}
+        data-chat-split={!profileOpen && !nativePhone && !filesActive && !connectedActive && !chooserOpen && !meetingsActive && !pollsActive && !notificationsActive && !selectedPollId && !callsActive && sidebarVisible[workspaceCategory]}
         style={{ visibility: createOpen ? "hidden" : undefined }}
       >
-        {!connectedActive && !chooserOpen && !meetingsActive && !pollsActive && !notificationsActive && !selectedPollId && !callsActive && (nativePhone || sidebarVisible[workspaceCategory]) && <nav aria-label={workspaceCategory === "Channels" ? "Channel list" : "Chat list"} className="hub-chat-sidebar">
+        {profileOpen && <section id="comms-profile-panel" className="hub-profile-panel" aria-label="Profile & Settings panel">{profilePanel}</section>}
+        {filesActive&&<section aria-label="File Library panel" className="hub-file-library-pane" style={{minWidth:0,width:"100%",gridColumn:"1 / -1",overflow:"auto"}}>{fileLibraryPanel}</section>}
+        {!filesActive && !connectedActive && !chooserOpen && !meetingsActive && !pollsActive && !notificationsActive && !selectedPollId && !callsActive && (nativePhone || sidebarVisible[workspaceCategory]) && <nav aria-label={workspaceCategory === "Channels" ? "Channel list" : "Chat list"} className="hub-chat-sidebar">
           {(
             <div className="hub-email-header hub-chats-header relative flex min-w-0 flex-wrap items-center gap-2">
               <h2 className="hub-comms-section-title" aria-label={`${workspaceCategory} panel summary`}>
@@ -1108,7 +1126,7 @@ export function CollaborationWorkspace({ chat = false, groupsEmbedded = false, c
           ))}
           {!visible?.some(c => conversationCategory(c) === workspaceCategory) && <p data-communications-notice className="hub-chat-list-empty">No {workspaceCategory.toLowerCase()} in this view.</p>}
         </nav>}
-        <div className="hub-conversation-active" style={{ display: callsActive || meetingsActive ? "none" : undefined }}>
+        <div className="hub-conversation-active" style={{ display: filesActive || callsActive || meetingsActive ? "none" : undefined }}>
         {connectedActive ? <ConnectedWorkspace compact={!commsExpanded} selection={connectedSelection} onSelect={selectConnected} onBack={() => { setConnectedActive(false); if(nativePhone && connectedSelection && connectedSelection.kind !== "email") {setChooserOpen(false);setPhoneConversationOpen(false);setWorkspaceCategory(connectedSelection.kind === "channels" ? "Channels" : "Chats");}else setChooserOpen(true); }} /> : notificationsActive && !chooserOpen ? (
           <section aria-label="Notifications panel" className="hub-notifications-pane">
             <NotificationTree standalone initialSelectedId={attentionNotification} onUnreadChange={setNotificationUnread} />
@@ -1404,11 +1422,11 @@ export function CollaborationWorkspace({ chat = false, groupsEmbedded = false, c
           </section>
         )}
         </div>
-        {meetingsActive && <section aria-label="Meetings panel" className="hub-meetings-pane">{meetingsPanel}</section>}
+        {!filesActive && meetingsActive && <section aria-label="Meetings panel" className="hub-meetings-pane">{meetingsPanel}</section>}
         {chat && !conversationEmbedded && <div className="hub-calls-active current-theme-page current-theme-legacy" style={{ display: callsActive ? undefined : "none" }}>
           <WorkHubCalls embedded deferData={pollsOnly && !callsActive} onUnreadChange={setCallUnread} toolbarTargetId="conversation-calls-toolbar" onActivate={() => { setConnectedActive(false); setMeetingsActive(false); setPollsActive(false); setCallsActive(true); setCreateOpen(false); }} />
         </div>}
-                {!conversationEmbedded && !nativePhone && !connectedActive && !chooserOpen && !meetingsActive && !pollsActive && !notificationsActive && !selectedPollId && !callsActive && !createOpen && (
+                {!conversationEmbedded && !nativePhone && !filesActive && !connectedActive && !chooserOpen && !meetingsActive && !pollsActive && !notificationsActive && !selectedPollId && !callsActive && !createOpen && (
                   <button type="button" className="hub-text-link hub-list-visibility"
                     aria-label={`${sidebarVisible[workspaceCategory] ? "Hide" : "Show"} ${workspaceCategory === "Channels" ? "channel" : "chat"} list`}
                     title={`${sidebarVisible[workspaceCategory] ? "Hide" : "Show"} ${workspaceCategory.toLowerCase()} list`}

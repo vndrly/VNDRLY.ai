@@ -45,6 +45,15 @@ const signIn = () => act(async () => { screen.getByText("Sign in").click(); });
 beforeEach(() => { failure = undefined; store.held = null; window.localStorage.clear(); window.history.replaceState({}, "", "/login"); });
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); vi.clearAllMocks(); });
 
+it("settles a refused Work Hub session even when offline storage cleanup is blocked", async () => {
+  window.history.replaceState({}, "", "/work-hub");
+  store.release.mockImplementationOnce(() => new Promise<void>(() => {}));
+  server({ "/api/auth/me": () => answer(401) });
+  render(<AuthProvider><View /></AuthProvider>);
+  expect(await screen.findByText("Signed out")).toBeTruthy();
+  expect(store.release).toHaveBeenCalled();
+});
+
 it("remembers a gate company's sign-in for use with no connection, and nobody else's", async () => {
   server({ "/api/auth/me": () => answer(401), "/api/auth/login": () => answer(200, keeper) });
   render(<AuthProvider><View /></AuthProvider>);

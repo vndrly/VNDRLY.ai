@@ -19,6 +19,7 @@ const pages = new Set([
   "location-consent",
   "compliance",
   "gate-admin",
+  "equipment",
   "vendor-admin",
   "vendor-dashboard",
   "vendor-company",
