@@ -97,7 +97,7 @@ export default function LibraryDetail({ itemId }: { itemId: string }) {
       setReviewAction(null);
       if (name === "revise")
         router.push(
-          `/work-hub/library/${z.uuid().parse(result.resource.itemId)}` as never,
+          `/vndrly-u/library/${z.uuid().parse(result.resource.itemId)}` as never,
         );
       else setNotice(t("workHubLibrary.responseSaved"));
     } catch (e) {
@@ -219,7 +219,7 @@ export default function LibraryDetail({ itemId }: { itemId: string }) {
                     result.resource.itemId !== itemId
                   )
                     router.push(
-                      `/work-hub/library/${z.uuid().parse(result.resource.itemId)}` as never,
+                      `/vndrly-u/library/${z.uuid().parse(result.resource.itemId)}` as never,
                     );
                 })
                 .catch((e) => setNotice(e.message))
@@ -231,7 +231,7 @@ export default function LibraryDetail({ itemId }: { itemId: string }) {
       </View>
       {data.canManage&&m.safetyResource&&(m.kind==='policy'||(m.kind==='training'&&trainingView==='policy'))&&<TrainingPolicy itemId={itemId} onSaved={api.reload}/>}
       {data.canManage&&m.kind==='training'&&trainingView==='review'&&<TrainingCourseReview itemId={itemId}/>}
-      {data.canManage&&m.kind==='training'&&trainingView==='assign'&&<TrainingCourseAssign itemId={itemId} onSaved={async()=>{navigate(`/work-hub/library/${itemId}?view=review`);}}/>}
+      {data.canManage&&m.kind==='training'&&trainingView==='assign'&&<TrainingCourseAssign itemId={itemId} onSaved={async()=>{navigate(`/vndrly-u/library/${itemId}?view=review`);}}/>}
       {edit && m.content && data.canManage && m.state === "draft" && (
         <View style={card}>
           <LibraryEditor
@@ -315,7 +315,7 @@ export default function LibraryDetail({ itemId }: { itemId: string }) {
             key={h.itemId}
             color="brand"
             onPress={() =>
-              router.push(`/work-hub/library/${h.itemId}` as never)
+              router.push(`/vndrly-u/library/${h.itemId}` as never)
             }
           >
             {h.title} · {h.contentVersion}

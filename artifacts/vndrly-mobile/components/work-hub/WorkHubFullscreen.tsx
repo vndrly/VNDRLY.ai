@@ -2,7 +2,7 @@ import React, { createContext, useContext, useEffect, useState } from "react";
 import { useWindowDimensions } from "react-native";
 import { useGateHeaderActions } from "@/components/gate/GateHeaderActions";
 
-type Card = "comms" | "calendar";
+type Card = "comms" | "calendar" | "awareness";
 const Context = createContext<{ active: Card | null; setActive: (card: Card | null) => void; height: number; unread: number | null; setUnread: (count: number) => void } | null>(null);
 export const useWorkHubFullscreen = () => useContext(Context);
 export function WorkHubFullscreenProvider({ children }: React.PropsWithChildren) {

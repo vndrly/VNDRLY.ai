@@ -1864,15 +1864,7 @@ export default function TicketDetail({ id, embedded = false }: { id: number; emb
         <CrewTrackerSection ticketId={id} canSee={canSeeCrewTracker} />
       )}
 
-      {ticket && (
-        <ScheduleTicketDialog
-          open={scheduleOpen}
-          onOpenChange={setScheduleOpen}
-          ticketId={ticket.id}
-          vendorId={ticket.vendorId}
-          foremanMode={isForemanPersona(user)}
-        />
-      )}
+
 
 
         </>)},
@@ -3296,6 +3288,16 @@ export default function TicketDetail({ id, embedded = false }: { id: number; emb
         </>)},
       ]}/>
 
+
+      {ticket && (
+        <ScheduleTicketDialog
+          open={scheduleOpen}
+          onOpenChange={setScheduleOpen}
+          ticketId={ticket.id}
+          vendorId={ticket.vendorId}
+          foremanMode={isForemanPersona(user)}
+        />
+      )}
 
       {/* â”€â”€ Task #494: Find another Vendor sheet â”€â”€ */}
       <FindAnotherVendorSheet

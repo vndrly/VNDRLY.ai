@@ -14,7 +14,7 @@ describe("Edit Profile email", () => {
   it("loads, edits, validates, and saves the user's email address", () => {
     expect(source).toContain('const [email, setEmail] = useState("")');
     expect(source).toContain('setEmail(me.email ?? "")');
-    expect(source).toContain('label={t("editProfile.email")}');
+    expect(source).toMatch(/label=\{t\(['"]editProfile\.email['"]\)\}/);
     expect(source).toContain('testID="input-email"');
     expect(source).toContain("email: email.trim().toLowerCase()");
   });

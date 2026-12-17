@@ -40,11 +40,12 @@ export default function LibraryPage({
       <div className="current-theme-page library-page space-y-4">
         <WorkHubPageHeading
           module="tasks"
+          showIcon={Boolean(id && ["training", "checklist"].includes(kind))}
           backFallbackOnEmpty={Boolean(id)}
-          backFallbackHref={kind==='bundle'?'/work-hub/library?tab=certifications':'/work-hub/library?tab=training'}
+          backFallbackHref={kind==='bundle'?'/vndrly-u?tab=certifications':'/vndrly-u?tab=training'}
           title={id && ["training", "checklist"].includes(kind)
             ? t("workHubLibrary.assignedWork")
-            : <VndrlyUWordmark />}
+            : <VndrlyUWordmark pageHeading />}
         />
         {valid && !id && kind === "library" && <TrainingSummaryCard />}
         {!valid ? (

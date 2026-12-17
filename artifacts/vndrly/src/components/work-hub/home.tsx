@@ -6,24 +6,21 @@ import { usePollCampaigns } from "./use-poll-campaigns";
 import { Hash, ClipboardList } from "lucide-react";
 import WorkdayControls from "@/components/workday-controls";
 import { useEffect, useState } from "react";
-import { CalendarModule as DashboardCalendar, MyTasksCard } from "@/pages/work-hub";
-import { DashboardProfileCard } from "@/pages/gate-profile";
+import { CalendarModule as DashboardCalendar } from "@/pages/work-hub";
 import { useLocation } from "wouter";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { Bell, CalendarDays, MessageSquare, Phone } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import { useBrand } from "@/hooks/use-brand";
-import { ownerForUser, workHubRequest } from "@/lib/work-hub-client";
+import { workHubRequest } from "@/lib/work-hub-client";
 import { readWorkHubHome } from "@/lib/work-hub-startup-reads";
 import { embeddedIosGatePage } from "@/lib/gate-dashboard-session";
 import { subscribeSharedEventStream } from "@/lib/shared-notification-stream";
 import { notificationReadUrl } from "@/lib/notifications-api";
 import { WorkHubSurface } from "./chrome";
-import DashboardTasks from "./dashboard-tasks";
-import CalendarTaskFlyout from "./calendar-task-flyout";
+import SiteAwarenessCard from "./site-awareness-card";
 import NativeTodaySlot from "./native-today-slot";
-import NativeWorkHubCardSource from "./native-work-hub-card-source";
 import "./home.css";
 
 type Row = Record<string, any>;
@@ -52,11 +49,7 @@ export function WorkHubHome() {
   const nativeWorkday = embeddedIosGatePage && new URLSearchParams(window.location.search).get("gateNativeWorkday") === "1";
   const nativeToday = nativeWorkday && new URLSearchParams(window.location.search).get("gateNativeToday") === "1";
   const nativeCommunications = nativeWorkday && new URLSearchParams(window.location.search).get("gateNativeCommunications") === "1";
-  const nativeTasks = nativeWorkday && new URLSearchParams(window.location.search).get("gateNativeTasks") === "1";
   const [, navigate] = useLocation();
-  const owner = ownerForUser(user);
-  const member = user?.availableMemberships?.find(m => m.id === user.activeMembershipId);
-  const canManage = !user?.managedSubcontractor && (user?.role === "admin" || member?.role === "admin" || user?.vendorRole === "office" || user?.vendorRole === "both");
   const identity = [user?.userId, user?.activeMembershipId, user?.vendorId, user?.partnerId];
   const eventStreamIdentity = user ? identity.join(":") : null;
   const dashboardRead = nativeToday ? readWorkHubHome : workHubRequest;
@@ -106,20 +99,17 @@ export function WorkHubHome() {
       <ContentPaneBackLink href="/" ariaLabel={c("Back", "Atrás")} vectorArrow />
       <BriefcaseBusiness aria-hidden="true" />
       <h1>Workhub Dashboard</h1>
-      <span className="hub-new-message-total" aria-live="polite"><MessageSquare aria-hidden="true" /><strong>{communicationsUnread ?? "…"} New Messages</strong></span>
     </header>}
     {!nativeWorkday && <WorkdayControls watchControl={companyLogo ? <img className="shift-card-logo" src={companyLogo} alt={brand.name ?? ""} onError={() => setFailedLogos((failed) => [...failed, companyLogo])} /> : undefined} />}
     {home.isError && <>{!(typeof window !== "undefined" && /^\/work-hub\/?$/.test(window.location.pathname)) && <p role="alert">{c("Work Hub summaries are unavailable. Open a row to check its records.", "Los resúmenes no están disponibles. Abra una fila para consultar sus registros.")}</p>}</>}
     <div className="hub-home-columns" key={JSON.stringify(identity)}>
-      {!embeddedIosGatePage && <DashboardProfileCard />}
+      {!nativeWorkday && <SiteAwarenessCard />}
 
       {nativeCommunications ? <NativeTodaySlot card="communications" title={communicationsTitle} subtitle={communicationsSubtitle} onNavigate={navigate}
         rows={[...communicationSections.map(({ icon, ...row }) => ({ ...row, key: row.key === "chat" ? "chats" : row.key })),
           { key: "emails", label: emailLabel, value: emailValue }, ...emailRows]} />
       : <CommunicationsWorkspace dashboard onUnreadTotalChange={setCommunicationsUnread} />}
       {!nativeWorkday && <DashboardCalendar dashboard/>}
-      <MyTasksCard />
-      {nativeTasks ? <NativeWorkHubCardSource card="tasks"><DashboardTasks taskPath="/work-hub/managed-crews" startupRead={dashboardRead} /></NativeWorkHubCardSource> : <DashboardTasks actions={canManage && owner ? <CalendarTaskFlyout key={JSON.stringify(identity)} owner={owner} canAssign triggerLabel={c("Create task", "Crear tarea")} /> : undefined} />}
     </div>
 
   </section>;

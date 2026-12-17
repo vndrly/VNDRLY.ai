@@ -696,6 +696,10 @@ export default function WorkHubCalls({ incomingCall, embedded = false }: { incom
               {(open || live || recorder) && (
                 <View style={{ padding:12,borderWidth:1,borderColor:"transparent",borderRadius:12,gap:8 }}>
                   {currentMail && playback(currentMail)}
+                  {open && call?.transcriptAvailable && <View style={{gap:8}}>
+                    {button(transcriptCall===call.id?"Close transcript":"View transcript",()=>setTranscriptCall(transcriptCall===call.id?null:call.id))}
+                    {transcriptCall===call.id&&<WorkHubCallTranscript callId={call.id} viewerId={user?.id}/>}
+                  </View>}
                   {live && call?.status === "ringing" && <Text style={{ color: colors.mutedForeground }}>Calling…</Text>}
                   {live && call?.status === "active" && (
                     <View style={{ gap: 8 }}><WorkHubAudioRoom inlineCallControls callExclude={[call.callerUserId,call.recipientUserId,user?.id??0]} occurrenceId={call.occurrenceId} callId={call.id} autoStartCall onEndCall={() => void respond(call, "end")} /></View>

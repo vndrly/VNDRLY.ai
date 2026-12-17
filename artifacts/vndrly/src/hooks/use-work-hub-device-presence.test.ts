@@ -39,6 +39,21 @@ describe("device presence account transitions", () => {
     expect(boundary.request.mock.calls.some(([path]) => path === `/devices/${workHubDeviceIdentity(2)!.deviceId}/heartbeat`)).toBe(true);
     unmount();
   });
+  it("does not queue duplicate registrations while a slow request is pending", async () => {
+    vi.useFakeTimers();
+    try {
+      boundary.request.mockReturnValue(new Promise(() => {}));
+      const { unmount } = renderHook(() => useWorkHubDevicePresence("/work-hub", true, 1, "vendor:1"));
+      await act(async () => {
+        vi.advanceTimersByTime(48_000);
+        window.dispatchEvent(new Event("focus"));
+      });
+      expect(boundary.request).toHaveBeenCalledTimes(1);
+      const signal = boundary.request.mock.calls[0][1].signal;
+      unmount();
+      expect(signal.aborted).toBe(true);
+    } finally { vi.useRealTimers(); }
+  });
   it("registers again when the same user switches organizations", async () => {
     const { rerender, unmount } = renderHook(({ org }) => useWorkHubDevicePresence("/work-hub", true, 1, org), { initialProps: { org: "vendor:1" } });
     await act(async () => {});

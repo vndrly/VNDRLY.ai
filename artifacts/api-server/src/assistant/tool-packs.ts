@@ -142,6 +142,11 @@ export const VOICE_WORKFLOWS = [
   "meetings",
   "files",
   "administration",
+  "workday",
+  "device_capture",
+  "workflow_navigation",
+  "gate_recovery",
+  "work_hub_command",
 ] as const;
 export type VoiceWorkflow = (typeof VOICE_WORKFLOWS)[number];
 export function isVoiceWorkflow(value: unknown): value is VoiceWorkflow {
@@ -174,7 +179,7 @@ const WORKFLOW_TOOLS: Record<Exclude<VoiceWorkflow, "auto">, Set<string>> = {
   calls: new Set(WORK_HUB_TOOL_NAMES_BY_FAMILY.calls),
   meetings: new Set(WORK_HUB_TOOL_NAMES_BY_FAMILY.meetings),
   files: new Set(WORK_HUB_TOOL_NAMES_BY_FAMILY.files),
-  administration: new Set([...WORK_HUB_TOOL_NAMES_BY_FAMILY.administration,...STAFF_PROFILE_TOOL_NAMES, "manage_work_hub_form_template", "manage_work_hub_checklist_template"]),
+  administration: new Set([...WORK_HUB_TOOL_NAMES_BY_FAMILY.administration,...STAFF_PROFILE_TOOL_NAMES, "manage_work_hub_form_template", "manage_work_hub_checklist_template", "query_company_operations", "set_company_operations"]),
   gate: GATE_SCREEN_TOOLS,
   gate_notes: new Set(["query_operating_gate", "query_gate_stations", "query_gate_change_over", "query_shift_notes", "query_gate_log", "manage_gate_shift", "query_all_gates_activity", "query_gate_staffing_alerts", "query_gate_recovery_operators"]),
   locations: new Set(["query_gate_coverage_map", "query_map_equipment", "lookup_crew_member_status", "lookup_map_origin", "estimate_driving_route", "launch_maps"]),
@@ -196,6 +201,7 @@ const WORKFLOW_TOOLS: Record<Exclude<VoiceWorkflow, "auto">, Set<string>> = {
     "query_flagged_tickets",
   ]),
   finance: new Set([
+    "query_fleet_billing_options",
     "query_gate_daily_billing",
     "lookup_open_invoices",
     "query_invoice_summary",
@@ -225,6 +231,11 @@ const WORKFLOW_TOOLS: Record<Exclude<VoiceWorkflow, "auto">, Set<string>> = {
     "query_vendor_catalog",
     "query_partner_approvals",
   ]),
+  workday: new Set(["set_my_shift_status","manage_my_workday","set_my_on_call_status","query_my_workday","query_native_work_status"]),
+  device_capture: new Set(["request_native_location","request_native_ticket_photo","query_native_device_requests"]),
+  workflow_navigation: new Set(["deep_link_to"]),
+  gate_recovery: new Set(["admit_gate_visit","recover_gate_watch","query_native_work_status","set_my_shift_status"]),
+  work_hub_command: new Set(["propose_work_hub_action","query_work_hub","search_work_hub","get_work_hub_activity","get_work_hub_briefing","query_company_operations"]),
   market: new Set(["get_stock_quote", "get_crude_oil_price"]),
   marketplace: new Set(MARKETPLACE_TOOLS.map(tool => tool.name)),
 };

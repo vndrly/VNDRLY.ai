@@ -33,11 +33,11 @@ it("requires approval and checks the saved receipt before retrying", async () =>
   expect(writes).toHaveLength(0);
   act(() => result.current.setApproved(true));
   act(() => result.current.save());
-  await waitFor(() => expect(result.current.notice).toMatch(/could not be confirmed/));
+  await waitFor(() => expect(result.current.notice).toMatch(/result is unverified/));
   expect(writes).toHaveLength(1);
   expect(result.current.pending).toEqual(writes[0]);
   act(() => result.current.retry());
-  await waitFor(() => expect(result.current.notice).toBe("Away reply saved."));
+  await waitFor(() => expect(result.current.notice).toBe("The exact request was saved. Replies depend on current conversation access; delivery is not verified."));
   expect(writes).toHaveLength(1);
   expect(result.current.pending).toBeUndefined();
 });

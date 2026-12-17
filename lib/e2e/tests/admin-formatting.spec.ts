@@ -55,6 +55,7 @@ for (const [pass, viewport] of [[1, { width: 1280, height: 800 }], [2, { width: 
     const blockedWrites: string[] = [];
     await page.route("**/api/**", async route => {
       const request = route.request();
+      if(request.method()==="POST" && new URL(request.url()).pathname==="/api/stats/qoe"){await route.fulfill({status:204,body:""});return;}
       const readOnlyReport = request.method() === "POST" && new URL(request.url()).pathname === "/api/gate-report/query";
       if (!["GET", "HEAD"].includes(request.method()) && !readOnlyReport) {
         blockedWrites.push(new URL(request.url()).pathname);
