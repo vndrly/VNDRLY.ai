@@ -41,6 +41,7 @@ type Pred =
   | { kind: "isNotNull"; col: ColRef }
   | { kind: "inArray"; col: ColRef; arr: any[] }
   | { kind: "and"; preds: Pred[] }
+  | { kind: "lowerEmail"; cols: ColRef[]; val: string }
   | { kind: "true" };
 
 function tableTag(name: string, cols: string[]) {
@@ -118,6 +119,8 @@ function evalPred(pred: Pred | undefined, row: TaggedRow): boolean {
   switch (pred.kind) {
     case "true":
       return true;
+    case "lowerEmail":
+      return String(pred.cols.map(c => readFromTagged(row, c)).find(v => v != null) ?? "").toLowerCase() === pred.val;
     case "eq": {
       const lhs = readFromTagged(row, pred.col);
       const rhs =
@@ -249,6 +252,7 @@ function applyDefaults(tableName: string, v: Row): Row {
     defaults.vendorPeopleId = v.vendorPeopleId ?? null;
     defaults.createdAt = new Date();
   }
+  if (tableName === "vendorPeople") { defaults.isActive = true; defaults.deletedAt = null; defaults.userId = null; }
   if (tableName === "users") {
     defaults.activeMembershipId = v.activeMembershipId ?? null;
     defaults.preferredLanguage = v.preferredLanguage ?? null;
@@ -467,6 +471,7 @@ vi.mock("drizzle-orm", () => {
   const desc = (col: ColRef) => ({ __orderBy: { col, dir: "desc" as const } });
   const sqlTag: any = (strings: any, ...values: any[]) => {
     if (Array.isArray(strings) && (strings as any).raw !== undefined) {
+      if (String(strings[0]).includes("lower(")) return { kind: "lowerEmail", cols: values.filter(v => v?.__col), val: values[values.length - 1] };
       // Recognize the `${col} + N` increment pattern used by
       // removeMembership() to bump users.sessionVersion. Resolved
       // per-row in makeUpdate.
@@ -515,6 +520,7 @@ vi.mock("../lib/expo-push", () => ({
 // endpoint — stub it so module load doesn't pull in the real binary.
 vi.mock("bcryptjs", () => ({
   default: {
+    hash: async (pw: string) => `hashed:${pw}`,
     hashSync: (pw: string) => `hashed:${pw}`,
     compare: async (pw: string, hash: string) => hash === `hashed:${pw}`,
   },
@@ -767,5 +773,46 @@ describe("DELETE /api/field-employees/:id/login (unassign signs the user out)", 
     const removedFieldUser = deletedUsers.find((u) => u.id === fieldUser.id);
     expect(removedFieldUser).toBeDefined();
     expect(removedFieldUser?.sessionVersion).toBe(2);
+  });
+});
+
+
+describe("five-field bulk employee logins", () => {
+  const row = { firstName: "Alice", lastName: "Rivera", email: "alice@example.com", password: "Temporary123", language: "en" };
+  const cookie = () => buildTestCookie({ userId: 999, role: "admin", vendorId: 802, partnerId: null });
+  it("creates an employee, login and membership from only the five fields", async () => {
+    seedVendor(802);
+    const response = await request(app).post("/api/field-employees/bulk-login").set("Cookie", cookie()).send({ rows: [row] });
+    expectStatus(response, 200);
+    expect(response.body.created).toBe(1);
+    expect(fixtures.vendorPeople[0]).toMatchObject({ firstName: "Alice", lastName: "Rivera", email: row.email, vendorId: 802 });
+    expect(fixtures.users[0]).toMatchObject({ username: row.email, displayName: "Alice Rivera", passwordHash: "hashed:Temporary123", role: "field_employee" });
+    expect(fixtures.userOrgMemberships[0]).toMatchObject({ vendorId: 802, role: "field_employee", vendorPeopleId: fixtures.vendorPeople[0].id });
+  });
+  it("updates split names with case-insensitive email matching and retains office access", async () => {
+    seedVendor(802);
+    const { user, employee, membership } = seedFieldEmployeeWithLogin({ vendorId: 802, email: "ALICE@example.com" });
+    employee.vendorRole = "office"; user.role = "vendor"; membership.role = "member";
+    const response = await request(app).post("/api/field-employees/bulk-login").set("Cookie", cookie()).send({ rows: [row] });
+    expectStatus(response, 200);
+    expect(response.body.updated).toBe(1);
+    expect(fixtures.vendorPeople).toHaveLength(1);
+    expect(employee).toMatchObject({ firstName: "Alice", lastName: "Rivera" });
+    expect(user.role).toBe("vendor"); expect(membership.role).toBe("member");
+  });
+  it("rejects cross-company login conflicts without changing credentials", async () => {
+    seedVendor(802); seedVendor(803);
+    const { user } = seedFieldEmployeeWithLogin({ vendorId: 803, email: row.email });
+    const passwordHash = user.passwordHash;
+    const response = await request(app).post("/api/field-employees/bulk-login").set("Cookie", cookie()).send({ rows: [row] });
+    expectStatus(response, 400); expect(user.passwordHash).toBe(passwordHash); expect(fixtures.vendorPeople).toHaveLength(1);
+  });
+  it("rejects obsolete fields and duplicate emails without creating accounts", async () => {
+    const response = await request(app).post("/api/field-employees/bulk-login").set("Cookie", cookie()).send({ rows: [{ ...row, employeeId: 12 }, row, { ...row, email: row.email.toUpperCase() }] });
+    expectStatus(response, 400); expect(response.body.errors).toBe(3); expect(fixtures.users).toHaveLength(0);
+  });
+  it("requires an active company", async () => {
+    const response = await request(app).post("/api/field-employees/bulk-login").set("Cookie", adminCookie()).send({ rows: [row] });
+    expectStatus(response, 403); expect(fixtures.users).toHaveLength(0);
   });
 });

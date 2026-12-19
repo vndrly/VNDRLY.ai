@@ -1580,8 +1580,8 @@
   },
   "bulkLoginUpload": {
     "openButton": "Bulk Upload Logins",
-    "title": "Bulk Upload Field Employee Logins",
-    "description": "Upload a CSV with columns employeeId, email, password, and optional displayName and language. Each row creates or updates the field portal login for that employee.",
+    "title": "Bulk Upload Employee Logins",
+    "description": "Upload a CSV with firstName, lastName, email, password, and language.",
     "downloadTemplate": "Download CSV template",
     "chooseFile": "Choose CSV file",
     "reset": "Reset",
@@ -1601,9 +1601,9 @@
     "statusUpdated": "Updated",
     "statusError": "Error",
     "col": {
-      "employeeId": "Employee ID",
+      "firstName": "First name",
       "email": "Email",
-      "displayName": "Display Name",
+      "lastName": "Last name",
       "language": "Language",
       "status": "Status",
       "detail": "Detail"

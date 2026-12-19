@@ -30,9 +30,8 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
-  DialogDescription,
 } from "@/components/ui/dialog";
-import { AlertCircle, Info, Search, ShoppingCart } from "lucide-react";
+import { AlertCircle, Info, Search, ShoppingCart, ShieldCheck } from "lucide-react";
 import { WorkHubMiniCardButton } from "@/components/work-hub/chrome";
 import GreyButton from "@/components/grey-button";
 import AfePill from "@/components/afe-pill";
@@ -41,6 +40,7 @@ import { useToast } from "@/hooks/use-toast";
 import VendorCapabilityEditor from "@/components/service-marketplace/VendorCapabilityEditor";
 import PartnerCatalogImport from "@/components/service-marketplace/PartnerCatalogImport";
 import VendorJobOfferInbox from "@/components/service-marketplace/VendorJobOfferInbox";
+import VendorServicesAndPricingCard from "@/components/vendor-services-pricing-card";
 
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
 
@@ -432,6 +432,7 @@ export default function VendorCatalog() {
           {t("vendorCatalog.pageTitle", { defaultValue: "Services & Rates Catalog" })}
         </h1>
       </div>
+      <VendorServicesAndPricingCard vendorId={vendorId} />
       {import.meta.env.VITE_SEMANTIC_SERVICE_MARKETPLACE_ENABLED === "true" &&
         (user?.role === "admin" || user?.availableMemberships?.some(membership =>
           membership.id === user.activeMembershipId && membership.orgType === "vendor" && membership.orgId === vendorId && membership.role === "admin")) &&
@@ -621,17 +622,8 @@ export default function VendorCatalog() {
                     const afeInfo = afesByWorkType.get(wt.id);
                     const uniqueAfes = afeInfo?.uniqueAfes ?? [];
                     const sitesWithoutAfe = afeInfo?.sitesWithoutAfe ?? 0;
-                    // Show up to 3 inline pills. Anything beyond — extra
-                    // unique AFEs or sites that have no AFE on file —
-                    // collapses into a single "+N more" pill that opens
-                    // the existing modal for the full breakdown. Each
-                    // inline pill shows an "× N" suffix when the same
-                    // AFE is shared by multiple sites, and tooltips the
-                    // list of those sites.
                     const inlineAfes = uniqueAfes.slice(0, 3);
-                    const overflowCount =
-                      Math.max(uniqueAfes.length - inlineAfes.length, 0) +
-                      sitesWithoutAfe;
+                    const overflowCount = Math.max(uniqueAfes.length - inlineAfes.length, 0) + sitesWithoutAfe;
                     return (
                       <div
                         key={wt.id}
@@ -672,52 +664,24 @@ export default function VendorCatalog() {
                                 data-testid={`afe-pills-loading-${wt.id}`}
                               />
                             ) : inlineAfes.length > 0 || overflowCount > 0 ? (
-                              <div
-                                className="flex flex-wrap items-center gap-1.5"
-                                data-testid={`afe-pills-${wt.id}`}
-                              >
+                              <div className="flex flex-wrap items-center gap-1.5" data-testid={`afe-pills-${wt.id}`}>
                                 {inlineAfes.map(({ afe, siteNames }) => {
                                   const count = siteNames.length;
-                                  const tooltip =
-                                    count > 1
-                                      ? t("vendorCatalog.afeSitesTooltip", {
-                                          count,
-                                          sites: siteNames.join(", "),
-                                        })
-                                      : t("vendorCatalog.afeSiteTooltip", {
-                                          site: siteNames[0] ?? "",
-                                        });
+                                  const tooltip = count > 1
+                                    ? t("vendorCatalog.afeSitesTooltip", { count, sites: siteNames.join(", ") })
+                                    : t("vendorCatalog.afeSiteTooltip", { site: siteNames[0] ?? "" });
                                   return (
-                                    <AfePill
-                                      key={afe}
-                                      data-testid={`inline-pill-afe-${wt.id}-${afe}`}
-                                      title={tooltip}
-                                    >
+                                    <AfePill key={afe} data-testid={`inline-pill-afe-${wt.id}-${afe}`} title={tooltip}>
                                       {afe}
-                                      {count > 1 ? (
-                                        <span
-                                          className="ml-1 opacity-90"
-                                          data-testid={`inline-pill-afe-count-${wt.id}-${afe}`}
-                                        >
-                                          {t("vendorCatalog.afeSiteCount", {
-                                            count,
-                                          })}
-                                        </span>
-                                      ) : null}
+                                      {count > 1 ? <span className="ml-1 opacity-90" data-testid={`inline-pill-afe-count-${wt.id}-${afe}`}>{t("vendorCatalog.afeSiteCount", { count })}</span> : null}
                                     </AfePill>
                                   );
                                 })}
                                 {overflowCount > 0 ? (
-                                  <button
-                                    type="button"
-                                    onClick={() => setAfeModalWorkType(wt)}
+                                  <button type="button" onClick={() => setAfeModalWorkType(wt)}
                                     className="text-[11px] font-medium text-muted-foreground hover:text-foreground hover:underline focus:outline-none focus:underline px-1"
-                                    data-testid={`button-afe-more-${wt.id}`}
-                                    title={t("vendorCatalog.openAfeModal")}
-                                  >
-                                    {t("vendorCatalog.moreAfes", {
-                                      count: overflowCount,
-                                    })}
+                                    data-testid={`button-afe-more-${wt.id}`} title={t("vendorCatalog.openAfeModal")}>
+                                    {t("vendorCatalog.moreAfes", { count: overflowCount })}
                                   </button>
                                 ) : null}
                               </div>
@@ -908,22 +872,15 @@ function VendorWorkTypeAfeModal({
   );
 
   const items = data?.items ?? [];
-  const categoryLabel =
-    workType?.category?.trim() || t("vendorCatalog.afeModal.uncategorized");
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent data-testid="dialog-vendor-afe">
+      <DialogContent hideClose aria-describedby={undefined} data-testid="dialog-vendor-afe">
         <DialogHeader>
           <DialogTitle data-testid="text-vendor-afe-title">
+            <ShieldCheck aria-hidden="true" />
             {workType?.name ?? t("vendorCatalog.afeModal.title")}
           </DialogTitle>
-          <DialogDescription>
-            {t("vendorCatalog.afeModal.category", { category: categoryLabel })}
-          </DialogDescription>
-          <p className="text-xs text-muted-foreground pt-1">
-            {t("vendorCatalog.afeModal.subtitle")}
-          </p>
         </DialogHeader>
 
         <div className="space-y-2">
@@ -940,14 +897,7 @@ function VendorWorkTypeAfeModal({
             >
               {t("vendorCatalog.afeModal.error")}
             </p>
-          ) : items.length === 0 ? (
-            <p
-              className="text-sm text-muted-foreground"
-              data-testid="state-vendor-afe-empty"
-            >
-              {t("vendorCatalog.afeModal.empty")}
-            </p>
-          ) : (
+          ) : items.length === 0 ? null : (
             <div className="rounded border divide-y">
               <div className="vendor-afe-row grid grid-cols-[1fr_auto] items-center gap-3 px-3 py-2 text-xs font-semibold text-muted-foreground uppercase tracking-wide">
                 <span>{t("vendorCatalog.afeModal.siteHeader")}</span>

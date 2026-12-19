@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./bulk-employee-login": "./src/bulk-employee-login.ts",
     "./catalog-profile": "./src/catalog-profile.ts",
     "./profile-status": "./src/profile-status.ts",
     "./profile-licenses": "./src/profile-licenses.ts",

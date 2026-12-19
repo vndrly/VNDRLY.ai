@@ -52,7 +52,7 @@ const Partners = lazy(() => import("@/pages/partners"));
 const PartnerDetail = lazy(() => import("@/pages/partner-detail"));
 const Vendors = lazy(() => import("@/pages/vendors"));
 const VendorDetail = lazy(() => import("@/pages/vendor-detail"));
-const FieldEmployees = lazy(() => import("@/pages/field-employees"));
+const FieldEmployees = lazy(() => import("@/pages/employees"));
 const FieldEmployeeDetail = lazy(() => import("@/pages/field-employee-detail"));
 const GateLocations = lazy(() => import("@/pages/gate-locations"));
 const SiteLocationDetail = lazy(() => import("@/pages/site-location-detail"));
@@ -219,6 +219,7 @@ function AdminRoutes() {
         <Route path="/partners/:id">{(params) => <div className="current-theme-page current-theme-legacy"><PartnerDetail id={parseInt(params.id)} /></div>}</Route>
         <Route path="/vendors"><div className="current-theme-page current-theme-legacy"><Vendors /></div></Route>
         <Route path="/vendors/:id">{(params) => <VendorDetail id={parseInt(params.id)} />}</Route>
+        <Route path="/employees" component={FieldEmployees} />
         <Route path="/field-employees" component={FieldEmployees} />
         <Route path="/field-employees/:id">{(params) => <div className="current-theme-page current-theme-legacy"><FieldEmployeeDetail id={parseInt(params.id)} /></div>}</Route>
         <Route path="/mapping"><div className="current-theme-page current-theme-legacy"><GateLocations /></div></Route>

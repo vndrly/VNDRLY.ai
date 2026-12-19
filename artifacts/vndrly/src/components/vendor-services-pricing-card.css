@@ -1,0 +1,21 @@
+.vendor-services-pricing-card [data-slot="card-title"] {
+  font-family: Inter, sans-serif;
+  font-size: 17px !important;
+  font-weight: 700 !important;
+  line-height: 22px !important;
+}
+.vendor-services-pricing-card [data-slot="card-title"] svg { width: 20px; height: 20px; flex-shrink: 0; }
+.vendor-services-pricing-card .vendor-mini-card-button {
+  box-sizing: border-box;
+  height: 32px;
+  min-height: 32px;
+  max-height: 32px;
+  padding: 0 10px;
+  font: 400 12px/16px Inter, sans-serif;
+}
+.vendor-partner-group > summary { display: flex; align-items: center; gap: 8px; min-height: 36px; cursor: pointer; list-style: none; color: #ececec; font-size: 13px; font-weight: 600; }
+.vendor-partner-group > summary::-webkit-details-marker { display: none; }
+.vendor-partner-group > summary::before { content: "›"; color: var(--brand-primary); }
+.vendor-partner-group[open] > summary::before { transform: rotate(90deg); }
+.vendor-partner-group + .vendor-partner-group { border-top: 1px solid #3a3a3a; }
+.vendor-partner-group > summary:focus-visible { outline: 2px solid var(--brand-primary); outline-offset: 2px; border-radius: 4px; }

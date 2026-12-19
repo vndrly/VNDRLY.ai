@@ -1580,8 +1580,8 @@
   },
   "bulkLoginUpload": {
     "openButton": "Cargar Inicios de Sesión en Lote",
-    "title": "Cargar inicios de sesión de empleados de campo en lote",
-    "description": "Sube un CSV con las columnas employeeId, email, password, y opcionalmente displayName y language. Cada fila crea o actualiza el inicio de sesión del portal de campo para ese empleado.",
+    "title": "Cargar inicios de sesión de empleados en lote",
+    "description": "Sube un CSV con firstName, lastName, email, password y language.",
     "downloadTemplate": "Descargar plantilla CSV",
     "chooseFile": "Elegir archivo CSV",
     "reset": "Restablecer",
@@ -1601,9 +1601,9 @@
     "statusUpdated": "Actualizado",
     "statusError": "Error",
     "col": {
-      "employeeId": "ID del empleado",
+      "firstName": "Nombre",
       "email": "Correo electrónico",
-      "displayName": "Nombre para mostrar",
+      "lastName": "Apellido",
       "language": "Idioma",
       "status": "Estado",
       "detail": "Detalle"

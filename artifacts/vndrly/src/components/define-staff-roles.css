@@ -1,10 +1,14 @@
 .define-staff-roles { background:#242426; color:#ececec; }
-.define-staff-roles > div:first-child { display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px; }
-.define-staff-roles [data-slot="card-title"] { display:flex;align-items:center;gap:8px;margin:0; }
+.define-staff-roles > [data-slot="card-header"] { display:flex;flex-direction:row;flex-wrap:nowrap;align-items:flex-start;justify-content:space-between;gap:8px;margin:0; }
+.define-staff-roles [data-slot="card-title"] { display:flex;align-items:center;gap:8px;margin:0;min-height:0;align-self:flex-start; }
+.define-staff-roles > [data-slot="card-header"] > .sitecom-mini-button { align-self:flex-start;margin:-5.5px 0 -5.5px auto; }
 .define-staff-roles svg { color:var(--brand-primary); }
 .define-staff-roles [data-slot="card-content"] { padding:0 16px 12px; }
-.define-staff-roles details + details { margin-top:8px; }
-.define-staff-roles summary { cursor:pointer;font-size:13px;font-weight:600; }
+.define-staff-roles details + details { margin-top:0; }
+.employees-page .define-staff-roles summary { display:flex;align-items:center;gap:8px;min-height:max(var(--staffing-row-height,40px),33px);padding-block:0;cursor:pointer;list-style:none;font:400 14px/20px Inter,sans-serif; }
+.define-staff-roles summary::-webkit-details-marker { display:none; }
+.define-staff-roles summary > svg { width:20px;height:20px;flex:none; }
+html main .employees-page .define-staff-roles[data-testid="define-roles-card"] > [data-slot="card-header"] { padding-bottom:0 !important; }
 .staff-role-directory { display:flex;gap:6px 16px;flex-wrap:wrap;padding:10px 0 2px; }
 .staff-role-directory button { color:#b8b8bc;text-align:left;font-size:12px; }
 .staff-role-directory button:hover:not(:disabled) { color:var(--brand-primary); }
@@ -22,3 +26,9 @@
 .staff-role-editor .staff-role-form select { display:block;width:100%;min-width:0;min-height:40px;padding:9px 12px;border:1px solid var(--brand-primary);border-radius:8px;background:#303034;color:#ececec;font:inherit;line-height:1.4; }
 .staff-role-editor .staff-role-form select { padding-right:36px; }
 .staff-role-editor .staff-role-actions { padding-top:12px;border-top:1px solid #ffffff26; }
+
+
+
+.staff-role-editor #staff-role-existing { width:100%; }
+body:has(.employees-page) .app-select-menu.staff-role-position-menu { width:var(--radix-select-trigger-width);min-width:0;max-width:var(--radix-select-trigger-width); }
+.staff-role-position-menu [role="option"] { white-space:normal;overflow-wrap:anywhere; }

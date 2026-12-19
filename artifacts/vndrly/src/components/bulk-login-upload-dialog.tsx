@@ -1,46 +1,46 @@
 import { useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Dialog, DialogTrigger } from "@/components/ui/dialog";
-import EmployeeDialogContent from "@/components/employee-dialog-content";
+import { Dialog, DialogTrigger, DialogContent, DialogHeader, DialogTitle, DialogClose } from "@/components/ui/dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { WorkHubMiniCardButton } from "@/components/work-hub/chrome";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Upload, Download, CheckCircle2, AlertCircle, RotateCw } from "lucide-react";
 import "./bulk-login-upload-dialog.css";
+import "./gate-record-details.css";
 import { useToast } from "@/hooks/use-toast";
 import { useQueryClient } from "@tanstack/react-query";
 import { getListFieldEmployeesQueryKey } from "@workspace/api-client-react";
 import { readCsv, writeCsv } from "@/lib/csv";
 import { cn } from "@/lib/utils";
+import { BULK_EMPLOYEE_LOGIN_FIELDS, bulkEmployeeLoginRowSchema } from "@workspace/api-zod/bulk-employee-login";
 
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
 
-const TEMPLATE_HEADERS = ["employeeId", "email", "password", "displayName", "language"] as const;
+export const TEMPLATE_HEADERS = BULK_EMPLOYEE_LOGIN_FIELDS;
 const TEMPLATE_SAMPLE: ReadonlyArray<ReadonlyArray<string>> = [
-  TEMPLATE_HEADERS as unknown as string[],
-  ["123", "alice@example.com", "TempPass!2026", "Alice Rivera", "en"],
-  ["456", "bob@example.com", "TempPass!2026", "", "es"],
+  [...TEMPLATE_HEADERS],
+  ["Alice", "Rivera", "alice@example.com", "TempPass!2026", "en"],
+  ["Bob", "Smith", "bob@example.com", "TempPass!2026", "es"],
 ];
 
 type ParsedRow = {
   rowNumber: number;
-  employeeId: string;
+  firstName: string;
+  lastName: string;
   email: string;
   password: string;
-  displayName: string;
   language: string;
   parseError?: string;
 };
 
 type ServerResultRow = {
   index: number;
-  employeeId?: number;
   userId?: number;
   email?: string;
   status: "created" | "updated" | "error";
   message?: string;
-  preferredLanguage?: "en" | "es" | null;
+  preferredLanguage?: "en" | "es" | "pt" | null;
 };
 
 type ServerResponse = {
@@ -50,75 +50,29 @@ type ServerResponse = {
   results: ServerResultRow[];
 };
 
-// Map a parsed CSV header row onto the canonical field names. Accepts
-// case- and whitespace-insensitive variants and the alias "preferredLanguage"
-// for the language column (the server also accepts that key on the wire).
-function buildHeaderIndex(headerRow: string[]): Record<string, number> {
-  const idx: Record<string, number> = {};
-  for (let i = 0; i < headerRow.length; i++) {
-    const norm = headerRow[i].trim().toLowerCase().replace(/[\s_-]/g, "");
-    if (norm === "employeeid") idx.employeeId = i;
-    else if (norm === "email") idx.email = i;
-    else if (norm === "password") idx.password = i;
-    else if (norm === "displayname" || norm === "name") idx.displayName = i;
-    else if (norm === "language" || norm === "preferredlanguage" || norm === "lang") idx.language = i;
+export function parseBulkLoginCsv(text: string): { rows: ParsedRow[]; fileError: string | null } {
+  const matrix = readCsv(text.replace(/^\uFEFF/, ""));
+  if (!matrix.length) return { rows: [], fileError: "CSV is empty" };
+  const normalize = (value: string) => value.trim().toLowerCase().replace(/[\s_-]/g, "");
+  const headers = matrix[0].map(normalize);
+  if (headers.length !== TEMPLATE_HEADERS.length || new Set(headers).size !== TEMPLATE_HEADERS.length ||
+      TEMPLATE_HEADERS.some(field => !headers.includes(normalize(field)))) {
+    return { rows: [], fileError: "CSV must contain exactly firstName, lastName, email, password, and language" };
   }
-  return idx;
-}
-
-export function parseBulkLoginCsv(text: string): {
-  rows: ParsedRow[];
-  fileError: string | null;
-} {
-  // Strip UTF-8 BOM if present so the very first header doesn't end up
-  // matching as `\uFEFFemployeeId`.
-  const cleaned = text.replace(/^\uFEFF/, "");
-  const matrix = readCsv(cleaned);
-  if (matrix.length === 0) {
-    return { rows: [], fileError: "CSV is empty" };
+  const rows: ParsedRow[] = [];
+  for (let index = 1; index < matrix.length; index++) {
+    const cells = matrix[index];
+    if (cells.every(cell => !cell.trim())) continue;
+    const values = Object.fromEntries(TEMPLATE_HEADERS.map(field => {
+      const value = cells[headers.indexOf(normalize(field))] ?? "";
+      return [field, field === "password" ? value : value.trim()];
+    })) as Omit<ParsedRow, "rowNumber" | "parseError">;
+    values.language = values.language.toLowerCase();
+    const parsed = bulkEmployeeLoginRowSchema.safeParse(values);
+    rows.push({ rowNumber: index, ...(parsed.success ? parsed.data : values),
+      parseError: parsed.success ? undefined : parsed.error.issues[0]?.message });
   }
-  const header = matrix[0];
-  const idx = buildHeaderIndex(header);
-  const required = ["employeeId", "email", "password"] as const;
-  const missing = required.filter((k) => idx[k] === undefined);
-  if (missing.length > 0) {
-    return { rows: [], fileError: `Missing required column(s): ${missing.join(", ")}` };
-  }
-  const out: ParsedRow[] = [];
-  for (let r = 1; r < matrix.length; r++) {
-    const cells = matrix[r];
-    // Skip wholly-blank rows (CSV exports often add a trailing empty line).
-    if (cells.every((c) => c.trim() === "")) continue;
-    const get = (key: string) => {
-      const i = idx[key];
-      return i === undefined ? "" : (cells[i] ?? "").trim();
-    };
-    const employeeIdRaw = get("employeeId");
-    const email = get("email");
-    const password = get("password");
-    const displayName = get("displayName");
-    const language = get("language");
-    let parseError: string | undefined;
-    if (!employeeIdRaw || !email || !password) {
-      parseError = "employeeId, email, and password are required";
-    } else if (!/^\d+$/.test(employeeIdRaw)) {
-      parseError = "employeeId must be a whole number";
-    } else if (password.length < 8) {
-      parseError = "Password must be at least 8 characters";
-    } else if (language && !["en", "es"].includes(language.toLowerCase())) {
-      parseError = "language must be 'en' or 'es'";
-    }
-    out.push({
-      rowNumber: r,
-      employeeId: employeeIdRaw,
-      email,
-      password,
-      displayName,
-      language,
-      parseError,
-    });
-  }
-  return { rows: out, fileError: null };
+  return { rows, fileError: null };
 }
 
 type Props = {
@@ -189,11 +143,11 @@ export default function BulkLoginUploadDialog({ visible }: Props) {
     try {
       const payload = {
         rows: validRows.map((r) => ({
-          employeeId: Number(r.employeeId),
+          firstName: r.firstName,
+          lastName: r.lastName,
           email: r.email,
           password: r.password,
-          ...(r.displayName ? { displayName: r.displayName } : {}),
-          ...(r.language ? { language: r.language.toLowerCase() } : {}),
+          language: r.language,
         })),
       };
       const res = await fetch(`${BASE}/api/field-employees/bulk-login`, {
@@ -258,17 +212,18 @@ export default function BulkLoginUploadDialog({ visible }: Props) {
           {t("bulkLoginUpload.openButton", { defaultValue: "Bulk Upload Logins" })}
         </button>
       </DialogTrigger>
-      <EmployeeDialogContent
-        className="bulk-login-upload-dialog"
-        testId="dialog-bulk-login-upload"
-        title={t("bulkLoginUpload.title", { defaultValue: "Bulk Upload Field Employee Logins" })}
+      <DialogContent
+        hideClose
+        className="bulk-login-upload-dialog gate-visit-details max-w-2xl"
+        data-testid="dialog-bulk-login-upload"
+        footerContent={<DialogClose asChild><button type="button" className="vendor-mini-card-button">{t("common.cancel", { defaultValue: "Cancel" })}</button></DialogClose>}
       >
-
-        <div className="space-y-5">
+        <DialogHeader><DialogTitle><Upload aria-hidden="true" />{t("bulkLoginUpload.title", { defaultValue: "Bulk Upload Employee Logins" })}</DialogTitle></DialogHeader>
+        <div className="bulk-login-content">
           <p className="text-sm text-muted-foreground">
             {t("bulkLoginUpload.description", {
               defaultValue:
-                "Upload a CSV with columns employeeId, email, password, and optional displayName and language. Each row creates or updates the field portal login for that employee.",
+                "Upload a CSV with firstName, lastName, email, password, and language.",
             })}
           </p>
 
@@ -291,9 +246,12 @@ export default function BulkLoginUploadDialog({ visible }: Props) {
                 type="file"
                 accept=".csv,text/csv"
                 onChange={handleFileChange}
-                className="max-w-[320px]"
+                style={{ display: "none" }}
                 data-testid="input-bulk-login-csv"
               />
+              <WorkHubMiniCardButton type="button" onClick={() => fileInputRef.current?.click()} data-testid="button-choose-bulk-login-file">
+                <Upload className="w-4 h-4" />{t("bulkLoginUpload.chooseFile", { defaultValue: "Choose CSV file" })}
+              </WorkHubMiniCardButton>
               {fileName && (
                 <WorkHubMiniCardButton
                   type="button"
@@ -347,11 +305,12 @@ export default function BulkLoginUploadDialog({ visible }: Props) {
                     <TableRow>
                       <TableHead className="w-[60px]">#</TableHead>
                       <TableHead className="w-[120px]">
-                        {t("bulkLoginUpload.col.employeeId", { defaultValue: "Employee ID" })}
+                        {t("bulkLoginUpload.col.firstName", { defaultValue: "First name" })}
                       </TableHead>
+                      <TableHead>{t("bulkLoginUpload.col.lastName", { defaultValue: "Last name" })}</TableHead>
                       <TableHead>{t("bulkLoginUpload.col.email", { defaultValue: "Email" })}</TableHead>
                       <TableHead className="w-[160px]">
-                        {t("bulkLoginUpload.col.displayName", { defaultValue: "Display Name" })}
+                        {t("bulkLoginUpload.col.lastName", { defaultValue: "Last name" })}
                       </TableHead>
                       <TableHead className="w-[80px]">
                         {t("bulkLoginUpload.col.language", { defaultValue: "Language" })}
@@ -369,9 +328,9 @@ export default function BulkLoginUploadDialog({ visible }: Props) {
                         data-testid={`row-bulk-login-preview-${row.rowNumber}`}
                       >
                         <TableCell className="text-xs text-muted-foreground">{row.rowNumber}</TableCell>
-                        <TableCell className="font-mono text-xs">{row.employeeId || "-"}</TableCell>
+                        <TableCell className="font-mono text-xs">{row.firstName || "-"}</TableCell>
                         <TableCell className="text-sm">{row.email || "-"}</TableCell>
-                        <TableCell className="text-sm">{row.displayName || "-"}</TableCell>
+                        <TableCell className="text-sm">{row.lastName || "-"}</TableCell>
                         <TableCell className="text-sm uppercase">{row.language || "-"}</TableCell>
                         <TableCell>
                           {row.parseError ? (
@@ -437,8 +396,9 @@ export default function BulkLoginUploadDialog({ visible }: Props) {
                     <TableRow>
                       <TableHead className="w-[60px]">#</TableHead>
                       <TableHead className="w-[120px]">
-                        {t("bulkLoginUpload.col.employeeId", { defaultValue: "Employee ID" })}
+                        {t("bulkLoginUpload.col.firstName", { defaultValue: "First name" })}
                       </TableHead>
+                      <TableHead>{t("bulkLoginUpload.col.lastName", { defaultValue: "Last name" })}</TableHead>
                       <TableHead>{t("bulkLoginUpload.col.email", { defaultValue: "Email" })}</TableHead>
                       <TableHead className="w-[120px]">
                         {t("bulkLoginUpload.col.status", { defaultValue: "Status" })}
@@ -451,7 +411,7 @@ export default function BulkLoginUploadDialog({ visible }: Props) {
                       const sourceRow = validRowByPayloadIndex[result.index];
                       const rowNumber = sourceRow?.rowNumber ?? result.index + 1;
                       const email = result.email ?? sourceRow?.email ?? "-";
-                      const employeeId = result.employeeId ?? sourceRow?.employeeId ?? "-";
+
                       const isError = result.status === "error";
                       const isCreated = result.status === "created";
                       return (
@@ -461,7 +421,8 @@ export default function BulkLoginUploadDialog({ visible }: Props) {
                           data-testid={`row-bulk-login-result-${result.index}`}
                         >
                           <TableCell className="text-xs text-muted-foreground">{rowNumber}</TableCell>
-                          <TableCell className="font-mono text-xs">{String(employeeId)}</TableCell>
+                          <TableCell className="text-sm">{sourceRow?.firstName ?? "-"}</TableCell>
+                          <TableCell className="text-sm">{sourceRow?.lastName ?? "-"}</TableCell>
                           <TableCell className="text-sm">{email}</TableCell>
                           <TableCell>
                             <span
@@ -501,7 +462,8 @@ export default function BulkLoginUploadDialog({ visible }: Props) {
             </div>
           )}
         </div>
-      </EmployeeDialogContent>
+      </DialogContent>
     </Dialog>
   );
 }
+

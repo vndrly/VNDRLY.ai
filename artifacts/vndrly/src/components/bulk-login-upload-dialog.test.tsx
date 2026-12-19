@@ -27,83 +27,35 @@ vi.mock("@/hooks/use-brand", () => ({
 // the per-row error mapping users rely on to fix their CSV.
 
 describe("parseBulkLoginCsv", () => {
-  it("parses a basic CSV with all columns", () => {
-    const csv = [
-      "employeeId,email,password,displayName,language",
-      "12,alice@example.com,Password123,Alice,en",
-      "34,bob@example.com,Password123,,es",
-    ].join("\n");
-    const { rows, fileError } = parseBulkLoginCsv(csv);
+  const header = "firstName,lastName,email,password,language";
+  it("collects exactly the five agreed fields and preserves separate names", () => {
+    const { rows, fileError } = parseBulkLoginCsv(`${header}\nAlice,Rivera,ALICE@example.com,Password123,en`);
     expect(fileError).toBeNull();
-    expect(rows).toHaveLength(2);
-    expect(rows[0]).toMatchObject({
-      employeeId: "12",
-      email: "alice@example.com",
-      password: "Password123",
-      displayName: "Alice",
-      language: "en",
-      parseError: undefined,
-    });
-    expect(rows[1].displayName).toBe("");
-    expect(rows[1].language).toBe("es");
+    expect(rows[0]).toEqual({ rowNumber: 1, firstName: "Alice", lastName: "Rivera", email: "alice@example.com", password: "Password123", language: "en", parseError: undefined });
   });
-
-  it("flags rows missing required fields", () => {
-    const csv = "employeeId,email,password\n,foo@example.com,Password123";
-    const { rows } = parseBulkLoginCsv(csv);
-    expect(rows[0].parseError).toMatch(/required/i);
+  it.each(["employeeId,email,password,displayName,language", "firstName,lastName,email,password", `${header},employeeId`, "firstName,firstName,email,password,language"])("rejects obsolete, extra or missing columns: %s", columns => {
+    expect(parseBulkLoginCsv(`${columns}\nAlice,Rivera,alice@example.com,Password123,en`).fileError).toMatch(/exactly/);
   });
-
-  it("flags non-numeric employeeId", () => {
-    const csv = "employeeId,email,password\nabc,foo@example.com,Password123";
-    const { rows } = parseBulkLoginCsv(csv);
-    expect(rows[0].parseError).toMatch(/whole number/i);
+  it.each([
+    [",Rivera,alice@example.com,Password123,en", /First name/],
+    ["Alice,,alice@example.com,Password123,en", /Last name/],
+    ["Alice,Rivera,invalid,Password123,en", /email/i],
+    ["Alice,Rivera,alice@example.com,short,en", /8 characters/],
+    ["Alice,Rivera,alice@example.com,Password123,fr", /Language/],
+  ])("validates each required value: %s", (row, error) => {
+    expect(parseBulkLoginCsv(`${header}\n${row}`).rows[0].parseError).toMatch(error);
   });
-
-  it("flags short passwords (<8 chars)", () => {
-    const csv = "employeeId,email,password\n1,foo@example.com,short";
-    const { rows } = parseBulkLoginCsv(csv);
-    expect(rows[0].parseError).toMatch(/8 characters/);
-  });
-
-  it("flags unsupported languages", () => {
-    const csv = "employeeId,email,password,language\n1,foo@example.com,Password123,fr";
-    const { rows } = parseBulkLoginCsv(csv);
-    expect(rows[0].parseError).toMatch(/'en' or 'es'/);
-  });
-
-  it("rejects files missing required columns", () => {
-    const { rows, fileError } = parseBulkLoginCsv("employeeId,email\n1,foo@example.com");
-    expect(rows).toHaveLength(0);
-    expect(fileError).toMatch(/Missing required column/);
-    expect(fileError).toMatch(/password/);
-  });
-
-  it("rejects empty files", () => {
-    const { fileError } = parseBulkLoginCsv("");
-    expect(fileError).toMatch(/empty/i);
-  });
-
-  it("strips a UTF-8 BOM before matching headers", () => {
-    const csv = `\uFEFFemployeeId,email,password\n1,foo@example.com,Password123`;
-    const { rows, fileError } = parseBulkLoginCsv(csv);
+  it("accepts BOM, header formatting, reordered fields and language casing", () => {
+    const { rows, fileError } = parseBulkLoginCsv("\uFEFFLast Name,FIRST_NAME,EMAIL,Password,Language\nRivera,Alice,alice@example.com,Password123,ES");
     expect(fileError).toBeNull();
+    expect(rows[0]).toMatchObject({ firstName: "Alice", lastName: "Rivera", language: "es", parseError: undefined });
+  });
+  it("preserves passwords and skips empty rows", () => {
+    const { rows } = parseBulkLoginCsv(`${header}\nAlice,Rivera,alice@example.com, Password123 ,en\n,,,,\n`);
     expect(rows).toHaveLength(1);
-    expect(rows[0].parseError).toBeUndefined();
+    expect(rows[0].password).toBe(" Password123 ");
   });
-
-  it("normalises header case and accepts 'preferredLanguage' as an alias for 'language'", () => {
-    const csv = "Employee_ID,EMAIL,Password,Display Name,preferredLanguage\n1,foo@example.com,Password123,Foo,EN";
-    const { rows, fileError } = parseBulkLoginCsv(csv);
-    expect(fileError).toBeNull();
-    expect(rows[0]).toMatchObject({ employeeId: "1", language: "EN", displayName: "Foo" });
-  });
-
-  it("ignores trailing blank rows", () => {
-    const csv = "employeeId,email,password\n1,foo@example.com,Password123\n,,\n";
-    const { rows } = parseBulkLoginCsv(csv);
-    expect(rows).toHaveLength(1);
-  });
+  it("rejects empty files", () => expect(parseBulkLoginCsv("").fileError).toMatch(/empty/i));
 });
 it("uses a minicard button for the CSV template download", async () => {
   render(

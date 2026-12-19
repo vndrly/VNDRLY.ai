@@ -5,6 +5,7 @@ import { eq, and, desc, gte, lte, inArray, ne, or, sql, isNull, isNotNull } from
 import bcrypt from "bcryptjs";
 import crypto from "crypto";
 import { z } from "zod/v4";
+import { bulkEmployeeLoginRowSchema } from "@workspace/api-zod/bulk-employee-login";
 import { bindNativePushToken } from "../services/native-push-token";
 import { NativeOperationError } from "../services/native-operations-policy";
 import {
@@ -1910,138 +1911,77 @@ router.post("/field-employees/:id/login", async (req, res): Promise<void> => {
   }
 });
 
-// ── POST /api/field-employees/bulk-login — batch create/update credentials ──
-// Accepts CSV-style rows so admins can onboard many users at once.
-// Each row: { employeeId, email, password, displayName?, preferredLanguage? }
+// ── POST /api/field-employees/bulk-login — five-field staff onboarding ──
 router.post("/field-employees/bulk-login", async (req, res): Promise<void> => {
   const session = getSession(req);
   if (!session || !["admin", "vendor"].includes(session.role)) {
-    res.status(401).json({
-      code: "field.admin_or_vendor_login_required",
-      error: "field_admin_or_vendor_login_required",
-      message: "Admin or vendor login required",
-    });
+    res.status(401).json({ code: "field.admin_or_vendor_login_required", message: "Admin or vendor login required" });
     return;
   }
+  const vendorId = session.vendorId;
+  if (!vendorId) {
+    res.status(403).json({ code: "field.company_required", message: "Select a company before importing employee logins" });
+    return;
+  }
+  const authorization = await assertCanManageVendorPeople(session, vendorId);
+  if (!authorization.ok) { res.status(authorization.status).json({ message: authorization.message }); return; }
   const rows = Array.isArray(req.body?.rows) ? req.body.rows : null;
-  if (!rows || rows.length === 0) {
-    res.status(400).json({
-      code: "field.rows_required",
-      error: "field_rows_required",
-      message: "rows array is required",
-    });
+  if (!rows?.length || rows.length > 500) {
+    res.status(400).json({ code: "field.rows_required", message: "Provide between 1 and 500 rows" });
     return;
   }
-  if (rows.length > 500) {
-    res.status(400).json({
-      code: "field.rows_too_many",
-      error: "field_rows_too_many",
-      message: "rows must be 500 or fewer per request",
-    });
-    return;
+  const results: Array<{ index: number; firstName?: string; lastName?: string; email?: string; status: "created" | "updated" | "error"; message?: string; preferredLanguage?: "en" | "es" | "pt" }> = [];
+  const emails = new Map<string, number>();
+  for (const row of rows) if (typeof row?.email === "string") {
+    const email = row.email.trim().toLowerCase(); emails.set(email, (emails.get(email) ?? 0) + 1);
   }
-
-  const results: Array<{
-    index: number;
-    employeeId?: number;
-    userId?: number;
-    email?: string;
-    status: "created" | "updated" | "error";
-    message?: string;
-    preferredLanguage?: "en" | "es" | "pt" | null;
-  }> = [];
-
-  for (let i = 0; i < rows.length; i++) {
-    const row = rows[i] ?? {};
-    const employeeId = Number(row.employeeId);
-    const email = typeof row.email === "string" ? row.email.trim() : "";
-    const password = typeof row.password === "string" ? row.password : "";
-    const displayName = typeof row.displayName === "string" ? row.displayName : undefined;
-    const langRaw = row.preferredLanguage ?? row.language;
-    if (langRaw !== undefined && langRaw !== null && langRaw !== "" && normalizeLanguage(langRaw) === null) {
-      results.push({ index: i, status: "error", message: "preferredLanguage must be 'en', 'es', or 'pt'" });
-      continue;
-    }
-    const langForInsert = normalizeLanguage(langRaw);
-    const langProvided = langRaw !== undefined;
-
-    if (!Number.isFinite(employeeId) || !email || !password) {
-      results.push({ index: i, status: "error", message: "employeeId, email, and password are required" });
-      continue;
-    }
-    if (password.length < 8) {
-      results.push({ index: i, employeeId, status: "error", message: "Password must be at least 8 characters" });
-      continue;
-    }
-    const [employee] = await db
-      .select()
-      .from(vendorPeopleTable)
-      .where(and(eq(vendorPeopleTable.id, employeeId), isNull(vendorPeopleTable.deletedAt)));
-    if (!employee) {
-      results.push({ index: i, employeeId, status: "error", message: "Employee not found" });
-      continue;
-    }
-    if (session.role === "vendor" && session.vendorId !== employee.vendorId) {
-      results.push({ index: i, employeeId, status: "error", message: "Cannot manage employees outside your vendor" });
-      continue;
-    }
-    const passwordHash = bcrypt.hashSync(password, 10);
-    const finalDisplayName = displayName || `${employee.firstName} ${employee.lastName}`.trim() || email;
+  for (let index = 0; index < rows.length; index++) {
+    const parsed = bulkEmployeeLoginRowSchema.safeParse(rows[index]);
+    if (!parsed.success) { results.push({ index, status: "error", message: parsed.error.issues[0]?.message ?? "Invalid employee row" }); continue; }
+    const { firstName, lastName, email, password, language } = parsed.data;
+    if ((emails.get(email) ?? 0) > 1) { results.push({ index, email, status: "error", message: "Email appears more than once in this upload" }); continue; }
     try {
-      const result = await db.transaction(async (tx) => {
-        if (employee.userId) {
-          const [existing] = await tx.select().from(usersTable).where(eq(usersTable.id, employee.userId));
-          if (existing && existing.role !== "field_employee") {
-            throw Object.assign(new Error("Linked user is not a field_employee account"), { http: 409 });
-          }
-          const [conflict] = await tx.select({ id: usersTable.id }).from(usersTable).where(and(eq(usersTable.username, email), ne(usersTable.id, employee.userId)));
-          if (conflict) throw Object.assign(new Error("That email is already in use by another login"), { http: 409 });
-          // The (user, vendor) membership row below is the authoritative
-          // source for org assignment.
-          const updateValues: Record<string, unknown> = {
-            username: email,
-            // Mirror `username` into the `email` column so visitor
-            // notification recipient lookups stay accurate after a
-            // bulk credential refresh.
-            email,
-            passwordHash,
-            displayName: finalDisplayName,
-            role: "field_employee",
-          };
-          if (langProvided) updateValues.preferredLanguage = langForInsert;
-          await tx.update(usersTable).set(updateValues).where(eq(usersTable.id, employee.userId));
-          await ensureFieldEmployeeMembershipTx(tx, employee.userId, employee.vendorId, employeeId);
-          return { userId: employee.userId, status: "updated" as const };
+      const passwordHash = await bcrypt.hash(password, 10);
+      const status = await db.transaction(async tx => {
+        const matches = await tx.select().from(vendorPeopleTable).where(and(
+          eq(vendorPeopleTable.vendorId, vendorId),
+          sql`lower(${vendorPeopleTable.email}) = ${email}`,
+          isNull(vendorPeopleTable.deletedAt),
+        )).limit(2);
+        if (matches.length > 1) throw new Error("Multiple employee profiles use this email; resolve the duplicate before importing");
+        let employee = matches[0];
+        if (employee && !employee.isActive) throw new Error("This employee is inactive; reactivate the profile before importing");
+        const expectedRole = sessionUserRoleForVendorPerson(employee?.vendorRole ?? "field");
+        const conflicts = await tx.select({ id: usersTable.id }).from(usersTable).where(
+          sql`lower(coalesce(${usersTable.email}, ${usersTable.username})) = ${email}`,
+        );
+        if (conflicts.some(user => user.id !== employee?.userId)) throw new Error("That email is already in use by another login");
+        if (!employee) {
+          [employee] = await tx.insert(vendorPeopleTable).values({ vendorId, firstName, lastName, email, vendorRole: "field", preferredLanguage: language }).returning();
         }
-        const [conflict] = await tx.select({ id: usersTable.id }).from(usersTable).where(eq(usersTable.username, email));
-        if (conflict) throw Object.assign(new Error("That email is already in use by another login"), { http: 409 });
-        const [newUser] = await tx
-          .insert(usersTable)
-          .values({
-            username: email,
-            email,
-            passwordHash,
-            role: "field_employee",
-            displayName: finalDisplayName,
-            preferredLanguage: langForInsert,
-          })
-          .returning();
-        await tx.update(vendorPeopleTable).set({ userId: newUser.id, email }).where(eq(vendorPeopleTable.id, employeeId));
-        await ensureFieldEmployeeMembershipTx(tx, newUser.id, employee.vendorId, employeeId);
-        return { userId: newUser.id, status: "created" as const };
+        let userId = employee.userId;
+        const status = userId ? "updated" as const : "created" as const;
+        if (userId) {
+          const [existing] = await tx.select().from(usersTable).where(eq(usersTable.id, userId));
+          if (!existing || existing.role !== expectedRole) throw new Error("Linked login does not match this employee's account type");
+          await tx.update(usersTable).set({ username: email, email, passwordHash, displayName: `${firstName} ${lastName}`, preferredLanguage: language }).where(eq(usersTable.id, userId));
+        } else {
+          const [user] = await tx.insert(usersTable).values({ username: email, email, passwordHash, displayName: `${firstName} ${lastName}`, role: expectedRole, preferredLanguage: language }).returning();
+          userId = user.id;
+        }
+        await tx.update(vendorPeopleTable).set({ firstName, lastName, email, userId, preferredLanguage: language }).where(eq(vendorPeopleTable.id, employee.id));
+        if (usesFieldEmployeeLogin(employee.vendorRole)) await ensureFieldEmployeeMembershipTx(tx, userId, vendorId, employee.id);
+        else await ensureVendorPortalMembershipTx(tx, userId, vendorId, employee.id, employee.vendorRole);
+        return status;
       });
-      // The membership row is inserted by ensureFieldEmployeeMembershipTx
-      // inside the transaction above, so the user is never visible
-      // without it.
-      results.push({ index: i, employeeId, userId: result.userId, email, status: result.status, preferredLanguage: langForInsert });
-    } catch (err: any) {
-      results.push({ index: i, employeeId, status: "error", message: err.message || "Failed to save credentials" });
+      results.push({ index, firstName, lastName, email, status, preferredLanguage: language });
+    } catch (error) {
+      results.push({ index, firstName, lastName, email, status: "error", message: error instanceof Error ? error.message : "Failed to save employee login" });
     }
   }
-
-  const created = results.filter((r) => r.status === "created").length;
-  const updated = results.filter((r) => r.status === "updated").length;
-  const errors = results.filter((r) => r.status === "error").length;
+  const created = results.filter(row => row.status === "created").length;
+  const updated = results.filter(row => row.status === "updated").length;
+  const errors = results.filter(row => row.status === "error").length;
   res.status(errors === results.length ? 400 : 200).json({ created, updated, errors, results });
 });
 
