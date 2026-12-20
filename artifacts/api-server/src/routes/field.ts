@@ -26,6 +26,7 @@ import {
   vendorCrewPresetsTable,
 } from "@workspace/db";
 import { markEmployeeProfilePendingReview } from "../lib/employee-profile-review";
+import { grantsNewPositionAccess } from "../lib/staff-position-access";
 import { notifyUsers, notifyFieldEmployee } from "./notifications";
 import { removeMembership } from "../lib/membership-sync";
 import { recordTicketTransition } from "../lib/ticket-transitions";
@@ -37,6 +38,7 @@ import { mobileOfficeTicketVisibilityCondition } from "../lib/mobile-office-tick
 import { SESSION_SECRET } from "../lib/session";
 import {
   assertCanManageVendorPeople,
+  isVendorOfficeStaff,
   membershipRoleForVendorPerson,
   sessionUserRoleForVendorPerson,
   usesFieldEmployeeLogin,
@@ -819,6 +821,22 @@ router.patch("/field/me", async (req, res): Promise<void> => {
   }
   const linkedEmployee = ctx.employee;
   const employeeId = linkedEmployee.id;
+  if ("jobTitle" in updates) {
+    const [current] = await db.select({ vendorId: vendorPeopleTable.vendorId, jobTitle: vendorPeopleTable.jobTitle, roles: vendorPeopleTable.roles })
+      .from(vendorPeopleTable).where(eq(vendorPeopleTable.id, employeeId));
+    if (current && (current.jobTitle ?? null) === updates.jobTitle) {
+      // Profile forms resend every field; an unchanged title is not an edit.
+      delete updates.jobTitle;
+    } else if (current && !(await isVendorOfficeStaff(ctx.session, current.vendorId)) &&
+        await grantsNewPositionAccess(current.vendorId, current, { jobTitle: updates.jobTitle as string | null, roles: current.roles })) {
+      res.status(403).json({
+        code: "field.job_title_office_required",
+        error: "field_job_title_office_required",
+        message: "Only company office staff can assign this job title because it grants additional access",
+      });
+      return;
+    }
+  }
   if (Object.keys(updates).length > 0) {
     await db.transaction(async (tx) => {
       await tx

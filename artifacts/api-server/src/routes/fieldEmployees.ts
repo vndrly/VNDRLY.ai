@@ -9,8 +9,10 @@ import { sendResponse, sendResponseStatus } from "../lib/typed-response";
 import {
   assertCanManageVendorPeople,
   isForemanActor,
+  isVendorOfficeStaff,
   validateVendorRoleAssignment,
 } from "../lib/vendor-people-management";
+import { grantsNewPositionAccess } from "../lib/staff-position-access";
 
 import { sendValidationFailed } from "../lib/validation-error";
 const COOKIE_NAME = "vndrly_session";
@@ -380,6 +382,8 @@ router.patch("/field-employees/:id", async (req, res): Promise<void> => {
       id: fieldEmployeesTable.id,
       vendorId: fieldEmployeesTable.vendorId,
       vendorRole: fieldEmployeesTable.vendorRole,
+      jobTitle: fieldEmployeesTable.jobTitle,
+      roles: fieldEmployeesTable.roles,
       pecCertification: fieldEmployeesTable.pecCertification,
       pecExpirationDate: fieldEmployeesTable.pecExpirationDate,
     })
@@ -406,6 +410,21 @@ router.patch("/field-employees/:id", async (req, res): Promise<void> => {
   const roleCheck = await validateVendorRoleAssignment(session, target, parsed.data.vendorRole);
   if (!roleCheck.ok) {
     res.status(roleCheck.status).json({ error: roleCheck.message });
+    return;
+  }
+
+  // Foremen may edit crew records, but positions that grant access are an
+  // office decision, including on the foreman's own record.
+  const nextPositions = {
+    jobTitle: parsed.data.jobTitle === undefined ? target.jobTitle : parsed.data.jobTitle,
+    roles: parsed.data.roles ?? target.roles,
+  };
+  if (
+    (parsed.data.jobTitle !== undefined || parsed.data.roles !== undefined) &&
+    !(await isVendorOfficeStaff(session, target.vendorId)) &&
+    await grantsNewPositionAccess(target.vendorId, target, nextPositions)
+  ) {
+    res.status(403).json({ error: "Only company office staff can assign a position that grants additional access" });
     return;
   }
 

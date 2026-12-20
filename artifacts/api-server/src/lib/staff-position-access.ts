@@ -25,6 +25,22 @@ export function positionFunctions(positions: readonly string[], catalog: { entri
   return { ticketScheduling, capabilities: [...capabilities] };
 }
 
+type Positions = { jobTitle?: string | null; roles?: readonly string[] | null };
+const positionNames = ({ jobTitle, roles }: Positions) => [...(jobTitle ? [jobTitle] : []), ...(roles ?? [])];
+
+/**
+ * Positions carry authority, so people who do not manage company staff may not
+ * write one that adds access. Keeping or giving up an existing position is fine.
+ */
+export async function grantsNewPositionAccess(vendorId: number, before: Positions, after: Positions, database: Pick<typeof db, "execute"> = db) {
+  const result = await database.execute(sql`SELECT staff_role_catalog FROM vendors WHERE id = ${vendorId}`);
+  const catalog = (result.rows[0]?.staff_role_catalog ?? null) as { entries?: CatalogEntry[] } | null;
+  const held = positionFunctions(positionNames(before), catalog);
+  const next = positionFunctions(positionNames(after), catalog);
+  return (next.ticketScheduling && !held.ticketScheduling) ||
+    next.capabilities.some(capability => !held.capabilities.includes(capability));
+}
+
 /** Resolve live company-assigned positions, never a title supplied by a request. */
 export async function readStaffPositionAccess(session: SessionPayload, database: Pick<typeof db, "execute"> = db) {
   if (!session.userId || !session.vendorId || session.managedSubcontractor ||
