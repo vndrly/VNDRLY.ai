@@ -14,4 +14,5 @@ it('preserves the existing portal identities including contextual Work Hub AskV'
  expect(workspaceForPath('/work-hub/askv')).toBe('work-hub');
  expect(workspaceForPath('/work-hub/library')).toBe('university');
  expect(workspaceForPath('/billing-payroll')).toBe('admin');
+ expect(workspaceForPath('/vendor-linked-page')).toBe('admin');
 });

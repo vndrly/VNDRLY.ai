@@ -19,9 +19,9 @@ it("retains exact desired state and UUID after a dropped response and denied ret
   env.request.mockRejectedValueOnce(Error("Dropped")).mockRejectedValueOnce(Object.assign(Error("Denied"), { status: 403 })).mockImplementation((_path, options) => Promise.resolve(receipt(options)));
   render(<MessageReactions channel={channel} message={message} onSaved={async () => {}} />);
   fireEvent.click(screen.getByLabelText("React 👍"));
-  await waitFor(()=>expect((screen.getByRole("button",{name:"Retry original request"}) as HTMLButtonElement).disabled).toBe(false)); fireEvent.click(screen.getByRole("button",{name:"Retry original request"}));
+  await waitFor(()=>expect((screen.getByRole("button",{name:"Retry original request"}) as HTMLButtonElement).disabled).toBe(false)); await act(async()=>{}); fireEvent.click(screen.getByRole("button",{name:"Retry original request"}));
   await waitFor(() => expect(env.request).toHaveBeenCalledTimes(2));
-  await waitFor(()=>expect((screen.getByRole("button",{name:"Retry original request"}) as HTMLButtonElement).disabled).toBe(false));
+  await waitFor(()=>expect((screen.getByRole("button",{name:"Retry original request"}) as HTMLButtonElement).disabled).toBe(false)); await act(async()=>{});
   fireEvent.click(screen.getByRole("button",{name:"Retry original request"}));
   await waitFor(()=>expect(screen.queryByRole("button",{name:"Retry original request"})).toBeNull());
   expect(env.request.mock.calls[1]).toEqual(env.request.mock.calls[0]);

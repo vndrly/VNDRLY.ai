@@ -213,7 +213,7 @@ describe("Ask V employee reviewed save",()=>{
   });
   it("normalizes every approved string field and responsibility before the real schema parses it",async()=>{
     saved={...person,id:30,vendorRole:"office",jobTitle:"Office Staff",firstName:"  Synthetic  ",lastName:"  Person  ",email:"  existing@example.invalid  ",phone:" (405) 555-0199 ",photoUrl:"  /synthetic.png  ",roles:["  Custom responsibility  "]};savedAccess={operationalRoles:["office"],siteLocationIds:[]};
-    render(<StaffProfileDialog open vendorId={7} person={saved} onOpenChange={vi.fn()}/>);await screen.findByLabelText("First name");let result:any;await act(async()=>{result=await invoke("review");});expect(result.ok).toBe(true);expect(result.message).toContain('"photoUrl":"/synthetic.png"');expect(result.message).toContain('"Custom responsibility"');
+    render(<StaffProfileDialog open vendorId={7} person={saved} onOpenChange={vi.fn()}/>);await screen.findByLabelText("First name");await waitFor(()=>expect((screen.getByRole("button",{name:"Save Changes"}) as HTMLButtonElement).disabled).toBe(false));let result:any;await act(async()=>{result=await invoke("review");});expect(result.ok).toBe(true);expect(result.message).toContain('"photoUrl":"/synthetic.png"');expect(result.message).toContain('"Custom responsibility"');
     expect((await run(result.message.match(/confirm:[a-zA-Z0-9-]+/)![0])).ok).toBe(true);const profile=JSON.parse(writes()[0][1]!.body as string).profile;
     for(const field of ["firstName","lastName","email","phone","jobTitle","photoUrl"])expect(profile[field]).toBe(profile[field]?.trim());for(const role of profile.roles)expect(role).toBe(role.trim());expect(STAFF_PROFILE_FIELDS.parse(profile)).toEqual(profile);expect(profile.phone).toBe("4055550199");
   });
