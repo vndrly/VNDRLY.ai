@@ -460,3 +460,13 @@ it("opens the moved Hotlist panel when the dashboard uses its anchor", () => {
     window.history.replaceState(null, "", originalUrl);
   }
 });
+
+it("opens the Flagged panel through the legacy anchor", () => {
+ const originalUrl = window.location.href;
+ window.history.replaceState(null, "", "/tickets#flagged-tickets");
+ try {
+  render(<Tickets />);
+  expect(screen.getByRole("region", {name:"Flagged Tickets"})).toBeTruthy();
+  expect(document.getElementById("flagged-tickets")).toBeTruthy();
+ } finally { window.history.replaceState(null, "", originalUrl); }
+});

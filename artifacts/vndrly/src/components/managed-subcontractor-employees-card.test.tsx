@@ -8,10 +8,10 @@ vi.mock("./vendor-edit-flyout", () => ({ VendorEditFlyout: ({ children, title }:
 vi.mock("./branded-checkbox", () => ({ BrandedCheckbox: ({ checked, onCheckedChange, ...props }: any) => <input type="checkbox" checked={checked} onChange={event => onCheckedChange(event.target.checked)} {...props} /> }));
 vi.mock("./staff-enrollment-control", () => ({ default: () => <span>SEND</span> }));
 const company = { id: "org", name: "StaffGO", status: "managed", workers: [] };
-function mount(items: unknown[]) {
+function mount(items: unknown[], bodyOnly = false) {
  const fetch = vi.fn(async (_url: string, init: any) => ({ ok: true, json: async () => init.method === "GET" ? { items, sites: [{ id: 3, name: "Main Gate" }] } : company }));
  vi.stubGlobal("fetch", fetch);
- render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } })}><ManagedSubcontractorEmployeesCard vendorId={7} /></QueryClientProvider>);
+ render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } })}><ManagedSubcontractorEmployeesCard vendorId={7} bodyOnly={bodyOnly} /></QueryClientProvider>);
  return fetch;
 }
 beforeEach(() => { cleanup(); vi.clearAllMocks(); });
@@ -89,4 +89,12 @@ it('adds under the selected contractor rather than defaulting to the first compa
  fireEvent.submit(name.closest('form')!);
  await waitFor(()=>expect(fetch.mock.calls.some(([url])=>url.endsWith('/second/workers'))).toBe(true));
  expect(fetch.mock.calls.some(([url])=>url.endsWith('/org/workers'))).toBe(false);
+});
+
+it("keeps worker editing available inside the dashboard staffing row", async () => {
+ mount([company], true);
+ await waitFor(() => expect(screen.getByRole("button", {name:"Add Contract Employee"})).toBeTruthy());
+ expect(screen.queryByRole("button", {name:/^Vendor Managed/})).toBeNull();
+ fireEvent.click(screen.getByRole("button", {name:"Add Contract Employee"}));
+ expect(screen.getByLabelText("Employee name")).toBeTruthy();
 });

@@ -651,13 +651,7 @@ function EmployeeWorkspace({ staffingOnly = false }: { staffingOnly?: boolean })
           <SiteComMiniButton icon={<Plus aria-hidden="true" />} aria-label="add vendor managed" title="add vendor managed" data-askv-action="activate" data-askv-saves="false" onClick={event => { event.stopPropagation(); setContractorCompanyName(""); setContractorCompanyOpen(true); }} />
         </CardHeader>
         {expandedWorkforceGroups.vendor_managed && <CardContent className="p-0">
-          {managedContractors.isLoading ? <p className="py-2">Loading contractors…</p> : managedContractors.isError ? <p role="alert" className="py-2">Unable to load contractors.</p> : <StaffingSummaryList emptyText="No contracted employees added yet" people={vendorManagedPeople.map(worker => ({
-            id: worker.id, name: worker.name, email: worker.email.endsWith("@unenrolled.invalid") ? "" : worker.email, phone: worker.phone,
-            role: worker.role === "gate_supervisor" ? "Site Security Supervisor" : "Site Security",
-            onOpen: () => undefined,
-            enrollment: <StaffEnrollmentControl vendorId={vendorId} personKey={`worker:${worker.id}`} name={worker.name} email={worker.email} />,
-            remove: <AlertDialog><AlertDialogTrigger asChild><RemovePill aria-label={`Remove ${worker.name}`} /></AlertDialogTrigger><AlertDialogContent><AlertDialogHeader><AlertDialogTitle>Remove {worker.name}?</AlertDialogTitle><AlertDialogDescription>This ends their staffing relationship with your company and revokes its gate access. Their historical records and login for other companies are retained.</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel>Cancel</AlertDialogCancel><AlertDialogAction onClick={() => { const company = (managedContractors.data?.items ?? []).find(item => item.workers.some(person => person.id === worker.id)); if (!company) return; void fetch(`/api/vendors/${vendorId}/managed-subcontractors/${company.id}/workers/${worker.id}`, { method: "PATCH", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ status: "terminated" }) }).then(() => queryClient.invalidateQueries({ queryKey: ["vendor-managed-subcontractors", vendorId] })); }}>Remove</AlertDialogAction></AlertDialogFooter></AlertDialogContent></AlertDialog>,
-          }))} />}
+          <ManagedSubcontractorEmployeesCard vendorId={vendorId} embedded bodyOnly />
         </CardContent>}
       </section>}
       <Dialog open={contractorCompanyOpen} onOpenChange={setContractorCompanyOpen}>

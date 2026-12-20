@@ -26,12 +26,12 @@ async function request<T>(url: string, method = "GET", body?: unknown): Promise<
  const response = await fetch(url, { method, credentials: "include", ...(body === undefined ? {} : { headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }) });
  const data = await response.json(); if (!response.ok) throw new Error(data.error ?? "Unable to save contractor"); return data;
 }
-export default function ManagedSubcontractorEmployeesCard({ vendorId, embedded = false, countOnRight = false, nextSteps }: { vendorId: number; embedded?: boolean; countOnRight?: boolean; nextSteps?: { siteId: number; onSaved: (worker: Worker, companyId: string) => void; onReturn: () => void } }) {
+export default function ManagedSubcontractorEmployeesCard({ vendorId, embedded = false, countOnRight = false, bodyOnly = false, nextSteps }: { vendorId: number; embedded?: boolean; countOnRight?: boolean; bodyOnly?: boolean; nextSteps?: { siteId: number; onSaved: (worker: Worker, companyId: string) => void; onReturn: () => void } }) {
  const cache = useQueryClient(), base = `/api/vendors/${vendorId}/managed-subcontractors`;
  const query = useQuery({ queryKey: ["vendor-managed-subcontractors", vendorId], queryFn: () => request<Data>(base) });
  const { data: vendor } = useGetVendor(vendorId, { query: { enabled: !!vendorId, queryKey: getGetVendorQueryKey(vendorId) } });
  const [editor, setEditor] = useState<Editor | null>(null);
- const [expanded, setExpanded] = useState(!!nextSteps);
+ const [expanded, setExpanded] = useState(bodyOnly || !!nextSteps);
  const [expandedCompanies, setExpandedCompanies] = useState<Record<string, boolean>>({});
  const [companyEditor, setCompanyEditor] = useState(false), [companyName, setCompanyName] = useState("");
  const refresh = () => cache.invalidateQueries({ predicate: q => /managed-subcontractors|staffing|workforce|shift-plans|staff-enrollments|account-next-steps/.test(JSON.stringify(q.queryKey)) });
@@ -54,9 +54,9 @@ export default function ManagedSubcontractorEmployeesCard({ vendorId, embedded =
  const prompts: Record<string,string> = { "company-name": "Enter the actual subcontractor company supplying this worker, then save the contractor.", "worker-name": "Enter the contracted worker’s name. The employer remains the company you selected.", "site-access": "Review the worker’s authorized gate sites and select the saved site before saving.", "save-worker": "Review the Site Security role and site access, then save this contracted employee. Enrollment remains your explicit choice.", "choose-company": "Choose the actual subcontractor company. Add a worker or open an existing employee under that company.", "add-company": "Add the actual subcontractor company first; this step creates only the company." };
  useGuidedTarget({ scopeId: guidanceScope, targetId, prompt: prompts[targetId] }, !!nextSteps && !query.isPending && !query.isError && !mutation.isPending && !companyMutation.isPending, editor || companyEditor ? 100 : 30);
  const Container = embedded ? "section" : Card;
- return <Container data-guidance-scope={guidanceScope} className={embedded ? "vendor-staffing-category" : undefined} data-testid="managed-subcontractor-employees-section">
+ return <Container data-guidance-scope={guidanceScope} className={embedded ? "vendor-staffing-category" : undefined} data-testid={bodyOnly ? "managed-subcontractor-details" : "managed-subcontractor-employees-section"}>
   {nextSteps && <div className="p-3 space-y-2 text-sm"><p>Choose the worker’s actual subcontractor company, then add or open the employee. Review their Site Security role and authorized site access before saving. Enrollment invitations remain optional.</p><button type="button" className="vendor-mini-card-button" onClick={nextSteps.onReturn}>Return to Next Steps</button></div>}
-  <CardHeader className="flex flex-row flex-wrap justify-between items-center gap-2">
+  {!bodyOnly && <CardHeader className="flex flex-row flex-wrap justify-between items-center gap-2">
    <CardTitle>{countOnRight
     ? <><Users style={{ color: "var(--brand-primary)" }} />Vendor Managed</>
     : <WorkforceGroupToggle open={expanded} onToggle={() => setExpanded(value => !value)}><Users className="w-5 h-5 text-[var(--brand-primary)]" />Vendor Managed ({active.length})</WorkforceGroupToggle>}
@@ -65,7 +65,7 @@ export default function ManagedSubcontractorEmployeesCard({ vendorId, embedded =
    {countOnRight && <WorkforceGroupToggle label={`Vendor Managed (${active.length})`} open={expanded} onToggle={() => setExpanded(value => !value)}>
     ({active.length})
    </WorkforceGroupToggle>}
-  </CardHeader>
+  </CardHeader>}
   {expanded && <CardContent className="p-0">
    {query.isLoading ? <p data-loading-copy="" className="py-2">Loading contractors…</p> : query.isError ? <p role="alert" className="py-2">Unable to load contractors. <button type="button" onClick={() => void query.refetch()}>Retry</button></p> : !query.data?.items.length ? <p className="py-2 text-sm text-muted-foreground">No contracted employees added yet</p> : <div data-guidance-id="choose-company" className="pb-2">{query.data.items.map(company => <section key={company.id} className="vendor-contractor-group">
     <div className="vendor-contractor-header"><WorkforceGroupToggle open={nextSteps ? expandedCompanies[company.id] !== false : !!expandedCompanies[company.id]} onToggle={() => setExpandedCompanies(previous => ({ ...previous, [company.id]: !(nextSteps ? previous[company.id] !== false : previous[company.id]) }))}>{company.name} ({company.workers.filter(worker => worker.status === "active").length})</WorkforceGroupToggle><button type="button" className="vendor-staffing-add-link" onClick={() => openNew(company)} disabled={company.status !== "managed"}><Plus className="w-4 h-4" />Add Contract Employee</button></div>

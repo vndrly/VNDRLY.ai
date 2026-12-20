@@ -155,7 +155,8 @@ test.describe("Work Hub workspace persisted flow", () => {
       timeout: 120000,
     });
 
-    await page.goto("/work-hub?view=files");
+    await page.goto("/work-hub");
+    await page.getByRole("button", {name:"File Library",exact:true}).click();
     await expect(page.getByRole("tab", {name:"File library",exact:true})).toBeVisible();
     await page.getByRole("tab",{name:"From Channels",exact:true}).click();
     // Channel note persistence remains an API contract; the current File Library

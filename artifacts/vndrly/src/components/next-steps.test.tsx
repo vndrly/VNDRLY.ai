@@ -242,8 +242,8 @@ it("shows an empty state for successful completion and stops attention", async (
   expect(screen.getByRole("button", { name: "Next Steps, 0 available actions" }).getAttribute("data-attention")).toBe("none");
 });
 
-it("saves partner priority with a mini-card and returns to the list without the completed item", async () => {
-  mocks.location = "/vendors/4";
+it.each(["/vendors/4", "/"])("saves partner priority from %s and returns to the list without the completed item", async location => {
+  mocks.location = location;
   mocks.summary.partnerSettings = { companyId: 4, options: [{ id: 9, name: "Example Partner" }], order: [] };
   vi.mocked(fetch).mockImplementation(async (path, init) => {
     if (path === "/api/account-next-steps/partner-order") {
