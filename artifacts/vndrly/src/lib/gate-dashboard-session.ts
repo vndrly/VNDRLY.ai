@@ -7,7 +7,7 @@ export const embeddedGatePage = new URLSearchParams(window.location.search).get(
     /^\/billing-settings\/[1-9]\d*\/[1-9]\d*$/.test(window.location.pathname) ||
     window.location.pathname === "/onboarding/vendor" ||
     /^\/field-employees\/[1-9]\d*$/.test(window.location.pathname) ||
-    ["/workflows", "/", "/gate/change-over", "/gate", "/site-security", "/gate/map", "/gate/history", "/gate/shift-notes", "/personal-agreements", "/admin/billing", "/admin/payroll", "/admin/billing-payroll", "/admin/import-export"].includes(window.location.pathname));
+    ["/workflows", "/gate/vendor-dashboard-map", "/", "/gate/change-over", "/gate", "/site-security", "/gate/map", "/gate/history", "/gate/shift-notes", "/personal-agreements", "/admin/billing", "/admin/payroll", "/admin/billing-payroll", "/admin/import-export"].includes(window.location.pathname));
 export const embeddedIosGatePage = embeddedGatePage && new URLSearchParams(window.location.search).get("gateDevice") === "ios";
 export const localGatePreviewFrame = window.parent !== window && (
   location.origin === "http://localhost:5173" ||
