@@ -194,7 +194,7 @@ export function CsvImport() {
             {csv.length - 1} source rows. Only mapped fields will be uploaded
             for preview.
           </p>
-          <div className="max-h-52 overflow-auto">
+          <div className="app-scroll-table max-h-52 overflow-auto">
             <table className="w-full text-sm">
               <thead>
                 <tr>
@@ -245,7 +245,7 @@ export function CsvImport() {
             {staged.items.filter((r) => r.status === "error").length} invalid.
             Invalid and duplicate rows will be skipped.
           </p>
-          <div className="max-h-64 overflow-auto">
+          <div className="app-scroll-table max-h-64 overflow-auto">
             <table className="w-full text-sm">
               <thead>
                 <tr>

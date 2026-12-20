@@ -3,6 +3,7 @@ import * as React from "react"
 import { cn } from "@/lib/utils"
 import { CardHeadingIcon } from "./card-heading"
 import { useTranslation } from "react-i18next"
+import "./card-scroll-boundaries.css"
 
 /** Shared corner radius — outer cards, mini stat tiles, and inner sub-cards. */
 export const CARD_CORNER_CLASS = "rounded-xl"
@@ -127,6 +128,7 @@ const CardFooter = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <div
     ref={ref}
+    data-slot="card-footer"
     className={cn("flex items-center p-6 pt-0", className)}
     {...props}
   />

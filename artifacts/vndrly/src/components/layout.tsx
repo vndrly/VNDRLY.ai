@@ -117,7 +117,6 @@ function useNavItems(user: {
     { href: "/employees", label: t("nav.employees"), icon: UserCheck, key: "employees" },
     { href: "/mapping", label: t("nav.mapping"), icon: MapIcon, key: "gate-locations" },
     { href: "/tickets", label: t("nav.tracking"), icon: FileText, key: "tracking" },
-    ...(canUseOfficeNavigation(user) ? [{ href: "/admin/tasks-crews", label: "Tasks & Crews", icon: Users, key: "tasks-crews" }] : []),
     ...(canUseOfficeNavigation(user) ? [
       { href: "/admin/billing", label: "Billing / Invoicing", icon: Receipt, key: "finance" },
       { href: "/admin/payroll", label: "Payroll", icon: Wallet, key: "payroll" },
@@ -153,14 +152,10 @@ function useNavItems(user: {
   }
   if (user.role === "vendor" && user.vendorId) {
     return wrap([
-      ...baseNavItems.filter(item => item.key !== "partners").map((item) =>
-        item.href === "/vendors" ? { ...item, href: `/vendors/${user.vendorId}`, label: t("nav.vendor") } : item
-      ),
+      ...baseNavItems.filter(item => !["partners", "tracking", "gate-locations", "employees", "vendors"].includes(item.key)).flatMap((item) => item.key === "dashboard" ? [item, { href: `/analytics/vendor/${user.vendorId}`, label: t("nav.analytics"), icon: BarChart3, key: "analytics" }] : [item]),
       invoicesItem,
       statementsItem,
       reportsItem,
-      { href: "/vendor-catalog", label: t("nav.yourServices"), icon: ShoppingCart, key: "vendor-catalog" },
-      { href: `/analytics/vendor/${user.vendorId}`, label: t("nav.analytics"), icon: BarChart3, key: "analytics" },
     ]);
   }
   if (user.role === "partner" && user.partnerId) {
@@ -335,7 +330,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
     <div
       className="portal-layout"
       data-fixed-chrome={FIXED_APP_CHROME}
-      data-work-hub={inWorkHub || location === "/admin/tasks-crews"}
+      data-work-hub={inWorkHub}
       style={brandStyleVars(brand)}
     >
       <aside
@@ -435,7 +430,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         </div>
         <nav
           className="portal-sidebar-navigation"
-          data-employees-nav={location === "/field-employees" || undefined}
+          data-employees-nav={location === "/employees" || location === "/field-employees" || undefined}
         >
           {activeProduct(location)==="admin" && canUseOfficeNavigation(user) ? <>{orderPortalNavigation(portalNavItems.filter(item=>!["work-hub","gate-mode","vndrly-u","equipment-tracking","workflows"].includes(item.key)),user?.role).map(item=>{
             const Icon=item.icon;

@@ -105,3 +105,13 @@
 @container (min-width: 24rem) {
   .hub-scheduling-type-form, .hub-scheduling-window-form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+/* Shadows on this component's scroll-area headers and footers only. */
+:is(header,[data-slot="card-header"],[data-app-modal-header],[data-scroll-header],h2,h3,[class$="-header"],[class*="-header "],[class$="-heading"],[class*="-heading "],.assessment-entry-selection,.file-library-search):has(+ :is(.hub-scheduling-slots)):not(header *) { box-shadow:0 8px 10px -5px #0009; }
+:is(.hub-scheduling-slots) + :is(footer,[data-slot="card-footer"],[data-scroll-footer],[class$="-footer"],[class*="-footer "],.app-modal-actions,.modal-safe-footer,[class$="-composer"],[class*="-composer "]) { box-shadow:0 -8px 10px -5px #0009; }
+:is(.hub-scheduling-slots) > :is(header,[data-scroll-header]) { box-shadow:0 8px 10px -5px #0009; }
+:is(.hub-scheduling-slots) > :is(footer,[data-scroll-footer],.app-modal-actions) { box-shadow:0 -8px 10px -5px #0009; }
+:is(.hub-scheduling-slots) > table > thead { box-shadow:0 8px 10px -5px #0009; }
+:is(.hub-scheduling-slots) > table > tfoot { box-shadow:0 -8px 10px -5px #0009; }
+[data-slot="card"]:has(> [data-slot="card-content"]:is(:is(.hub-scheduling-slots)),> [data-slot="card-content"] > :is(div,section,ul,ol):is(.hub-scheduling-slots):not([hidden]):not(.hidden):not([style*="display: none"])) > [data-slot="card-header"] { box-shadow:0 8px 10px -5px #0009; }
+[data-slot="card"]:has(> [data-slot="card-content"]:is(:is(.hub-scheduling-slots)),> [data-slot="card-content"] > :is(div,section,ul,ol):is(.hub-scheduling-slots):not([hidden]):not(.hidden):not([style*="display: none"])) > [data-slot="card-footer"] { box-shadow:0 -8px 10px -5px #0009; }

@@ -1,0 +1,21 @@
+.training-promotion { position:relative; isolation:isolate; display:grid; grid-template-columns:minmax(0,1fr) 220px; gap:24px; margin:4px 0 16px; padding:24px; overflow:hidden; border:2px solid var(--brand-primary); border-radius:14px; background:linear-gradient(115deg,#181d20 45%,color-mix(in srgb,var(--brand-primary) 15%,#181d20)); }
+.training-promotion-copy { min-width:0; position:relative; z-index:1; }
+.training-promotion .training-promotion-eyebrow { display:flex; align-items:center; gap:8px; margin:0 0 12px; color:var(--brand-primary); font:700 11px/16px Inter,sans-serif; letter-spacing:.14em; }
+.training-promotion-eyebrow svg { width:18px; height:18px; }
+.training-promotion h3 { margin:0 0 12px; color:#fff; font:800 clamp(24px,2.8vw,34px)/1.1 Inter,sans-serif; letter-spacing:-.035em; }
+.training-promotion h3 span { color:var(--brand-primary); }
+.training-promotion .training-promotion-lead { max-width:58ch; margin:0 0 16px; color:#e0e3e5; font:400 14px/22px Inter,sans-serif; }
+.training-promotion ul { display:flex; flex-wrap:wrap; gap:10px 18px; list-style:none; margin:0 0 16px; padding:0; }
+.training-promotion li { display:flex; align-items:center; gap:6px; color:#ececec; font:600 12px/18px Inter,sans-serif; }
+.training-promotion li svg { width:16px; height:16px; flex:none; color:var(--brand-primary); }
+.training-promotion .training-promotion-options { max-width:70ch; margin:0; color:#b8c0c5; font:400 12px/19px Inter,sans-serif; }
+.training-promotion-visual { position:relative; display:flex; flex-direction:column; align-items:center; justify-content:center; min-width:0; border-left:1px solid #ffffff18; color:var(--brand-primary); background:radial-gradient(circle at center,color-mix(in srgb,var(--brand-primary) 13%,transparent),transparent 70%); }
+.training-promotion-visual::before { content:""; position:absolute; width:180px; height:180px; border:1px dashed color-mix(in srgb,var(--brand-primary) 30%,transparent); border-radius:50%; }
+.training-promotion-visual > svg:first-child { position:relative; width:100px; height:76px; stroke-width:1.4; }
+.training-promotion-visual > svg:nth-child(2) { position:relative; width:68px; height:45px; stroke-width:1.4; color:#fff; }
+.training-promotion-visual p { position:relative; margin:12px 0 0; color:#cbd3d7; text-align:center; font:600 10px/18px Inter,sans-serif; letter-spacing:.16em; }
+.training-promotion-visual strong { color:#fff; font-size:18px; letter-spacing:.12em; }
+@media(max-width:680px) { .training-promotion { grid-template-columns:minmax(0,1fr); padding:18px; gap:0; } .training-promotion-visual { display:none; } .training-promotion ul { display:grid; gap:8px; } }
+
+.library-page .training-promotion h3 { margin:0 0 12px !important; font:800 clamp(24px,2.8vw,34px)/1.1 Inter,sans-serif !important; letter-spacing:-.035em; }
+.library-page .training-promotion .training-promotion-lead { font:400 14px/22px Inter,sans-serif !important; }

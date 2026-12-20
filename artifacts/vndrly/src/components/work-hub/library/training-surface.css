@@ -1,0 +1,260 @@
+/* Final, scoped SiteCom treatment for every VNDRLY/U destination and portal.
+   Keep shared Work Hub components unchanged outside this product. */
+.library-page {
+  --training-shell:#242426;
+  --training-card:#38383d;
+  --training-hover:#303034;
+  --training-field:#303236;
+  --training-muted:#b9b9bf;
+  --training-scroll:color-mix(in srgb,#242426 85%,white 15%);
+  --training-header-shadow:0 8px 10px -5px #0009;
+  --training-footer-shadow:0 -8px 10px -5px #0009;
+  font:400 14px/20px Inter,sans-serif;
+  color:#ececec;
+  min-width:0; width:100%; max-width:100%; box-sizing:border-box;
+}
+.library-page > :not([data-app-modal-frame]) { min-width:0; max-width:100%; }
+.library-page :is(.library-catalog-controls,.library-toolbar,.augmentation-form,.augmentation-completion,.library-progress-catalog,.company-file-library) { width:100%; min-width:0; max-width:100%; }
+.library-page :is(section,article,fieldset,form,label) { min-width:0; box-sizing:border-box; }
+.library-page[hidden], .library-page [hidden] { display:none !important; }
+.library-page :is(p,li,legend,label,summary) { overflow-wrap:anywhere; }
+.library-page :is(h2,h3,[data-card-heading-title],.library-card-title),
+.library-page .training-policy-typography :is(h2,h3) {
+  margin:0; color:#ececec; font:700 17px/22px Inter,sans-serif !important;
+}
+.library-page :is([data-card-heading-title],.library-card-title) { display:flex; align-items:center; gap:8px; }
+.library-page :is(h2,h3,[data-card-heading-title],.library-card-title) > svg {
+  width:20px; height:20px; flex:none; color:var(--brand-primary);
+}
+.library-page :is(.library-inline-panel,.library-catalog-scroll-card,[data-testid=certification-program-reference],.training-policy-typography) {
+  padding:8px !important; border:2px solid var(--brand-primary); border-radius:14px;
+  background:var(--training-shell); box-shadow:0 3px 6px #0000003d;
+}
+.library-page :is([data-library-card],[data-assignment-card],.training-learner-card,.training-service-card,.training-course-guide-card),
+.library-page .library-inline-panel .repository-card,
+.library-page .company-file-library[data-training-library] [data-slot=card] {
+  padding:8px !important; border:2px solid var(--brand-primary) !important;
+  border-radius:14px !important; background:var(--training-card) !important;
+  color:#ececec; box-shadow:0 3px 6px #0000003d !important;
+}
+.library-page :is([data-library-card],[data-assignment-card],.training-learner-card,.training-service-card,.training-course-guide-card):hover,
+.library-page .library-inline-panel .repository-card:hover {
+  background:var(--training-hover) !important;
+}
+.library-page :is([data-library-card]:not(.library-catalog-scroll-card),.training-learner-card,.training-service-card,.training-course-guide-card) > * + * {
+  margin-block-start:8px;
+}
+.library-page .hub-certificates { background:transparent !important; box-shadow:none !important; }
+.library-page .library-catalog-scroll-card[data-library-card],
+.library-page .library-catalog-scroll-card[data-library-card]:hover { background:var(--training-shell) !important; }
+.library-page .hub-certificates .hub-training-group > h3 { font:700 17px/22px Inter,sans-serif; margin:8px; }
+.library-page .hub-certificates .hub-home-row {
+  min-height:32px; height:auto; padding:6px 8px; font:400 14px/20px Inter,sans-serif;
+}
+.library-page .hub-certificates .hub-home-row:hover { background:var(--training-hover); }
+.library-page .hub-certificates .hub-row-value { font:400 12px/16px Inter,sans-serif; font-variant-numeric:tabular-nums; }
+.library-page .hub-certificates .hub-panel-actions { display:flex; align-items:center; gap:8px; }
+.library-page .hub-certificates .hub-panel-actions > * { margin:0; }
+
+/* The minicard contract applies equally to nested labels and disabled actions.
+   Circular companion controls and disclosure/title buttons keep their own shape. */
+.library-page :is(.library-action,.repo-action,.vendor-mini-card-button,.app-modal-actions button,.modal-safe-footer button),
+.library-page .company-file-library[data-training-library] :is(button,a.repo-action),
+.library-page .training-policy-typography .library-action {
+  box-sizing:border-box; display:inline-flex; align-items:center; justify-content:center; gap:8px;
+  flex-shrink:0; height:32px !important; min-height:32px !important; max-height:32px !important;
+  padding:0 12px !important; border:1px solid var(--brand-primary); border-radius:7px;
+  background:var(--training-shell); color:#ececec; box-shadow:none;
+  font:400 12px/16px Inter,sans-serif !important; text-decoration:none; white-space:nowrap;
+  min-width:0; max-width:100%; overflow:hidden; text-overflow:ellipsis;
+}
+.library-page :is(.library-action,.repo-action,.vendor-mini-card-button,.app-modal-actions button) :is(span,label) {
+  min-width:0; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font:inherit !important;
+}
+.library-page :is(.library-action,.repo-action,.vendor-mini-card-button):hover:not(:disabled) {
+  background:color-mix(in srgb,var(--brand-primary) 14%,var(--training-shell));
+}
+.library-page :is(.library-action-selected,[role=tab][aria-selected=true]) {
+  background:color-mix(in srgb,var(--brand-primary) 14%,var(--training-shell)); color:var(--brand-primary);
+}
+.library-page :is(.library-action,.repo-action,.vendor-mini-card-button):disabled {
+  opacity:.45; cursor:not-allowed;
+}
+.library-page :is(.library-action,.repo-action,.vendor-mini-card-button) > svg { width:16px; height:16px; flex:none; }
+.library-page :is(button,a,summary):focus-visible { outline:2px solid var(--brand-primary); outline-offset:2px; }
+.library-page :is(.augmentation-actions,.file-library-actions,.app-modal-actions) {
+  display:flex; flex-direction:row; flex-wrap:wrap; align-items:center; gap:8px;
+}
+.library-page .app-modal-actions > * { margin:0 !important; }
+
+/* Fields follow SiteCom's single border, pill inputs/selectors and fill focus. */
+.library-page :is(input,select,textarea):not([type=checkbox]):not([type=radio]):not([type=file]):not([type=hidden]),
+.library-page .augmentation-form :is(input,select,textarea):not([type=checkbox]):not([type=radio]) {
+  box-sizing:border-box; width:100%; min-width:0; max-width:100%; min-height:40px;
+  padding:9px 12px; border:1px solid var(--brand-primary) !important;
+  border-radius:999px; background:var(--training-field); color:#ececec;
+  font:400 14px/20px Inter,sans-serif; box-shadow:none;
+}
+.library-page select { padding-inline-end:32px !important; text-overflow:ellipsis; }
+.library-page select option { background:var(--training-field); color:#ececec; }
+@supports (appearance:base-select) {
+  /* The global picker is 125% of its trigger. Training menus use the exact
+     field width, including long course titles, in the top-layer picker. */
+  .library-page select::picker(select) {
+    box-sizing:border-box; inline-size:anchor-size(width) !important;
+    min-inline-size:0 !important; max-inline-size:anchor-size(width) !important;
+    max-block-size:min(60dvh,480px); overflow-x:hidden; overflow-y:auto;
+    border:1px solid var(--brand-primary); border-radius:12px;
+    background:var(--training-field); color:#ececec;
+  }
+  .library-page select:not([multiple], [size]:not([size="1"])) option {
+    box-sizing:border-box; min-inline-size:0; max-inline-size:100%;
+    min-height:32px; padding:6px 10px; white-space:normal; overflow-wrap:anywhere;
+    font:400 14px/20px Inter,sans-serif;
+  }
+    .library-page .assessment-entry-selection > label:first-child select { anchor-name:--assessment-employee; }
+    .library-page .assessment-entry-selection > label:last-child select { anchor-name:--assessment-course; }
+    .library-page .assessment-entry-selection > label:first-child select::picker(select) { position-anchor:--assessment-employee; }
+    .library-page .assessment-entry-selection > label:last-child select::picker(select) { position-anchor:--assessment-course; }
+    .library-page .assessment-entry-selection select::picker(select) {
+      position-area:none; inset:auto;
+      top:auto; bottom:anchor(top); left:anchor(left);
+      margin-block-start:0; margin-block-end:4px;
+      position-try-fallbacks:none;
+    }
+    .library-page .assessment-entry-selection select::picker-icon { rotate:180deg; }
+}
+.library-page textarea { min-height:88px; border-radius:12px !important; resize:vertical; }
+.library-page :is(input,select,textarea):is(:focus,:focus-visible) {
+  outline:none !important; box-shadow:none !important; background-color:#3b3d40 !important;
+}
+.library-page :is(input,textarea)::placeholder { color:var(--training-muted); opacity:1; }
+.library-page :is(input,select,textarea):disabled { opacity:.55; cursor:not-allowed; }
+.library-page input:is([type=checkbox],[type=radio]) { width:16px; height:16px; flex:none; accent-color:var(--brand-primary); }
+.library-page input[type=file] { min-width:0; max-width:100%; font:400 12px/16px Inter,sans-serif; }
+.library-page input[type=file]::file-selector-button {
+  height:32px; margin-inline-end:8px; padding:0 12px; border:1px solid var(--brand-primary);
+  border-radius:7px; background:var(--training-shell); color:#ececec; font:400 12px/16px Inter,sans-serif;
+}
+.library-page label:not(.augmentation-choice):has(> :is(select,textarea,input:not([type=checkbox]):not([type=radio]))) {
+  display:grid; gap:6px; font:400 12px/16px Inter,sans-serif;
+}
+.library-page input.library-search-input { height:36px; min-height:36px; padding:6px 12px; }
+.library-page .augmentation-form fieldset {
+  padding:8px; border:1px solid #606066; border-radius:12px; background:var(--training-shell);
+}
+.library-page .augmentation-form legend { padding-inline:4px; font:400 12px/16px Inter,sans-serif; color:#ececec; }
+.library-page .augmentation-form p { margin:0; color:var(--training-muted); font:400 12px/18px Inter,sans-serif; }
+.library-page .augmentation-choice { align-items:flex-start; }
+.library-page .assessment-entry-selection { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+.library-page .assessment-list-heading { align-items:center; gap:8px; }
+.library-page .assessment-list-heading h3 { flex:1; min-width:200px; }
+.library-page .test-bank-answer { align-items:flex-end; gap:8px; }
+
+/* Lists keep header and footer shadows, with a lighter scrolling body. */
+.library-page :is(.library-progress-scroll,.library-catalog-scroll-card > [role=region]) {
+  padding:8px; background:var(--training-scroll); scrollbar-width:thin;
+  scrollbar-color:#74747c var(--training-scroll); overscroll-behavior:contain;
+}
+/* Shadows belong only to the existing scroll-area boundaries. */
+.library-page .library-catalog-scroll-card > header,
+.library-page .library-progress-catalog > h2,
+.library-page .assessment-entry-selection,
+.library-page .company-file-library[data-training-library] > .file-library-search,
+.library-page[data-app-modal-frame] [data-app-modal-header] {
+  position:relative; z-index:3; box-shadow:var(--training-header-shadow);
+}
+.library-page .library-catalog-footer,
+.library-page .company-file-library[data-training-library] .file-library-footer {
+  position:relative; z-index:3; box-shadow:var(--training-footer-shadow);
+}
+.library-page[data-app-modal-frame] [data-app-modal-header] { z-index:20; }
+.library-page .library-catalog-scroll-card > header::after,
+.library-page .library-catalog-footer::before,
+.library-page .library-progress-catalog > h2::after,
+.library-page .company-file-library[data-training-library] > .file-library-search::after,
+.library-page .company-file-library[data-training-library] .file-library-footer::before {
+  content:none;
+}
+.library-page .library-progress-scroll > p:only-child,
+.library-page .library-loading-panel {
+  margin:0; padding:16px 8px; background:var(--training-card); border-radius:8px;
+  color:var(--training-muted); font:400 14px/20px Inter,sans-serif;
+}
+.library-page .library-progress-scroll > section { gap:8px; }
+.library-page .library-progress-scroll > section > section { display:flex; flex-direction:column; gap:8px; }
+.library-page .library-catalog-footer { padding:8px; font:400 12px/16px Inter,sans-serif; }
+.library-page [data-course-actions] { flex-wrap:wrap; }
+.library-page [data-certification-heading] { align-items:center; gap:8px; }
+.library-page [data-certification-heading] :is(h1,h2,h3) { flex:1; min-width:0; }
+.library-page [data-certification-heading] button { text-align:left; white-space:normal; }
+.library-page [data-certification-progress] { font:400 12px/16px Inter,sans-serif; font-variant-numeric:tabular-nums; }
+.library-page [data-assignment-card] { flex-wrap:wrap; }
+.library-page [aria-label="Course list"] > details {
+  padding:8px; border-radius:14px; background:var(--training-card);
+  box-shadow:0 3px 6px #0000003d;
+}
+.library-page [aria-label="Course list"] > details > summary {
+  min-height:32px; padding-block:5px; font:700 17px/22px Inter,sans-serif;
+}
+.library-page [aria-label="Course list"] > details > summary > span { font:400 12px/16px Inter,sans-serif; }
+.library-page [aria-label="Course list"] > details > div { gap:8px; margin-top:8px; }
+.library-page :is(.catalog-lesson,.training-learner-card) > summary {
+  min-height:32px; padding-block:6px; font:400 14px/20px Inter,sans-serif;
+}
+.library-page .catalog-lesson-body { padding-block:8px; }
+.library-page [aria-label="Course material"] { display:flex; flex-direction:column; gap:8px; }
+.library-page .course-video-player { padding:8px; border:1px solid #606066; border-radius:12px; background:var(--training-shell); }
+.library-page .course-video-player video { display:block; width:100%; border-radius:8px; }
+.library-page progress { width:100%; height:8px; border:0; border-radius:999px; accent-color:var(--brand-primary); overflow:hidden; }
+.library-page progress::-webkit-progress-bar { background:#606066; }
+.library-page progress::-webkit-progress-value { background:var(--brand-primary); }
+.library-page [aria-label="Video watched progress report"] { display:flex; flex-direction:column; gap:8px; }
+.library-page [aria-label="Video watched progress report"] > div { overflow-x:auto; border:1px solid #606066; border-radius:8px; }
+.library-page table { width:100%; table-layout:fixed; border-collapse:collapse; font:400 12px/18px Inter,sans-serif; }
+.library-page :is(th,td) { padding:8px; text-align:left; border-bottom:1px solid #606066; overflow-wrap:anywhere; }
+.library-page th { background:var(--training-shell); font-weight:700; }
+.library-page tbody tr:last-child td { border-bottom:0; }
+.library-page tbody tr:hover { background:var(--training-hover); }
+.library-page [role=alert] { padding:8px; border-inline-start:2px solid var(--brand-primary); color:#ececec; }
+
+/* Portal roots carry library-page too, so creators and correction dialogs never
+   fall back to the unrelated repository's larger controls or padding. */
+.library-page[data-app-modal-frame] { width:600px; max-width:calc(100vw - 32px); gap:0; border-radius:14px; }
+.library-page[data-app-modal-frame] [data-testid=modal-body] {
+  display:flex; flex-direction:column; gap:12px; padding:8px;
+  background:var(--training-shell); overflow-y:auto; overscroll-behavior:contain;
+}
+.library-page[data-app-modal-frame] .app-modal-actions {
+  position:sticky; bottom:-8px; z-index:1; justify-content:flex-end;
+  margin:0 -8px -8px; padding:8px; background:var(--training-shell);
+  border-top:1px solid #414145; box-shadow:var(--training-footer-shadow);
+}
+.library-page[data-app-modal-frame] .augmentation-form > fieldset { background:var(--training-card); }
+.library-page[data-app-modal-frame] [data-slot=dialog-description] { font:400 12px/18px Inter,sans-serif; }
+.library-page[data-app-modal-frame] .modal-safe-footer:empty { display:none; }
+.library-page.assessment-creator [data-app-modal-header] > .relative {
+  align-items:flex-start; flex-wrap:nowrap; gap:8px; padding:8px;
+}
+.library-page.assessment-creator [data-testid=app-modal-header-logo] { align-self:flex-start; }
+.library-page.assessment-creator .assessment-creator-title {
+  display:flex; align-items:flex-start; justify-content:flex-start; gap:8px; margin:0;
+  text-align:left;
+}
+.library-page.assessment-creator [data-testid=app-modal-header-controls]:empty { display:none; }
+@media(max-width:600px) {
+  .library-page .assessment-entry-selection { grid-template-columns:minmax(0,1fr); }
+  .library-page .assessment-list-heading { align-items:flex-start; }
+  .library-page .assessment-list-heading .augmentation-actions { width:100%; }
+  .library-page [data-certification-heading] { flex-wrap:wrap; }
+  .library-page [data-certification-heading] :is(h1,h2,h3) { flex-basis:calc(100% - 80px); }
+  .library-page .hub-certificates .hub-row-label { white-space:normal; }
+  .library-page .test-bank-answer { flex-wrap:wrap; }
+  .library-page .test-bank-answer > label { flex-basis:calc(100% - 90px); }
+  .library-page[data-app-modal-frame] { max-width:calc(100vw - 16px); max-height:calc(100dvh - 16px); }
+}
+
+/* Certification search and ownership filters share one compact row. */
+.library-page .library-certification-filter-row { display:flex; align-items:center; gap:8px; min-width:0; }
+.library-page .library-certification-filter-row input.library-search-input { width:min(320px,calc(100% - 112px)); min-width:0; flex:0 1 320px; }
+.library-page .library-certification-filter-row > [role="group"] { margin-left:auto; display:flex; gap:8px; flex-shrink:0; }

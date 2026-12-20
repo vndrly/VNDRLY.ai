@@ -14,7 +14,7 @@ import {
   type InvoiceLineIncomeCategory,
   type LateFeeRule,
 } from "@workspace/db/schema";
-import { Save } from "lucide-react";
+import { Save, Receipt, SlidersHorizontal } from "lucide-react";
 import SphereBackButton from "@/components/sphere-back-button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -35,7 +35,10 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
-import { PngPillButton } from "@/components/png-pill-rollover";
+import { WorkHubMiniCardButton } from "@/components/work-hub/chrome";
+import { useBrand, brandStyleVars } from "@/hooks/use-brand";
+import "@/components/sitecom-surface.css";
+import "./billing-settings.css";
 import { useAuth } from "@/hooks/use-auth";
 import { useToast } from "@/hooks/use-toast";
 import { useTranslation } from "react-i18next";
@@ -147,6 +150,7 @@ export default function BillingSettingsPage({
   partnerId: number;
 }) {
   const { t } = useTranslation();
+  const brand = useBrand();
   const { user } = useAuth();
   const { toast } = useToast();
   const qc = useQueryClient();
@@ -287,9 +291,9 @@ export default function BillingSettingsPage({
   const backHref = `/vendors/${vendorId}`;
 
   return (
-    <div className="p-6 space-y-6">
-      <div className="flex items-center justify-between flex-wrap gap-3">
-        <div className="flex items-center gap-3">
+    <div className="billing-settings-page">
+      <div className="billing-settings-heading">
+        <div className="billing-settings-heading-row">
           <PageHistoryLink
             href={backHref}
             className="group inline-flex items-center"
@@ -298,6 +302,7 @@ export default function BillingSettingsPage({
           >
             <SphereBackButton size={32} />
           </PageHistoryLink>
+          <Receipt aria-hidden="true"/>
           <div>
             <h1 className="text-2xl font-semibold">
               {t("invoices.billingSettings.title")}
@@ -313,7 +318,7 @@ export default function BillingSettingsPage({
 
       <Card data-testid="card-income-category-overrides">
         <CardHeader>
-          <CardTitle className="text-base">
+          <CardTitle className="text-base"><Receipt aria-hidden="true"/>
             {t("invoices.billingSettings.overridesHeading")}
           </CardTitle>
           <p className="text-sm text-muted-foreground">
@@ -357,12 +362,12 @@ export default function BillingSettingsPage({
                           }
                         >
                           <SelectTrigger
-                            className="w-full max-w-md"
+                            className="sitecom-camera-select gate-dropdown-trigger billing-settings-select"
                             data-testid={`select-override-${lt}`}
                           >
                             <SelectValue />
                           </SelectTrigger>
-                          <SelectContent>
+                          <SelectContent className="gate-dropdown-menu sitecom-exact-width-menu billing-settings-menu" style={brandStyleVars(brand)} align="start" collisionPadding={8}>
                             <SelectItem value={USE_DEFAULT}>
                               {t("invoices.billingSettings.useDefault")}
                             </SelectItem>
@@ -395,7 +400,7 @@ export default function BillingSettingsPage({
 
       <Card data-testid="card-late-fee-rule">
         <CardHeader>
-          <CardTitle className="text-base">
+          <CardTitle className="text-base"><SlidersHorizontal aria-hidden="true"/>
             {t("invoices.billingSettings.lateFee.heading")}
           </CardTitle>
           <p className="text-sm text-muted-foreground">
@@ -423,11 +428,12 @@ export default function BillingSettingsPage({
                 >
                   <SelectTrigger
                     id="late-fee-kind"
+                    className="sitecom-camera-select gate-dropdown-trigger billing-settings-select"
                     data-testid="select-late-fee-kind"
                   >
                     <SelectValue />
                   </SelectTrigger>
-                  <SelectContent>
+                  <SelectContent className="gate-dropdown-menu sitecom-exact-width-menu billing-settings-menu" style={brandStyleVars(brand)} align="start" collisionPadding={8}>
                     <SelectItem value="none">
                       {t("invoices.billingSettings.lateFee.kind.none")}
                     </SelectItem>
@@ -518,18 +524,16 @@ export default function BillingSettingsPage({
       </Card>
 
       <div className="flex justify-end">
-        <PngPillButton
-          color="blue"
+        <WorkHubMiniCardButton
           onClick={() => save.mutate()}
           disabled={!canEdit || !dirty || save.isPending}
-          attention={canEdit && dirty && !save.isPending}
           data-testid="button-save-billing-settings"
         >
           <Save className="w-4 h-4" />
           {save.isPending
             ? t("invoices.billingSettings.saving")
             : t("invoices.billingSettings.save")}
-        </PngPillButton>
+        </WorkHubMiniCardButton>
       </div>
     </div>
   );

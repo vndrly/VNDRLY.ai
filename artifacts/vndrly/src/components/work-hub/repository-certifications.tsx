@@ -1,3 +1,7 @@
+import CourseVideoReport from "./course-video-report";
+import AugmentationForm from "./augmentation-form";
+import AugmentationCompletion from "./augmentation-completion";
+import CompanyTrainingAssessments from "./company-training-assessments";
 import StatusShield from '../status-shield';
 import { expirationShield } from '@workspace/api-zod/profile-status';
 import { useQuery } from "@tanstack/react-query";
@@ -5,20 +9,15 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { workHubRequest, isWorkHubAdmin } from "@/lib/work-hub-client";
 import { useAuth } from "@/hooks/use-auth";
 import { useState } from "react";
-import { GraduationCap, Layers, CheckCircle, Plus, ChevronRight } from "lucide-react";
+import { GraduationCap, Layers, CheckCircle, ChevronRight } from "lucide-react";
 import { useRepository } from "./repository-client";
-import {
-  RepositoryAudience,
-  emptyAudience,
-  type Audience,
-} from "./repository-audience";
-import OptionSwitch from "./library/option-switch";
 import "./repository-theme.css";
 import { formatTrainingTitle } from "@/lib/training-title";
 import TeamTrainingProgress from "./team-training-progress";
 import { trainingProgressOptions } from "@/lib/training-progress-query";
 import { trainingProgressExperimentsEnabled } from "@/lib/training-progress-experiment";
 export { formatTrainingTitle as certificateDisplayTitle } from "@/lib/training-title";
+function ProgressScroll({enabled,children}:{enabled:boolean;children:import("react").ReactNode}){return enabled?<div className="library-progress-scroll">{children}</div>:<>{children}</>;}
 function useTrainingProgress() {
   const repo = useRepository({ enabled: false });
   const progress = useQuery(trainingProgressOptions(repo.user, repo.owner));
@@ -44,9 +43,11 @@ export function TrainingCompletionTotal() {
 export function CertificationProgress({
   profile = false,
   embedded = false,
+  catalog = false,
 }: {
   profile?: boolean;
   embedded?: boolean;
+  catalog?: boolean;
 }) {
   const { repo, progress } = useTrainingProgress();
   const d = progress.data;
@@ -56,7 +57,7 @@ export function CertificationProgress({
   if (!Array.isArray(groups)) return <>{!(typeof window !== "undefined" && /^\/work-hub\/?$/.test(window.location.pathname)) && <p role="status">Saved training progress is unavailable. Refresh to try again.</p>}</>;
   if (!landing && !groups.length && !(embedded && d?.canViewTeamTraining)) return trainingProgressExperimentsEnabled ? <span hidden data-progress-personal-state={progress.isError ? "error" : progress.isFetching ? "loading" : "ready"} data-progress-team-required="false" /> : null;
   return (
-    <section className={embedded ? "vendor-repository" : "vendor-repository space-y-3"}
+    <section className={embedded ? "vendor-repository" : `vendor-repository space-y-3${catalog ? " library-progress-catalog" : ""}`}
       data-progress-personal-state={progress.isError ? "error" : progress.isFetching ? "loading" : "ready"}
       data-progress-personal-updated-at={progress.dataUpdatedAt}
       data-progress-team-required={embedded && (d?.canViewTeamTraining || landing && isWorkHubAdmin(repo.user)) ? "true" : "false"}>
@@ -64,9 +65,10 @@ export function CertificationProgress({
         <GraduationCap size={19} />
         {profile ? "My certifications" : "My training and certifications"}
       </h2>}
+      <ProgressScroll enabled={catalog}>
       {groups.map((group) => (
-        <section key={group.title} aria-label={group.title} className={embedded ? "hub-training-group" : "space-y-3"}>
-          {!profile && group.title !== "Standalone Courses" && <h3 className="font-bold">{group.title}</h3>}
+        <section key={group.title} aria-label={embedded&&group.title==="Certifications"?"Report Card":group.title} className={embedded ? "hub-training-group" : "space-y-3"}>
+          {!profile && group.title !== "Standalone Courses" && <h3 className="font-bold">{embedded&&group.title==="Certifications"?"Report Card":group.title}</h3>}
       {group.items.map((c) => (
         <details className={embedded ? "hub-training-certificate" : "repository-card space-y-2"} key={c.id}>
           <summary className={embedded ? "hub-home-row hub-training-summary" : "cursor-pointer font-bold"}>
@@ -121,7 +123,7 @@ export function CertificationProgress({
                       void repo.save({
                         action: "ack",
                         payload: {
-                          augmentationId: c.id,
+                          augmentationId: step.augmentationId??c.id,
                           documentId: step.id,
                           confirmed: true,
                         },
@@ -140,20 +142,17 @@ export function CertificationProgress({
       ))}
       {embedded && (d?.canViewTeamTraining || landing && isWorkHubAdmin(repo.user)) && <TeamTrainingProgress />}
       {repo.error && <>{!(typeof window !== "undefined" && /^\/work-hub\/?$/.test(window.location.pathname)) && <p role="alert">{repo.error}</p>}</>}
+      </ProgressScroll>
+      {catalog && <footer className="library-catalog-footer">{groups.reduce((total,group)=>total+group.items.length,0)} certifications</footer>}
     </section>
   );
 }
 export function VendorAugmented() {
   const repo = useRepository(),
     d = repo.data,
-    [editing, setEditing] = useState<string | null>(null),
-    [audience, setAudience] = useState<Audience>(emptyAudience),
-    [title, setTitle] = useState(""),
-    [base, setBase] = useState(""),
-    [courses, setCourses] = useState<string[]>([]),
-    [documents, setDocuments] = useState<string[]>([]),
-    [months, setMonths] = useState(""),
-    [source, setSource] = useState("");
+    [editing, setEditing] = useState<Record<"course"|"certification",string|null>>({course:"new",certification:"new"}),
+    [view,setView]=useState<"course"|"certification"|"assess">("course"),
+    [assessmentTarget,setAssessmentTarget]=useState("");
   if (!d) return <p>{repo.error ?? "Loading…"}</p>;
   return (
     <section className="vendor-repository space-y-3">
@@ -165,23 +164,19 @@ export function VendorAugmented() {
         VNDRLY/U requirements remain intact. Add courses and company materials
         for your people.
       </p>
-      {d.canManageTraining && (
-        <button
-          className="repo-action"
-          onClick={() => {
-            setEditing("new");
-            setTitle("");
-            setBase("");
-            setCourses([]);
-            setDocuments([]);
-            setAudience(emptyAudience);
-          }}
-        >
-          <Plus size={16} />
-          Augment a course or certification
-        </button>
-      )}
-      {d.augmentations.map((a) => (
+      <div role="tablist" aria-label="Company training" className="augmentation-actions">
+        {d.canManageTraining&&(["course","certification"] as const).map(kind=><button key={kind} type="button" role="tab" aria-selected={view===kind} aria-controls={`company-${kind}-panel`} id={`company-${kind}-tab`} className="repo-action" onClick={()=>{setView(kind);if(!editing[kind])setEditing(current=>({...current,[kind]:"new"}));}}>{kind==="course"?"Augment course":"Augment cert"}</button>)}
+        {d.canAssessTraining&&<button type="button" role="tab" aria-selected={view==="assess"} aria-controls="company-assess-panel" id="company-assess-tab" className="repo-action" onClick={()=>setView("assess")}>Assessments/Practicals</button>}
+      </div>
+      {(["course","certification"] as const).map(kind=><div key={kind} role="tabpanel" id={`company-${kind}-panel`} aria-labelledby={`company-${kind}-tab`} hidden={view!==kind}>
+      {editing[kind] && d.canManageTraining && <AugmentationForm key={editing[kind]} targetKind={kind} onCreateAssessment={(baseId)=>{setAssessmentTarget(baseId);setView("assess");}} initial={d.augmentations.find(a=>a.id===editing[kind])} onClose={()=>setEditing(current=>({...current,[kind]:null}))}/>}
+      </div>)}
+      <section hidden={view==="assess"} className="library-progress-catalog" aria-label={view==="certification"?"Augmented certifications":"Augmented courses"}>
+      <h2 className="font-bold flex gap-2"><Layers size={20}/>{view==="certification"?"Augmented certifications":"Augmented courses"}</h2>
+      <div className="library-progress-scroll space-y-3">
+      {!d.augmentations.some(a=>(a.data.targetKind??(d.courses.find(c=>c.id===a.data.baseItemId)?.kind==="bundle"?"certification":"course"))===view)&&<p>No augmented {view==="certification"?"certifications":"courses"} yet.</p>}
+
+      {d.augmentations.filter(a=>(a.data.targetKind??(d.courses.find(c=>c.id===a.data.baseItemId)?.kind==="bundle"?"certification":"course"))===view).map((a) => (
         <article className="repository-card" key={a.id}>
           <h3 className="font-bold flex gap-2">
             <Layers size={16} />
@@ -194,9 +189,10 @@ export function VendorAugmented() {
           <details>
             <summary>View augmentation</summary>
             <ul>
+              {(a.data.requirements??[]).map((part:any)=><li key={part.id}>{part.title} · {part.kind==="practical"?"Practical":part.kind==="supervisor"?"Assessor-recorded assessment":part.kind==="quiz"?"Automatic assessment":"Required material"}</li>)}
               {((a.data.courseIds as string[]) ?? []).map((id) => (
                 <li key={id}>
-                  {d.courses.find((c) => c.id === id)?.title ?? "Course"}
+                  {[...d.courses,...(d.certificationCourses??[])].find((c) => c.id === id)?.title ?? id}
                 </li>
               ))}
               {((a.data.documentIds as string[]) ?? []).map((id) => (
@@ -211,152 +207,30 @@ export function VendorAugmented() {
               ))}
             </ul>
             <p>
-              {a.data.renewalMonths
-                ? `Renewal: ${a.data.renewalMonths} months · ${a.data.renewalSource}`
-                : "No fixed renewal interval designated."}
+              Renewal: inherited from the original {a.data.targetKind==="certification"?"certification":"course"}.
             </p>
+            {(a.data.augmentationPolicy||a.data.renewalSource)&&<p>Company augmentation policy: {a.data.augmentationPolicy??a.data.renewalSource}</p>}
           </details>
           {d.canManageTraining && (
             <button
               className="repo-action"
               onClick={() => {
-                setEditing(a.id);
-                setTitle(a.data.title);
-                setBase(a.data.baseItemId);
-                setCourses(a.data.courseIds ?? []);
-                setDocuments(a.data.documentIds ?? []);
-                setAudience(a.data.audience ?? emptyAudience);
-                setMonths(
-                  a.data.renewalMonths ? String(a.data.renewalMonths) : "",
-                );
-                setSource(a.data.renewalSource ?? "");
+                const kind=a.data.targetKind??(d.courses.find(c=>c.id===a.data.baseItemId)?.kind==="bundle"?"certification":"course");
+                setEditing(current=>({...current,[kind]:a.id}));
+                setView(kind);
               }}
             >
-              Edit additions and recipients
+              Edit augmentation
             </button>
           )}
+          <AugmentationCompletion augmentation={a}/>
+          {(a.data.requirements??[]).some((part:any)=>part.kind==="video")&&<CourseVideoReport augmentationId={a.id}/>}
         </article>
       ))}
-      {editing && d.canManageTraining && (
-        <form
-          className="repository-card space-y-3"
-          onSubmit={async (e) => {
-            e.preventDefault();
-            await repo.save({
-              action: "augment",
-              version:
-                d.augmentations.find((a) => a.id === editing)?.data.version ??
-                null,
-              payload: {
-                ...(editing !== "new" ? { id: editing } : {}),
-                title,
-                baseItemId: base,
-                courseIds: courses,
-                documentIds: documents,
-                required: true,
-                renewalMonths: months ? Number(months) : null,
-                renewalSource: source,
-                audience,
-              },
-            });
-            setEditing(null);
-          }}
-        >
-          <label className="block">
-            Title
-            <input
-              required
-              className="w-full rounded border p-2"
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-            />
-          </label>
-          <label className="block">
-            VNDRLY/U course / certification
-            <select
-              required
-              className="w-full rounded border p-2"
-              value={base}
-              onChange={(e) => setBase(e.target.value)}
-            >
-              <option value="">Choose…</option>
-              {d.courses.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.title}
-                </option>
-              ))}
-            </select>
-          </label>
-          <details>
-            <summary>Additional VNDRLY/U courses</summary>
-            {d.courses
-              .filter((c) => c.id !== base)
-              .map((c) => (
-                <OptionSwitch
-                  key={c.id}
-                  label={c.title}
-                  value={courses.includes(c.id)}
-                  onChange={(on) =>
-                    setCourses(
-                      on
-                        ? [...courses, c.id]
-                        : courses.filter((id) => id !== c.id),
-                    )
-                  }
-                />
-              ))}
-          </details>
-          <RepositoryAudience
-            value={audience}
-            onChange={setAudience}
-            options={d.options}
-          />
-          <details>
-            <summary>Renewal policy and source</summary>
-            <p>
-              Use the governing source and actual duties. Practical evaluations
-              and course renewals are separate.
-            </p>
-            {d.renewalSources.map((r) => (
-              <p key={r.id}>
-                <a href={r.url} target="_blank" rel="noreferrer">
-                  {r.label}
-                </a>
-                : {r.condition}
-              </p>
-            ))}
-            <label>
-              Vendor renewal interval (months)
-              <input
-                type="number"
-                min="1"
-                max="120"
-                value={months}
-                onChange={(e) => setMonths(e.target.value)}
-              />
-            </label>
-            <label>
-              Policy/source for this interval
-              <input
-                required={!!months}
-                value={source}
-                onChange={(e) => setSource(e.target.value)}
-              />
-            </label>
-          </details>
-          <button className="repo-action" disabled={repo.pending}>
-            Save augmentation and assign
-          </button>
-          <button
-            type="button"
-            className="repo-action"
-            onClick={() => setEditing(null)}
-          >
-            Cancel
-          </button>
-        </form>
-      )}
-      <CertificationProgress />
+      </div>
+      <footer className="library-catalog-footer">{d.augmentations.filter(a=>(a.data.targetKind??(d.courses.find(c=>c.id===a.data.baseItemId)?.kind==="bundle"?"certification":"course"))===view).length} augmented {view==="certification"?"certifications":"courses"}</footer>
+      </section>
+      <div role="tabpanel" id="company-assess-panel" aria-labelledby="company-assess-tab" hidden={view!=="assess"}><CompanyTrainingAssessments initialTarget={assessmentTarget}/></div>
       {repo.error && <>{!(typeof window !== "undefined" && /^\/work-hub\/?$/.test(window.location.pathname)) && <p role="alert">{repo.error}</p>}</>}
     </section>
   );

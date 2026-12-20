@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import {
@@ -39,7 +40,11 @@ export default function ServiceAreaEditor({
   creating = false,
   disabled = false,
   onSaved,
+  companyControlsContainer,
+  companyControlsOnly = false,
 }: {
+  companyControlsContainer?: HTMLElement | null;
+  companyControlsOnly?: boolean;
   vendorId: number;
   capabilityId?: number;
   draftCache: Map<string, ServiceAreaDraft>;
@@ -131,9 +136,10 @@ export default function ServiceAreaEditor({
     Number.isFinite(current.longitude) &&
     Math.abs(current.longitude) <= 180 &&
     !(current.latitude === 0 && current.longitude === 0);
-  const companyRadius = companyDraft ?? company?.radiusMiles ?? "";
+  const wholeMiles = (value: string | undefined) => value ? String(Math.round(Number(value))) : "";
+  const companyRadius = companyDraft ?? wholeMiles(company?.radiusMiles);
   const serviceRadius =
-    serviceDraft ?? service?.radiusMiles ?? company?.radiusMiles ?? "";
+    serviceDraft ?? wholeMiles(service?.radiusMiles ?? company?.radiusMiles);
   const override = overrideDraft ?? !!service;
   const save = async (id: number | null, value: string) => {
     const radiusMiles = Number(value);
@@ -162,6 +168,32 @@ export default function ServiceAreaEditor({
       );
     }
   };
+  const companyControls = <fieldset className="catalog-service-area-controls" disabled={disabled || mutation.isPending || clear.isPending}>
+          <label className="block text-sm">
+            {t("marketplace.companyRadius")}
+            <Input
+              type="number"
+              min="1"
+              max="20000"
+              step="1"
+              value={companyRadius}
+              onChange={(e) => setCompanyDraft(e.target.value)}
+            />
+          </label>
+          <PngPillButton
+            color="blue"
+            disabled={!verified}
+            onClick={() => void save(null, companyRadius)}
+          >
+            {t("marketplace.saveCompanyCoverage")}
+          </PngPillButton>
+  </fieldset>;
+  if (companyControlsOnly) return <>
+    {base.isPending || areas.isPending ? <p role="status">{t("marketplace.loading")}</p>
+      : base.isError || areas.isError ? <p role="alert">{t("marketplace.loadError")}</p>
+      : <>{companyControls}{!verified && <p role="alert">{t("marketplace.baseInvalid")}</p>}</>}
+    {error && <p role="alert">{error}</p>}
+  </>;
   return (
     <fieldset
       className="vwin-service-area space-y-3 border rounded p-4"
@@ -189,27 +221,10 @@ export default function ServiceAreaEditor({
           </a>
           {company && (
             <p className="text-sm">
-              {t("marketplace.companyDefault", { radius: company.radiusMiles })}
+              {t("marketplace.companyDefault", { radius: wholeMiles(company.radiusMiles) })}
             </p>
           )}
-          <label className="block text-sm">
-            {t("marketplace.companyRadius")}
-            <Input
-              type="number"
-              min="0.001"
-              max="20000"
-              step="0.001"
-              value={companyRadius}
-              onChange={(e) => setCompanyDraft(e.target.value)}
-            />
-          </label>
-          <PngPillButton
-            color="blue"
-            disabled={!verified}
-            onClick={() => void save(null, companyRadius)}
-          >
-            {t("marketplace.saveCompanyCoverage")}
-          </PngPillButton>
+          {companyControlsContainer ? createPortal(companyControls, companyControlsContainer) : companyControls}
           {(capabilityId || creating) && (
             <>
               <label className="flex gap-2 text-sm items-center">
@@ -234,9 +249,9 @@ export default function ServiceAreaEditor({
                     {t("marketplace.serviceRadius")}
                     <Input
                       type="number"
-                      min="0.001"
+                      min="1"
                       max="20000"
-                      step="0.001"
+                      step="1"
                       value={serviceRadius}
                       onChange={(e) => setServiceDraft(e.target.value)}
                     />

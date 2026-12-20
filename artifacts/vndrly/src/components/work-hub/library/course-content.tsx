@@ -44,7 +44,7 @@ export default function CourseContent({body,title}:{body:string;title:string}) {
     if(line.includes('|')&&i+1<lines.length&&/^\|?\s*:?-{3,}/.test(lines[i+1].trim())) {
       const headers=cells(line);i+=2;const rows:string[][]=[];
       while(i<lines.length&&lines[i].includes('|'))rows.push(cells(lines[i++]));
-      blocks.push(<div key={key} className="overflow-x-auto"><table className="w-full text-left"><thead><tr>{headers.map((cell,j)=><th key={j} className="border-b border-white/20 p-2">{inline(cell)}</th>)}</tr></thead><tbody>{rows.map((row,j)=><tr key={j}>{row.map((cell,k)=><td key={k} className="border-b border-white/20 p-2">{inline(cell)}</td>)}</tr>)}</tbody></table></div>);continue;
+      blocks.push(<div key={key} className="app-scroll-table overflow-x-auto"><table className="w-full text-left"><thead><tr>{headers.map((cell,j)=><th key={j} className="border-b border-white/20 p-2">{inline(cell)}</th>)}</tr></thead><tbody>{rows.map((row,j)=><tr key={j}>{row.map((cell,k)=><td key={k} className="border-b border-white/20 p-2">{inline(cell)}</td>)}</tr>)}</tbody></table></div>);continue;
     }
     if(/^(?:[-*+]\s|\d+[.)]\s)/.test(line)) {
       const ordered=/^\d/.test(line),items:React.ReactNode[]=[];

@@ -122,3 +122,13 @@ button.workday-status-text { font-weight: 700 !important; }
 .gate-selector-connection-row { position:relative;justify-content:center;padding-inline:48px; }
 .gate-selector-connection-row > .gate-site-gate-select { flex:0 1 375px;max-width:375px;width:100%;margin:0; }
 .gate-selector-connection-row > .gate-connection-indicator { position:absolute;right:0;top:50%;transform:translateY(-50%);margin:0; }
+
+/* Shadows on this component's scroll-area headers and footers only. */
+:is(header,[data-slot="card-header"],[data-app-modal-header],[data-scroll-header],h2,h3,[class$="-header"],[class*="-header "],[class$="-heading"],[class*="-heading "],.assessment-entry-selection,.file-library-search):has(+ :is([data-testid="askv-top-conversation"],.askv-four-line-dialogue)):not(header *) { box-shadow:0 8px 10px -5px #0009; }
+:is([data-testid="askv-top-conversation"],.askv-four-line-dialogue) + :is(footer,[data-slot="card-footer"],[data-scroll-footer],[class$="-footer"],[class*="-footer "],.app-modal-actions,.modal-safe-footer,[class$="-composer"],[class*="-composer "]) { box-shadow:0 -8px 10px -5px #0009; }
+:is([data-testid="askv-top-conversation"],.askv-four-line-dialogue) > :is(header,[data-scroll-header]) { box-shadow:0 8px 10px -5px #0009; }
+:is([data-testid="askv-top-conversation"],.askv-four-line-dialogue) > :is(footer,[data-scroll-footer],.app-modal-actions) { box-shadow:0 -8px 10px -5px #0009; }
+:is([data-testid="askv-top-conversation"],.askv-four-line-dialogue) > table > thead { box-shadow:0 8px 10px -5px #0009; }
+:is([data-testid="askv-top-conversation"],.askv-four-line-dialogue) > table > tfoot { box-shadow:0 -8px 10px -5px #0009; }
+[data-slot="card"]:has(> [data-slot="card-content"]:is(:is([data-testid="askv-top-conversation"],.askv-four-line-dialogue)),> [data-slot="card-content"] > :is(div,section,ul,ol):is([data-testid="askv-top-conversation"],.askv-four-line-dialogue):not([hidden]):not(.hidden):not([style*="display: none"])) > [data-slot="card-header"] { box-shadow:0 8px 10px -5px #0009; }
+[data-slot="card"]:has(> [data-slot="card-content"]:is(:is([data-testid="askv-top-conversation"],.askv-four-line-dialogue)),> [data-slot="card-content"] > :is(div,section,ul,ol):is([data-testid="askv-top-conversation"],.askv-four-line-dialogue):not([hidden]):not(.hidden):not([style*="display: none"])) > [data-slot="card-footer"] { box-shadow:0 -8px 10px -5px #0009; }

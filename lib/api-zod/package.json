@@ -4,6 +4,8 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./video-progress": "./src/video-progress.ts",
+    "./augmentation": "./src/augmentation.ts",
     "./bulk-employee-login": "./src/bulk-employee-login.ts",
     "./catalog-profile": "./src/catalog-profile.ts",
     "./profile-status": "./src/profile-status.ts",

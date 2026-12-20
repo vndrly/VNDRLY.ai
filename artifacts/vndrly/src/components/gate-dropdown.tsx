@@ -16,6 +16,7 @@ export function GateDropdown({ options, value, onValueChange, className, disable
   disabled?: boolean;
   showStatus?: boolean;
   exactWidth?: boolean;
+  id?: string;
   "aria-label"?: string;
   "data-testid"?: string;
   "data-guidance-id"?: string;

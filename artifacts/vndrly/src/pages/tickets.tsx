@@ -1,3 +1,4 @@
+import { Handshake } from "lucide-react";
 import { TicketActivityCard } from "@/components/ticket-activity-card";
 import FlaggedTicketsCard from "@/components/flagged-tickets-card";
 import {useServiceEmployees,credentialMatchText} from "@/hooks/use-eligible-vendor-field-employees";
@@ -23,7 +24,7 @@ import { Switch } from "@/components/ui/switch";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Skeleton } from "@/components/ui/skeleton";
-import { ArrowUpDown, FileText, Search, Plus, RotateCcw, ChevronRight, Navigation, Layers, DollarSign, Globe, HardHat, AlertTriangle, MessageCircle, CheckSquare2, Flag, History, Users, Maximize2, Minimize2 } from "lucide-react";
+import { ArrowUpDown, FileText, Search, Plus, RotateCcw, ChevronLeft, ChevronRight, Navigation, Layers, DollarSign, Globe, HardHat, AlertTriangle, MessageCircle, CheckSquare2, Flag, History, Users, Maximize2, Minimize2, Route, Flame } from "lucide-react";
 import { translateApiError } from "@/lib/api-error";
 import { type V2Color } from "@/components/v2-color-button";
 import { PngPillButton } from "@/components/png-pill-rollover";
@@ -80,7 +81,7 @@ const SITE_RADIUS_OPTIONS: Array<{ value: string; miles: number | null }> = [
   { value: "all", miles: null },
 ];
 
-type SortKey = "ticket" | "site" | "vendor" | "fieldEmployee" | "status" | "created" | "daysWaiting";
+type SortKey = "number" | "ticket" | "site" | "vendor" | "fieldEmployee" | "status" | "created" | "daysWaiting";
 type SortDir = "asc" | "desc";
 
 type TicketsListCacheShape = { items?: unknown } | Ticket[] | null | undefined;
@@ -108,6 +109,10 @@ function patchTicketInListCache<T>(cache: T, ticketId: number, fresh: Ticket): T
 }
 
 export default function Tickets() {
+  return <TicketTrackingWorkspace />;
+}
+
+export function TicketTrackingWorkspace({ embedded = false, hotlistPanel, approvalsPanel }: { embedded?: boolean; hotlistPanel?: React.ReactNode; approvalsPanel?: React.ReactNode }) {
   const { user } = useAuth();
   const { t, i18n } = useTranslation();
   const { toast } = useToast();
@@ -150,8 +155,8 @@ export default function Tickets() {
   const [historyPage, setHistoryPage] = useState(0);
   const historyScrollRef = useRef<HTMLDivElement>(null);
 
-  const [sortKey, setSortKey] = useState<SortKey>("ticket");
-  const [sortDir, setSortDir] = useState<SortDir>("asc");
+  const [sortKey, setSortKey] = useState<SortKey>("created");
+  const [sortDir, setSortDir] = useState<SortDir>("desc");
   const apSortAppliedRef = useRef(false);
   const [form, setForm] = useState<{ siteLocationId: string; vendorId: string; workTypeIds: number[]; fieldEmployeeId: string; description: string }>({ siteLocationId: "", vendorId: "", workTypeIds: [], fieldEmployeeId: "", description: "" });
   const [creatingBatch, setCreatingBatch] = useState(false);
@@ -271,11 +276,11 @@ export default function Tickets() {
   ];
   type TicketStatus = (typeof validStatuses)[number];
   const isValidStatus = (s: string): s is TicketStatus => validStatuses.includes(s as TicketStatus);
-  const listParams: Record<string, any> = { limit: 25, offset: historyPage * 25, allHistory: true };
+  const listParams: Record<string, any> = { limit: 25, offset: historyPage * 25, allHistory: true, sortBy: sortKey, sortDir };
   if (searchQuery.trim()) listParams.search = searchQuery.trim().replace(/^#/, "");
   if (siteFilter !== "all") listParams.siteLocationId = Number(siteFilter);
-  useEffect(() => { setHistoryPage(0); }, [searchQuery, siteFilter, statusFilter, awaitingPayment]);
-  useEffect(() => { if (historyScrollRef.current) historyScrollRef.current.scrollTop = 0; }, [historyPage]);
+  useEffect(() => { setHistoryPage(0); }, [searchQuery, siteFilter, statusFilter, awaitingPayment, sortKey, sortDir]);
+  useEffect(() => { if (historyScrollRef.current) historyScrollRef.current.scrollTop = 0; }, [historyPage, sortKey, sortDir]);
   if (workflowStages.includes(statusFilter)) listParams.workflowStage = statusFilter;
   if (statusFilter === "approval_history") listParams.approvalHistory = true;
   if (statusFilter !== "all" && isValidStatus(statusFilter)) listParams.status = statusFilter;
@@ -303,31 +308,25 @@ export default function Tickets() {
   // that the gate trips.
   const [listRateLimitedState, setListRateLimitedState] = useState(false);
   const [ticketFullscreen, setTicketFullscreen] = useState(false);
-  const [ticketFace, setTicketFace] = useState<"status" | "crews" | "assignments" | "history" | "flagged" | "start">(() => {
-    if (typeof window === "undefined") return "status";
-    if (window.location.hash === "#start-new-ticket") return "start";
-    if (window.location.hash === "#work-crews") return "crews";
-    if (window.location.hash === "#flagged-tickets") return "flagged";
-    if (window.location.hash === "#all-tickets-history") return "history";
-    return "status";
-  });
+  const [ticketFace, setTicketFace] = useState<"status" | "crews" | "assignments" | "history" | "flagged" | "start" | "hotlist" | "approvals">("history");
   const ticketSummaryEnabled = Boolean(user && !isFieldEmployee && !listRateLimitedState);
   const canBuildAssignments = Boolean(user && !user.managedSubcontractor && isWorkHubAdmin(user));
   const canStartTicket = Boolean(isVendor || isPartner);
-  const shownTicketFace = ticketFace === "start" && canStartTicket ? "start" : ticketFace === "assignments" && canBuildAssignments ? "assignments" : ticketFace === "flagged" ? "flagged" : ticketFace === "crews" ? "crews" : ticketFace === "history" || isFieldEmployee ? "history" : "status";
+  const shownTicketFace = ticketFace === "approvals" && approvalsPanel ? "approvals" : ticketFace === "hotlist" && hotlistPanel ? "hotlist" : ticketFace === "start" && canStartTicket ? "start" : ticketFace === "assignments" && canBuildAssignments ? "assignments" : ticketFace === "flagged" ? "flagged" : ticketFace === "crews" ? "crews" : ticketFace === "history" || isFieldEmployee ? "history" : "status";
   const addOpen = shownTicketFace === "start";
-  const showTicketFace = (next: "crews" | "assignments" | "history" | "flagged" | "start") => {
+  const showTicketFace = (next: "approvals" | "hotlist" | "status" | "crews" | "assignments" | "history" | "flagged" | "start") => {
     if (shownTicketFace === "start") {
       setAddSiteUnavailableNotice(false);
       setAddWorkTypeUnavailableNotice(false);
     }
-    setTicketFace(shownTicketFace === next ? (isFieldEmployee ? "history" : "status") : next);
+    setTicketFace(shownTicketFace === next ? (next === "status" || next === "hotlist" || next === "approvals" || isFieldEmployee ? "history" : "status") : next);
   };
   useEffect(() => {
+    if (embedded) return;
     const hash = shownTicketFace === "history" ? "#all-tickets-history" : shownTicketFace === "flagged" ? "#flagged-tickets" : shownTicketFace === "crews" ? "#work-crews" : shownTicketFace === "start" ? "#start-new-ticket" : "";
     if (window.location.hash === hash) return;
     window.history.replaceState(null, "", `${window.location.pathname}${window.location.search}${hash}`);
-  }, [shownTicketFace]);
+  }, [shownTicketFace, embedded]);
   // Stash in a ref so SSE handlers (set up once with stable deps) and
   // the manual-refresh handler can read the latest gate state without
   // rebuilding their listeners.
@@ -1101,43 +1100,8 @@ export default function Tickets() {
     if (siteFilter !== "all") {
       result = result.filter((t) => String(t.siteLocationId) === siteFilter);
     }
-    const dir = sortDir === "asc" ? 1 : -1;
-    result.sort((a, b) => {
-      switch (sortKey) {
-        case "ticket":
-          return (new Date(b.updatedAt || b.createdAt).getTime() - new Date(a.updatedAt || a.createdAt).getTime()) * dir;
-        case "site":
-          return (a.siteName || "").localeCompare(b.siteName || "") * dir;
-        case "vendor":
-          return (a.vendorName || "").localeCompare(b.vendorName || "") * dir;
-        case "fieldEmployee":
-          return (a.fieldEmployeeName || "").localeCompare(b.fieldEmployeeName || "") * dir;
-        case "status":
-          return (a.status || "").localeCompare(b.status || "") * dir;
-        case "created":
-          return (new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()) * dir;
-        case "daysWaiting": {
-          // Task #865 — `daysWaiting` is `now - approvedAt`, so a larger
-          // daysWaiting corresponds to a SMALLER approvedAt timestamp.
-          // We invert the timestamp delta so the column behaves like a
-          // normal numeric sort: dir=desc surfaces the oldest unpaid
-          // ticket (largest daysWaiting) first, dir=asc surfaces the
-          // most recently approved one. Rows without an approvedAt
-          // always sink to the bottom regardless of direction so the AP
-          // queue never accidentally floats a not-yet-approved row.
-          const at = a.approvedAt ? new Date(a.approvedAt).getTime() : null;
-          const bt = b.approvedAt ? new Date(b.approvedAt).getTime() : null;
-          if (at == null && bt == null) return 0;
-          if (at == null) return 1;
-          if (bt == null) return -1;
-          return (bt - at) * dir;
-        }
-        default:
-          return 0;
-      }
-    });
     return result;
-  }, [tickets, searchQuery, sortKey, sortDir, siteFilter]);
+  }, [tickets, searchQuery, siteFilter]);
 
   // Task #863 — Reverse the dispersed payment for the currently-targeted
   // ticket and patch the list so the row re-renders with the new
@@ -1544,7 +1508,7 @@ export default function Tickets() {
 
   return (
     <MapViewport expanded={ticketFullscreen} onExitFullscreen={() => setTicketFullscreen(false)}>
-    <div className={`current-theme-page current-theme-legacy space-y-6 ${user?.role === "vendor" ? "vendor-workspace-page" : ""}`} data-testid="tickets-page" data-ticket-panel-fullscreen={ticketFullscreen ? "true" : undefined}>
+    <div className={`current-theme-page current-theme-legacy space-y-6 ${user?.role === "vendor" ? "vendor-workspace-page" : ""}`} data-testid="tickets-page" data-ticket-embedded={embedded ? "true" : undefined} data-ticket-face={shownTicketFace} data-ticket-panel-fullscreen={ticketFullscreen ? "true" : undefined}>
       <div className="tickets-page-heading flex flex-wrap items-start justify-between gap-x-6 gap-y-2">
         <div className="tickets-page-title flex items-start gap-3">
           <ContentPaneBackLink href="/" className="mt-0.5" />
@@ -1552,22 +1516,7 @@ export default function Tickets() {
           <div className="tickets-page-title-row flex items-center gap-2">
             <FileText aria-hidden="true" className="tickets-page-icon" />
             <h1 className="text-2xl font-bold tracking-tight" data-testid="text-page-title">{t("tickets.title")}</h1>
-            {/* Task #661 — non-blocking SSE health pill. Sits next to the
-                title so dispatchers can see at a glance whether the
-                live ticket feed is connected, reconnecting, or just
-                refreshed after a drop.
-                Task #667 — when the pill is in the offline state, the
-                dispatcher can click it to trigger an immediate list
-                refresh instead of waiting for the next poll / browser
-                reconnect. The pill briefly flips to "Refreshed" on
-                success, mirroring the gap-recovery flash. */}
-            <LiveConnectionPill
-              appearance="indicator"
-              status={listRateLimited ? "reconnecting" : liveStatus}
-              onRefresh={listRateLimited ? undefined : handleManualRefresh}
-              testId="tickets-live-connection-pill"
-            />
-          </div>
+</div>
           <p className="text-muted-foreground text-sm mt-1">{isVendor ? t("tickets.subtitleVendor", { defaultValue: "Your VNDRLY tracking numbers" }) : t("tickets.subtitleAll", { defaultValue: "All VNDRLY tracking numbers" })}</p>
           </div>
         </div>
@@ -1739,8 +1688,8 @@ export default function Tickets() {
         </div>
       )}
 
-      <DashboardTicketJourneys scope={`${user?.userId}:${user?.activeMembershipId}:${user?.role}:${user?.vendorId ?? user?.partnerId}`} enabled={ticketSummaryEnabled} openTicketsAction={canStartTicket ? <SiteComMiniButton icon={<Plus aria-hidden="true" />} aria-label="Start new ticket" title="Start new ticket" data-testid="button-start-new-ticket" onClick={() => showTicketFace("start")} /> : undefined} onOpenHistory={() => showTicketFace("history")} headerAction={<>{shownTicketFace === "start" && <SiteComMiniButton icon={<Plus aria-hidden="true" />} active aria-pressed aria-label="Show ticket status" title="Start new ticket" onClick={() => showTicketFace("start")} />}{(!canBuildAssignments || shownTicketFace === "crews") && <SiteComMiniButton icon={<Users aria-hidden="true" />} active={shownTicketFace === "crews"} aria-pressed={shownTicketFace === "crews"} aria-label={shownTicketFace === "crews" && !isFieldEmployee ? "Show ticket status" : shownTicketFace === "crews" ? "Work Crews" : "Open Work Crews"} title="Work Crews" onClick={() => showTicketFace("crews")} />}{canBuildAssignments && <SiteComMiniButton icon={<CheckSquare2 aria-hidden="true" />} active={shownTicketFace === "assignments"} aria-pressed={shownTicketFace === "assignments"} aria-label={shownTicketFace === "assignments" ? "Show ticket status" : "Open Ticket Assignment Builder"} title="Ticket Assignment Builder" onClick={() => showTicketFace("assignments")} />}<SiteComMiniButton icon={<History aria-hidden="true" />} active={shownTicketFace === "history"} aria-pressed={shownTicketFace === "history"} aria-label={shownTicketFace === "history" && !isFieldEmployee ? "Show ticket status" : shownTicketFace === "history" ? "All Tickets History" : "Open All Tickets History"} title="All Tickets History" onClick={() => showTicketFace("history")} /><SiteComMiniButton icon={<Flag aria-hidden="true" />} active={shownTicketFace === "flagged"} aria-pressed={shownTicketFace === "flagged"} aria-label={shownTicketFace === "flagged" ? "Show ticket status" : "Open Flagged Tickets"} title="Flagged Tickets" onClick={() => showTicketFace("flagged")} /><SiteComMiniButton className="sitecom-fullscreen-control" icon={ticketFullscreen ? <Minimize2 aria-hidden="true" /> : <Maximize2 aria-hidden="true" />} aria-pressed={ticketFullscreen} aria-label={ticketFullscreen ? "Exit full screen" : "Full screen"} title={ticketFullscreen ? "Exit full screen" : "Full screen"} onClick={() => setTicketFullscreen(value => !value)} />{ticketFullscreen && <AskVStatusIndicator scale={1.5} />}</>} replacementTitle={shownTicketFace === "start" ? "Start new ticket" : shownTicketFace === "crews" ? "Current work crews" : shownTicketFace === "assignments" ? "Ticket Assignment Builder" : shownTicketFace === "flagged" ? "Flagged Tickets" : "All Tickets History"} replacementIcon={shownTicketFace === "start" ? <Plus aria-hidden="true" /> : shownTicketFace === "crews" ? <Users aria-hidden="true" /> : shownTicketFace === "assignments" ? <CheckSquare2 aria-hidden="true" /> : shownTicketFace === "flagged" ? <Flag aria-hidden="true" /> : <History aria-hidden="true" />} replacement={shownTicketFace === "start" ? startTicketForm : shownTicketFace === "crews" ? <WorkCrews embedded /> : shownTicketFace === "assignments" ? <DashboardTasks embedded requireAssignment title="Ticket Assignment Builder" createLabel="Add Ticket Assignment" trailingAction={<SiteComMiniButton icon={<Users aria-hidden="true" />} aria-label="Open Work Crews" title="Work Crews" onClick={() => showTicketFace("crews")} />} /> : shownTicketFace === "flagged" ? <FlaggedTicketsCard embedded /> : shownTicketFace === "history" ? (
-      <div id="all-tickets-history" className="ticket-history-card" data-testid="card-all-tickets-history" role="region" aria-label="All Tickets History">
+      <DashboardTicketJourneys showStale={Boolean(isVendor)} titleTrailing={<LiveConnectionPill appearance="indicator" status={listRateLimited ? "reconnecting" : liveStatus} onRefresh={listRateLimited ? undefined : handleManualRefresh} testId="tickets-live-connection-pill" />} scope={`${user?.userId}:${user?.activeMembershipId}:${user?.role}:${user?.vendorId ?? user?.partnerId}`} enabled={ticketSummaryEnabled} openTicketsAction={canStartTicket ? <SiteComMiniButton icon={<Plus aria-hidden="true" />} aria-label="Start new ticket" title="Start new ticket" data-testid="button-start-new-ticket" onClick={() => showTicketFace("start")} /> : undefined} onOpenHistory={() => showTicketFace("history")} headerAction={<>{hotlistPanel && <SiteComMiniButton icon={<Flame aria-hidden="true" />} active={shownTicketFace === "hotlist"} aria-pressed={shownTicketFace === "hotlist"} aria-label={shownTicketFace === "hotlist" ? "Close Hotlist" : "Open Hotlist"} title="Hotlist" onClick={() => showTicketFace("hotlist")} />}<SiteComMiniButton icon={<Route aria-hidden="true" />} active={shownTicketFace === "status"} aria-pressed={shownTicketFace === "status"} aria-label={shownTicketFace === "status" ? "Return to Ticket history" : "Open Ticket Status"} title="Ticket Status" onClick={() => showTicketFace("status")} />{shownTicketFace === "start" && <SiteComMiniButton icon={<Plus aria-hidden="true" />} active aria-pressed aria-label="Show ticket status" title="Start new ticket" onClick={() => showTicketFace("start")} />}{(!canBuildAssignments || shownTicketFace === "crews") && <SiteComMiniButton icon={<Users aria-hidden="true" />} active={shownTicketFace === "crews"} aria-pressed={shownTicketFace === "crews"} aria-label={shownTicketFace === "crews" && !isFieldEmployee ? "Show ticket status" : shownTicketFace === "crews" ? "Work Crews" : "Open Work Crews"} title="Work Crews" onClick={() => showTicketFace("crews")} />}<SiteComMiniButton icon={<History aria-hidden="true" />} active={shownTicketFace === "history"} aria-pressed={shownTicketFace === "history"} aria-label={shownTicketFace === "history" && !isFieldEmployee ? "Show ticket status" : shownTicketFace === "history" ? "Ticket history" : "Open All Tickets History"} title="Ticket history" onClick={() => showTicketFace("history")} />{canBuildAssignments && <SiteComMiniButton icon={<CheckSquare2 aria-hidden="true" />} active={shownTicketFace === "assignments"} aria-pressed={shownTicketFace === "assignments"} aria-label={shownTicketFace === "assignments" ? "Show ticket status" : "Open Ticket Assignment Builder"} title="Ticket Assignment Builder" onClick={() => showTicketFace("assignments")} />}<SiteComMiniButton icon={<Flag aria-hidden="true" />} active={shownTicketFace === "flagged"} aria-pressed={shownTicketFace === "flagged"} aria-label={shownTicketFace === "flagged" ? "Show ticket status" : "Open Flagged Tickets"} title="Flagged Tickets" onClick={() => showTicketFace("flagged")} />{approvalsPanel && <SiteComMiniButton icon={<Handshake aria-hidden="true" />} active={shownTicketFace === "approvals"} aria-pressed={shownTicketFace === "approvals"} aria-label={shownTicketFace === "approvals" ? "Close Partner Approvals" : "Open Partner Approvals"} title="Partner Approvals" onClick={() => showTicketFace("approvals")} />}<SiteComMiniButton className="sitecom-fullscreen-control" icon={ticketFullscreen ? <Minimize2 aria-hidden="true" /> : <Maximize2 aria-hidden="true" />} aria-pressed={ticketFullscreen} aria-label={ticketFullscreen ? "Exit full screen" : "Full screen"} title={ticketFullscreen ? "Exit full screen" : "Full screen"} onClick={() => setTicketFullscreen(value => !value)} />{ticketFullscreen && <AskVStatusIndicator scale={1.5} />}</>} replacementTitle={shownTicketFace === "approvals" ? "Partner Approvals" : shownTicketFace === "hotlist" ? "Hotlist" : shownTicketFace === "start" ? "Start new ticket" : shownTicketFace === "crews" ? "Current work crews" : shownTicketFace === "assignments" ? "Ticket Assignment Builder" : shownTicketFace === "flagged" ? "Flagged Tickets" : "Ticket history"} replacementIcon={shownTicketFace === "approvals" ? <Handshake aria-hidden="true" /> : shownTicketFace === "hotlist" ? <Flame aria-hidden="true" /> : shownTicketFace === "start" ? <Plus aria-hidden="true" /> : shownTicketFace === "crews" ? <Users aria-hidden="true" /> : shownTicketFace === "assignments" ? <CheckSquare2 aria-hidden="true" /> : shownTicketFace === "flagged" ? <Flag aria-hidden="true" /> : <History aria-hidden="true" />} replacement={shownTicketFace === "approvals" ? <div className="ticket-partner-approvals-panel">{approvalsPanel}</div> : shownTicketFace === "hotlist" ? <div className="ticket-hotlist-panel">{hotlistPanel}</div> : shownTicketFace === "start" ? startTicketForm : shownTicketFace === "crews" ? <WorkCrews embedded /> : shownTicketFace === "assignments" ? <DashboardTasks embedded requireAssignment title="Ticket Assignment Builder" createLabel="Add Ticket Assignment" trailingAction={<SiteComMiniButton icon={<Users aria-hidden="true" />} aria-label="Open Work Crews" title="Work Crews" onClick={() => showTicketFace("crews")} />} /> : shownTicketFace === "flagged" ? <FlaggedTicketsCard embedded /> : shownTicketFace === "history" ? (
+      <div id="all-tickets-history" className="ticket-history-card" data-testid="card-all-tickets-history" role="region" aria-label="Ticket history">
           <div className="ticket-history-controls">
             <div className="ticket-history-search relative">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
@@ -1749,7 +1698,7 @@ export default function Tickets() {
             <div className="ticket-history-selectors">
             <Select value={siteFilter} onValueChange={setSiteFilter}>
               <SelectTrigger className="w-auto min-w-[132px]" aria-label="Site location" data-testid="select-lifecycle-filter"><SelectValue>{siteFilter === "all" ? t("tickets.locationFilterTitle") : filterSites?.find(site => String(site.id) === siteFilter)?.name}</SelectValue></SelectTrigger>
-              <SelectContent align="end" className="branded-form-select-menu" style={brandStyleVars(brand)}>
+              <SelectContent align="end" className="branded-form-select-menu ticket-history-filter-menu" style={brandStyleVars(brand)}>
                 <SelectItem value="all">{t("tickets.allLocations", { defaultValue: "All locations" })}</SelectItem>
                 {[...(filterSites ?? [])].sort((a, b) => a.name.localeCompare(b.name)).map(site => (
                   <SelectItem key={site.id} value={String(site.id)}>{site.name}</SelectItem>
@@ -1758,13 +1707,29 @@ export default function Tickets() {
             </Select>
             <Select value={statusFilter} onValueChange={setStatusFilter}>
               <SelectTrigger className="w-auto min-w-[132px]" aria-label="Ticket status" data-testid="select-status-filter"><SelectValue>{statusFilter === "all" ? t("tickets.stateFilterTitle") : stateOptions.find(opt => opt.value === statusFilter)?.label}</SelectValue></SelectTrigger>
-              <SelectContent align="end" className="branded-form-select-menu" style={brandStyleVars(brand)}>
+              <SelectContent align="end" className="branded-form-select-menu ticket-history-filter-menu" style={brandStyleVars(brand)}>
                 {stateOptions.map(opt => <SelectItem key={opt.value} value={opt.value} data-testid={`status-option-${opt.value}`}>{opt.label}</SelectItem>)}
+              </SelectContent>
+            </Select>
+            <Select value={`${sortKey}:${sortDir}`} onValueChange={value=>{const [key,direction]=value.split(":");setHistoryPage(0);setSortKey(key as SortKey);setSortDir(direction as SortDir);}}>
+              <SelectTrigger aria-label={i18n.language.startsWith("es") ? "Orden de clasificación" : "Sort order"} data-testid="select-history-sort"><SelectValue /></SelectTrigger>
+              <SelectContent align="end" className="branded-form-select-menu ticket-history-filter-menu" style={brandStyleVars(brand)}>
+                {[
+                  ["created:desc","Newest first","Más recientes primero"],
+                  ["created:asc","Oldest first","Más antiguos primero"],
+                  ["ticket:desc","Recently updated","Actualizados recientemente"],
+                  ["number:desc","Tracking number: high to low","N.º de seguimiento: mayor a menor"],
+                  ["number:asc","Tracking number: low to high","N.º de seguimiento: menor a mayor"],
+                  ["site:asc","Site name: A–Z","Sitio: A–Z"],
+                  ["site:desc","Site name: Z–A","Sitio: Z–A"],
+                  ["fieldEmployee:asc","Assigned person: A–Z","Persona asignada: A–Z"],
+                  ["fieldEmployee:desc","Assigned person: Z–A","Persona asignada: Z–A"],
+                  ...(awaitingPayment ? [["daysWaiting:desc","Longest awaiting payment","Más tiempo esperando pago"],["daysWaiting:asc","Shortest awaiting payment","Menos tiempo esperando pago"]] : []),
+                ].map(([value,en,es])=><SelectItem key={value} value={value}>{i18n.language.startsWith("es") ? es : en}</SelectItem>)}
               </SelectContent>
             </Select>
             </div>
           </div>
-          <p className="mb-2 text-xs text-muted-foreground">{t("tickets.newestFirst", {defaultValue:"Newest first"})}</p>
           {isAdmin && <Checkbox checked={allReversibleSelected ? true : someReversibleSelected ? "indeterminate" : false} onCheckedChange={toggleSelectAllReversible} aria-label={t("tickets.bulkSelectAll", {defaultValue:"Select all reversible tickets"})} data-testid="checkbox-bulk-reverse-all" />}
           <div ref={historyScrollRef} className="max-h-[min(75vh,2350px)] overflow-y-auto overscroll-contain space-y-2" data-testid="tickets-history-scroll">
             {isLoading ? <Skeleton className="h-24 w-full" /> : filteredTickets.length ? filteredTickets.map(tk => (
@@ -1817,12 +1782,10 @@ export default function Tickets() {
               </TicketActivityCard>
             )) : <p className="py-8 text-center text-muted-foreground">{t("tickets.noneFound",{defaultValue:"No tracking numbers found"})}</p>}
           </div>
-          <div className="mt-3 flex items-center justify-between gap-3 text-xs">
+          <div className="ticket-history-pagination">
+            <SiteComMiniButton icon={<ChevronLeft aria-hidden="true" />} aria-label={i18n.language.startsWith("es") ? "Página anterior" : "Previous page"} title={i18n.language.startsWith("es") ? "Página anterior" : "Previous page"} disabled={historyPage===0 || isLoading} onClick={()=>setHistoryPage(p=>Math.max(0,p-1))} />
             <span>{filteredTickets.length ? historyPage*25+1 : 0}–{historyPage*25+filteredTickets.length} / {ticketsPage?.total ?? tickets.length}</span>
-            <div className="flex gap-2">
-              <button className="hub-task-mini-card" disabled={historyPage===0 || isLoading} onClick={()=>setHistoryPage(p=>Math.max(0,p-1))}>{t("tickets.newer",{defaultValue:"Newer"})}</button>
-              <button className="hub-task-mini-card" disabled={isLoading || (historyPage+1)*25 >= (ticketsPage?.total ?? tickets.length)} onClick={()=>setHistoryPage(p=>p+1)}>{t("tickets.older",{defaultValue:"Older"})}</button>
-            </div>
+            <SiteComMiniButton icon={<ChevronRight aria-hidden="true" />} aria-label={i18n.language.startsWith("es") ? "Página siguiente" : "Next page"} title={i18n.language.startsWith("es") ? "Página siguiente" : "Next page"} disabled={isLoading || (historyPage+1)*25 >= (ticketsPage?.total ?? tickets.length)} onClick={()=>setHistoryPage(p=>p+1)} />
           </div>
       </div> ) : undefined} />
 

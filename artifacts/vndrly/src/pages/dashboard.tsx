@@ -1,9 +1,13 @@
+import VendorDashboardSection from "@/components/vendor-dashboard-section";
+import VendorPartnerRelationshipsCard from "@/components/vendor-partner-relationships-card";
+import VendorJobOfferInbox from "@/components/service-marketplace/VendorJobOfferInbox";
 import { TicketActivityCard, RecentTicketActivityScroll } from "@/components/ticket-activity-card";
 import { DashboardTicketJourneys } from "@/components/dashboard-ticket-journeys";
 import { DashboardTicketLocationCount, useDashboardTicketPanels } from "@/components/dashboard-ticket-panels";
 import { DashboardSetup } from "@/components/finish-setup-widget";
 import "./dashboard-condensed.css";
 import "./vendor-dashboard.css";
+import "./gate-locations.css";
 import { CardHeading } from "@/components/ui/card-heading";
 import {
   useGetDashboardSummary,
@@ -25,7 +29,7 @@ import {
   getListSiteLocationsQueryKey,
   getListTicketsQueryKey,
 } from "@workspace/api-client-react";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { cn } from "@/lib/utils";
 import { Card, CardContent, CardHeader, CardTitle, CARD_ICON_CLASS, CARD_ICON_ROW_CLASS, CARD_INNER_TILE_CLICKABLE_CLASS, CARD_MINI_CONTENT_CLASS, CARD_SURFACE_LINK_HOVER_CLASS, CARD_TITLE_ICON_CLASS } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -41,8 +45,6 @@ import RedButton from "@/components/red-button";
 import { PngPillButton } from "@/components/png-pill-rollover";
 import LightGreyRedButton from "@/components/light-grey-red-button";
 import { useRateLimitGate } from "@/hooks/use-rate-limit-gate";
-import HotlistSection from "@/components/hotlist-section";
-import { SafetyDashboardCard } from "@/components/safety-dashboard-card";
 import { SafetyTrainingBanner } from "@/components/safety-training-banner";
 import { PillColorLayer } from "@/components/png-pill-chrome";
 import { AssistantMetricsCard } from "@/components/assistant-metrics-card";
@@ -61,6 +63,15 @@ import { useToast } from "@/hooks/use-toast";
 import { brandImagePillSrc } from "@/components/png-pill-rollover";
 import ContentPaneBackLink from "@/components/content-pane-back-link";
 import DashboardStatCard from "@/components/dashboard-stat-card";
+
+const HotlistSection = lazy(() => import("@/components/hotlist-section"));
+const SafetyDashboardCard = lazy(() => import("@/components/safety-dashboard-card").then(module => ({ default: module.SafetyDashboardCard })));
+const VendorDashboardProfileCards = lazy(() => import("./vendor-detail").then(module => ({ default: module.VendorDashboardProfileCards })));
+const VendorStaffingCard = lazy(() => import("./employees").then(module => ({ default: module.VendorStaffingCard })));
+const VendorServiceCatalogCard = lazy(() => import("./vendor-catalog").then(module => ({ default: module.VendorServiceCatalogCard })));
+const TicketTrackingWorkspace = lazy(() => import("./tickets").then(module => ({ default: module.TicketTrackingWorkspace })));
+const GateCoverageMap = lazy(() => import("@/components/gate-coverage-map").then(module => ({ default: module.GateCoverageMap })));
+const SiteLocations = lazy(() => import("./site-locations"));
 
 // Maps a raw ticket status key to the same i18n label that the
 // tracking-page "All Status" jump list (`pages/tickets.tsx` →
@@ -139,6 +150,7 @@ function average(values: number[]): number {
 }
 
 export default function Dashboard() {
+  const { user } = useAuth();
   // Task #710 — three dashboard widgets share the `dashboard.rate_limited`
   // limiter on the server. When any of them returns 429 we park the whole
   // dashboard for the indicated Retry-After window: queries become disabled
@@ -163,7 +175,7 @@ export default function Dashboard() {
     useGetRecentActivity({
       query: {
         queryKey: getGetRecentActivityQueryKey(),
-        enabled: !rateLimitedState,
+        enabled: !rateLimitedState && user?.role !== "vendor",
         retry: sharedRetry,
       },
     });
@@ -215,7 +227,6 @@ export default function Dashboard() {
     return () => cancelAnimationFrame(frame);
   }, [summaryLoading]);
   const [, navigate] = useLocation();
-  const { user } = useAuth();
   const isPartner = user?.role === "partner";
   const isAdmin = user?.role === "admin";
   const isVendor = user?.role === "vendor";
@@ -646,7 +657,7 @@ export default function Dashboard() {
   ];
 
   const showTicketPanels = isVendor || isPartner;
-  const ticketPanelsEnabled = showTicketPanels && !rateLimitedState;
+  const ticketPanelsEnabled = isPartner && !rateLimitedState;
   const ticketPanels = useDashboardTicketPanels(
     `${user?.role}:${user?.vendorId ?? user?.partnerId}`, ticketPanelsEnabled,
   );
@@ -854,8 +865,9 @@ export default function Dashboard() {
             ))}
       </div>}
 
+      {isVendor && user?.vendorId && <VendorDashboardSection key={`Vendor Profile:${user?.userId}:${user?.activeMembershipId}`} title="Vendor Profile" icon={<Users />} minHeight={640}><VendorDashboardProfileCards id={user.vendorId} /></VendorDashboardSection>}
       <div className={cn("vendor-dashboard-summary grid grid-cols-1 gap-6", (isPartner || isVendor) && "md:grid-cols-2")}>
-        {showTicketPanels ? <DashboardTicketJourneys scope={`${user?.role}:${user?.vendorId ?? user?.partnerId}`} enabled={ticketPanelsEnabled} showStale={isVendor} headerAction={<DashboardTicketLocationCount query={ticketPanels} />} /> : <Card className="min-w-0" data-testid="card-ticket-stats">
+        {!isVendor && (showTicketPanels ? <DashboardTicketJourneys scope={`${user?.role}:${user?.vendorId ?? user?.partnerId}`} enabled={ticketPanelsEnabled} showStale={isVendor} headerAction={<DashboardTicketLocationCount query={ticketPanels} />} /> : <Card className="min-w-0" data-testid="card-ticket-stats">
           <CardHeader>
             <CardTitle className="text-lg flex items-center gap-2"><BarChart3 className={CARD_TITLE_ICON_CLASS} style={iconStyle} />{t("dashboard.trackingStatus")}</CardTitle>
           </CardHeader>
@@ -890,9 +902,11 @@ export default function Dashboard() {
               <p className="text-muted-foreground text-sm text-center py-8">{t("dashboard.noTrackingData")}</p>
             )}
           </CardContent>
-        </Card>}
-        {(isPartner || isVendor) && <SafetyDashboardCard />}
+        </Card>)}
+        {(isPartner || isVendor) && <VendorDashboardSection key={`Safety program:${user?.userId}:${user?.activeMembershipId}`} title="Safety program" icon={<ShieldAlert />} minHeight={400}><SafetyDashboardCard /></VendorDashboardSection>}
       </div>
+      {isVendor && <VendorDashboardSection key={`Staffing:${user?.userId}:${user?.activeMembershipId}`} title="Staffing" icon={<UserCheck />} minHeight={260}><VendorStaffingCard /></VendorDashboardSection>}
+      {isVendor && <VendorDashboardSection key={`Service Catalog Finder/Matcher:${user?.userId}:${user?.activeMembershipId}`} title="Service Catalog Finder/Matcher" icon={<FileText />} minHeight={640}><VendorServiceCatalogCard /></VendorDashboardSection>}
 
       {isVendor && user?.vendorId ? (
         <DashboardSetup orgType="vendor" orgId={user.vendorId} section="next-steps" />
@@ -900,9 +914,9 @@ export default function Dashboard() {
         <DashboardSetup orgType="partner" orgId={user.partnerId} section="next-steps" />
       ) : null}
 
-      <div id="hotlist">
-        <HotlistSection />
-      </div>
+      {!isVendor && <div id="hotlist">
+        <VendorDashboardSection key={`Hotlist:${user?.userId}:${user?.activeMembershipId}`} title="Hotlist" icon={<Flame />} minHeight={120}><HotlistSection /></VendorDashboardSection>
+      </div>}
 
       <SafetyTrainingBanner />
 
@@ -922,6 +936,7 @@ export default function Dashboard() {
       />
 
       <div className="grid grid-cols-1 gap-6">
+        {isVendor ? <VendorDashboardSection key={`Ticket history:${user?.userId}:${user?.activeMembershipId}`} title="Ticket history" icon={<Clock />} minHeight="calc(100dvh - 240px)"><TicketTrackingWorkspace embedded approvalsPanel={user?.vendorId ? <div className="vendor-profile-page"><VendorPartnerRelationshipsCard vendorId={user.vendorId} /></div> : undefined} hotlistPanel={<><VendorDashboardSection key={`Hotlist:${user?.userId}:${user?.activeMembershipId}`} title="Hotlist" icon={<Flame />} minHeight={120}><HotlistSection /></VendorDashboardSection>{import.meta.env.VITE_SEMANTIC_SERVICE_MARKETPLACE_ENABLED === "true" && user?.vendorId && user.availableMemberships?.some(membership => membership.id === user.activeMembershipId && membership.orgType === "vendor" && membership.orgId === user.vendorId && membership.role === "admin") && <VendorJobOfferInbox vendorId={user.vendorId} embedded />}</>} /></VendorDashboardSection> : (
         <Card data-testid="card-recent-activity">
           <CardHeader>
             <CardTitle className="text-lg flex items-center gap-2"><Clock className={CARD_TITLE_ICON_CLASS} style={iconStyle} />{t("dashboard.recentActivity")}<span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-white motion-safe:animate-pulse" /></CardTitle>
@@ -951,7 +966,12 @@ export default function Dashboard() {
             )}
           </CardContent>
         </Card>
+        )}
       </div>
+
+      {isVendor && <div id="dashboard-map" className="current-theme-page current-theme-legacy gate-map-page" data-testid="gate-locations-page">
+        <VendorDashboardSection key={`Map:${user?.userId}:${user?.activeMembershipId}`} title="Map" icon={<MapPin />} minHeight={640}><GateCoverageMap key={[user?.userId, user?.activeMembershipId, user?.vendorId].join(":")} showGateSelector showStaffLocations={false} activityInMap siteListInMap administrationInMap siteList={<Suspense fallback={<Skeleton className="h-20 w-full" />}><SiteLocations embedded /></Suspense>} /></VendorDashboardSection>
+      </div>}
 
       {isAdmin && <RateLimitBudgetsCard />}
       {isAdmin && <RateLimitTripsCard />}

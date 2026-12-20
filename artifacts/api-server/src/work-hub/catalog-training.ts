@@ -1,3 +1,5 @@
+import {companyCertificationPrograms} from "./company-certification-standards";
+import {repositoryCertificationProgress} from "./repository-certifications";
 import {CatalogCredentialEditSchema} from '@workspace/api-zod/catalog-profile';
 import {GATEKEEPING_COURSE,GATEKEEPING_PROGRAM} from './gatekeeping-training';
 import {randomUUID} from 'node:crypto';
@@ -117,6 +119,7 @@ export async function catalogTrainingState(actor:LibraryActor) {
  const assignments=await db.execute(sql`SELECT id,course_id AS "courseId",sources,progress FROM vndrly_u_assignments WHERE owner_type=${owner.type} AND owner_id=${owner.id} AND user_id=${actor.userId}`);
  const requests=await db.execute(sql`SELECT id,target_id AS "targetId",status,reason FROM vndrly_u_training_requests WHERE owner_type=${owner.type} AND owner_id=${owner.id} AND user_id=${actor.userId} ORDER BY created_at DESC`);
  const awards=await db.execute(sql`SELECT program_id AS "programId",progress FROM vndrly_u_certifications WHERE owner_type=${owner.type} AND owner_id=${owner.id} AND user_id=${actor.userId}`);
+ type CompanyStep=Awaited<ReturnType<typeof repositoryCertificationProgress>>["certifications"][number]["steps"][number];
  const courses=assignments.rows.flatMap(row=>{
   const course=courseById.get(String(row.courseId));if(!course)return [];
   const progress=(row.progress??{}) as {reviewed?:string[];completedAt?:string;score?:number;instruction?:InstructionProgress};
@@ -126,14 +129,23 @@ export async function catalogTrainingState(actor:LibraryActor) {
    reviewedAt:saved?.reviewed.includes(session.id)?saved.updatedAt:null,
   })):course.lessons.map(lesson=>({id:lesson.id,title:lesson.title,complete:!!progress.reviewed?.includes(lesson.id),reviewedAt:progress.reviewed?.includes(lesson.id)?progress.completedAt??null:null}));
   const percent=benchmarks.length?Math.round(100*benchmarks.filter(b=>b.complete).length/benchmarks.length):0;
-  return [{id:course.id,title:course.title,sources:row.sources as string[],percent,benchmarks,completedAt:/^(VUC003|VUC051)-/.test(course.id)&&instruction?(percent===100?saved?.updatedAt??progress.completedAt??null:null):progress.completedAt??null,score:progress.score??null}];
+  return [{id:course.id,title:course.title,sources:row.sources as string[],percent,basePercent:percent,augmented:false,companyRequirementSteps:[] as CompanyStep[],benchmarks,completedAt:/^(VUC003|VUC051)-/.test(course.id)&&instruction?(percent===100?saved?.updatedAt??progress.completedAt??null:null):progress.completedAt??null,score:progress.score??null}];
  });
- const programs=vndrlyUCatalog.programs.filter(p=>courses.some(c=>c.sources.includes(p.id)) || p.id===GATEKEEPING_PROGRAM && courses.some(c=>c.id===GATEKEEPING_COURSE)).map(p=>{
+ const companyPrograms=await companyCertificationPrograms(db,owner);
+ const additions=companyPrograms.some(program=>program.companyAugmented||program.hasCourseAugmentations)?(await repositoryCertificationProgress(db,owner,actor.userId)).certifications.filter(item=>item.companyStandardFor):[];
+ for(const course of courses){
+  const steps=additions.filter(item=>item.companyStandardFor===course.id).flatMap(item=>item.steps);
+  course.companyRequirementSteps=steps;course.augmented=steps.length>0;
+  if(steps.length){const baseCount=Math.max(1,course.benchmarks.length);const count=baseCount+steps.length;const all=course.basePercent===100&&steps.every(step=>step.complete);course.percent=all?100:Math.min(99,Math.round((course.basePercent*baseCount+steps.reduce((sum,step)=>sum+(step.complete?100:Number((step as typeof step & {percent?:number}).percent??0)),0))/count));if(!all)course.completedAt=null;}
+ }
+ const programs=companyPrograms.filter(p=>courses.some(c=>c.sources.includes(p.id)) || p.id===GATEKEEPING_PROGRAM && courses.some(c=>c.id===GATEKEEPING_COURSE)).map(p=>{
   const members=p.courseIds.map(id=>courses.find(c=>c.id===id)).filter((c):c is typeof courses[number]=>!!c);
   const award=awards.rows.find(a=>a.programId===p.id)?.progress as (OnlineCertificationProgress & {knowledgeAssessment?:OnlineCertificationProgress;credential?:{expiresAt?:string};profileRecord?:{certNumber:string;awardedAt:string|null;expiresAt:string|null;removedAt?:string}})|undefined;
-  const percent=p.courseIds.length?Math.round(members.reduce((sum,c)=>sum+c.percent,0)/p.courseIds.length):0;
+  const companyRequirementSteps=additions.filter(item=>item.companyStandardFor===p.id).flatMap(item=>item.steps);
+  const count=p.courseIds.length+companyRequirementSteps.length;
+  const percent=count?Math.round((members.reduce((sum,c)=>sum+c.percent,0)+companyRequirementSteps.filter(step=>step.complete).length*100)/count):0;
   const exam=onlineCertifications.exams.some(e=>e.programId===p.id);
-  return {id:p.id,title:p.title,parentProgramId:p.parentProgramId,percent,complete:percent===100&&(!exam||!!award?.credential||!!award?.knowledgeAssessment?.credential),certNumber:award?.profileRecord?.certNumber??'',profileHidden:!!award?.profileRecord?.removedAt,expiresAt:award?.profileRecord&&'expiresAt' in award.profileRecord?award.profileRecord.expiresAt:award?.credential?.expiresAt??null,awardedAt:award?.profileRecord&&'awardedAt' in award.profileRecord?award.profileRecord.awardedAt:award?.knowledgeAssessment?.credential?.awardedAt??award?.credential?.awardedAt??null,score:award?.knowledgeAssessment?.attempts.at(-1)?.score??award?.attempts.at(-1)?.score??null,courses:members};
+  return {id:p.id,title:p.title,parentProgramId:p.parentProgramId,requiredCourseIds:p.courseIds,companyRequirementSteps,augmented:companyPrograms.find(program=>program.id===p.id)!.courseIds.length>vndrlyUCatalog.programs.find(program=>program.id===p.id)!.courseIds.length||companyRequirementSteps.length>0,percent,complete:percent===100&&(!exam||!!award?.credential||!!award?.knowledgeAssessment?.credential),certNumber:award?.profileRecord?.certNumber??'',profileHidden:!!award?.profileRecord?.removedAt,expiresAt:award?.profileRecord&&'expiresAt' in award.profileRecord?award.profileRecord.expiresAt:award?.credential?.expiresAt??null,awardedAt:award?.profileRecord&&'awardedAt' in award.profileRecord?award.profileRecord.awardedAt:award?.knowledgeAssessment?.credential?.awardedAt??award?.credential?.awardedAt??null,score:award?.knowledgeAssessment?.attempts.at(-1)?.score??award?.attempts.at(-1)?.score??null,courses:members};
  });
  return {canManage:member.role==='admin',assignments:assignments.rows,requests:requests.rows,programs,courses};
 }
@@ -142,6 +154,7 @@ async function assignTarget(tx:LibraryTx,actor:LibraryActor,targetId:string,user
  const {owner,people,excluded}=await expandLibraryAudience(tx,actor,{mode:'selected',userIds,groupIds:[]});
  if(excluded.length)throw new LibraryError('Recipient is not in this company',400);
  const target=catalogTarget(targetId);
+ if(target.kind==="certification")target.courseIds=(await companyCertificationPrograms(tx,owner)).find(program=>program.id===targetId)!.courseIds;
  const held=await pausedNotificationUserIds(people.map(person=>person.userId));
  for(const person of people)for(const courseId of target.courseIds) {
   if(!courseById.has(courseId))throw new LibraryError('Certification course not found',409);

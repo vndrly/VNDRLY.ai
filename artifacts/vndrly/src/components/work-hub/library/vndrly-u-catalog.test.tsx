@@ -1,41 +1,39 @@
 import React from 'react';
 import {render,screen,fireEvent} from '@testing-library/react';
 import {it,expect,vi} from 'vitest';
+vi.mock('../repository-client',()=>({useRepository:()=>({data:{augmentations:[]}})}));
 const calls=vi.hoisted(()=>[] as string[]);
 const progressRecords=vi.hoisted(()=>({courses:undefined as {id:string;percent?:number;completedAt?:string|null}[]|undefined}));
 vi.mock('./use-library',()=>({useLibrary:(path:string)=>{calls.push(path);return {loading:false,error:'',data:path.endsWith('/training/state')?{courses:progressRecords.courses,programs:[{id:'VUC003',complete:false},{id:'VUC004',complete:true,awardedAt:'2026-01-01',expiresAt:'2027-01-01',certNumber:'CERT-004'}]}:path.endsWith('/instruction')?{available:false,assigned:false}:path.includes('/to-complete')?{items:[]}:path.includes('/courses/')?{title:'Course',lessons:[{id:'L1',title:'Lesson',body:'Original lesson instruction'}]}:{programs:[{id:'VUC003',title:'Hydrogen Sulfide Safety',equivalentCertification:'H2S qualification',courseIds:['VUC003-C01']},{id:'VUC004',title:'Other certification',equivalentCertification:null,courseIds:['VUC003-C01']}],courses:[{id:'VUC003-C01',title:'Course'},{id:'VUC003-C01',title:'Course'}]}}}}));
 import VndrlyUCatalog, {CatalogCoursePage, CatalogCourseRow, certificationValidity} from './vndrly-u-catalog';
-it('reads the shared catalog and material without any company-library lookup',()=>{
+it('reads the shared catalog and material without any company-library lookup',async()=>{
  const view=render(<VndrlyUCatalog kind="programs"/>);
  expect(screen.getByText('Equivalent certification: H2S qualification')).toBeTruthy();
  expect(screen.getByRole('link',{name:'Hydrogen Sulfide Safety'}).getAttribute('href')).toBe('/vndrly-u/bundle/VUC003');
- view.rerender(<VndrlyUCatalog kind="courses"/>);fireEvent.click(screen.getByRole('button',{name:'All courses'}));fireEvent.click(screen.getByRole('button',{name:'Course'}));
- expect(screen.getByText('Original lesson instruction')).toBeTruthy();
+ view.rerender(<VndrlyUCatalog kind="courses" search="Hydrogen Sulfide Safety"/>);fireEvent.click(screen.getByRole('button',{name:'Course'}));
+ expect(await screen.findByText('Original lesson instruction')).toBeTruthy();
  expect(screen.getByRole('link',{name:'View Course'}).getAttribute('href')).toBe('/vndrly-u/course/VUC003-C01');
  expect(screen.getByText('Applies to certifications (2)')).toBeTruthy();
  expect(screen.getByRole('link',{name:/Other certification/,hidden:true}).getAttribute('href')).toBe('/vndrly-u/bundle/VUC004');
  expect(calls.every(p=>p.startsWith('/api/work-hub/catalog'))).toBe(true);
 });
-it('shows the course immediately with its training action on the same page',()=>{
+it('shows the course immediately with its training action on the same page',async()=>{
  render(<CatalogCoursePage id="VUC003-C01"/>);
- expect(screen.getByText('Original lesson instruction')).toBeTruthy();
- fireEvent.click(screen.getByRole('button',{name:'Begin Training'}));
- expect((screen.getByRole('button',{name:'Begin Training'}) as HTMLButtonElement).disabled).toBe(true);
+ expect(await screen.findByText('Original lesson instruction')).toBeTruthy();
+ fireEvent.click(screen.getByRole('button',{name:'Start learning'}));
+ expect((screen.getByRole('button',{name:'Start learning'}) as HTMLButtonElement).disabled).toBe(true);
  expect(screen.getByText('Online instruction is being prepared for this course.')).toBeTruthy();
- expect(screen.getByText('Original lesson instruction')).toBeTruthy();
+ expect(await screen.findByText('Original lesson instruction')).toBeTruthy();
  expect(screen.queryByRole('link',{name:'View Course'})).toBeNull();
 });
 
-it('shows shared courses under each certification, but only once in All courses',()=>{
+it('shows shared courses under each certification without view-mode buttons',()=>{
  const view=render(<VndrlyUCatalog kind="courses"/>);
  expect(screen.queryByText('Course')).toBeNull();
  for(const group of view.container.querySelectorAll('details')){group.open=true;fireEvent(group,new Event('toggle'));}
  expect(screen.getAllByText('Course')).toHaveLength(2);
- fireEvent.click(screen.getByRole('button',{name:'All courses'}));
- expect(screen.getAllByRole('button',{name:'Course'})).toHaveLength(1);
- expect(screen.queryByText('Other certification')).toBeNull();
- fireEvent.click(screen.getByRole('button',{name:'By certification'}));
- expect(screen.getAllByText('Course')).toHaveLength(2);
+ expect(screen.queryByRole('button',{name:'All courses'})).toBeNull();
+ expect(screen.queryByRole('button',{name:'By certification'})).toBeNull();
 });
 it('filters certification groups by course and certification titles',()=>{
  const view=render(<VndrlyUCatalog kind="courses" search="Other certification"/>);
@@ -115,4 +113,10 @@ it('places the dynamic action in the certification heading and bounds the full l
  const list=screen.getByRole('region',{name:'Certification list'});
  expect(list.style.maxHeight).toBe('calc(2148px)');
  expect(view.container.querySelectorAll('[data-certification-card]')).toHaveLength(2);
+});
+
+it('keeps company training inside the Course list and includes it in search results',()=>{
+ render(<VndrlyUCatalog kind="courses" search="company-only" additionalCourses={<article>Company-only training</article>} additionalCourseCount={1}/>);
+ expect(screen.getByText('Company-only training').closest('[aria-label="Course list"]')).toBeTruthy();
+ expect(screen.queryByText('No matches found.')).toBeNull();
 });

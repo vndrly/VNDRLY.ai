@@ -7,7 +7,7 @@ vi.mock("@/hooks/use-eligible-vendor-field-employees", async (importOriginal) =>
   const api = await import("@workspace/api-client-react");
   return { ...actual, useServiceEmployees: () => api.useListFieldEmployees() };
 });
-vi.mock("@/components/dashboard-ticket-journeys", () => ({ DashboardTicketJourneys: () => null }));
+vi.mock("@/components/dashboard-ticket-journeys", () => ({ DashboardTicketJourneys: ({titleTrailing}:{titleTrailing?:import("react").ReactNode}) => titleTrailing }));
 import * as React from "react";
 import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
 

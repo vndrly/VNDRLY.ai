@@ -1,4 +1,5 @@
 import {ensureGatekeepingTraining} from './gatekeeping-training';
+import {applyCompanyCertificationStandards} from './company-certification-standards';
 import {sql,and,eq}from'drizzle-orm';
 import {db,workHubFormTemplatesTable as templates,workHubFormInstancesTable as instances}from'@workspace/db';
 import {AssignmentMetadataSchema,type WorkHubOwner}from'@workspace/api-zod';
@@ -27,6 +28,7 @@ export async function ensureRequiredTraining(tx:LibraryTx,owner:WorkHubOwner,onl
   const result=await allocateLibraryItems(tx,root,[{...root,entry}],people,false,new Date(),undefined,plan.audience.find(p=>p.role==='admin')?.userId);
   assigned+=result.assigned.length;
  }
+ assigned+=await applyCompanyCertificationStandards(tx,owner,onlyUserId);
  return assigned;
 }
 let scanning=false,cursor:string|undefined;

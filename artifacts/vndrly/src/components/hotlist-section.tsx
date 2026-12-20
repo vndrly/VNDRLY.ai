@@ -317,7 +317,7 @@ function HotlistHeader({
   liveTestId?: string;
 }) {
   return (
-    <CardHeader>
+    <CardHeader className="hotlist-section-header">
       <div className="flex w-full flex-wrap items-center justify-between gap-3">
         <CardTitle className="flex items-center gap-2">
           <Flame className={CARD_TITLE_ICON_CLASS} style={{ color: "var(--brand-primary)" }} />
@@ -332,7 +332,7 @@ function HotlistHeader({
             />
           )}
         </CardTitle>
-        <div className="ml-auto flex items-center justify-end gap-2">
+        <div className="hotlist-header-actions ml-auto flex items-center justify-end gap-2">
           {action}
         </div>
       </div>
@@ -1359,7 +1359,10 @@ function VendorHotlist({ focusedJobId }: { focusedJobId: number | null }) {
     );
   }
 
-  if (!data || !isVendorListResponse(data)) return null;
+  if (!data || !isVendorListResponse(data)) return <Card data-testid="hotlist-section">
+    <HotlistHeader subtitle="Open jobs near you" liveStatus={rateLimited ? "reconnecting" : liveStatus} liveTestId="hotlist-vendor-live-connection-pill" />
+    <CardContent><p role="alert">Unable to load Hotlist jobs. Use refresh to try again.</p></CardContent>
+  </Card>;
 
   if (data.reason === "missing_operating_area" || !data.vendor || data.vendor.operatingRadiusMiles == null || data.vendor.latitude == null) {
     return (
@@ -1372,7 +1375,7 @@ function VendorHotlist({ focusedJobId }: { focusedJobId: number | null }) {
         <CardContent>
           <div className="text-center py-6 space-y-2">
             <p className="text-sm">Set your operating area to see Hotlist jobs.</p>
-            <Link href={`/vendors/${user?.vendorId}`}>
+            <Link href="/#vendor-profile">
               <PngPillButton color="brand" data-testid="link-set-operating-area">Set Operating Area</PngPillButton>
             </Link>
           </div>

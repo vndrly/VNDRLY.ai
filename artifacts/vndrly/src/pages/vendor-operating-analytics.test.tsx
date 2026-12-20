@@ -161,3 +161,20 @@ it("shows sparse work evidence as unavailable instead of zero performance or com
   expect(screen.queryByText("100%")).toBeNull();
   expect(screen.getByText("No recorded activity in this period.")).toBeTruthy();
 });
+
+it("renders analytics card headings while the request is still pending", () => {
+  vi.stubGlobal("fetch", vi.fn(() => new Promise(() => {})));
+  render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } })}><VendorAnalytics vendorId={1115} /></QueryClientProvider>);
+  expect(screen.getByRole("heading", { name: "Needs attention now" })).toBeTruthy();
+  expect(screen.getByRole("heading", { name: "Where work stands" })).toBeTruthy();
+  expect(screen.getByRole("heading", { name: "Delivery evidence" })).toBeTruthy();
+  expect(screen.queryByText("$0.00")).toBeNull();
+});
+
+it("keeps the card layout available after a failed request", async () => {
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: false }));
+  render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } })}><VendorAnalytics vendorId={1115} /></QueryClientProvider>);
+  expect(await screen.findByRole("alert")).toBeTruthy();
+  expect(screen.getByRole("heading", { name: "Invoice collection" })).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Refresh analytics" }).hasAttribute("disabled")).toBe(false);
+});

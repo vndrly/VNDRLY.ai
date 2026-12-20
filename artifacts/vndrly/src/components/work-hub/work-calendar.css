@@ -127,3 +127,13 @@ html[data-native-calendar-scroll] [data-overlay-task][role="dialog"][data-state=
 .ios-edge-pages .hub-calendar-page .hub-row-value { line-height: 15px; }
 .ios-edge-pages .hub-calendar-page :is(.hub-row-icon, .hub-calendar-day-panel > summary > svg) { width: 19px; height: 19px; flex-shrink: 0; }
 .ios-edge-pages .hub-calendar-page .hub-coverage-entry-heading { align-items: center; min-height: var(--calendar-card-row-height); }
+
+/* Shadows on this component's scroll-area headers and footers only. */
+:is(header,[data-slot="card-header"],[data-app-modal-header],[data-scroll-header],h2,h3,[class$="-header"],[class*="-header "],[class$="-heading"],[class*="-heading "],.assessment-entry-selection,.file-library-search):has(+ :is(.hub-calendar-day-list)):not(header *) { box-shadow:0 8px 10px -5px #0009; }
+:is(.hub-calendar-day-list) + :is(footer,[data-slot="card-footer"],[data-scroll-footer],[class$="-footer"],[class*="-footer "],.app-modal-actions,.modal-safe-footer,[class$="-composer"],[class*="-composer "]) { box-shadow:0 -8px 10px -5px #0009; }
+:is(.hub-calendar-day-list) > :is(header,[data-scroll-header]) { box-shadow:0 8px 10px -5px #0009; }
+:is(.hub-calendar-day-list) > :is(footer,[data-scroll-footer],.app-modal-actions) { box-shadow:0 -8px 10px -5px #0009; }
+:is(.hub-calendar-day-list) > table > thead { box-shadow:0 8px 10px -5px #0009; }
+:is(.hub-calendar-day-list) > table > tfoot { box-shadow:0 -8px 10px -5px #0009; }
+[data-slot="card"]:has(> [data-slot="card-content"]:is(:is(.hub-calendar-day-list)),> [data-slot="card-content"] > :is(div,section,ul,ol):is(.hub-calendar-day-list):not([hidden]):not(.hidden):not([style*="display: none"])) > [data-slot="card-header"] { box-shadow:0 8px 10px -5px #0009; }
+[data-slot="card"]:has(> [data-slot="card-content"]:is(:is(.hub-calendar-day-list)),> [data-slot="card-content"] > :is(div,section,ul,ol):is(.hub-calendar-day-list):not([hidden]):not(.hidden):not([style*="display: none"])) > [data-slot="card-footer"] { box-shadow:0 -8px 10px -5px #0009; }

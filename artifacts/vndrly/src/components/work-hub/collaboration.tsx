@@ -31,7 +31,7 @@ import "./collaboration.css";
 import { Fragment, lazy, Suspense, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { useSearch, useLocation } from "wouter";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Maximize2, Minimize2, Mail, CalendarDays, Radio, ListTodo, MessageSquare, Hash, Star, Search, Users, Folder, StickyNote, ReceiptText, Trash2, ChevronRight, Check, Reply, Pencil, Vote, Plus, BellRing, PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { UserRoundCog, Files, Maximize2, Minimize2, Mail, CalendarDays, Radio, ListTodo, MessageSquare, Hash, Star, Search, Users, Folder, StickyNote, ReceiptText, Trash2, ChevronRight, Check, Reply, Pencil, Vote, Plus, BellRing, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import { useBrand } from "@/hooks/use-brand";
 import {
@@ -367,7 +367,7 @@ export function PeoplePicker({
 
 const WorkHubFiles = lazy(() => import("./files").then(module => ({ default: module.WorkHubFiles })));
 
-export function CollaborationWorkspace({ chat = false, groupsEmbedded = false, callsList, meetingsPanel, conversationEmbedded = false, dashboard = false, onUnreadTotalChange, abovePanel }: { onUnreadTotalChange?: (count: number) => void; dashboard?: boolean; abovePanel?:ReactNode; chat?: boolean; groupsEmbedded?: boolean; callsList?: ReactNode; meetingsPanel?: ReactNode; conversationEmbedded?: boolean }) {
+export function CollaborationWorkspace({ chat = false, groupsEmbedded = false, callsList, meetingsPanel, conversationEmbedded = false, dashboard = false, onUnreadTotalChange, abovePanel, profilePanel, libraryPanel }: { onUnreadTotalChange?: (count: number) => void; dashboard?: boolean; abovePanel?:ReactNode; profilePanel?:ReactNode; libraryPanel?:ReactNode; chat?: boolean; groupsEmbedded?: boolean; callsList?: ReactNode; meetingsPanel?: ReactNode; conversationEmbedded?: boolean }) {
   const [,navigateAttention]=useLocation();
   const [attentionNotification,setAttentionNotification]=useState<number | undefined>();
   function openAttention(item:AttentionItem){
@@ -597,6 +597,7 @@ export function CollaborationWorkspace({ chat = false, groupsEmbedded = false, c
   const [createPanel, setCreatePanel] = useState<"channel" | "chat" | "poll" | "call">("chat");
   const [chooserOpen, setChooserOpen] = useState(!linkedChannelId);
   const controlsExpanded = true;
+  const [auxiliaryPanel, setAuxiliaryPanel] = useState<"profile" | "library" | null>(null);
   const [commsExpanded, setCommsExpanded] = useState(false);
   useHostFullscreen(commsExpanded, () => setCommsExpanded(false));
   useEffect(() => {
@@ -919,7 +920,7 @@ export function CollaborationWorkspace({ chat = false, groupsEmbedded = false, c
                     if (crewName.trim() && crewName !== crewEditor.name)
                       await mutation.mutateAsync({ path: `/crews/${crewEditor.id}`, method: "PATCH", data: { name: crewName } });
                     for (const member of draft) {
-                      if (!original.some((row) => Number(row.userId) === Number(member.userId)))
+                      if (!original.some((row) => Number(row.userId) === Number(member.userId) && (row.mode || "member") === (member.mode || "member")))
                         await mutation.mutateAsync({ path: `/crews/${crewEditor.id}/members`, data: { userId: Number(member.userId), mode: member.mode || "member" } });
                     }
                     for (const member of original) {
@@ -984,8 +985,12 @@ export function CollaborationWorkspace({ chat = false, groupsEmbedded = false, c
                 </div>
                 <div style={{ display: "grid", gap: "5px", width: "100%" }}>
                 {(crewEditor && managedGroupRosterKind(crewEditor.name) ? (rosterMembersForGroup(crewEditor.name, managedGroupRosterKind(crewEditor.name) === "all" ? midconAllRoster.data : managedGroupRosterKind(crewEditor.name) === "sitecom" ? sitecomRoster.data : midconRoster.data, adminRoster.data) ?? []) : (memberDraft ?? crewMembers.data))?.map((member) => (
-                  <div key={String(member.userId ?? member.displayName)} className="grid grid-cols-[1fr_auto] gap-2 items-center" style={{ height: "28px", display: "grid", gridTemplateColumns: "minmax(0, 1fr) auto", alignItems: "center", width: "100%" }}>
+                  <div key={String(member.userId ?? member.displayName)} className="grid grid-cols-[minmax(0,1fr)_auto_auto] gap-2 items-center">
                     <span className="text-sm">{member.displayName}</span>
+                    {!managedGroupRosterKind(crewEditor.name) && <BrandedSelect aria-label={`Role for ${member.displayName}`} value={member.mode || "member"} disabled={mutation.isPending} onChange={event => {
+                      const mode = event.target.value;
+                      setMemberDraft(rows => (rows ?? crewMembers.data ?? []).map(row => Number(row.userId) === Number(member.userId) ? { ...row, mode } : row));
+                    }}><option value="member">Member</option><option value="owner">Owner</option></BrandedSelect>}
                     <SiteComMiniButton
                       className="hub-group-remove"
                       active={false}
@@ -1032,7 +1037,7 @@ export function CollaborationWorkspace({ chat = false, groupsEmbedded = false, c
             <div
               role="toolbar"
               
-              aria-label="Comms menu"
+              aria-label="Comms menu" onClickCapture={event => { if (!(event.target as Element).closest("[data-comms-library]")) setAuxiliaryPanel(null); }}
               data-active-panel={connectedActive ? "Email" : callsActive ? "Calls & Voicemail" : meetingsActive ? "Meetings" : notificationsActive ? "Notifications" : chooserOpen ? "Workspace" : workspaceCategory}
               aria-orientation="horizontal"
               className="hub-conversation-drawer hub-comms-menu"
@@ -1069,6 +1074,7 @@ export function CollaborationWorkspace({ chat = false, groupsEmbedded = false, c
                   </Fragment>
                 ))}
                 <button type="button" className="hub-conversation-tool hub-category-tool" aria-label="Email" title="Email" onClick={() => selectConnected(nativePhone && connectedSelection?.kind === "email" ? connectedSelection : null)}><Mail className="hub-icon-medium" /></button>
+                {libraryPanel && <button type="button" data-comms-library className="hub-conversation-tool hub-category-tool" aria-label="File Library" title="File Library" aria-pressed={auxiliaryPanel === "library"} onClick={() => { setCreateOpen(false); setAuxiliaryPanel(value => value === "library" ? null : "library"); }}><Files className="hub-icon-medium" aria-hidden="true" /></button>}
 {active && (
                   <button
                     type="button"
@@ -1142,6 +1148,9 @@ export function CollaborationWorkspace({ chat = false, groupsEmbedded = false, c
 
             </div>
           )}
+          <div className="hub-comms-header-actions">
+          {profilePanel && <SiteComMiniButton icon={<UserRoundCog aria-hidden="true" />} aria-label="Profile & Settings" title="Profile & Settings" active aria-pressed={auxiliaryPanel === "profile"} onClick={() => { setCreateOpen(false); setAuxiliaryPanel(value => value === "profile" ? null : "profile"); }} />}
+
           {chooserOpen && <button type="button" className="hub-conversation-tool hub-conversation-global-search group"
             aria-label={overviewSearchOpen ? "Hide Work Hub search" : "Show Work Hub search"}
             title={overviewSearchOpen ? "Hide Work Hub search" : "Search Work Hub"}
@@ -1152,6 +1161,7 @@ export function CollaborationWorkspace({ chat = false, groupsEmbedded = false, c
           <button type="button" className="hub-conversation-tool hub-conversation-fullscreen group" aria-label={commsExpanded ? "Exit full screen" : "Expand Communications to full screen"} title={commsExpanded ? "Exit full screen" : "Expand Communications to full screen"} aria-pressed={commsExpanded} onClick={() => setCommsExpanded(value => !value)}>
             <SphereBackButton size={32} backStyle overlay={commsExpanded ? <Minimize2 className="hub-icon-medium" /> : <Maximize2 className="hub-icon-medium" />} />
           </button>
+          </div>
         </div>
         {!chat && (
           <>
@@ -1382,7 +1392,7 @@ export function CollaborationWorkspace({ chat = false, groupsEmbedded = false, c
         aria-label="Selected conversation workspace"
         className="hub-selected-workspace"
         data-chat-split={!nativePhone && !connectedActive && !chooserOpen && !meetingsActive && !pollsActive && !notificationsActive && !selectedPollId && !callsActive && sidebarVisible[workspaceCategory]}
-        style={{ visibility: createOpen ? "hidden" : undefined }}
+        style={{ visibility: createOpen || auxiliaryPanel ? "hidden" : undefined }}
       >
         {!connectedActive && !chooserOpen && !meetingsActive && !pollsActive && !notificationsActive && !selectedPollId && !callsActive && (nativePhone || sidebarVisible[workspaceCategory]) && <nav aria-label={workspaceCategory === "Channels" ? "Channel list" : "Chat list"} className="hub-chat-sidebar">
           {(
@@ -1752,6 +1762,7 @@ export function CollaborationWorkspace({ chat = false, groupsEmbedded = false, c
                   </button>
                 )}
       </main>
+      {auxiliaryPanel && <section className="hub-comms-auxiliary-panel" aria-label={auxiliaryPanel === "profile" ? "Comms Profile & Settings" : "Comms File Library"}>{auxiliaryPanel === "profile" ? profilePanel : libraryPanel}</section>}
       </aside>
       </div>
     </section>

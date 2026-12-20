@@ -1,4 +1,5 @@
 import { plainGateError } from "@workspace/gate-booth";
+import "./gate-create-card.css";
 import { gateLocationLabel, partnerSiteLabel } from "@/lib/warwick-gate-label";
 import GateLinkFields, { emptyGateLink, gateLinkPayload, type LinkSite } from "./gate-link-fields";
 import { useEffect, useRef, useState, type FormEvent } from "react";

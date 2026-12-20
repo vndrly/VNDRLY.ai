@@ -36,6 +36,7 @@ export type RepositoryData = {
       progressState: "completed" | "next" | "upcoming";
       href: string;
       expiresAt?: string | null;
+      augmentationId?: string;
     }[];
   }[];
   completedCertifications: RepositoryData["certifications"];
@@ -49,6 +50,7 @@ export type RepositoryData = {
   bonusRequired: number;
   canAdmin: boolean;
   canManageTraining: boolean;
+  canAssessTraining?: boolean;
   canAssignTravel: boolean;
   folders: RepositoryRecord[];
   trips: RepositoryRecord[];
@@ -76,7 +78,12 @@ export type RepositoryData = {
   creators: { id: number; name: string }[];
   travelGrants: RepositoryRecord[];
   augmentations: RepositoryRecord[];
-  courses: { id: string; title: string; version: number }[];
+  assessmentAttempts?:RepositoryRecord[];
+  augmentationResults?: RepositoryRecord[];
+  videoProgress?:RepositoryRecord[];
+  courses: { id: string; title: string; version: number; kind?:"training"|"bundle" }[];
+  certificationOptions?:{id:string;title:string;kind:"bundle"}[];
+  certificationCourses?:{id:string;title:string;kind:"training"}[];
 };
 export function useRepository({ enabled = true }: { enabled?: boolean } = {}) {
   const { user } = useAuth(),

@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Dialog, DialogTrigger, DialogContent, DialogHeader, DialogTitle, DialogClose } from "@/components/ui/dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { WorkHubMiniCardButton } from "@/components/work-hub/chrome";
+import { SiteComMiniButton } from "@/components/sitecom-mini-button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Upload, Download, CheckCircle2, AlertCircle, RotateCw } from "lucide-react";
@@ -77,9 +78,10 @@ export function parseBulkLoginCsv(text: string): { rows: ParsedRow[]; fileError:
 
 type Props = {
   visible: boolean;
+  miniButton?: boolean;
 };
 
-export default function BulkLoginUploadDialog({ visible }: Props) {
+export default function BulkLoginUploadDialog({ visible, miniButton = false }: Props) {
   const { t } = useTranslation();
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -207,10 +209,10 @@ export default function BulkLoginUploadDialog({ visible }: Props) {
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogTrigger asChild>
-        <button type="button" className="vendor-mini-card-button" data-testid="button-open-bulk-login-upload">
+        {miniButton ? <SiteComMiniButton icon={<Upload aria-hidden="true" />} title={t("bulkLoginUpload.openButton", { defaultValue: "Bulk Upload Logins" })} aria-label={t("bulkLoginUpload.openButton", { defaultValue: "Bulk Upload Logins" })} data-testid="button-open-bulk-login-upload" /> : <button type="button" className="vendor-mini-card-button" data-testid="button-open-bulk-login-upload">
           <Upload className="w-4 h-4" />
           {t("bulkLoginUpload.openButton", { defaultValue: "Bulk Upload Logins" })}
-        </button>
+        </button>}
       </DialogTrigger>
       <DialogContent
         hideClose

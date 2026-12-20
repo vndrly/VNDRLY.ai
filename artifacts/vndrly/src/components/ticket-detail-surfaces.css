@@ -304,3 +304,23 @@ html body:has(.ticket-detail-surfaces) :is(.ticket-detail-dialog, .ticket-schedu
   min-height: 32px !important;
   font: 400 12px/16px Inter, sans-serif !important;
 }
+
+/* Shadows on this component's scroll-area headers and footers only. */
+@media (max-width:640px) {
+:is(header,[data-slot="card-header"],[data-app-modal-header],[data-scroll-header],h2,h3,[class$="-header"],[class*="-header "],[class$="-heading"],[class*="-heading "],.assessment-entry-selection,.file-library-search):has(+ :is(.ticket-proof-records)):not(header *) { box-shadow:0 8px 10px -5px #0009; }
+:is(.ticket-proof-records) + :is(footer,[data-slot="card-footer"],[data-scroll-footer],[class$="-footer"],[class*="-footer "],.app-modal-actions,.modal-safe-footer,[class$="-composer"],[class*="-composer "]) { box-shadow:0 -8px 10px -5px #0009; }
+:is(.ticket-proof-records) > :is(header,[data-scroll-header]) { box-shadow:0 8px 10px -5px #0009; }
+:is(.ticket-proof-records) > :is(footer,[data-scroll-footer],.app-modal-actions) { box-shadow:0 -8px 10px -5px #0009; }
+:is(.ticket-proof-records) > table > thead { box-shadow:0 8px 10px -5px #0009; }
+:is(.ticket-proof-records) > table > tfoot { box-shadow:0 -8px 10px -5px #0009; }
+[data-slot="card"]:has(> [data-slot="card-content"]:is(:is(.ticket-proof-records)),> [data-slot="card-content"] > :is(div,section,ul,ol):is(.ticket-proof-records):not([hidden]):not(.hidden):not([style*="display: none"])) > [data-slot="card-header"] { box-shadow:0 8px 10px -5px #0009; }
+[data-slot="card"]:has(> [data-slot="card-content"]:is(:is(.ticket-proof-records)),> [data-slot="card-content"] > :is(div,section,ul,ol):is(.ticket-proof-records):not([hidden]):not(.hidden):not([style*="display: none"])) > [data-slot="card-footer"] { box-shadow:0 -8px 10px -5px #0009; }
+}
+:is(header,[data-slot="card-header"],[data-app-modal-header],[data-scroll-header],h2,h3,[class$="-header"],[class*="-header "],[class$="-heading"],[class*="-heading "],.assessment-entry-selection,.file-library-search):has(+ :is(.ticket-detail-surfaces .overflow-x-auto,.ticket-gate-crossing-list)):not(header *) { box-shadow:0 8px 10px -5px #0009; }
+:is(.ticket-detail-surfaces .overflow-x-auto,.ticket-gate-crossing-list) + :is(footer,[data-slot="card-footer"],[data-scroll-footer],[class$="-footer"],[class*="-footer "],.app-modal-actions,.modal-safe-footer,[class$="-composer"],[class*="-composer "]) { box-shadow:0 -8px 10px -5px #0009; }
+:is(.ticket-detail-surfaces .overflow-x-auto,.ticket-gate-crossing-list) > :is(header,[data-scroll-header]) { box-shadow:0 8px 10px -5px #0009; }
+:is(.ticket-detail-surfaces .overflow-x-auto,.ticket-gate-crossing-list) > :is(footer,[data-scroll-footer],.app-modal-actions) { box-shadow:0 -8px 10px -5px #0009; }
+:is(.ticket-detail-surfaces .overflow-x-auto,.ticket-gate-crossing-list) > table > thead { box-shadow:0 8px 10px -5px #0009; }
+:is(.ticket-detail-surfaces .overflow-x-auto,.ticket-gate-crossing-list) > table > tfoot { box-shadow:0 -8px 10px -5px #0009; }
+[data-slot="card"]:has(> [data-slot="card-content"]:is(:is(.ticket-detail-surfaces .overflow-x-auto,.ticket-gate-crossing-list)),> [data-slot="card-content"] > :is(div,section,ul,ol):is(.ticket-detail-surfaces .overflow-x-auto,.ticket-gate-crossing-list):not([hidden]):not(.hidden):not([style*="display: none"])) > [data-slot="card-header"] { box-shadow:0 8px 10px -5px #0009; }
+[data-slot="card"]:has(> [data-slot="card-content"]:is(:is(.ticket-detail-surfaces .overflow-x-auto,.ticket-gate-crossing-list)),> [data-slot="card-content"] > :is(div,section,ul,ol):is(.ticket-detail-surfaces .overflow-x-auto,.ticket-gate-crossing-list):not([hidden]):not(.hidden):not([style*="display: none"])) > [data-slot="card-footer"] { box-shadow:0 -8px 10px -5px #0009; }

@@ -1,3 +1,4 @@
+import "./admin-reviewed-surfaces.css";
 import PageHistoryLink from "@/components/page-history-link";
 import { useEffect, useState } from "react";
 import {
@@ -67,7 +68,7 @@ export default function Partners() {
   const iconStyle = { color: accentColor };
   const isVendor = user?.role === "vendor" && user.vendorId;
 
-  const { data: partners, isLoading } = useListPartners();
+  const { data: partners, isLoading, isError, refetch } = useListPartners();
   const createPartner = useCreatePartner();
   const queryClient = useQueryClient();
   const { toast } = useToast();
@@ -215,7 +216,7 @@ export default function Partners() {
     (matches.length > 0 && !confirmDifferent);
 
   return (
-    <div className="space-y-6" data-testid="partners-page">
+    <div className="admin-reviewed-surface space-y-6" data-testid="partners-page">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
           <PageHistoryLink href="/" className="group inline-flex items-center" aria-label="Back" data-testid="button-back"><SphereBackButton size={40} /></PageHistoryLink>
@@ -228,12 +229,12 @@ export default function Partners() {
           <DialogTrigger asChild>
             <PngPillButton color="blue" data-testid="button-add-partner" className="px-2"><Plus className="w-4 h-4" />{t("partners.addPartner")}</PngPillButton>
           </DialogTrigger>
-          <DialogContent>
+          <DialogContent className="admin-reviewed-dialog">
             <DialogHeader><DialogTitle>{t("partners.addPartner")}</DialogTitle></DialogHeader>
             <form onSubmit={handleSubmit} className="space-y-4">
               <div>
-                <Label>{t("partners.companyName")}</Label>
-                <Input data-testid="input-partner-name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required />
+                <Label htmlFor="partners-input-partner-name">{t("partners.companyName")}</Label>
+                <Input id="partners-input-partner-name" data-testid="input-partner-name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required />
                 {matches.length > 0 && (
                   <div
                     role="alert"
@@ -291,11 +292,11 @@ export default function Partners() {
                   </p>
                 )}
               </div>
-              <div><Label>{t("partners.contactName")}</Label><Input data-testid="input-contact-name" value={form.contactName} onChange={(e) => setForm({ ...form, contactName: e.target.value })} required /></div>
-              <div><Label>{t("partners.contactEmail")}</Label><Input data-testid="input-contact-email" type="email" value={form.contactEmail} onChange={(e) => setForm({ ...form, contactEmail: e.target.value })} required /></div>
-              <div><Label>{t("partners.contactPhone")}</Label><Input data-testid="input-contact-phone" value={form.contactPhone} onChange={(e) => setForm({ ...form, contactPhone: handlePhoneInput(e.target.value) })} /></div>
-              <div><Label>{t("partners.physicalAddress")}</Label><Input data-testid="input-physical-address" value={form.physicalAddress} onChange={(e) => setForm({ ...form, physicalAddress: e.target.value })} placeholder={t("partners.addressPlaceholder")} /></div>
-              <div><Label>{t("partners.billingAddress")}</Label><Input data-testid="input-billing-address" value={form.billingAddress} onChange={(e) => setForm({ ...form, billingAddress: e.target.value })} placeholder={t("partners.addressPlaceholder")} /></div>
+              <div><Label htmlFor="partners-input-contact-name">{t("partners.contactName")}</Label><Input id="partners-input-contact-name" data-testid="input-contact-name" value={form.contactName} onChange={(e) => setForm({ ...form, contactName: e.target.value })} required /></div>
+              <div><Label htmlFor="partners-input-contact-email">{t("partners.contactEmail")}</Label><Input id="partners-input-contact-email" data-testid="input-contact-email" type="email" value={form.contactEmail} onChange={(e) => setForm({ ...form, contactEmail: e.target.value })} required /></div>
+              <div><Label htmlFor="partners-input-contact-phone">{t("partners.contactPhone")}</Label><Input id="partners-input-contact-phone" data-testid="input-contact-phone" value={form.contactPhone} onChange={(e) => setForm({ ...form, contactPhone: handlePhoneInput(e.target.value) })} /></div>
+              <div><Label htmlFor="partners-input-physical-address">{t("partners.physicalAddress")}</Label><Input id="partners-input-physical-address" data-testid="input-physical-address" value={form.physicalAddress} onChange={(e) => setForm({ ...form, physicalAddress: e.target.value })} placeholder={t("partners.addressPlaceholder")} /></div>
+              <div><Label htmlFor="partners-input-billing-address">{t("partners.billingAddress")}</Label><Input id="partners-input-billing-address" data-testid="input-billing-address" value={form.billingAddress} onChange={(e) => setForm({ ...form, billingAddress: e.target.value })} placeholder={t("partners.addressPlaceholder")} /></div>
               <PngPillButton color="blue" type="submit" disabled={submitDisabled} data-testid="button-submit-partner" className="w-full">{createPartner.isPending ? t("partners.creating") : t("partners.createPartner")}</PngPillButton>
             </form>
           </DialogContent>
@@ -325,7 +326,7 @@ export default function Partners() {
           </CardTitle>
         </CardHeader>
         <CardContent className="p-0">
-          {isLoading ? (
+          {isError ? <p role="alert">Partners could not be loaded. <button type="button" className="vendor-mini-card-button" onClick={() => void refetch()}>Retry partners</button></p> : isLoading ? (
             <div className="p-6 space-y-3">{[1, 2, 3].map((i) => <Skeleton key={i} className="h-12 w-full" />)}</div>
           ) : partners && partners.length > 0 ? (
             <Table>

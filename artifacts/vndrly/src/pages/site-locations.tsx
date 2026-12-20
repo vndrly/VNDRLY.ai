@@ -1,6 +1,6 @@
 import "./site-locations.css";
 import PageHistoryLink from "@/components/page-history-link";
-import { ContentCardHeader } from "@/components/ui/card";
+import { CardHeading } from "@/components/ui/card-heading";
 import GateLinkFields, { emptyGateLink, gateLinkPayload } from "@/components/gate-link-fields";
 import { useState, useMemo, useRef, useEffect, useCallback } from "react";
 import { useTranslation } from "react-i18next";
@@ -669,6 +669,8 @@ export default function SiteLocations({ embedded = false }: { embedded?: boolean
       </div>
 
       <div className="space-y-4" data-testid="site-locations-list-panel">
+      <Card className="site-locations-card">
+        <header className="site-locations-card-header"><CardHeading as="h2" icon={<MapPin aria-hidden="true" />}>{t("siteLocations.title")}</CardHeading></header>
       {!isLoading && sortedSites.length > 0 && (
         <div className="flex flex-wrap items-center gap-3" data-testid="site-locations-filters">
           <div className="relative">
@@ -722,14 +724,9 @@ export default function SiteLocations({ embedded = false }: { embedded?: boolean
               {t("siteLocations.clearFilters")}
             </PillButton>
           )}
-          <span className="text-sm text-muted-foreground ml-auto" data-testid="text-filtered-count">
-            {t("siteLocations.filteredCount", { shown: filteredSites.length, total: sortedSites.length })}
-          </span>
         </div>
       )}
 
-      <Card className="site-locations-card">
-        <ContentCardHeader title="Site locations" spanish="Ubicaciones de sitios" />
         <CardContent className="p-0">
           {isVendor && offersUnavailable ? (
             <p role="status" className="px-4 py-2 text-sm text-muted-foreground">{t("siteLocations.offerPreviewsUnavailable")}</p>

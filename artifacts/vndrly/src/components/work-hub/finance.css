@@ -15,6 +15,10 @@
 .billing-payroll-page .finance-port-row p { margin:0; color:#ececec; font-size:14px; line-height:1.5; }
 .billing-payroll-page .finance-port-row .vendor-mini-card-button { width:auto; }
 .billing-payroll-page [data-slot="card-title"] { color:#ececec !important; }
+html body .billing-payroll-page [data-slot="card-title"] { margin:0 !important;font:700 17px/22px Inter,sans-serif !important; }
+html body .billing-payroll-page [data-slot="card-header"] { display:flex !important;flex-direction:row !important;flex-wrap:wrap;align-items:center !important; }
+html body .billing-payroll-page :is(button[data-modal-pill-action],.vendor-mini-card-button) { height:32px !important;min-height:32px !important;max-height:32px !important;font:400 12px/16px Inter,sans-serif !important; }
+html body .billing-payroll-page :is(button[data-modal-pill-action],.vendor-mini-card-button) :is(span,label) { font:400 12px/16px Inter,sans-serif !important; }
 .billing-payroll-page .hub-page-heading button { padding:0; border:0; background:transparent; }
 .billing-payroll-page [data-slot="card-content"] > .border {
   background:#303236; border-color:var(--brand-primary); color:#ececec;
@@ -31,8 +35,8 @@ html body .billing-payroll-page .invoice-filter .invoice-filter-period {
 html body .billing-payroll-page .finance-workflows a,
 html body .billing-payroll-page .vendor-mini-card-button {
   display:inline-flex; align-items:center; justify-content:center; gap:6px; width:auto;
-  min-height:44px !important; height:auto !important; padding:7px 10px; border:1px solid var(--brand-primary);
-  border-radius:8px !important; background:#2b2b2f; color:#ececec; font-size:12px; font-weight:600;
+  min-height:32px !important; height:32px !important; max-height:32px !important; padding:0 10px; border:1px solid var(--brand-primary);
+  border-radius:8px !important; background:#2b2b2f; color:#ececec; font:400 12px/16px Inter,sans-serif !important;
   line-height:1.4; text-decoration:none; box-shadow:none;
 }
 html body .billing-payroll-page .finance-workflows a:hover,

@@ -2270,7 +2270,7 @@ paths:
           schema: { type: string }
         - name: sortBy
           in: query
-          schema: { type: string, enum: [ticket, site, vendor, fieldEmployee, status, created, daysWaiting] }
+          schema: { type: string, enum: [ticket, number, site, vendor, fieldEmployee, status, created, daysWaiting] }
         - name: sortDir
           in: query
           schema: { type: string, enum: [asc, desc] }

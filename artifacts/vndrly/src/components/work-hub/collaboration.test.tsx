@@ -117,6 +117,18 @@ describe("Work Hub conversations", () => {
       expect(detail.open).toBe(false);
     });
   });
+  it("keeps profile and file library inside Comms and returns to Workspace", () => {
+    render(<QueryClientProvider client={new QueryClient({defaultOptions:{queries:{retry:false}}})}><CollaborationWorkspace chat dashboard profilePanel={<p>Profile content</p>} libraryPanel={<p>Library content</p>} /></QueryClientProvider>);
+    expect(screen.queryByText("Profile content")).toBeNull();
+    fireEvent.click(screen.getByRole("button",{name:"Profile & Settings"}));
+    expect(screen.getByRole("region",{name:"Comms Profile & Settings"}).closest(".hub-conversations-panel")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button",{name:"File Library"}));
+    expect(screen.queryByText("Profile content")).toBeNull();
+    expect(screen.getByRole("region",{name:"Comms File Library"}).closest(".hub-conversations-panel")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button",{name:"Workspace"}));
+    expect(screen.queryByText("Library content")).toBeNull();
+    expect(screen.getByRole("region",{name:"Conversation chooser"})).toBeTruthy();
+  });
   it("switches Workspace and Notifications without the retired Polls menu button", async () => { mount();expect(screen.queryByRole('button',{name:'Polls'})).toBeNull();expect(screen.getByRole('toolbar',{name:'Comms menu'})).toBeTruthy();expect(screen.getByRole('region',{name:'Conversation chooser'})).toBeTruthy();fireEvent.click(screen.getByRole('button',{name:'Notifications'}));expect(screen.getByRole('region',{name:'Notifications panel'})).toBeTruthy();fireEvent.click(screen.getByRole('button',{name:'Workspace'}));expect(screen.getByRole('region',{name:'Conversation chooser'})).toBeTruthy(); });
   it.each([true, false])("keeps both poll detail cards visible without read status messages (cached content: %s)", async (withCachedContent) => {
     const campaignId = "2b4cc8ad-928d-4fba-a387-86ac3a3bd6fe";
@@ -236,7 +248,7 @@ describe("Work Hub conversations", () => {
     mocks.listNotifications.mockResolvedValue([]);
     mocks.markNotificationRead.mockResolvedValue(undefined);
     mocks.request.mockImplementation(async (path: string, init?: RequestInit) => {
-      if (path === "/repository/progress") return { certifications: [] };
+      if (path === "/repository") return { folders: [], travelGrants: [], canAdmin: false, options: { people: [], groups: [], positions: [], accountTypes: [] } }; if (path === "/repository/progress") return { certifications: [] };
       if (path === "/repository/safety-summary") return { score: 0, maximum: 110, bonus: 0, incomplete: true };
       if (init) return { resource: {} };
       if (path === "/channels?limit=100") return [{ id: "c1", name: "Operations", ownerOrgType: "vendor", ownerOrgId: 1, unreadCount: 2 }, { id: "c2", name: "Dispatch", ownerOrgType: "vendor", ownerOrgId: 1, unreadCount: 0 }];
@@ -1340,7 +1352,7 @@ describe("Work Hub conversations", () => {
 
   it("opens a branded crew manager with role, archive, and delete controls", async () => {
     mocks.request.mockImplementation(async (path: string, init?: RequestInit) => {
-      if (path === "/repository/progress") return { certifications: [] };
+      if (path === "/repository") return { folders: [], travelGrants: [], canAdmin: false, options: { people: [], groups: [], positions: [], accountTypes: [] } }; if (path === "/repository/progress") return { certifications: [] };
       if (path === "/repository/safety-summary") return { score: 0, maximum: 110, bonus: 0, incomplete: true };
       if (init) return { resource: {} };
       if (path === "/channels") return [];
@@ -1362,6 +1374,11 @@ describe("Work Hub conversations", () => {
     expect(screen.getByRole("button", { name: "Remove Bill Crew" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Archive group" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Delete group" })).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("Role for Bill Crew"), { target: { value: "member" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(mocks.request).toHaveBeenCalledWith("/crews/crew-1/members", expect.objectContaining({ body: expect.any(String) })));
+    const saved = mocks.request.mock.calls.find(([path, init]) => path === "/crews/crew-1/members" && init);
+    expect(JSON.parse(saved![1].body)).toMatchObject({ userId: 8, mode: "member" });
   });});
 
 describe("Work Hub home chrome", () => {
@@ -1397,7 +1414,7 @@ describe("Work Hub activity attention surface", () => {
     }
     vi.stubGlobal("EventSource", FakeEventSource);
     let channelReads = 0;
-    mocks.request.mockImplementation(async (path: string) => { if (path === "/repository/progress") return { certifications: [] }; if (path === "/repository/safety-summary") return { score: 0, maximum: 110, bonus: 0, incomplete: true }; if (path.startsWith("/channels?")) { channelReads += 1; return []; } return []; });
+    mocks.request.mockImplementation(async (path: string) => { if (path === "/repository") return { folders: [], travelGrants: [], canAdmin: false, options: { people: [], groups: [], positions: [], accountTypes: [] } }; if (path === "/repository/progress") return { certifications: [] }; if (path === "/repository/safety-summary") return { score: 0, maximum: 110, bonus: 0, incomplete: true }; if (path.startsWith("/channels?")) { channelReads += 1; return []; } return []; });
     const view = render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><ActivityWorkspace /></QueryClientProvider>);
     await waitFor(() => expect(channelReads).toBeGreaterThan(0));
     const initialReads = channelReads;

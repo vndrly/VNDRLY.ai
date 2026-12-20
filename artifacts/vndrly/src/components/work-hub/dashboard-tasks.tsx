@@ -11,10 +11,31 @@ import DashboardTaskAssignment from "./dashboard-task-assignment";
 import DashboardTaskCompletion from "./dashboard-task-completion";
 import { DashboardTaskTicketLink } from "./dashboard-task-ticket-link";
 import { WorkspacePanel, WorkspaceRow } from "./workspace-panel";
+import { BrandedSelect } from "./chrome";
+
+function AdminTaskCreateAction(props: { requireAssignment: boolean; createLabel?: string; iconOnly: boolean }) {
+  const {user}=useAuth();
+  const [choice,setChoice]=useState("");
+  const companies=useQuery({queryKey:["admin-task-companies",user?.userId,user?.activeMembershipId],queryFn:async()=>{
+    const read=async(type:"vendor"|"partner")=>{
+      const response=await fetch(`/api/${type}s`,{credentials:"include"});
+      if(!response.ok)throw new Error("Companies could not be loaded.");
+      return (await response.json() as {id:number;name:string}[]).map(row=>({...row,type,value:`${type}:${row.id}`}));
+    };
+    return (await Promise.all([read("vendor"),read("partner")])).flat().sort((a,b)=>a.name.localeCompare(b.name));
+  }});
+  const company=companies.data?.find(row=>row.value===choice);
+  return <div className="flex flex-wrap items-center gap-2">
+    <BrandedSelect aria-label="Assignment company" value={choice} onChange={event=>setChoice(event.target.value)} disabled={companies.isPending}><option value="">Select assignment company</option>{companies.data?.map(row=><option key={row.value} value={row.value}>{row.name} ({row.type})</option>)}</BrandedSelect>
+    {companies.isError&&<span role="alert">Companies could not be loaded. <button className="vendor-mini-card-button" onClick={()=>void companies.refetch()}>Retry companies</button></span>}
+    {company&&<CalendarTaskFlyout key={`${user?.userId}:${user?.activeMembershipId}:${choice}`} requireAssignment={props.requireAssignment} owner={{type:company.type,id:company.id}} companyScope iconOnly={props.iconOnly} canAssign triggerLabel={props.createLabel??"Create task"}/>}
+  </div>;
+}
 
 export function DashboardTaskCreateAction({ requireAssignment = false, createLabel, iconOnly = false }: { requireAssignment?: boolean; createLabel?: string; iconOnly?: boolean }) {
   const { user } = useAuth(), { i18n } = useTranslation();
   const es = (i18n?.language ?? "en").startsWith("es");
+  if(user?.role==='admin')return <AdminTaskCreateAction requireAssignment={requireAssignment} createLabel={createLabel} iconOnly={iconOnly}/>;
   const owner = ownerForUser(user);
   if (!owner) return null;
   return <CalendarTaskFlyout requireAssignment={requireAssignment} owner={owner} canAssign={isWorkHubAdmin(user) || user?.vendorRole === "office" || user?.vendorRole === "both"} iconOnly={iconOnly} triggerLabel={createLabel ?? (es ? "Crear tarea" : "Create task")} />;
@@ -29,7 +50,7 @@ export default function DashboardTasks({ title, createLabel, requireAssignment =
   actions?: ReactNode;
   trailingAction?: ReactNode;
   liveScope?: string;
-  taskPath?: "/work-hub/tasks" | "/work-hub/managed-crews" | "/admin/tasks-crews";
+  taskPath?: "/work-hub/tasks" | "/work-hub/managed-crews" | "/admin/tasks-crews" | "/work-hub/stash";
   startupRead?: typeof workHubRequest;
   ticketAttribution?: boolean;
 } = {}) {

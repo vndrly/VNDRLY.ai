@@ -1,7 +1,7 @@
 import {QueryClient,QueryClientProvider} from "@tanstack/react-query";
 import {cleanup,render,screen} from "@testing-library/react";
 import {afterEach,expect,it,vi} from "vitest";
-import {AdminTasksCrewsPage} from "./work-hub";
+import {MyTasksCard} from "./work-hub";
 
 const env=vi.hoisted(()=>({path:"/work-hub/tasks",request:vi.fn()}));
 vi.mock("wouter",()=>({useLocation:()=>[env.path,vi.fn()],useSearch:()=>"",Redirect:()=>null}));
@@ -21,9 +21,9 @@ function mount(path:string,readAdmin:()=>any=()=>({checklists:[],forms:[],announ
   if(url==="/admin/checklists")return readAdmin();
   return [];
  });
- render(<QueryClientProvider client={new QueryClient({defaultOptions:{queries:{retry:false}}})}><AdminTasksCrewsPage/></QueryClientProvider>);
+ render(<QueryClientProvider client={new QueryClient({defaultOptions:{queries:{retry:false}}})}><MyTasksCard/></QueryClientProvider>);
 }
-it("shows only the administrator's own tasks on Tasks & Crews",async()=>{
+it("shows only the administrator's own tasks in My Ticket Assignments",async()=>{
  mount("/admin/tasks-crews");
  expect(await screen.findByText("My task")).toBeTruthy();
  expect(screen.queryByText("Another employee task")).toBeNull();
@@ -35,10 +35,10 @@ it("shows only the administrator's own tasks on Tasks & Crews",async()=>{
  expect(screen.queryByText("Campaign management")).toBeNull();
 
 });
-it("keeps checklist editing off Tasks & Crews",async()=>{
+it("keeps checklist editing off My Ticket Assignments",async()=>{
  mount("/admin/tasks-crews");
  expect(screen.queryByText("Another employee task")).toBeNull();
- expect(screen.getByRole("region",{name:"Tasks"})).toBeTruthy();
+ expect(screen.queryByRole("region",{name:"Tasks"})).toBeNull();
  expect(screen.queryByRole("region",{name:"Current work crews"})).toBeNull();
  expect(screen.queryByRole("button",{name:"Modify"})).toBeNull();
  expect(screen.queryByText("My Checklists")).toBeNull();

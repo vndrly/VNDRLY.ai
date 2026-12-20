@@ -404,7 +404,7 @@ export function ManagedContractors({ vendorId }: { vendorId: number }) {
     }
   }
   return (
-    <Subcard title="Contracted Employees">
+    <Subcard title={`Vendor Managed (${list(query.data).reduce((count, company) => count + list(company, "workers").filter((worker) => worker.status === "active").length, 0)})`}>
       <Row>
         <Button onPress={() => setExpanded(!expanded)}>
           {expanded ? "Collapse" : "Expand"} contractors

@@ -46,6 +46,8 @@ import { gateMapVehiclePopup } from "@/lib/gate-map-vehicle-popup";
 import "./gate-dashboard.css";
 import { MapboxMap, type MapboxPoint } from "@/components/mapbox-map";
 import { GateMapActivityPanel } from "./gate-map-activity-panel";
+import { ProfileActionButton } from "./gate-profile-chrome";
+import { Eye } from "lucide-react";
 import { GateMapActivityPopup, gateMapActivityQuery } from "./gate-map-activity-popup";
 import { GateMapTimeControl } from "./gate-map-time-control";
 import { changeOverRequest } from "@/lib/change-over-api";
@@ -135,7 +137,10 @@ function readStaffVisibility(key: string | null): StaffVisibility {
 }
 
 /** Server-authorized Gate locations and company-shared pins. */
-export function GateCoverageMap({ showGateSelector = false, showGateSelectorCard = false, showActivityFooter = true, siteList, expandedHeader, fullscreenAccessory, allowedSiteIds, manageableSiteIds, embedded = false, showActivityPanel = true, suspended = false, onHandoff }: { showActivityPanel?: boolean; suspended?: boolean; onHandoff?: () => void; embedded?: boolean; siteList?: ReactNode; allowedSiteIds?: number[]; manageableSiteIds?: number[]; showGateSelector?: boolean; showGateSelectorCard?: boolean; showActivityFooter?: boolean; expandedHeader?: (close: () => void) => ReactNode; fullscreenAccessory?: ReactNode }) {
+export function GateCoverageMap({ showGateSelector = false, showGateSelectorCard = false, showActivityFooter = true, siteList, expandedHeader, fullscreenAccessory, allowedSiteIds, manageableSiteIds, embedded = false, showActivityPanel = true, showStaffLocations = true, activityInMap = false, administrationInMap = false, siteListInMap = false, suspended = false, onHandoff }: { siteListInMap?: boolean; showStaffLocations?: boolean; administrationInMap?: boolean; activityInMap?: boolean; showActivityPanel?: boolean; suspended?: boolean; onHandoff?: () => void; embedded?: boolean; siteList?: ReactNode; allowedSiteIds?: number[]; manageableSiteIds?: number[]; showGateSelector?: boolean; showGateSelectorCard?: boolean; showActivityFooter?: boolean; expandedHeader?: (close: () => void) => ReactNode; fullscreenAccessory?: ReactNode }) {
+  const [siteActivityOpen,setSiteActivityOpen]=useState(false);
+  const [administrationOpen,setAdministrationOpen]=useState(false);
+  const [locationsOpen,setLocationsOpen]=useState(false);
   const { user } = useAuth();
   const [siteComAdminOpen,setSiteComAdminOpen]=useState(false);
   const siteComAdminContainer=useRef<HTMLDivElement>(null);
@@ -821,11 +826,14 @@ export function GateCoverageMap({ showGateSelector = false, showGateSelectorCard
   const onCallRow = <GateOnCallRow es={es} callSort={callSort} sortOnCall={sortOnCall} ready={coverage.isSuccess} locationError={locationError} onCallPeople={onCallPeople} focusStaff={focusStaff}/>;
   const refreshButton = <button type="button" className="gate-presence-refresh gate-map-refresh group" aria-label={c.refresh} title={c.refresh} onClick={() => void coverage.refetch({cancelRefetch:false})}><SphereBackButton size={33} backStyle overlay={<RefreshCw size={16.5}/>}/></button>;
   const refreshControl = <span className="gate-map-header-actions">
+    {activityInMap && showActivityPanel && <button type="button" className="gate-presence-refresh gate-map-site-activity-toggle group" aria-label={es ? "Actividad del sitio" : "Site Activity"} title={es ? "Actividad del sitio" : "Site Activity"} aria-expanded={siteActivityOpen} aria-controls="gate-map-site-activity-layer" onClick={()=>{setLocationsOpen(false);setAdministrationOpen(false);setSiteActivityOpen(value=>!value);}}><SphereBackButton size={33} backStyle overlay={<Eye aria-hidden="true" size={16.5}/>} /></button>}
+    {siteListInMap && siteList && <button type="button" className="gate-presence-refresh group" aria-label={es ? "Ubicaciones de sitios" : "Site locations"} title={es ? "Ubicaciones de sitios" : "Site locations"} aria-expanded={locationsOpen} aria-controls="gate-map-locations-layer" onClick={()=>{setSiteActivityOpen(false);setAdministrationOpen(false);setLocationsOpen(value=>!value);}}><SphereBackButton size={33} backStyle overlay={<MapPin aria-hidden="true" size={16.5}/>} /></button>}
     {embedded && !expanded && isAdmin && <button type="button" className="gate-presence-refresh group" aria-label={es ? "Funciones administrativas" : "Administrative functions"} aria-expanded={adminOpen} aria-controls="gate-administration" onClick={()=>{if(iosView)closeExpanded();setAdminOpen(value=>!value);}}><SphereBackButton size={33} backStyle overlay={<Settings2 size={16.5}/>} /></button>}
+    {administrationInMap && (managementSites.length > 0 || management.isError) && <button type="button" className="gate-presence-refresh group" aria-label={es ? "Funciones administrativas" : "Administrative functions"} title={es ? "Funciones administrativas" : "Administrative functions"} aria-expanded={administrationOpen} aria-controls="gate-map-administration-layer" onClick={()=>{setLocationsOpen(false);setSiteActivityOpen(false);setAdministrationOpen(value=>!value);}}><SphereBackButton size={33} backStyle overlay={<Settings2 aria-hidden="true" size={16.5}/>} /></button>}
     {refreshButton}
   </span>;
   const mapTimeControl = <div key="coverage-time" id="gate-map-time-native-slot" hidden={!expanded && Boolean(toolbarTarget)} data-instant={instant ?? ""} data-live-connected={coverage.isSuccess && coverage.fetchStatus !== "paused" ? "1" : "0"}>
-    <GateMapTimeControl instant={instant} onChange={value => setAt(value ?? "")} liveConnected={coverage.isSuccess && coverage.fetchStatus !== "paused"} liveTarget={selectorAboveMap && !expanded ? liveTarget : null} toolbarTarget={!expanded ? toolbarTarget : null} es={Boolean(es)} clockAction={expanded || (!expanded && !selectorAboveMap) ? undefined : refreshControl} />
+    <GateMapTimeControl instant={instant} onChange={value => setAt(value ?? "")} liveConnected={coverage.isSuccess && coverage.fetchStatus !== "paused"} liveTarget={!expanded && !activityInMap ? liveTarget : null} toolbarTarget={!expanded ? toolbarTarget : null} es={Boolean(es)} clockAction={expanded || (!expanded && !selectorAboveMap) ? undefined : refreshControl} />
   </div>;
   const gateSelector = showGateSelector && <GateSiteGateSelect sites={sites} siteId={selectionGate?.siteId ?? 0}
     gate={selectionGate} gateOptions={gates} gpsStatus="unavailable" allOptionLabel={c.all} testId="select-gate-map-location"
@@ -840,10 +848,14 @@ export function GateCoverageMap({ showGateSelector = false, showGateSelectorCard
   <section data-askv-map data-map-target={mapTarget} data-focus-state={mapFocusState} data-guidance-scope={scopeId} data-card-layout aria-label="Gate coverage map" data-gate-workspace-panel className="gate-map-compact space-y-3 rounded-xl border-2 border-[color:var(--brand-primary)] bg-white p-4">
     {fullscreenError && <GateSurfaceNotice><p role="alert">{fullscreenError}</p></GateSurfaceNotice>}
     {(!expandedHeader || showGateSelector) && <div id="gate-map-header-native-slot" data-sites={JSON.stringify(sites.map(site => ({ id: site.id, name: site.name })))} data-site-id={selectionGate?.siteId ?? 0} data-gate-id={selectionGate?.id ?? ""} data-gate-name={selectionGate?.name ?? ""} data-show-title={!expanded ? "1" : "0"} data-show-selector={showGateSelector && !selectorAboveMap ? "1" : "0"} className="gate-map-selector-row">
-    {!expanded && <div className="gate-map-title-row flex items-center gap-3"><CardHeading as="h2" className="flex items-center gap-2 text-lg font-semibold"><MapPin aria-hidden="true" className="h-5 w-5 text-[var(--brand-primary)]" />{es ? "Mapa" : "Map"}</CardHeading>{!selectorAboveMap && <><div ref={setToolbarTarget} className="gate-map-title-inline-time"/><span className="gate-map-title-refresh">{refreshControl}</span></>}{selectorAboveMap && <><span ref={setLiveTarget} className="gate-map-title-live" /><div ref={setToolbarTarget} className="gate-map-title-time" /></>}</div>}
-    {!selectorAboveMap && gateSelector}
+    {!expanded && <div className="gate-map-title-row flex items-center gap-3"><CardHeading as="h2" className="flex items-center gap-2 text-lg font-semibold"><MapPin aria-hidden="true" className="h-5 w-5 text-[var(--brand-primary)]" />{es ? "Mapa" : "Map"}</CardHeading>{!activityInMap && <span ref={setLiveTarget} className="gate-map-title-live" />}{!selectorAboveMap && <>{!activityInMap && <div ref={setToolbarTarget} className="gate-map-title-inline-time"/>}<span className="gate-map-title-refresh">{refreshControl}</span></>}{selectorAboveMap && <div ref={setToolbarTarget} className="gate-map-title-time" />}</div>}
+    {!selectorAboveMap && !activityInMap && gateSelector}
 
     </div>}
+    <div className="gate-map-card-body">
+    <div className="gate-map-base-layer" inert={(activityInMap && siteActivityOpen) || administrationOpen || locationsOpen ? true : undefined} style={(activityInMap && siteActivityOpen) || administrationOpen || locationsOpen ? {visibility:"hidden"} : undefined}>
+    {activityInMap && !selectorAboveMap && gateSelector}
+    {activityInMap && !expanded && <div ref={setToolbarTarget} className="gate-map-third-row"/>}
     <MapViewport expanded={expanded} onExitFullscreen={closeExpanded}><div style={{ "--brand-primary": brand.primary } as React.CSSProperties} className={expanded ? "gate-map-fullscreen" : "space-y-3"}>
       {expanded && !fullScreenTimeRow && <>{expandedHeader?.(closeExpanded)}{gatePicker}</>}
       {!fullScreenTimeRow && mapTimeControl}
@@ -884,12 +896,22 @@ export function GateCoverageMap({ showGateSelector = false, showGateSelectorCard
         </div>
         {coverage.isSuccess && !allPoints.length && <></>}
     </div></MapViewport>
+    </div>
+    {activityInMap && showActivityPanel && <section id="gate-map-site-activity-layer" className="gate-map-site-activity-layer" aria-label={es ? "Capa de actividad del sitio" : "Site Activity layer"} hidden={!siteActivityOpen} onKeyDown={event=>{if(event.key==='Escape'){event.stopPropagation();setSiteActivityOpen(false);}}}>
+      <header><CardHeading as="h2"><Eye aria-hidden="true" />{es ? "Actividad del sitio" : "Site Activity"}</CardHeading><ProfileActionButton onClick={()=>setSiteActivityOpen(false)} aria-label={es ? "Cerrar actividad del sitio" : "Close Site Activity"}>{es ? "Cerrar" : "Close"}</ProfileActionButton></header>
+      <GateMapActivityPanel contentOnly onHandoff={onHandoff} onCall={onCallRow} gates={gates} selectedGateId={focusedGateId} userId={user.userId} membershipId={user.activeMembershipId} />
+    </section>}
+    {siteListInMap && siteList && <section id="gate-map-locations-layer" className="gate-map-locations-layer" aria-label={es ? "Capa de ubicaciones de sitios" : "Site locations layer"} hidden={!locationsOpen} onKeyDown={event=>{if(event.key==='Escape'){event.stopPropagation();setLocationsOpen(false);}}}>{siteList}</section>}
+    {administrationInMap && <section id="gate-map-administration-layer" className="gate-map-administration-layer" aria-label={es ? "Capa de funciones administrativas" : "Administrative functions layer"} hidden={!administrationOpen} onKeyDown={event=>{if(event.key==='Escape'){event.stopPropagation();setAdministrationOpen(false);}}}>
+      <GateCreateCard allowedSiteIds={manageableSiteIds} onReveal={()=>{setLocationsOpen(false);setSiteActivityOpen(false);setAdministrationOpen(true);}} />
+    </section>}
+    </div>
   </section>
     <>
       {coverage.data?.vehicleFeedUnavailable && <></>}
       {coverage.data?.vehiclesTruncated && <GateSurfaceNotice><p data-gate-map-status-native-slot data-native-map-status-id="vehicles-truncated" className="text-xs text-muted-foreground">{es ? "Se muestran los primeros vehículos entrantes disponibles." : "Showing the first available tracked inbound vehicles."}</p></GateSurfaceNotice>}
-      <div className="gate-map-rosters gate-map-support-cards">
-        {!embedded && <div id="gate-map-staff-native-slot" data-groups={JSON.stringify(groups)} data-location-error={locationError} data-staff-sort={callSort}>
+      {((!embedded && showStaffLocations) || (showActivityPanel && !activityInMap)) && <div className="gate-map-rosters gate-map-support-cards">
+        {!embedded && showStaffLocations && <div id="gate-map-staff-native-slot" data-groups={JSON.stringify(groups)} data-location-error={locationError} data-staff-sort={callSort}>
         <WorkspacePanel title={es ? "Ubicaciones del personal" : "Staff locations"} subtitle="" icon={Users}>
           {coverage.isPending && <></>}
           {coverage.isError && <GateSurfaceNotice><p role="alert">{es ? "No se pudo cargar la cobertura del mapa." : "Map coverage could not be loaded."}</p></GateSurfaceNotice>}
@@ -912,14 +934,14 @@ export function GateCoverageMap({ showGateSelector = false, showGateSelectorCard
           
         </WorkspacePanel>
         </div>}
-        {showActivityPanel && <GateMapActivityPanel onHandoff={onHandoff} onCall={onCallRow} gates={gates} selectedGateId={focusedGateId} userId={user.userId} membershipId={user.activeMembershipId} />}
-      </div>
+        {showActivityPanel && !activityInMap && <GateMapActivityPanel onHandoff={onHandoff} onCall={onCallRow} gates={gates} selectedGateId={focusedGateId} userId={user.userId} membershipId={user.activeMembershipId} />}
+      </div>}
     </>
     {showActivityFooter && selectionGate && <>
       {!instant && <GateMovementLocationSummary siteId={selectionGate.siteId} gateId={selectionGate.id} />}
       <div className="text-sm"><a data-guidance-id="open-log" className="gate-log-text-link" href={`/gate/history?${new URLSearchParams({ siteId: String(selectionGate.siteId), stationId: selectionGate.id, recordType: "all" })}`}>{es ? "Abrir registro de este acceso" : "Open this gate’s recorded log"}</a></div>
     </>}
-    {siteList}
+    {!siteListInMap && siteList}
     {embedded && isAdmin && <GateAdministrationWindow floating={expanded && !iosView} open={adminOpen} onClose={()=>setAdminOpen(false)} es={Boolean(es)} primary={brand.primary}><GateCreateCard onReveal={()=>{setAdminOpen(true);if(iosView)closeExpanded();}} key={`${selectionGate?.siteId ?? "all"}:${selectionGate?.id ?? ""}`} allowedSiteIds={manageableSiteIds} initialSiteId={selectionGate?.siteId} /></GateAdministrationWindow>}
     {editingPin && <GateMapPinFlyout pin={editingPin.pin} latitude={editingPin.latitude} longitude={editingPin.longitude} siteId={editingPin.pin.siteId} sites={sites} es={Boolean(es)} onClose={()=>setEditingPin(null)} onSaved={pin=>{setEditingPin(null);setSelectedPinId(pin.id);requestCameraRevision(value => value + 1);void coverage.refetch();}} />}
     {draftPin && <GateMapPinFlyout {...draftPin} siteId={focusedGate?.siteId ?? pinSites[0]?.id ?? 0} sites={pinSites} es={Boolean(es)} onClose={()=>setDraftPin(null)} onSaved={pin=>{setDraftPin(null);setSelectedPinId(pin.id);requestCameraRevision(value => value + 1);void coverage.refetch();}} />}

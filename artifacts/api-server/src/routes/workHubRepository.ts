@@ -1,4 +1,12 @@
+import {selectAssessmentQuestions} from "../work-hub/augmentation-assessments";
+import {augmentationRenewalStarts} from "../work-hub/augmentation-renewal";
+import {VideoProgressInputSchema,mergeVideoProgress,type VideoProgress} from "@workspace/api-zod/video-progress";
 import {catalogTrainingState} from '../work-hub/catalog-training';
+import {companyCertificationAudience} from "../work-hub/certification-augmentation";
+import {vndrlyUCatalog} from "../data/vndrly-u-catalog";
+import {companyLibraryPeople} from "../work-hub/library-audience";
+import {AugmentationRequirementsSchema, gradeAugmentationAssessment, supervisorItemResults} from "@workspace/api-zod/augmentation";
+import {augmentationRequirementRevision, publicAugmentationData} from "../work-hub/augmentation-requirements";
 import {combinedTrainingDisplay} from '../work-hub/catalog-training-display';
 import { meetingRepositoryAccess } from "../work-hub/repository-meeting-files";
 import { trainingExperimentMethod } from "../work-hub/training-performance";
@@ -189,10 +197,12 @@ router.get("/work-hub/repository", async (req, res) => {
           .from(users)
           .where(inArray(users.id, creatorIds))
       : [];
+    const effectiveAugmentations=await Promise.all(rows.filter(r=>r.kind==="vendor_augmentation").map(async original=>{const row:typeof original={...original,data:{...original.data,cycleStarts:await augmentationRenewalStarts(db,ctx.owner,String(original.data.baseItemId))}};return (row.data.companyWide||row.data.definitionOnly)?{...row,data:{...row.data,userIds:(await companyCertificationAudience(db,ctx.owner,String(row.data.baseItemId))).map(p=>p.userId),baseCourseIds:vndrlyUCatalog.programs.find(program=>program.id===row.data.baseItemId)?.courseIds??[]}}:row;}));
     return res.json({
       ...(await repositoryCertificationProgress(db, ctx.owner, actor.userId, { membershipId: ctx.member.id })),
       canAdmin: ctx.admin,
-      canManageTraining: ctx.admin || ctx.office,
+      canManageTraining: ctx.admin,
+      canAssessTraining: ctx.canAssessTraining,
       canAssignTravel: ctx.canAssignTravel,
       folders,
       trips,
@@ -201,25 +211,30 @@ router.get("/work-hub/repository", async (req, res) => {
       travelTemplates: TRAVEL_TEMPLATES,
       renewalSources: RENEWAL_SOURCES,
       options:
-        ctx.admin || ctx.office
+        ctx.admin || ctx.office || ctx.canAssessTraining
           ? await repositoryOptions(db, actor)
           : { people: [], groups: [], positions: [], accountTypes: [] },
       creators: names,
       travelGrants: ctx.admin
         ? rows.filter((r) => r.kind === "repository_travel_grant")
         : [],
-      augmentations: rows.filter(
+      augmentations: effectiveAugmentations.filter(
         (r) =>
           r.kind === "vendor_augmentation" &&
           (ctx.admin ||
             ctx.office ||
-            ((r.data.userIds as number[]) ?? []).includes(actor.userId)),
-      ),
+            ((r.data.userIds as number[]) ?? []).includes(actor.userId) ||
+            ctx.canAssessTraining),
+      ).map(r=>({...r,data:publicAugmentationData(r.data,ctx.admin)})),
+      videoProgress:rows.filter(r=>r.kind==="augmentation_video_progress"&&(ctx.admin||ctx.canAssessTraining||r.data.userId===actor.userId)),
+      assessmentAttempts:rows.filter(r=>r.kind==="augmentation_attempt"&&(ctx.canAssessTraining||r.data.userId===actor.userId)),
+      augmentationResults: rows.filter(r=>r.kind==="augmentation_result" && (ctx.canAssessTraining||r.data.userId===actor.userId)),
       courses: await db
         .select({
           id: courses.id,
           title: courses.name,
           version: courses.currentVersion,
+          kind: sql<string>`${courses.libraryMetadata}->>'kind'`,
         })
         .from(courses)
         .where(
@@ -230,6 +245,8 @@ router.get("/work-hub/repository", async (req, res) => {
           ),
         )
         .limit(2000),
+      certificationOptions:vndrlyUCatalog.programs.map(program=>({id:program.id,title:program.title,kind:"bundle"})),
+      certificationCourses:vndrlyUCatalog.courses.map(course=>({id:course.id,title:course.title,kind:"training"})),
     });
   } catch (e) {
     return fail(res, e);
@@ -518,6 +535,9 @@ router.post("/work-hub/repository/:action", async (req, res) => {
           "template",
           "file-details",
           "augment",
+          "start-augmentation-assessment", "video-progress", "complete-requirement",
+          "submit-augmentation-assessment",
+          "record-augmentation-assessment",
           "trip-form",
           "ack",
           "renew",
@@ -546,8 +566,31 @@ router.post("/work-hub/repository/:action", async (req, res) => {
         throw new LibraryError("Vendor Admin required", 403);
       if (["authorize", "template"].includes(action) && !fresh.canAssignTravel)
         throw new LibraryError("Assign Travel permission required", 403);
-      if (action === "augment" && !fresh.admin && !fresh.office)
-        throw new LibraryError("Vendor Admin or Office Staff required", 403);
+      if (action === "augment" && !fresh.admin)
+        throw new LibraryError("Company administrator required", 403);
+      if (["start-augmentation-assessment", "video-progress", "complete-requirement","submit-augmentation-assessment","record-augmentation-assessment"].includes(action)) {
+        const aug=await repositoryRecord(tx,fresh.owner,uuid.parse(payload.augmentationId),"vendor_augmentation");
+        const part=AugmentationRequirementsSchema.parse(aug.data.requirements??[]).find(p=>p.id===payload.requirementId);
+        if(!part)throw new LibraryError("Required part not found",404);
+        if(action==="record-augmentation-assessment") {
+          if(!["supervisor","practical"].includes(part.kind) || !fresh.canAssessTraining)throw new LibraryError("Company Training Assessor or company administrator required",403);
+          const target=z.number().int().positive().parse(payload.userId);
+          const assigned=(aug.data.companyWide||aug.data.definitionOnly)?(await companyCertificationAudience(tx,fresh.owner,String(aug.data.baseItemId))).some(p=>p.userId===target):((aug.data.userIds as number[])??[]).includes(target);
+          if(!assigned)throw new LibraryError("Assigned person not found",404);
+          if(!(await repositoryOptions(tx,actor)).people.some(p=>p.userId===target))throw new LibraryError("Active company employee required",403);
+        } else {
+          const assigned=(aug.data.companyWide||aug.data.definitionOnly)?(await companyCertificationAudience(tx,fresh.owner,String(aug.data.baseItemId))).some(p=>p.userId===actor.userId):((aug.data.userIds as number[])??[]).includes(actor.userId);
+          if(!assigned)throw new LibraryError("Assigned part not found",404);
+          if(action==="complete-requirement"&&part.kind!=='acknowledge')throw new LibraryError("This part requires an assessment result",400);
+          if(action==="video-progress"&&part.kind!=="video")throw new LibraryError("Video requirement required",400);
+          if(["start-augmentation-assessment","submit-augmentation-assessment"].includes(action)&&part.kind!=="quiz")throw new LibraryError("Automatic assessment required",400);
+        }
+        if(part.documentId) {
+          const doc=await repositoryRecord(tx,fresh.owner,part.documentId,"document");
+          await requireRepositoryDocumentAccess(tx,actor,doc,"read");
+          if(doc.data.state!=="active"||doc.data.currentFileId!==part.fileId)throw new LibraryError("Material has changed; the company must update this requirement",409);
+        }
+      }
       if (["expense", "trip-status", "trip-form"].includes(action)) {
         const trip = await repositoryRecord(
           tx,
@@ -650,6 +693,49 @@ router.post("/work-hub/repository/:action", async (req, res) => {
           return row;
         };
         let saved: Record<string, unknown> = {};
+        if (["start-augmentation-assessment", "video-progress", "complete-requirement","submit-augmentation-assessment","record-augmentation-assessment"].includes(action)) {
+          const aug=await repositoryRecord(tx,ctx.owner,uuid.parse(payload.augmentationId),"vendor_augmentation");
+          const part=AugmentationRequirementsSchema.parse(aug.data.requirements??[]).find(p=>p.id===payload.requirementId)!;
+          const revision=augmentationRequirementRevision(part);
+          if(payload.revision!==revision)throw new LibraryError("This requirement changed. Refresh before submitting",409);
+          if(action==="start-augmentation-assessment"){
+            const active=await tx.select().from(records).where(and(repositoryScope(ctx.owner),eq(records.kind,"augmentation_attempt"),sql`${records.data}->>'augmentationId'=${aug.id} AND ${records.data}->>'requirementId'=${part.id} AND ${records.data}->>'revision'=${revision} AND ${records.data}->>'userId'=${String(actor.userId)} AND ${records.data}->>'submittedAt' IS NULL`)).orderBy(desc(records.createdAt)).limit(1);
+            const cycleStart=(await augmentationRenewalStarts(tx,ctx.owner,String(aug.data.baseItemId)))[String(actor.userId)];
+            if(active[0]&&(!cycleStart||active[0].createdAt.getTime()>=Date.parse(cycleStart)))saved=active[0];else saved=await insert("augmentation_attempt",envelope.operationId,{augmentationId:aug.id,requirementId:part.id,revision,userId:actor.userId,questionIds:selectAssessmentQuestions(part),startedAt:new Date().toISOString(),submittedAt:null});
+          } else if(action==="video-progress"){
+            const input=VideoProgressInputSchema.parse(payload);
+            const key=`video:${actor.userId}:${aug.id}:${part.id}:${revision}`;
+            const [previous]=await tx.select().from(records).where(and(repositoryScope(ctx.owner),eq(records.kind,"augmentation_video_progress"),eq(records.recordKey,key))).limit(1);
+            const progress=mergeVideoProgress(previous?.data.progress as VideoProgress|undefined,input);
+            const data={augmentationId:aug.id,requirementId:part.id,revision,fileId:part.fileId,userId:actor.userId,progress,updatedAt:new Date().toISOString()};
+            if(previous){const [row]=await tx.update(records).set({data,updatedAt:new Date()}).where(eq(records.id,previous.id)).returning();saved=row;}else saved=await insert("augmentation_video_progress",key,data);
+          } else {
+          let result:Record<string,unknown>={};
+          if(action==="complete-requirement") {
+            if(payload.confirmed!==true)throw new LibraryError("Confirm you completed this material",400);
+            result={userId:actor.userId,outcome:"pass",confirmed:true};
+          } else if(action==="submit-augmentation-assessment") {
+            const answers=z.array(z.number().int().min(0)).max(100).parse(payload.answers);
+            const attempt=await repositoryRecord(tx,ctx.owner,uuid.parse(payload.attemptId),"augmentation_attempt");
+            if(attempt.data.augmentationId!==aug.id||attempt.data.requirementId!==part.id||attempt.data.userId!==actor.userId||attempt.data.revision!==revision)throw new LibraryError("This assessment attempt is not assigned to you",403);
+            if(attempt.data.submittedAt)throw new LibraryError("This attempt is already submitted; start another attempt",409);
+            const cycleStart=(await augmentationRenewalStarts(tx,ctx.owner,String(aug.data.baseItemId)))[String(actor.userId)];
+            if(cycleStart&&attempt.createdAt.getTime()<Date.parse(cycleStart))throw new LibraryError("The course renewed; start a new assessment attempt",409);
+            const questions=(attempt.data.questionIds as string[]).map(id=>part.questions.find(question=>question.id===id));
+            if(questions.some(question=>!question)||questions.length!==(part.questionCount??part.questions.length))throw new LibraryError("The test bank changed; start a new attempt",409);
+            const grade=gradeAugmentationAssessment({...part,questions:questions as typeof part.questions},answers);
+            await tx.update(records).set({data:{...attempt.data,submittedAt:new Date().toISOString()},updatedAt:new Date()}).where(eq(records.id,attempt.id));
+            result={userId:actor.userId,outcome:grade.passed?"pass":"fail",score:grade.score,answers,attemptId:attempt.id,questionIds:attempt.data.questionIds};
+          } else {
+            const input=z.object({userId:z.number().int().positive(),outcome:z.enum(["pass","reassess","fail","in_progress"]),assessedAt:z.iso.datetime(),notes:z.string().trim().max(10000),evidenceDocumentId:z.uuid().optional()}).parse(payload);
+            if(Date.parse(input.assessedAt)>Date.now()+60000)throw new LibraryError("Assessment date cannot be in the future",400);
+            if(input.evidenceDocumentId){const doc=await repositoryRecord(tx,ctx.owner,input.evidenceDocumentId,"document");await requireRepositoryDocumentAccess(tx,actor,doc,"read");if(doc.data.scope!=="company"||doc.data.state!=="active")throw new LibraryError("Active company evidence required",400);result.evidenceFileId=doc.data.currentFileId;}
+            let itemResults;try{itemResults=supervisorItemResults(part,payload.itemResults,input.outcome);}catch(error){throw new LibraryError(error instanceof Error?error.message:"Invalid assessment items",400);}
+            result={...result,...input,itemResults,assessorUserId:actor.userId};
+          }
+          saved=await insert("augmentation_result",envelope.operationId,{augmentationId:aug.id,requirementId:part.id,revision,kind:part.kind,recordedAt:new Date().toISOString(),...result});
+          }
+        }
         if (action === "folder") {
           const input = RepositoryFolderSchema.parse(payload);
           if (input.parentId)
@@ -1248,21 +1334,24 @@ router.post("/work-hub/repository/:action", async (req, res) => {
           const input = z
             .object({
               title: z.string().trim().min(1).max(160),
-              baseItemId: z.uuid(),
-              courseIds: z.array(z.uuid()).max(100),
+              baseItemId: z.string().min(1).max(100),
+              targetKind: z.enum(["course","certification"]).optional(),
+              courseIds: z.array(z.string().min(1).max(100)).max(100),
               documentIds: z.array(z.uuid()).max(100),
+              requirements: AugmentationRequirementsSchema.default([]),
               required: z.boolean().default(true),
-              renewalMonths: z
-                .number()
-                .int()
-                .min(1)
-                .max(120)
-                .nullable()
-                .default(null),
-              renewalSource: z.string().max(1000).default(""),
-              audience: RepositoryAudienceSchema,
+              augmentationPolicy:z.string().max(10000).default(""),
+              audience: RepositoryAudienceSchema.optional(),
             })
             .parse(payload);
+          if(input.requirements.some(part=>["supervisor","practical"].includes(part.kind)&&!part.criteria.length))throw new LibraryError("Enter at least one supervisor assessment item",400);
+          for(const part of input.requirements)part.targetId=input.baseItemId;
+          input.documentIds=[...new Set([...input.documentIds,...input.requirements.flatMap(p=>p.documentId?[p.documentId]:[])])];
+          if(input.requirements.length) {
+            for(const part of input.requirements) {
+              if(part.documentId){const doc=await repositoryRecord(tx,ctx.owner,part.documentId,"document");await requireRepositoryDocumentAccess(tx,actor,doc,"read");if(!doc.data.currentFileId)throw new LibraryError("Finish uploading each material before assigning",400);part.fileId=String(doc.data.currentFileId);part.fileName=String(doc.data.name??part.title);part.contentType=String(doc.data.contentType??"");}
+            }
+          }
           const ownedCourses = await tx
             .select()
             .from(courses)
@@ -1272,9 +1361,10 @@ router.post("/work-hub/repository/:action", async (req, res) => {
                 eq(courses.ownerOrgId, ctx.owner.id),
               ),
             );
+          const canonicalBase=input.targetKind==="certification"?vndrlyUCatalog.programs.find(program=>program.id===input.baseItemId):vndrlyUCatalog.courses.find(course=>course.id===input.baseItemId);
           if (
             [input.baseItemId, ...input.courseIds].some(
-              (id) => !ownedCourses.some((c) => c.id === id),
+              (id) => !ownedCourses.some((c) => c.id === id)&&!(id===canonicalBase?.id)&&!(canonicalBase&&vndrlyUCatalog.courses.some(course=>course.id===id)),
             )
           )
             throw new LibraryError("Course/certification not found", 404);
@@ -1287,13 +1377,8 @@ router.post("/work-hub/repository/:action", async (req, res) => {
                 400,
               );
           }
-          if (input.renewalMonths && !input.renewalSource.trim())
-            throw new LibraryError("A renewal policy/source is required", 400);
-          const recipients = await repositoryAudience(
-            tx,
-            actor,
-            input.audience,
-          );
+          const priorAugmentation=payload.id?await repositoryRecord(tx,ctx.owner,uuid.parse(payload.id),"vendor_augmentation"):null;
+          const recipients = input.targetKind==="certification" ? await companyCertificationAudience(tx,ctx.owner,input.baseItemId) : (await companyLibraryPeople(tx,ctx.owner)).filter(person=>((priorAugmentation?.data.userIds as number[])??[]).includes(person.userId));
           for (const recipient of recipients)
             for (const id of input.documentIds) {
               const doc = await repositoryRecord(tx, ctx.owner, id, "document");
@@ -1310,30 +1395,26 @@ router.post("/work-hub/repository/:action", async (req, res) => {
                   403,
                 );
             }
-          const base = ownedCourses.find((c) => c.id === input.baseItemId)!;
-          const bundle = BundleDefinitionSchema.safeParse(
-            base.bundleDefinition,
-          );
-          const ids = [
-            ...new Set([
-              ...(bundle.success
-                ? bundle.data.entries.map((e) => e.templateId)
-                : [base.id]),
-              ...input.courseIds,
-            ]),
-          ];
-          await assignRepositoryCourses(
-            tx,
-            ctx.owner,
-            ids,
-            recipients,
-            actor,
-            input.renewalMonths,
-          );
+          const base = ownedCourses.find((c) => c.id === input.baseItemId);
+          const baseKind=canonicalBase?(input.targetKind==="certification"?"bundle":"training"):LibraryMetadataSchema.parse(base!.libraryMetadata).kind;
+          const targetKind=baseKind==="bundle"?"certification":"course";
+          if(input.targetKind&&input.targetKind!==targetKind)throw new LibraryError("Choose the matching course or certification",400);
+          if(input.targetKind==="course"&&input.courseIds.length){
+            const prior=payload.id?await repositoryRecord(tx,ctx.owner,uuid.parse(payload.id),"vendor_augmentation"):null;
+            const previous=(prior?.data.courseIds??[]) as string[];
+            if(input.courseIds.length!==previous.length||input.courseIds.some(id=>!previous.includes(id)))throw new LibraryError("Add required courses through certification augmentation",400);
+          }
           const augmentationData = {
             ...input,
+            ...(priorAugmentation?.data.audience?{audience:priorAugmentation.data.audience}:{}),
+            targetKind,
+            definitionOnly:true,
+            renewalMode:"inherited",
+            renewalMonths:null,
+            renewalSource:"",
+            companyWide:input.targetKind==="certification",
             userIds: recipients.map((p) => p.userId),
-            courseVersions: input.courseIds.map((id) => ({
+            courseVersions: input.courseIds.filter(id=>ownedCourses.some(course=>course.id===id)).map((id) => ({
               courseId: id,
               version: LibraryMetadataSchema.parse(
                 ownedCourses.find((c) => c.id === id)!.libraryMetadata,
@@ -1359,6 +1440,7 @@ router.post("/work-hub/repository/:action", async (req, res) => {
                 envelope.operationId,
                 augmentationData,
               );
+
         }
         await appendWorkHubAudit(
           {

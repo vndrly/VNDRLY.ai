@@ -235,3 +235,13 @@
     content: none;
   }
 }
+
+/* Shadows on this component's scroll-area headers and footers only. */
+:is(header,[data-slot="card-header"],[data-app-modal-header],[data-scroll-header],h2,h3,[class$="-header"],[class*="-header "],[class$="-heading"],[class*="-heading "],.assessment-entry-selection,.file-library-search):has(+ :is(.hub-poll-audience-list,.hub-poll-editor-dialog)):not(header *) { box-shadow:0 8px 10px -5px #0009; }
+:is(.hub-poll-audience-list,.hub-poll-editor-dialog) + :is(footer,[data-slot="card-footer"],[data-scroll-footer],[class$="-footer"],[class*="-footer "],.app-modal-actions,.modal-safe-footer,[class$="-composer"],[class*="-composer "]) { box-shadow:0 -8px 10px -5px #0009; }
+:is(.hub-poll-audience-list,.hub-poll-editor-dialog) > :is(header,[data-scroll-header]) { box-shadow:0 8px 10px -5px #0009; }
+:is(.hub-poll-audience-list,.hub-poll-editor-dialog) > :is(footer,[data-scroll-footer],.app-modal-actions) { box-shadow:0 -8px 10px -5px #0009; }
+:is(.hub-poll-audience-list,.hub-poll-editor-dialog) > table > thead { box-shadow:0 8px 10px -5px #0009; }
+:is(.hub-poll-audience-list,.hub-poll-editor-dialog) > table > tfoot { box-shadow:0 -8px 10px -5px #0009; }
+[data-slot="card"]:has(> [data-slot="card-content"]:is(:is(.hub-poll-audience-list,.hub-poll-editor-dialog)),> [data-slot="card-content"] > :is(div,section,ul,ol):is(.hub-poll-audience-list,.hub-poll-editor-dialog):not([hidden]):not(.hidden):not([style*="display: none"])) > [data-slot="card-header"] { box-shadow:0 8px 10px -5px #0009; }
+[data-slot="card"]:has(> [data-slot="card-content"]:is(:is(.hub-poll-audience-list,.hub-poll-editor-dialog)),> [data-slot="card-content"] > :is(div,section,ul,ol):is(.hub-poll-audience-list,.hub-poll-editor-dialog):not([hidden]):not(.hidden):not([style*="display: none"])) > [data-slot="card-footer"] { box-shadow:0 -8px 10px -5px #0009; }

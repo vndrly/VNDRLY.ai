@@ -5039,6 +5039,7 @@ export const ListTicketsQueryParams = zod.object({
   sortBy: zod
     .enum([
       "ticket",
+      "number",
       "site",
       "vendor",
       "fieldEmployee",

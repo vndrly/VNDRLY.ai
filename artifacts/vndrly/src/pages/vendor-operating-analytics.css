@@ -384,3 +384,42 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* Shadows on this component's scroll-area headers and footers only. */
+:is(header,[data-slot="card-header"],[data-app-modal-header],[data-scroll-header],h2,h3,[class$="-header"],[class*="-header "],[class$="-heading"],[class*="-heading "],.assessment-entry-selection,.file-library-search):has(+ :is(.insight-attention-list,.insight-table-wrap)):not(header *) { box-shadow:0 8px 10px -5px #0009; }
+:is(.insight-attention-list,.insight-table-wrap) + :is(footer,[data-slot="card-footer"],[data-scroll-footer],[class$="-footer"],[class*="-footer "],.app-modal-actions,.modal-safe-footer,[class$="-composer"],[class*="-composer "]) { box-shadow:0 -8px 10px -5px #0009; }
+:is(.insight-attention-list,.insight-table-wrap) > :is(header,[data-scroll-header]) { box-shadow:0 8px 10px -5px #0009; }
+:is(.insight-attention-list,.insight-table-wrap) > :is(footer,[data-scroll-footer],.app-modal-actions) { box-shadow:0 -8px 10px -5px #0009; }
+:is(.insight-attention-list,.insight-table-wrap) > table > thead { box-shadow:0 8px 10px -5px #0009; }
+:is(.insight-attention-list,.insight-table-wrap) > table > tfoot { box-shadow:0 -8px 10px -5px #0009; }
+[data-slot="card"]:has(> [data-slot="card-content"]:is(:is(.insight-attention-list,.insight-table-wrap)),> [data-slot="card-content"] > :is(div,section,ul,ol):is(.insight-attention-list,.insight-table-wrap):not([hidden]):not(.hidden):not([style*="display: none"])) > [data-slot="card-header"] { box-shadow:0 8px 10px -5px #0009; }
+[data-slot="card"]:has(> [data-slot="card-content"]:is(:is(.insight-attention-list,.insight-table-wrap)),> [data-slot="card-content"] > :is(div,section,ul,ol):is(.insight-attention-list,.insight-table-wrap):not([hidden]):not(.hidden):not([style*="display: none"])) > [data-slot="card-footer"] { box-shadow:0 -8px 10px -5px #0009; }
+
+/* Vendor Analytics SOT, scoped to this surface. */
+html body main .vendor-insights { font:400 14px/20px Inter,sans-serif; gap:12px; }
+html body main .vendor-insights :is(.vendor-insight-panel,.vendor-insight-metrics > div) {
+  border:2px solid var(--brand-primary); border-radius:14px; padding:6px;
+}
+html body main .vendor-insights .vendor-insight-panel > header { min-height:22px; margin:0 0 8px; }
+html body main .vendor-insights .vendor-insight-panel h2,
+html body main .vendor-insights .vendor-insight-metrics > div > span {
+  font:700 17px/22px Inter,sans-serif;
+}
+html body main .vendor-insights .vendor-insight-panel > header > svg,
+html body main .vendor-insights .vendor-insight-metrics > div > svg { width:20px; height:20px; flex-shrink:0; }
+html body main .vendor-insights .vendor-mini-card-button,
+html body main .vendor-insights .vendor-mini-card-button :is(span,label) {
+  height:32px !important; min-height:32px !important; max-height:32px !important;
+  font:400 12px/16px Inter,sans-serif !important;
+}
+html body main .vendor-insights .vendor-mini-card-button { padding:0 10px; }
+html body main .vendor-insights .vendor-insights-period select {
+  height:36px; min-height:36px; padding:4px 32px 4px 12px;
+  border:2px solid var(--brand-primary); border-radius:999px; font:400 14px/20px Inter,sans-serif;
+}
+html body main .vendor-insights .sitecom-mini-button:focus-visible { outline:0; }
+.analytics-loading-layout { display:flex; flex-direction:column; gap:12px; }
+.analytics-loading-layout .vendor-insight-metrics .animate-pulse { grid-column:1 / -1; }
+
+html body main .vendor-insights h1 { font:700 24px/28px Inter,sans-serif; }
+.insight-chart-error { display:flex; align-items:center; justify-content:space-between; min-height:230px; gap:8px; }

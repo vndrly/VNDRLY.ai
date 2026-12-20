@@ -43,7 +43,14 @@ export function TicketServiceChecklists({ ticketId }: { ticketId: number }) {
   const publish = useMutation({
     mutationFn: () => {
       if (!data?.vendorId || !data.workTypeId) throw new Error("This ticket has no service");
-      const definition = draft.fields.split("\n").map(label => label.trim()).filter(Boolean).map((label, index) => ({ id: `field-${index + 1}`, label, type: "checkbox", required: true }));
+      // Keep answers attached to their original item when lines move. New or
+      // renamed items need a fresh identity rather than inheriting a checkmark.
+      const remaining = [...(editing?.items ?? [])];
+      const definition = draft.fields.split("\n").map(label => label.trim()).filter(Boolean).map(label => {
+        const index = remaining.findIndex(item => item.label === label);
+        const item = index >= 0 ? remaining.splice(index, 1)[0] : undefined;
+        return { id: item?.id ?? crypto.randomUUID(), label, type: "checkbox", required: true };
+      });
       return workHubRequest(editing ? `/admin/checklists/${editing.id}` : "/admin/checklists", { method: editing ? "PATCH" : "POST", body: JSON.stringify(commandEnvelope({ type: "vendor", id: data.vendorId }, { name: draft.name, workTypeId: data.workTypeId, definition }, crypto.randomUUID(), editing?.currentVersion)) });
     },
     onSuccess: () => { setEditing(null); setDraft({ name: "", fields: "" }); void queryClient.invalidateQueries({ queryKey: ["ticket-service-checklists", ticketId] }); },
@@ -61,6 +68,7 @@ export function TicketServiceChecklists({ ticketId }: { ticketId: number }) {
     <CardContent className="space-y-3">
       {checklists.isPending && <p role="status" className="text-sm text-muted-foreground">Loading checklists…</p>}
       {checklists.isError && <p role="alert" className="text-sm text-muted-foreground">Checklist could not be loaded.</p>}
+      {saveResponses.isError && <p role="alert">Checklist could not be saved. Please try again.</p>}
       {data && !data.checklists.length && <p className="text-sm text-muted-foreground">No checklist for this service.</p>}
       {data?.checklists.map(checklist => <section key={checklist.id} aria-label={checklist.name} className="space-y-2">
         <h3 className="text-sm font-semibold">{checklist.name}</h3>
@@ -77,10 +85,11 @@ export function TicketServiceChecklists({ ticketId }: { ticketId: number }) {
           {(data?.checklists ?? []).map(checklist => <div key={checklist.id} className="flex items-center justify-between gap-2">
             <span className="text-sm">{checklist.name}</span>
             <span className="flex gap-2">
-              <WorkHubMiniCardButton onClick={() => { setEditing(checklist); setDraft({ name: checklist.name, fields: checklist.items.map(item => item.label).join("\n") }); }}>Edit</WorkHubMiniCardButton>
-              <WorkHubMiniCardButton onClick={() => remove.mutate(checklist.id)}>Delete</WorkHubMiniCardButton>
+              <WorkHubMiniCardButton disabled={publish.isPending || remove.isPending} onClick={() => { publish.reset(); setEditing(checklist); setDraft({ name: checklist.name, fields: checklist.items.map(item => item.label).join("\n") }); }}>Edit</WorkHubMiniCardButton>
+              <WorkHubMiniCardButton data-tone="red" disabled={publish.isPending || remove.isPending} onClick={() => remove.mutate(checklist.id)}>Delete</WorkHubMiniCardButton>
             </span>
           </div>)}
+          {remove.isError && <p role="alert">Checklist could not be deleted. Please try again.</p>}
           <form className="space-y-3" onSubmit={event => { event.preventDefault(); publish.mutate(); }}>
             <label className="grid gap-1 text-sm">Name<Input value={draft.name} onChange={event => setDraft({ ...draft, name: event.target.value })} required /></label>
             <label className="grid gap-1 text-sm">Fields (one per line)<Textarea rows={5} value={draft.fields} onChange={event => setDraft({ ...draft, fields: event.target.value })} required /></label>

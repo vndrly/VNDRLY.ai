@@ -4,6 +4,13 @@ import { positionFunctions, readStaffPositionAccess } from "./staff-position-acc
 import { deriveWorkHubCapabilities } from "../work-hub/context-access";
 
 describe("functional staff positions", () => {
+  it("delegates Company Training Assessor through a company-assigned position, including a renamed position",()=>{
+    const catalog={entries:[{id:"training-lead",label:"Training Lead",aliases:["Safety Trainer"],trainingAssessor:true}]};
+    expect(positionFunctions(["Training Lead"],catalog).capabilities).toContain("training.assess");
+    expect(positionFunctions(["Safety Trainer"],catalog).capabilities).toContain("training.assess");
+    expect(positionFunctions(["Training Lead"]).capabilities).not.toContain("training.assess");
+    expect(positionFunctions(["Other"],catalog).capabilities).not.toContain("training.assess");
+  });
   it("connects each position to its actual duties without admin or finance grants", () => {
     expect(positionFunctions(["Scheduler"])).toEqual({ ticketScheduling: true, capabilities: ["shift.manage", "meeting.host"] });
     expect(positionFunctions(["Project Coordinator"]).capabilities).toContain("task.assign");

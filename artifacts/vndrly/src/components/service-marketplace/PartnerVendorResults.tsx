@@ -314,7 +314,7 @@ export default function PartnerVendorResults({
           {selected.length >= 2 && (
             <section
               aria-label={t("partnerMarketplace.comparison")}
-              className="overflow-x-auto"
+              className="app-scroll-table overflow-x-auto"
             >
               <h4 className="font-semibold">
                 {t("partnerMarketplace.comparison")}

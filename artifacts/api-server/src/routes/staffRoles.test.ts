@@ -39,3 +39,17 @@ it("retains old definitions and prevents reusing a renamed title", async () => {
   expect((await request(app).put("/api/vendors/7/staff-roles").send({ version: 2, entries: [{ id: "new", label: "Payroll", group: "Office" }] })).status).toBe(400);
   expect(state.txExecute).toHaveBeenCalledTimes(1);
 });
+it("requires a live company administrator to delegate assessor responsibility",async()=>{
+  state.txExecute.mockResolvedValueOnce({rows:[{staff_role_catalog:null}]}).mockResolvedValueOnce({rows:[]});
+  const denied=await request(app).put("/api/vendors/7/staff-roles").send({version:0,entries:[{...payroll,trainingAssessor:true}]});
+  expect(denied.status).toBe(403);
+  expect(state.txExecute).toHaveBeenCalledTimes(2);
+});
+it("saves Company Training Assessor on the position rather than granting administration",async()=>{
+  state.actor.membershipRole="admin";
+  state.txExecute.mockResolvedValueOnce({rows:[{staff_role_catalog:null}]}).mockResolvedValueOnce({rows:[{id:1}]}).mockResolvedValueOnce({rows:[]});
+  const result=await request(app).put("/api/vendors/7/staff-roles").send({version:0,entries:[{...payroll,trainingAssessor:true}]});
+  expect(result.status).toBe(200);
+  expect(result.body.entries[0].trainingAssessor).toBe(true);
+  expect(result.body.entries[0]).not.toHaveProperty("access");
+});

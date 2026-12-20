@@ -16,7 +16,12 @@ router.use("/work-hub/work-crews", async (req, res, next) => {
     if (!saved?.userId) return res.status(401).json({ error: "Authentication required" });
     const session = await currentTaskAssignmentSession(saved);
     if (!canManageTaskAssignments(session)) throw new WorkHubAccessError("forbidden");
-    const owner: WorkHubOwner | null = session.partnerId ? { type: "partner", id: session.partnerId } : session.vendorId ? { type: "vendor", id: session.vendorId } : null;
+    let owner: WorkHubOwner | null = session.partnerId ? { type: "partner", id: session.partnerId } : session.vendorId ? { type: "vendor", id: session.vendorId } : null;
+    if (req.query.orgType !== undefined || req.query.orgId !== undefined) {
+      if (session.role !== "admin") throw new WorkHubAccessError("forbidden");
+      const selected = z.object({ orgType: z.enum(["vendor", "partner"]), orgId: z.coerce.number().int().positive() }).parse(req.query);
+      owner = { type: selected.orgType, id: selected.orgId };
+    }
     if (!owner) throw new WorkHubAccessError("forbidden");
     res.locals.workCrewOwner = owner;
     res.locals.workCrewActor = { userId: session.userId, source: req.header("x-vndrly-client") === "ios" ? "ios" : "web" };

@@ -7,6 +7,7 @@ import { isWorkHubAdmin, ownerForUser, workHubRequest } from "@/lib/work-hub-cli
 import { WorkHubMiniCardButton } from "@/components/work-hub/chrome";
 import { downloadCsv, parseCsv } from "./csv";
 import { writePayrollImport, type PayrollImport } from "@/lib/payroll-import";
+import { z } from "zod/v4";
 
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
 const PAYMENT_METHODS = ["check", "ach", "wire", "cash", "credit_card", "other"] as const;
@@ -49,6 +50,8 @@ export function ImportExportTools() {
   const vendorId = user?.role === "admin" ? Number(vendorChoice) : user?.vendorId;
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const running = useRef(false);
   const vendors = useQuery({
     queryKey: ["payroll-vendors"],
     enabled: admin && user?.role === "admin",
@@ -72,14 +75,27 @@ export function ImportExportTools() {
     if ([numberCol, amountCol, paidAtCol, methodCol].some((index) => index < 0)) throw new Error("Payment CSV needs invoiceNumber, amount, paidAt, and method.");
     const invoices = await api("/api/invoices?limit=500").then((response) => response.json()) as { items: Array<{ id: number; invoiceNumber: string }> };
     const byNumber = new Map((invoices.items ?? []).map((row) => [row.invoiceNumber, row.id]));
-    let applied = 0;
-    for (const row of rows.slice(1)) {
+    // Validate the whole file before recording its first payment.
+    const payments = rows.slice(1).map((row, index) => {
       const invoiceId = byNumber.get(row[numberCol]?.trim());
       const method = row[methodCol]?.trim();
       if (!invoiceId) throw new Error(`Invoice ${row[numberCol]} is not in this company ledger.`);
       if (!PAYMENT_METHODS.includes(method as (typeof PAYMENT_METHODS)[number])) throw new Error(`Method must be ${PAYMENT_METHODS.join(", ")}.`);
-      await api(`/api/invoices/${invoiceId}/payments`, { method: "POST", body: JSON.stringify({ amount: row[amountCol].trim(), paidAt: row[paidAtCol].trim(), method, referenceNumber: referenceCol < 0 ? undefined : row[referenceCol]?.trim() }) });
-      applied += 1;
+      const amount = row[amountCol].trim(), paidAt = row[paidAtCol].trim();
+      if (!/^\d+(\.\d{1,2})?$/.test(amount) || Number(amount) <= 0) throw new Error(`Row ${index + 2} needs a positive payment amount with at most two decimal places.`);
+      if (!z.union([z.iso.date(), z.iso.datetime({ offset: true })]).safeParse(paidAt).success) throw new Error(`Row ${index + 2} needs an ISO payment date.`);
+      const referenceNumber = referenceCol < 0 ? undefined : row[referenceCol]?.trim();
+      if (referenceNumber && referenceNumber.length > 120) throw new Error(`Row ${index + 2} has a reference longer than 120 characters.`);
+      return { invoiceId, amount, paidAt, method, referenceNumber };
+    });
+    let applied = 0;
+    for (const { invoiceId, ...payment } of payments) {
+      try {
+        await api(`/api/invoices/${invoiceId}/payments`, { method: "POST", body: JSON.stringify(payment) });
+        applied += 1;
+      } catch (cause) {
+        throw new Error(`${applied} payments were recorded before row ${applied + 2} failed. Check the ledger before retrying this file. ${cause instanceof Error ? cause.message : "Request failed"}`);
+      }
     }
     setNotice(`Recorded ${applied} payments on the invoice ledger.`);
   }
@@ -110,23 +126,27 @@ export function ImportExportTools() {
     setNotice(`Loaded ${Object.keys(imported).length} wage and deduction rows onto Payroll.`);
   }
   async function run(action: () => Promise<void>) {
+    if (running.current) return;
+    running.current = true; setBusy(true);
     try { await action(); } catch (caught) { setError(caught instanceof Error ? caught.message : "Request failed"); }
+    finally { running.current = false; setBusy(false); }
   }
   if (!admin) return null;
   return (
-    <div className="mt-5 grid gap-5">
-      {user?.role === "admin" && <label className="text-sm">Payroll company<select className="mt-1 block rounded border bg-background px-3 py-2" value={vendorChoice} onChange={(event) => setVendorChoice(event.target.value)}><option value="">Select company</option>{vendors.data?.map((vendor) => <option key={vendor.id} value={vendor.id}>{vendor.name}</option>)}</select></label>}
+    <div className="import-export-tools mt-5 grid gap-5" aria-busy={busy}>
+      {user?.role === "admin" && <label className="text-sm">Payroll company<select disabled={busy} className="mt-1 block rounded border bg-background px-3 py-2" value={vendorChoice} onChange={(event) => { setVendorChoice(event.target.value); setError(""); setNotice(""); }}><option value="">Select company</option>{vendors.data?.map((vendor) => <option key={vendor.id} value={vendor.id}>{vendor.name}</option>)}</select></label>}
+      {vendors.isError && <p role="alert">Payroll companies could not be loaded. <WorkHubMiniCardButton onClick={() => void vendors.refetch()}>Retry companies</WorkHubMiniCardButton></p>}
       <UtilityCard title="Billing / Invoicing export" detail="Download the invoice register from this company's ledger: number, status, period, tax, total, paid, and due date.">
-        <WorkHubMiniCardButton data-tone="green" onClick={() => run(exportInvoices)}>Export invoice register</WorkHubMiniCardButton>
+        <WorkHubMiniCardButton disabled={busy} data-tone="green" onClick={() => run(exportInvoices)}>Export invoice register</WorkHubMiniCardButton>
       </UtilityCard>
       <UtilityCard title="Billing / Invoicing import" detail="Record payments onto invoices already in the ledger. Columns: invoiceNumber, amount, paidAt, method, referenceNumber. Methods: check, ach, wire, cash, credit_card, other.">
-        <input aria-label="Invoice payment CSV" type="file" accept=".csv,text/csv" onChange={(event) => { const file = event.target.files?.[0]; if (file) void run(() => importPayments(file)); }} />
+        <input disabled={busy} aria-label="Invoice payment CSV" type="file" accept=".csv,text/csv" onChange={(event) => { const file = event.target.files?.[0]; if (file) void run(() => importPayments(file)); }} />
       </UtilityCard>
       <UtilityCard title="Payroll export" detail="Download the employee list. Fill hourlyWage and deductions, then import the file onto the Payroll page.">
-        <WorkHubMiniCardButton data-tone="green" onClick={() => run(exportWages)}>Export wage sheet</WorkHubMiniCardButton>
+        <WorkHubMiniCardButton disabled={busy || !vendorId} data-tone="green" onClick={() => run(exportWages)}>Export wage sheet</WorkHubMiniCardButton>
       </UtilityCard>
       <UtilityCard title="Payroll import" detail="Load hourly wages and deductions onto Payroll for this company. Columns: employeeId, hourlyWage, deductions.">
-        <input aria-label="Payroll wage CSV" type="file" accept=".csv,text/csv" onChange={(event) => { const file = event.target.files?.[0]; if (file) void run(() => importWages(file)); }} />
+        <input disabled={busy || !vendorId} aria-label="Payroll wage CSV" type="file" accept=".csv,text/csv" onChange={(event) => { const file = event.target.files?.[0]; if (file) void run(() => importWages(file)); }} />
       </UtilityCard>
       {error && <p role="alert">{error}</p>}
       {notice && <p role="status">{notice}</p>}

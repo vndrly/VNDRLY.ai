@@ -546,11 +546,11 @@ export default function GateLiveMap({ embedded = false, showActivityPanel = true
 
       <AskVScrollTarget id="map" title="Map" style={expanded ? { flex: 1 } : undefined} onY={y => { mapY.current = y; }}>
       <View testID="gate-live-map-card" style={expanded ? { flex: 1, backgroundColor: "#242426" } : { gap: 12, paddingTop: 6, paddingBottom: 8, paddingHorizontal: 6, borderWidth: 2, borderColor: colors.primary, borderRadius: 14, backgroundColor: "#242426" }}>
-      <View style={expanded ? { flex: 1 } : { height: (Math.max(380, windowHeight * 0.62) - 32) * 1.2, gap: 6 }}>
+      <View style={expanded ? { flex: 1 } : { height: (Math.max(380, windowHeight * 0.62) - 32) * 1.2, gap: 10 }}>
       <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 8 }}>
         <View style={{ flex: 1 }}>
-          <GateMapTimeControlNative instant={at} onChange={value => { setAt(value); setSelected(null); setDirectionsPoint(null); }} liveConnected={!!coverage && !query.isError}
-            onRefresh={() => void query.refetch({cancelRefetch:false})} refreshing={!!query.isFetching} es={es} primary={colors.primary} showMapTitle={!expanded} hideRefresh={expanded} />
+          {expanded ? <GateMapTimeControlNative instant={at} onChange={value => { setAt(value); setSelected(null); setDirectionsPoint(null); }} liveConnected={!!coverage && !query.isError}
+            onRefresh={() => void query.refetch({cancelRefetch:false})} refreshing={!!query.isFetching} es={es} primary={colors.primary} hideRefresh /> : <View testID="gate-map-title-row" style={{flexDirection:"row",alignItems:"center",gap:8}}><Feather name="map-pin" size={20} color={colors.primary}/><Text accessibilityRole="header" style={{flex:1,color:"#ececec",fontFamily:"Inter_700Bold",fontSize:17,lineHeight:22,fontWeight:"700"}}>{c("Map","Mapa")}</Text><SphereBackButton size={33} appearance="askv" accessibilityLabel={c("Refresh","Actualizar")} overlay={<Feather name="refresh-cw" size={16.5} color="#fff"/>} onPress={()=>void query.refetch({cancelRefetch:false})}/></View>}
         </View>
         {embedded && !expanded && (user?.role === "admin" || activeMembership?.role === "admin") && <>
         <SphereBackButton
@@ -564,6 +564,8 @@ export default function GateLiveMap({ embedded = false, showActivityPanel = true
         </>}
         {expanded && <View style={{width:"42%",maxWidth:480,minWidth:180,marginLeft:"auto",paddingRight:8}}><GateSelectField testID="fullscreen-map-gate" label={c("Site | Gate","Sitio | Acceso")} value={chosenGate?.id??""} options={[{value:"",label:c("All gates","Todos los accesos")},...gates.map(gate=>({value:gate.id,label:gateOption(gate)}))]} onChange={id=>{const gate=gates.find(gate=>gate.id===id);onSelection(gate?.siteId??0,id);}} /></View>}
       </View>
+      {!expanded && <View testID="gate-map-selector-row" style={{marginTop:-10}}><GateSelectField label={c("Site | Gate","Sitio | Acceso")} value={chosenGate?.id??""} options={[{value:"",label:c("All gates","Todos los accesos")},...gates.map(gate=>({value:gate.id,label:gateOption(gate)}))]} onChange={id=>{const gate=gates.find(gate=>gate.id===id);onSelection(gate?.siteId??0,id);}} /></View>}
+      {!expanded && <View testID="gate-map-time-row"><GateMapTimeControlNative instant={at} onChange={value=>{setAt(value);setSelected(null);setDirectionsPoint(null);}} liveConnected={!!coverage&&!query.isError} onRefresh={()=>void query.refetch({cancelRefetch:false})} refreshing={!!query.isFetching} es={es} primary={colors.primary} hideRefresh /></View>}
       <View onLayout={event => { const { width, height } = event.nativeEvent.layout; setMapSize({ width, height }); }} style={{ flex: 1, minHeight: 180, borderRadius: expanded ? 0 : 12, overflow: "hidden" }}>
         {saved && (
           <>

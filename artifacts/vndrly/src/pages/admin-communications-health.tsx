@@ -1,3 +1,4 @@
+import "./admin-reviewed-surfaces.css";
 import { CardHeading } from "@/components/ui/card-heading";
 import { ContentCardHeader } from "@/components/ui/card";
 import { useQuery } from "@tanstack/react-query";
@@ -162,7 +163,7 @@ export default function AdminCommunicationsHealth() {
   }
 
   return (
-    <div className="p-6 space-y-6" data-testid="page-communications-health">
+    <div className="admin-reviewed-surface p-6 space-y-6" data-testid="page-communications-health">
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div className="flex items-center gap-3">
           <ContentPaneBackLink href="/" />

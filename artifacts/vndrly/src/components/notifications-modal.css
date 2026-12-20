@@ -126,3 +126,13 @@
 
 [data-testid="modal-notifications"] .notifications-popup-row-actions > :is(button,a):not([data-modal-pill-action]) { width:24px; height:24px!important; min-height:24px!important; max-height:24px!important; padding:3px!important; border:0!important; background:transparent!important; color:var(--brand-primary); }
 [data-testid="modal-notifications"] .notifications-popup-row .notifications-popup-row-content { display:grid; }
+
+/* Shadows on this component's scroll-area headers and footers only. */
+:is(header,[data-slot="card-header"],[data-app-modal-header],[data-scroll-header],h2,h3,[class$="-header"],[class*="-header "],[class$="-heading"],[class*="-heading "],.assessment-entry-selection,.file-library-search):has(+ :is([data-testid="modal-notifications"] [role="tabpanel"])):not(header *) { box-shadow:0 8px 10px -5px #0009; }
+:is([data-testid="modal-notifications"] [role="tabpanel"]) + :is(footer,[data-slot="card-footer"],[data-scroll-footer],[class$="-footer"],[class*="-footer "],.app-modal-actions,.modal-safe-footer,[class$="-composer"],[class*="-composer "]) { box-shadow:0 -8px 10px -5px #0009; }
+:is([data-testid="modal-notifications"] [role="tabpanel"]) > :is(header,[data-scroll-header]) { box-shadow:0 8px 10px -5px #0009; }
+:is([data-testid="modal-notifications"] [role="tabpanel"]) > :is(footer,[data-scroll-footer],.app-modal-actions) { box-shadow:0 -8px 10px -5px #0009; }
+:is([data-testid="modal-notifications"] [role="tabpanel"]) > table > thead { box-shadow:0 8px 10px -5px #0009; }
+:is([data-testid="modal-notifications"] [role="tabpanel"]) > table > tfoot { box-shadow:0 -8px 10px -5px #0009; }
+[data-slot="card"]:has(> [data-slot="card-content"]:is(:is([data-testid="modal-notifications"] [role="tabpanel"])),> [data-slot="card-content"] > :is(div,section,ul,ol):is([data-testid="modal-notifications"] [role="tabpanel"]):not([hidden]):not(.hidden):not([style*="display: none"])) > [data-slot="card-header"] { box-shadow:0 8px 10px -5px #0009; }
+[data-slot="card"]:has(> [data-slot="card-content"]:is(:is([data-testid="modal-notifications"] [role="tabpanel"])),> [data-slot="card-content"] > :is(div,section,ul,ol):is([data-testid="modal-notifications"] [role="tabpanel"]):not([hidden]):not(.hidden):not([style*="display: none"])) > [data-slot="card-footer"] { box-shadow:0 -8px 10px -5px #0009; }

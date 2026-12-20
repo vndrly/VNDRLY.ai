@@ -33,7 +33,7 @@ html body [data-testid="page-vendor-catalog"] .catalog-service-card[data-selecte
 .catalog-service-heading [data-testid^="button-open-afe-modal-"] > span { display:inline-flex; align-items:center; gap:6px; }
 .catalog-service-heading [data-testid^="button-open-afe-modal-"] svg { width:15px; height:15px; flex-shrink:0; color:var(--brand-primary); }
 .catalog-service-heading p { font-size:13px; }
-.catalog-pricing-fields { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(90px,.65fr); gap:12px; margin-top:14px; padding-top:12px; border-top:1px solid #ffffff26; }
+.catalog-pricing-fields { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:12px; margin-top:14px; padding-top:12px; border-top:1px solid #ffffff26; }
 .catalog-pricing-fields > label { display:flex; flex-direction:column; gap:6px; min-width:0; font-size:12px; }
 .catalog-pricing-fields > label:last-child { grid-column:1 / -1; }
 .catalog-pricing-fields :is(input,button) { width:100%; }
@@ -135,7 +135,7 @@ html body main [data-testid="page-vendor-catalog"] input[type="file"]::file-sele
   border-radius:8px; background:#303236; color:#ececec; font:400 12px/16px Inter,sans-serif; cursor:pointer;
 }
 
-html body [data-testid="page-vendor-catalog"] .catalog-service-card:hover { outline:2px solid var(--brand-primary); outline-offset:2px; }
+html body [data-testid="page-vendor-catalog"] .catalog-service-card:is(:hover,:focus-within) { outline:none !important; outline-offset:0; }
 
 [data-testid="dialog-vendor-afe"] [data-app-modal-header],
 [data-testid="dialog-vendor-afe"] [data-app-modal-header] > div,
@@ -166,3 +166,174 @@ html body [data-testid="dialog-vendor-afe"] [data-slot="dialog-title"] > svg {
   width:20px !important; height:20px !important; flex:0 0 20px; color:var(--brand-primary);
 }
 
+/* Keep the finder controls and save action outside its scrolling service list. */
+html body [data-testid="page-vendor-catalog"] #service-catalog-finder {
+  display:flex;
+  flex-direction:column;
+  height:min(640px, 75dvh);
+  min-height:0;
+  gap:0;
+  padding:6px;
+  overflow:hidden;
+  background:#242426 !important;
+}
+html body [data-testid="page-vendor-catalog"] #service-catalog-finder > [data-slot="card-header"] {
+  flex:0 0 auto;
+  display:flex;
+  flex-direction:column;
+  align-items:stretch;
+  gap:8px;
+  padding:0 0 8px !important;
+  position:relative;
+  z-index:1;
+  box-shadow:0 8px 10px -5px #0009;
+  background:#242426;
+}
+html body [data-testid="page-vendor-catalog"] #service-catalog-finder > .catalog-finder-scroll {
+  flex:1 1 0;
+  min-height:0;
+  overflow-y:auto;
+  overscroll-behavior:contain;
+  padding:8px !important;
+  margin-inline:-6px;
+  background:color-mix(in srgb,#242426 85%,white 15%);
+}
+html body [data-testid="page-vendor-catalog"] #service-catalog-finder > [data-slot="card-footer"] {
+  flex:0 0 auto;
+  margin:0;
+  padding:8px 0 0;
+  position:relative;
+  z-index:1;
+  box-shadow:0 -8px 10px -5px #0009;
+  background:#242426;
+}
+html body [data-testid="page-vendor-catalog"] #service-catalog-finder [data-testid="vendor-catalog-filters"] {
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:8px;
+  margin:0;
+}
+html body [data-testid="page-vendor-catalog"] #service-catalog-finder [data-testid="vendor-catalog-filters"] > input {
+  flex:0 1 320px;
+  width:320px;
+  min-width:0;
+}
+html body [data-testid="page-vendor-catalog"] #service-catalog-finder [data-testid="vendor-catalog-filters"] > button {
+  flex:0 1 220px;
+  width:220px;
+  min-width:0;
+  margin-left:auto;
+}
+html body [data-testid="page-vendor-catalog"] #service-catalog-finder .catalog-service-card {
+  background:#38383d !important;
+  box-shadow:0 3px 6px #0000003d;
+}
+html body [data-testid="page-vendor-catalog"] #service-catalog-finder .catalog-service-card:is(:hover,:active) {
+  background:#303034 !important;
+}
+html body [data-testid="page-vendor-catalog"] #service-catalog-finder .vendor-mini-card-button,
+html body [data-testid="page-vendor-catalog"] #service-catalog-finder .vendor-mini-card-button * {
+  font:400 12px/16px Inter,sans-serif !important;
+}
+/* One branded field border, including focus/open states; no second ring. */
+html body [data-testid="page-vendor-catalog"] :is(input,[role=combobox]):is(:focus,:focus-visible,[data-state=open]) {
+  outline:none !important;
+  box-shadow:none !important;
+  --tw-ring-shadow:0 0 #0000;
+  --tw-ring-offset-shadow:0 0 #0000;
+}
+html body [data-testid="page-vendor-catalog"] [role=combobox] {
+  box-shadow:none !important;
+  outline:none !important;
+  background:#303034 !important;
+}
+body .vendor-catalog-menu.app-select-menu {
+  box-sizing:border-box;
+  border:2px solid var(--brand-primary) !important;
+  border-radius:14px;
+  outline:none !important;
+  background:#303034 !important;
+  color:#ececec !important;
+  box-shadow:0 6px 14px #0006;
+  max-height:min(60dvh,var(--radix-select-content-available-height));
+}
+.vendor-catalog-menu [data-radix-select-viewport] { padding:4px; }
+body .vendor-catalog-menu [role=option] {
+  position:relative;
+  display:flex;
+  align-items:center;
+  min-height:32px;
+  padding:6px 32px 6px 10px;
+  border:0;
+  border-radius:7px;
+  outline:none !important;
+  box-shadow:none !important;
+  font:400 14px/20px Inter,sans-serif;
+}
+.vendor-catalog-menu [role=option] > span:first-child {
+  position:absolute;
+  right:8px;
+  top:50%;
+  transform:translateY(-50%);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  width:16px;
+  height:16px;
+}
+.vendor-catalog-menu [role=option][data-disabled] { opacity:.5; }
+.catalog-service-title-row { display:flex; align-items:center; justify-content:flex-start; gap:12px; min-width:0; }
+html body [data-testid="page-vendor-catalog"] .catalog-service-title-row > button { width:auto; min-width:0; flex:0 1 auto; }
+.catalog-service-title-row > p { margin:0; text-align:left; }
+html body [data-testid="page-vendor-catalog"] .catalog-service-title-row > .catalog-service-more { margin-left:auto; flex:none; white-space:nowrap; }
+[data-testid="page-vendor-catalog"] [data-testid^="afe-pills-"] { display:flex; flex-wrap:wrap; align-items:center; gap:6px; width:100%; }
+[data-testid="page-vendor-catalog"] [data-testid^="button-afe-more-"] { margin-left:auto; text-align:right; }
+.catalog-pricing-summary { flex:0 0 auto; display:flex; flex-direction:column; gap:8px; min-height:0; margin-top:8px; padding-top:8px; border-top:1px solid #414145; color:#ececec; }
+.catalog-pricing-summary h3 { margin:0; font:700 17px/22px Inter,sans-serif; }
+.catalog-pricing-summary-results { max-height:160px; overflow-y:auto; display:flex; flex-direction:column; gap:8px; }
+.catalog-pricing-summary-service { display:flex; flex-direction:column; gap:4px; }
+.catalog-pricing-summary-service h4 { margin:0; font:700 12px/18px Inter,sans-serif; }
+.catalog-pricing-summary-rate { display:flex; justify-content:space-between; gap:12px; font:400 12px/18px Inter,sans-serif; }
+.catalog-pricing-summary-rate > span:last-child { white-space:nowrap; text-align:right; }
+.catalog-pricing-summary button { color:inherit; background:transparent; border:0; padding:0; cursor:pointer; text-align:left; }
+.catalog-pricing-summary button:hover { text-decoration:underline; }
+.catalog-pricing-summary button:focus-visible { text-decoration:underline; outline:1px solid var(--brand-primary); outline-offset:2px; }
+.catalog-pricing-summary .catalog-pricing-summary-rate { width:100%; }
+.catalog-service-area-footer { flex:none; margin-top:8px; border-top:1px solid #414145; }
+.catalog-service-area-controls { display:flex; flex-wrap:wrap; align-items:center; gap:8px; min-width:0; margin:0; padding:8px 0 0; border:0; }
+.catalog-service-area-controls > label { display:flex; align-items:center; gap:8px; }
+html body main [data-testid="page-vendor-catalog"] .catalog-service-area-controls > label { font:700 17px/22px Inter,sans-serif !important; }
+.catalog-service-area-controls > label input { width:112px; }
+.catalog-service-area-controls > button { flex:none; margin-left:auto; }
+/* Job offer and ticket form spacing follows the same eight-pixel card inset. */
+html body main :is([data-testid="page-vendor-catalog"], [data-testid="tickets-page"]) .marketplace-job-inbox {
+  padding:6px !important;
+  border:2px solid var(--brand-primary) !important;
+  background:#242426 !important;
+  display:flex; flex-direction:column; gap:8px;
+}
+html body main :is([data-testid="page-vendor-catalog"], [data-testid="tickets-page"]) .marketplace-job-inbox-header {
+  display:flex; align-items:center; justify-content:space-between; gap:8px; margin:0; min-height:32px;
+}
+html body main :is([data-testid="page-vendor-catalog"], [data-testid="tickets-page"]) .marketplace-job-inbox-header .app-card-heading { align-self:center !important; }
+html body main :is([data-testid="page-vendor-catalog"], [data-testid="tickets-page"]) .marketplace-job-inbox > article,
+html body main :is([data-testid="page-vendor-catalog"], [data-testid="tickets-page"]) .marketplace-job-inbox > section {
+  display:flex; flex-direction:column; gap:8px; margin:0 !important; padding:6px;
+  border:2px solid var(--brand-primary); border-radius:14px; background:#38383d;
+}
+html body main :is([data-testid="page-vendor-catalog"], [data-testid="tickets-page"]) .marketplace-job-inbox .vwin-job-tickets {
+  display:flex; flex-direction:column; gap:8px; margin:0; padding:6px;
+  border:2px solid var(--brand-primary) !important; border-radius:14px; background:#242426 !important;
+}
+html body main :is([data-testid="page-vendor-catalog"], [data-testid="tickets-page"]) .marketplace-job-inbox :is(h4,p,ul,form,label) { margin-block:0 !important; }
+html body main :is([data-testid="page-vendor-catalog"], [data-testid="tickets-page"]) .marketplace-job-inbox ul { padding-left:20px; }
+html body main :is([data-testid="page-vendor-catalog"], [data-testid="tickets-page"]) .marketplace-job-inbox ul:empty { display:none; }
+html body main :is([data-testid="page-vendor-catalog"], [data-testid="tickets-page"]) .marketplace-job-inbox :is(.vwin-form-stack,.vwin-form-grid) { gap:8px; }
+html body main :is([data-testid="page-vendor-catalog"], [data-testid="tickets-page"]) .marketplace-job-inbox .vwin-form-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); }
+html body main :is([data-testid="page-vendor-catalog"], [data-testid="tickets-page"]) .marketplace-job-inbox .vwin-form-grid > label { display:grid; gap:4px; min-width:0; }
+html body main :is([data-testid="page-vendor-catalog"], [data-testid="tickets-page"]) .marketplace-job-inbox a { color:var(--brand-primary); }
+html body main :is([data-testid="page-vendor-catalog"], [data-testid="tickets-page"]) .marketplace-job-inbox .ticket-mini-card-button,
+html body main :is([data-testid="page-vendor-catalog"], [data-testid="tickets-page"]) .marketplace-job-inbox .ticket-mini-card-button * { font:400 12px/16px Inter,sans-serif !important; }
+html body main :is([data-testid="page-vendor-catalog"], [data-testid="tickets-page"]) .marketplace-job-inbox .ticket-mini-card-button { height:32px !important; min-height:32px !important; max-height:32px !important; }
+@media(max-width:480px) { html body main :is([data-testid="page-vendor-catalog"], [data-testid="tickets-page"]) .marketplace-job-inbox .vwin-form-grid { grid-template-columns:minmax(0,1fr); } }

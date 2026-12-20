@@ -15,6 +15,50 @@ vi.mock("@/components/mapbox-map", () => ({ MapboxMap: (props: any) => { mocks.m
 vi.mock("@/components/work-hub/chrome", () => ({ BrandedInput: (props: any) => <input {...props} />, BrandedSelect: (props: any) => <select {...props} /> }));
 vi.mock("./gate-map-activity-panel", () => ({ GateMapActivityPanel: () => <section aria-label="Gate activity">Gate activity</section> }));
 import { GateCoverageMap } from "./gate-coverage-map";
+it("opens the site list in the shared card body and retains its search while switching views",()=>{
+ mocks.read.mockResolvedValue({gates:[],sites:[],staff:[],duties:[]});
+ render(<QueryClientProvider client={new QueryClient({defaultOptions:{queries:{retry:false}}})}><GateCoverageMap activityInMap siteListInMap siteList={<input aria-label="Site search"/>} /></QueryClientProvider>);
+ const activity=screen.getByRole('button',{name:'Site Activity'}),locations=screen.getByRole('button',{name:'Site locations'});
+ expect(activity.nextElementSibling).toBe(locations);expect(locations.querySelector('svg.lucide-map-pin')).toBeTruthy();
+ fireEvent.click(locations);const layer=screen.getByRole('region',{name:'Site locations layer'});
+ expect(layer.closest('.gate-map-card-body')).toBeTruthy();fireEvent.change(screen.getByRole('textbox',{name:'Site search'}),{target:{value:'Jones'}});
+ fireEvent.click(activity);expect(screen.queryByRole('region',{name:'Site locations layer'})).toBeNull();
+ fireEvent.click(locations);expect((screen.getByRole('textbox',{name:'Site search'}) as HTMLInputElement).value).toBe('Jones');
+ fireEvent.click(locations);expect(screen.queryByRole('region',{name:'Site locations layer'})).toBeNull();
+});
+it("switches between activity and the authorized administration form while retaining its draft",async()=>{
+ mocks.read.mockImplementation(async(path:string)=>path==='/station-management/sites'?{sites:[{id:12,name:'Authorized site'}]}:path.startsWith('/station-management/stations')?{stations:[]}:{gates:[],sites:[],staff:[],duties:[]});
+ render(<QueryClientProvider client={new QueryClient({defaultOptions:{queries:{retry:false}}})}><GateCoverageMap activityInMap administrationInMap /></QueryClientProvider>);
+ const admin=await screen.findByRole('button',{name:'Administrative functions'});
+ const activity=screen.getByRole('button',{name:'Site Activity'});
+ expect(activity.nextElementSibling).toBe(admin);expect(admin.nextElementSibling).toBe(screen.getByRole('button',{name:'Refresh'}));
+ expect(admin.querySelector('svg.lucide-settings2')).toBeTruthy();
+ fireEvent.click(admin);
+ const layer=screen.getByRole('region',{name:'Administrative functions layer'});
+ const field=within(layer).getByLabelText('New Gate Location Name');fireEvent.change(field,{target:{value:'Unsaved gate draft'}});
+ fireEvent.click(activity);expect(screen.queryByRole('region',{name:'Administrative functions layer'})).toBeNull();
+ fireEvent.click(admin);expect((within(layer).getByLabelText('New Gate Location Name') as HTMLInputElement).value).toBe('Unsaved gate draft');
+ fireEvent.click(admin);expect(screen.queryByRole('region',{name:'Administrative functions layer'})).toBeNull();
+ expect(mocks.read.mock.calls.some(([,options])=>options?.method==='POST')).toBe(false);
+});
+it("toggles Site Activity inside the map frame from the SiteCom button beside refresh",()=>{
+ mocks.read.mockResolvedValue({gates:[],sites:[],staff:[],duties:[]});
+ render(<QueryClientProvider client={new QueryClient({defaultOptions:{queries:{retry:false}}})}><GateCoverageMap activityInMap /></QueryClientProvider>);
+ const toggle=screen.getByRole('button',{name:'Site Activity'});
+ expect(toggle.nextElementSibling).toBe(screen.getByRole('button',{name:'Refresh'}));
+ expect(toggle.querySelector('svg.lucide-eye')).toBeTruthy();
+ expect(screen.queryByRole('region',{name:'Site Activity layer'})).toBeNull();
+ fireEvent.click(toggle);
+ const layer=screen.getByRole('region',{name:'Site Activity layer'});
+ expect(layer.closest('.gate-map-card-body')).toBeTruthy();
+ expect(layer.closest('.gate-map-frame')).toBeNull();
+ expect(layer.parentElement?.querySelector('.gate-map-base-layer')?.hasAttribute('inert')).toBe(true);
+ expect(within(layer).getByText('Gate activity')).toBeTruthy();
+ expect(toggle.getAttribute('aria-expanded')).toBe('true');
+ fireEvent.click(toggle);expect(screen.queryByRole('region',{name:'Site Activity layer'})).toBeNull();
+ fireEvent.click(toggle);fireEvent.click(screen.getByRole('button',{name:'Close Site Activity'}));
+ expect(screen.queryByRole('region',{name:'Site Activity layer'})).toBeNull();
+});
 it("places the copied Gate selector card immediately above the map with a single selector", () => {
   mocks.read.mockImplementation(async () => ({ gates: [], sites: [], staff: [], duties: [] }));
   render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
@@ -290,7 +334,9 @@ it("ticks beneath the Live controls without rerendering the map or fetching each
   const initialReads = mocks.read.mock.calls.length; expect(initialReads).toBeGreaterThanOrEqual(2);
   const renders = mocks.mapRenders;
   const clock = screen.getByLabelText("Coverage clock");
-  expect(clock.closest('[aria-label="Coverage time controls"]')?.querySelector('button[aria-pressed="true"]')?.textContent).toBe("Live");
+  const titleRow=clock.closest('.gate-map-title-row');
+  expect(titleRow?.querySelector('.gate-map-title-live button[aria-pressed="true"]')?.textContent).toBe("Live");
+  expect(titleRow?.querySelector('.gate-map-title-refresh button[aria-label="Refresh"]')).toBeTruthy();
   expect(screen.queryByText(/^As of/)).toBeNull();
   expect(screen.queryByLabelText(/Coverage time \(leave blank/)).toBeNull();
   await act(async () => { await vi.advanceTimersByTimeAsync(2000); });

@@ -7,12 +7,14 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { BrandedSelect } from "./chrome";
 import type { WorkCrew } from "./work-crews";
+import { useAuth } from "@/hooks/use-auth";
 type Row=Record<string,any>;
 function Notice({error}:{error:unknown}) { return error ? <p role="alert">{error instanceof Error?error.message:String(error)}</p> : null; }
-export function CrewAnnouncements({owner,crews,onCancel}:{owner:WorkHubOwner;crews:WorkCrew[];onCancel:()=>void}) {
+export function CrewAnnouncements({owner,crews,onCancel,companyQuery=""}:{owner:WorkHubOwner;crews:WorkCrew[];onCancel:()=>void;companyQuery?:string}) {
   const qc = useQueryClient();
+  const {user}=useAuth();
   const crewQuery = {data:{crews}};
-  const {data} = useQuery<Record<string, any>>({queryKey:["work-hub","admin",owner.type,owner.id],queryFn:()=>workHubRequest("/admin"),retry:false});
+  const {data,error} = useQuery<Record<string, any>>({queryKey:["work-hub","admin",owner.type,owner.id,user?.userId,user?.activeMembershipId],queryFn:()=>workHubRequest("/admin"),retry:false});
   const [announcement, setAnnouncement] = useState({
     title: "",
     body: "",
@@ -22,7 +24,7 @@ export function CrewAnnouncements({owner,crews,onCancel}:{owner:WorkHubOwner;cre
   });
   const publish = useMutation({
     mutationFn: () =>
-      workHubRequest(`/work-crews/${announcement.crewId}/announcements`, {
+      workHubRequest(`/work-crews/${announcement.crewId}/announcements${companyQuery}`, {
         method: "POST",
         body: JSON.stringify(
           commandEnvelope(owner!, {
@@ -98,8 +100,8 @@ export function CrewAnnouncements({owner,crews,onCancel}:{owner:WorkHubOwner;cre
               </div>
             </footer>
           </form>
-          <Notice error={publish.error ?? acknowledge.error} />
-          {data?.announcements?.filter((row: Row) => row.workCrewId).map((row: Row) => (
+          <Notice error={publish.error ?? acknowledge.error ?? error} />
+          {data?.announcements?.filter((row: Row) => crews.some(crew=>crew.id===row.workCrewId)).map((row: Row) => (
             <article key={row.id} className="rounded-lg border p-3">
               <strong>{row.title}</strong>
               <p className="text-sm text-muted-foreground">{row.body}</p>

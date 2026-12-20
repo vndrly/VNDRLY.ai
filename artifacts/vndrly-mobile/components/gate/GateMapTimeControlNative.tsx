@@ -78,7 +78,7 @@ export default function GateMapTimeControlNative({ instant, onChange, liveConnec
   );
   return (
     <View accessibilityLabel={c("Coverage time controls", "Controles de hora de cobertura")} style={{ gap: 6 }}>
-      <View style={{ flexDirection: "row", flexWrap: "nowrap", alignItems: "center", gap: showMapTitle ? 6 : 8, paddingHorizontal: showMapTitle ? 0 : 8 }}>
+      <View style={{ flexDirection: "row", flexWrap: "nowrap", alignItems: "center", gap: showMapTitle ? 6 : 8, paddingHorizontal: showMapTitle || hideRefresh ? 0 : 8 }}>
         {showMapTitle&&<><Feather name="eye" size={20} color={primary}/><Text accessibilityRole="header" style={gateDashboardCardTitle}>{c("Map","Mapa")}</Text></>}
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{flex:1,minWidth:0}} contentContainerStyle={{flexDirection:"row",alignItems:"center",gap:8}}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>

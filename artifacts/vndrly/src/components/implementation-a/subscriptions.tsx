@@ -18,10 +18,24 @@ const money = (cents: number, currency: string) => new Intl.NumberFormat(undefin
 export function Subscriptions() {
   const { user } = useAuth(), { i18n } = useTranslation(), cache = useQueryClient();
   const c = (en: string, es: string) => i18n.language.startsWith("es") ? es : en;
-  const identity = [user?.userId, user?.activeMembershipId, user?.vendorId, user?.partnerId].join(":");
+  const [companyChoice, setCompanyChoice] = useState("");
+  const platformAdmin = user?.role === "admin";
+  const actorIdentity = [user?.userId, user?.activeMembershipId, user?.vendorId, user?.partnerId].join(":");
+  const identity = `${actorIdentity}:${platformAdmin ? companyChoice : ""}`;
+  const companies = useQuery({ queryKey: ["subscription-companies", actorIdentity], enabled: platformAdmin, queryFn: async () => {
+    const read = async (type: "vendor" | "partner") => {
+      const response = await fetch(`/api/${type}s`, { credentials: "include" });
+      if (!response.ok) throw new Error(c("Companies could not be loaded.", "No se pudieron cargar las empresas."));
+      const rows = await response.json() as { id: number; name: string }[];
+      return rows.map(row => ({ ...row, value: `${type}:${row.id}`, type }));
+    };
+    return (await Promise.all([read("vendor"), read("partner")])).flat().sort((a, b) => a.name.localeCompare(b.name));
+  } });
+  const company = platformAdmin ? companies.data?.find(item => item.value === companyChoice) : undefined;
+  const companyQuery = company ? `?orgType=${company.type}&orgId=${company.id}` : "";
   const currentIdentity = useRef(identity); currentIdentity.current = identity;
   const key = ["implementation-a", "subscriptions", identity];
-  const query = useQuery<EmployeeSubscriptionsResponse>({ queryKey: key, queryFn: () => implementationARequest("/subscriptions"), enabled: Boolean(user), retry: false });
+  const query = useQuery<EmployeeSubscriptionsResponse>({ queryKey: key, queryFn: () => implementationARequest(`/subscriptions${companyQuery}`), enabled: Boolean(user) && (!platformAdmin || Boolean(company)), retry: false });
   const [draft, setDraft] = useState<Draft | null>(null), [draftIdentity, setDraftIdentity] = useState(identity);
   const [operationId, setOperationId] = useState(""), [busy, setBusy] = useState(false), [error, setError] = useState(""), [notice, setNotice] = useState("");
   const [search, setSearch] = useState(""), [employee, setEmployee] = useState(""), [category, setCategory] = useState(""), [status, setStatus] = useState("active");
@@ -47,7 +61,7 @@ export function Subscriptions() {
     if (!fields.success) { setError(c("Check the name, employee, cost, and billing period.", "Revise el nombre, empleado, costo y período de facturación.")); return; }
     const originalIdentity = identity; setBusy(true); setError("");
     try {
-      await implementationARequest(activeDraft.id ? `/subscriptions/${activeDraft.id}` : "/subscriptions", {
+      await implementationARequest(`${activeDraft.id ? `/subscriptions/${activeDraft.id}` : "/subscriptions"}${companyQuery}`, {
         method: activeDraft.id ? "PUT" : "POST", body: JSON.stringify({ ...fields.data, ...(activeDraft.id ? { expectedVersion: activeDraft.version } : { operationId }) }),
       });
       if (currentIdentity.current !== originalIdentity) return;
@@ -60,7 +74,9 @@ export function Subscriptions() {
   const field = (label: string, control: React.ReactNode) => <label className="grid min-w-0 gap-1 text-sm">{label}{control}</label>;
   function change<K extends keyof Draft>(property: K, value: Draft[K]) { setDraft(previous => previous ? { ...previous, [property]: value } : previous); }
   return <section id="employee-subscriptions" className="current-theme-page subscriptions-page subscriptions-embedded" aria-label={c("Subscriptions", "Suscripciones")}><div data-work-hub-card>
-    {query.isPending ? <p role="status">{c("Loading subscriptions…", "Cargando suscripciones…")}</p>
+    {platformAdmin && <label className="grid gap-1 text-sm">{c("Company", "Empresa")}<select aria-label={c("Company", "Empresa")} className={inputClass} value={companyChoice} disabled={busy || companies.isPending} onChange={event => { setCompanyChoice(event.target.value); setError(""); setNotice(""); }}><option value="">{c("Select a company", "Seleccione una empresa")}</option>{companies.data?.map(item => <option key={item.value} value={item.value}>{item.name} ({item.type})</option>)}</select></label>}
+    {companies.isError && <p role="alert">{companies.error.message} <button type="button" className="vendor-mini-card-button" onClick={() => void companies.refetch()}>{c("Retry", "Reintentar")}</button></p>}
+    {platformAdmin && !company ? <p role="status">{c("Select a company to view subscriptions.", "Seleccione una empresa para ver las suscripciones.")}</p> : query.isPending ? <p role="status">{c("Loading subscriptions…", "Cargando suscripciones…")}</p>
       : query.isError ? <p role="alert">{query.error.message === "subscription.company_required" ? c("Select a company to view subscriptions.", "Seleccione una empresa para ver las suscripciones.") : query.error.message} <button type="button" className="underline" onClick={() => void query.refetch()}>{c("Retry", "Reintentar")}</button></p>
       : <div className="subscription-content space-y-4">
         <div className="subscription-toolbar flex flex-wrap items-center justify-between gap-3"><h2 className="subscription-card-title"><CreditCard aria-hidden="true" />{c("Subscriptions", "Suscripciones")}</h2>{query.data?.canManage && <SiteComMiniButton icon={<Plus aria-hidden="true" />} aria-label={c("Add subscription", "Añadir suscripción")} title={c("Add subscription", "Añadir suscripción")} onClick={() => edit()} disabled={busy} />}</div>

@@ -74,7 +74,6 @@ function ServicePriceEditModal({
   const [unit, setUnit] = useState<NonNullable<ServicesItem["unit"]> | "">(
     item.unit ?? "",
   );
-  const [currency, setCurrency] = useState(item.currency ?? "USD");
   const [notes, setNotes] = useState(item.notes ?? "");
   // Per-edit free-text reason captured for the audit trail. Sent
   // only on the target row so passing siblings through doesn't
@@ -84,7 +83,6 @@ function ServicePriceEditModal({
     if (open) {
       setUnitPrice(item.unitPrice ?? "");
       setUnit(item.unit ?? "");
-      setCurrency(item.currency ?? "USD");
       setNotes(item.notes ?? "");
       setPriceChangeReason("");
     }
@@ -101,7 +99,7 @@ function ServicePriceEditModal({
           partnerId: item.partnerId,
           unitPrice: unitPrice.trim(),
           unit: unit === "" ? null : unit,
-          currency: currency.trim().toUpperCase(),
+          currency: "USD",
           notes: notes.trim() || null,
           ...(trimmedReason ? { priceChangeReason: trimmedReason } : {}),
         }),
@@ -138,7 +136,7 @@ function ServicePriceEditModal({
           <DialogTitle>Change Pricing — {item.name}</DialogTitle>
         </DialogHeader>
         <div className="space-y-3">
-          <div className="vendor-pricing-fields grid grid-cols-[140px_140px_100px] gap-2">
+          <div className="vendor-pricing-fields grid grid-cols-2 gap-2">
             <label className="text-xs space-y-1">
               <span className="text-muted-foreground">Price</span>
               <Input
@@ -176,17 +174,6 @@ function ServicePriceEditModal({
                   ))}
                 </SelectContent>
               </Select>
-            </label>
-            <label className="text-xs space-y-1">
-              <span className="text-muted-foreground">Currency</span>
-              <Input
-                value={currency}
-                onChange={(e) =>
-                  setCurrency(e.target.value.toUpperCase().slice(0, 3))
-                }
-                maxLength={3}
-                data-testid={`input-edit-currency-${item.id}`}
-              />
             </label>
           </div>
           <label className="text-xs space-y-1 block">
@@ -230,7 +217,7 @@ function ServicePriceEditModal({
   );
 }
 
-export default function VendorServicesAndPricingCard({ vendorId }: { vendorId: number }) {
+export default function VendorServicesAndPricingCard({ vendorId, summary = false, onEditService }: { vendorId: number; summary?: boolean; onEditService?: (id: number) => void }) {
   const base = (import.meta.env.BASE_URL || "/").replace(/\/$/, "");
   const { user } = useAuth();
   // Mirrors the server-side `requireVendorAdmin` gate on the work-types
@@ -280,6 +267,23 @@ export default function VendorServicesAndPricingCard({ vendorId }: { vendorId: n
   );
 
   const [editing, setEditing] = useState<ServicesItem | null>(null);
+
+  if (summary) return (
+    <section className="catalog-pricing-summary" aria-label="Services & Pricing summary">
+      <h3>Services &amp; Pricing summary ({selectedCount})</h3>
+      <div className="catalog-pricing-summary-results">
+        {isLoading ? <p>Loading services…</p> : isError ? <p role="alert">Could not load services.</p> : grouped.length === 0 ? <p>No services selected.</p> : grouped.map(([service, items]) => (
+          <div className="catalog-pricing-summary-service" key={service}>
+            <h4><button type="button" onClick={() => onEditService?.(items[0].id)}>{service}</button></h4>
+            {items.map(item => <button type="button" className="catalog-pricing-summary-rate" key={item.id} onClick={() => onEditService?.(item.id)} aria-label={`Edit ${service} for ${item.partnerName}`}>
+              <span>{item.partnerName}</span>
+              <span>{item.unitPrice ? formatPrice(item) : "No price"}</span>
+            </button>)}
+          </div>
+        ))}
+      </div>
+    </section>
+  );
 
   return (
     <Card className="vendor-services-pricing-card">

@@ -1,0 +1,5 @@
+html main .site-map-page [data-slot="card-header"] { display:flex !important;flex-direction:row !important;align-items:center !important;gap:8px; }
+html main .site-map-page [data-slot="card-title"] { margin:0 !important;font:700 17px/22px Inter,sans-serif !important; }
+.site-map-page [data-slot="card-title"] > svg { width:20px !important;height:20px !important; }
+.site-map-page :is(button[data-modal-pill-action],.vendor-mini-card-button,[data-testid="button-site-map-refresh"]) { height:32px !important;min-height:32px !important;max-height:32px !important;font:400 12px/16px Inter,sans-serif !important; }
+.site-map-page :is(button[data-modal-pill-action],.vendor-mini-card-button,[data-testid="button-site-map-refresh"]) :is(span,label) { font:400 12px/16px Inter,sans-serif !important; }

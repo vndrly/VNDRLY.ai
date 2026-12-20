@@ -1,6 +1,6 @@
 import { STAFF_ROLE_DEFINITIONS, type StaffRoleDefinition } from "./staff-profile";
-export type CompanyStaffRole = { id: string; label: string; group: string; aliases?: string[] };
-export type CompanyStaffRoleCatalog = { version: number; entries: CompanyStaffRole[]; canEdit: boolean };
+export type CompanyStaffRole = { id: string; label: string; group: string; aliases?: string[]; trainingAssessor?:boolean };
+export type CompanyStaffRoleCatalog = { version: number; entries: CompanyStaffRole[]; canEdit: boolean; canAssignTrainingAssessor?:boolean };
 export function catalogStaffRoles(catalog?: CompanyStaffRoleCatalog): CompanyStaffRole[] {
   const defaults = STAFF_ROLE_DEFINITIONS.filter(role => role.area === "office").map(({ label, group }) => ({ id: `common:${label}`, label, group }));
   return catalog?.version ? catalog.entries : defaults;

@@ -278,7 +278,7 @@ export function TicketTrackingTimeline({
 
   return (
     <div className="rounded border border-border bg-card" data-testid="tracking-timeline">
-      <div className="px-3 py-2 border-b border-border flex items-center justify-between gap-2">
+      <div className={`${!canPlay ? "app-scroll-header-shadow " : ""}px-3 py-2 border-b border-border flex items-center justify-between gap-2`}>
         <div className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
           Tracking timeline
         </div>
@@ -301,7 +301,7 @@ export function TicketTrackingTimeline({
       </div>
       {canPlay && (
         <div
-          className="px-3 py-2 border-b border-border flex items-center gap-2"
+          className="app-scroll-header-shadow px-3 py-2 border-b border-border flex items-center gap-2"
           data-testid="tracking-timeline-playback"
         >
           <button

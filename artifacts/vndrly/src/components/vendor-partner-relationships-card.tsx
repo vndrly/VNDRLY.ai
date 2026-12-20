@@ -1,5 +1,5 @@
 import StatusIndicator, { type INDICATOR_COLORS } from "@/components/status-indicator";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useGetPartner, getGetPartnerQueryKey, getGetPartnerQueryOptions } from "@workspace/api-client-react";
 import { PosterThumbnail } from "@/components/poster-preview";
@@ -78,19 +78,21 @@ function fmt(d: string | null) {
   }
 }
 
-function PartnerDetails({ partnerId }: { partnerId: number }) {
+function PartnerDetails({ partnerId, action }: { partnerId: number; action?: ReactNode }) {
   const { t } = useTranslation();
   const [expanded, setExpanded] = useState(false);
   const { data: partner, isLoading, isError } = useGetPartner(partnerId, {
     query: { enabled: expanded, queryKey: getGetPartnerQueryKey(partnerId) },
   });
   return (
-    <details className="vendor-partner-group mt-2" onToggle={event => setExpanded(event.currentTarget.open)} data-testid={`partner-contact-details-${partnerId}`}>
-      <summary>{t("approvals.partnerDetails")}</summary>
+    <div style={{ position: "relative", marginTop: 8 }}> 
+    {action && <div style={{ position: "absolute", top: 0, right: 0 }}>{action}</div>}
+    <details className="vendor-partner-group" onToggle={event => setExpanded(event.currentTarget.open)} data-testid={`partner-contact-details-${partnerId}`}>
+      <summary style={action ? { paddingRight: 150, minHeight: 32, display: "flex", alignItems: "center" } : undefined}>{t("approvals.partnerDetails")}</summary>
       {expanded && (isLoading ? <Skeleton className="h-20 w-full" /> : isError ? (
         <p role="alert" className="py-2 text-xs text-muted-foreground">{t("approvals.partnerDetailsFailed")}</p>
       ) : partner ? (
-        <div className="flex min-w-0 flex-wrap items-start gap-4 py-2">
+        <div className="vendor-partner-contact">
           <dl className="grid min-w-0 flex-1 grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-2 text-xs">
             <dt className="text-muted-foreground">{t("partners.contact")}</dt><dd className="break-words text-[#ececec]">{partner.contactName || "—"}</dd>
             <dt className="text-muted-foreground">{t("partners.contactEmail")}</dt><dd className="min-w-0 break-all">{partner.contactEmail ? <a className="text-[var(--brand-primary)] hover:underline" href={`mailto:${partner.contactEmail}`}>{partner.contactEmail}</a> : "—"}</dd>
@@ -101,6 +103,7 @@ function PartnerDetails({ partnerId }: { partnerId: number }) {
         </div>
       ) : null)}
     </details>
+    </div>
   );
 }
 
@@ -198,19 +201,17 @@ export default function VendorPartnerRelationshipsCard({
                       "{r.notes}"
                     </p>
                   )}
-                  <PartnerDetails partnerId={r.partnerId} />
-                  {canEditBilling && (
-                    <div className="mt-2">
+                  <PartnerDetails partnerId={r.partnerId} action={canEditBilling && (
                       <Link
                         href={`/billing-settings/${vendorId}/${r.partnerId}`}
+                        style={{ marginTop: 0 }}
                         className="text-xs text-[var(--brand-primary)] hover:underline transition-colors inline-flex items-center gap-1"
                         data-testid={`link-billing-settings-${r.partnerId}`}
                       >
                         <Receipt className="w-3 h-3" />
                         {t("invoices.billingSettings.editLink")}
                       </Link>
-                    </div>
-                  )}
+                  )} />
                 </div>
               </div>
             ))}

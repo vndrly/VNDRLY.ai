@@ -1,3 +1,4 @@
+import "./admin-reviewed-surfaces.css";
 import { CardHeading } from "@/components/ui/card-heading";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -257,7 +258,7 @@ export default function AdminServiceMappings() {
   };
   if (!isAdmin) return <div className="p-6">{label("adminRequired")}</div>;
   return (
-    <div className="p-6 space-y-6">
+    <div className="admin-reviewed-surface p-6 space-y-6">
       <h1 className="text-2xl font-semibold">{label("title")}</h1>
       <p>{label("description")}</p>
       {(queue.isError || services.isError || mutation.isError) && (
@@ -452,7 +453,7 @@ export default function AdminServiceMappings() {
           if (!open && !mutation.isPending) setConfirmation(null);
         }}
       >
-        <AlertDialogContent>
+        <AlertDialogContent className="admin-reviewed-dialog">
           <AlertDialogHeader>
             <AlertDialogTitle>{label("confirmTitle")}</AlertDialogTitle>
             <AlertDialogDescription>

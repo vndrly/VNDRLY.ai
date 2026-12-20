@@ -1,3 +1,4 @@
+import "./admin-reviewed-surfaces.css";
 // Admin "Removed comments" audit page (Task #52).
 //
 // One-stop view of every soft-deleted comment across both ticket
@@ -140,7 +141,7 @@ export default function AdminRemovedComments() {
   }
 
   return (
-    <div className="p-6 space-y-6" data-testid="page-admin-removed-comments">
+    <div className="admin-reviewed-surface p-6 space-y-6" data-testid="page-admin-removed-comments">
       <div className="flex items-center justify-between gap-3 flex-wrap">
         <div className="flex items-center gap-3">
           <ContentPaneBackLink href="/" />

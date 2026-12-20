@@ -35,6 +35,7 @@ import {
   automaticAudienceMembers,
 } from "./automatic-library-audiences";
 import { trainingPositionIds } from "../lib/safety-training-position";
+import {positionFunctions} from "../lib/staff-position-access";
 type Reader = Pick<typeof db, "select">;
 export const repositoryScope = (owner: WorkHubOwner) =>
   and(eq(records.orgType, owner.type), eq(records.orgId, owner.id));
@@ -93,6 +94,7 @@ export async function repositoryContext(reader: Reader, actor: LibraryActor) {
     member,
     person,
     admin: member.role === "admin",
+    canAssessTraining:member.role === "admin" || !!person&&positionFunctions([...(person.jobTitle?[person.jobTitle]:[]),...person.roles],{entries:positions}).capabilities.includes("training.assess"),
     office,
     canAssignTravel:
       member.role === "admin" ||

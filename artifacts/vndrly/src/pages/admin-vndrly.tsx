@@ -44,6 +44,7 @@ import {
   isSquareWithinTolerance,
 } from "@/lib/image-resize";
 import { SquareLogoCropDialog } from "@/components/square-logo-crop-dialog";
+import "./admin-settings.css";
 
 const API_BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
 
@@ -106,12 +107,12 @@ export default function AdminVndrly() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
-  const { data: settings, isLoading: settingsLoading } = useGetPlatformSettings({
+  const { data: settings, isLoading: settingsLoading, isError: settingsError, refetch: retrySettings } = useGetPlatformSettings({
     query: { enabled: user?.role === "admin", queryKey: getGetPlatformSettingsQueryKey() },
   });
   const updateSettings = useUpdatePlatformSettings();
 
-  const { data: admins, isLoading: adminsLoading } = useListAdminUsers({
+  const { data: admins, isLoading: adminsLoading, isError: adminsError, refetch: retryAdmins } = useListAdminUsers({
     query: { enabled: user?.role === "admin", queryKey: getListAdminUsersQueryKey() },
   });
   const createAdmin = useCreateAdminUser();
@@ -226,6 +227,7 @@ export default function AdminVndrly() {
 
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
+    if (!hydrated || !settings || updateSettings.isPending) return;
     updateSettings.mutate(
       {
         data: {
@@ -295,7 +297,7 @@ export default function AdminVndrly() {
   };
 
   return (
-    <div className="space-y-6" data-testid="admin-vndrly-page">
+    <div className="admin-settings-page space-y-6" data-testid="admin-vndrly-page">
       <SquareLogoCropDialog
         file={pendingSquareLogoFile}
         onConfirm={async (cropped) => {
@@ -320,62 +322,64 @@ export default function AdminVndrly() {
           <CardTitle>Company Information</CardTitle>
         </CardHeader>
         <CardContent>
-          {settingsLoading ? (
+          {settingsError ? <p role="alert">Company settings could not be loaded. <button type="button" className="vendor-mini-card-button" onClick={() => void retrySettings()}>Retry</button></p> : settingsLoading ? (
             <div className="space-y-3">{[1, 2, 3, 4].map((i) => <Skeleton key={i} className="h-9 w-full" />)}</div>
           ) : (
             <form onSubmit={handleSave} className="space-y-4">
               <div>
-                <Label>Company Name</Label>
-                <Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required data-testid="input-company-name" />
+                <Label htmlFor="input-company-name">Company Name</Label>
+                <Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required id="input-company-name" data-testid="input-company-name" />
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <Label>Primary Contact Name</Label>
-                  <Input value={form.contactName} onChange={(e) => setForm({ ...form, contactName: e.target.value })} data-testid="input-contact-name" />
+                  <Label htmlFor="input-contact-name">Primary Contact Name</Label>
+                  <Input value={form.contactName} onChange={(e) => setForm({ ...form, contactName: e.target.value })} id="input-contact-name" data-testid="input-contact-name" />
                 </div>
                 <div>
-                  <Label>Primary Contact Email</Label>
-                  <Input type="email" value={form.contactEmail} onChange={(e) => setForm({ ...form, contactEmail: e.target.value })} data-testid="input-contact-email" />
+                  <Label htmlFor="input-contact-email">Primary Contact Email</Label>
+                  <Input type="email" value={form.contactEmail} onChange={(e) => setForm({ ...form, contactEmail: e.target.value })} id="input-contact-email" data-testid="input-contact-email" />
                 </div>
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <Label>Contact Phone</Label>
-                  <Input value={form.contactPhone} onChange={(e) => setForm({ ...form, contactPhone: handlePhoneInput(e.target.value) })} data-testid="input-contact-phone" />
+                  <Label htmlFor="input-contact-phone">Contact Phone</Label>
+                  <Input value={form.contactPhone} onChange={(e) => setForm({ ...form, contactPhone: handlePhoneInput(e.target.value) })} id="input-contact-phone" data-testid="input-contact-phone" />
                 </div>
                 <div>
-                  <Label>Business Phone</Label>
-                  <Input value={form.businessPhone} onChange={(e) => setForm({ ...form, businessPhone: handlePhoneInput(e.target.value) })} data-testid="input-business-phone" />
+                  <Label htmlFor="input-business-phone">Business Phone</Label>
+                  <Input value={form.businessPhone} onChange={(e) => setForm({ ...form, businessPhone: handlePhoneInput(e.target.value) })} id="input-business-phone" data-testid="input-business-phone" />
                 </div>
               </div>
               <div>
-                <Label>Physical Address</Label>
-                <Input value={form.physicalAddress} onChange={(e) => setForm({ ...form, physicalAddress: e.target.value })} data-testid="input-physical-address" />
+                <Label htmlFor="input-physical-address">Physical Address</Label>
+                <Input value={form.physicalAddress} onChange={(e) => setForm({ ...form, physicalAddress: e.target.value })} id="input-physical-address" data-testid="input-physical-address" />
               </div>
               <div>
-                <Label>Billing Address</Label>
-                <Input value={form.billingAddress} onChange={(e) => setForm({ ...form, billingAddress: e.target.value })} data-testid="input-billing-address" />
+                <Label htmlFor="input-billing-address">Billing Address</Label>
+                <Input value={form.billingAddress} onChange={(e) => setForm({ ...form, billingAddress: e.target.value })} id="input-billing-address" data-testid="input-billing-address" />
               </div>
               <div>
-                <Label>Hours of Operation</Label>
-                <Input value={form.hoursOfOperation} onChange={(e) => setForm({ ...form, hoursOfOperation: e.target.value })} placeholder="e.g. Mon–Fri 8am–6pm CT" data-testid="input-hours" />
+                <Label htmlFor="input-hours">Hours of Operation</Label>
+                <Input value={form.hoursOfOperation} onChange={(e) => setForm({ ...form, hoursOfOperation: e.target.value })} placeholder="e.g. Mon–Fri 8am–6pm CT" id="input-hours" data-testid="input-hours" />
               </div>
               <div>
-                <Label>Blurb</Label>
-                <Textarea value={form.blurb} onChange={(e) => setForm({ ...form, blurb: e.target.value })} rows={3} data-testid="input-blurb" />
+                <Label htmlFor="input-blurb">Blurb</Label>
+                <Textarea value={form.blurb} onChange={(e) => setForm({ ...form, blurb: e.target.value })} rows={3} id="input-blurb" data-testid="input-blurb" />
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <Label>Brand Primary Color</Label>
+                  <Label htmlFor="platform-brand-primary">Brand Primary Color</Label>
                   <div className="flex items-center gap-2 mt-1">
                     <input
                       type="color"
+                      aria-label="Pick primary brand color"
                       value={form.brandPrimaryColor || "#000000"}
                       onChange={(e) => setForm({ ...form, brandPrimaryColor: e.target.value })}
                       className="h-9 w-12 rounded border cursor-pointer"
                       data-testid="input-brand-primary-color"
                     />
                     <Input
+                      id="platform-brand-primary"
                       value={form.brandPrimaryColor}
                       onChange={(e) => setForm({ ...form, brandPrimaryColor: e.target.value })}
                       placeholder="#f59e0b"
@@ -384,16 +388,18 @@ export default function AdminVndrly() {
                   </div>
                 </div>
                 <div>
-                  <Label>Brand Accent Color</Label>
+                  <Label htmlFor="platform-brand-accent">Brand Accent Color</Label>
                   <div className="flex items-center gap-2 mt-1">
                     <input
                       type="color"
+                      aria-label="Pick accent brand color"
                       value={form.brandAccentColor || "#000000"}
                       onChange={(e) => setForm({ ...form, brandAccentColor: e.target.value })}
                       className="h-9 w-12 rounded border cursor-pointer"
                       data-testid="input-brand-accent-color"
                     />
                     <Input
+                      id="platform-brand-accent"
                       value={form.brandAccentColor}
                       onChange={(e) => setForm({ ...form, brandAccentColor: e.target.value })}
                       placeholder="#616161"
@@ -405,7 +411,7 @@ export default function AdminVndrly() {
               <PngPillButton
                 color="blue"
                 type="submit"
-                disabled={updateSettings.isPending}
+                disabled={updateSettings.isPending || !hydrated || !settings}
                 className="px-10"
                 data-testid="button-save-settings"
               >
@@ -481,7 +487,7 @@ export default function AdminVndrly() {
             <DialogTrigger asChild>
               <PillButton color="blue" data-testid="button-add-admin"><Plus className="w-4 h-4 mr-1" />Add Employee</PillButton>
             </DialogTrigger>
-            <DialogContent>
+            <DialogContent className="admin-settings-dialog">
               <DialogHeader>
                 <DialogTitle>Add VNDRLY Employee</DialogTitle>
                 <DialogDescription>
@@ -515,12 +521,12 @@ export default function AdminVndrly() {
               ) : (
                 <form onSubmit={handleCreateAdmin} className="space-y-4">
                   <div>
-                    <Label>Display Name</Label>
-                    <Input value={adminForm.displayName} onChange={(e) => setAdminForm({ ...adminForm, displayName: e.target.value })} required data-testid="input-admin-display-name" />
+                    <Label htmlFor="input-admin-display-name">Display Name</Label>
+                    <Input value={adminForm.displayName} onChange={(e) => setAdminForm({ ...adminForm, displayName: e.target.value })} required id="input-admin-display-name" data-testid="input-admin-display-name" />
                   </div>
                   <div>
-                    <Label>Email</Label>
-                    <Input type="email" value={adminForm.email} onChange={(e) => setAdminForm({ ...adminForm, email: e.target.value })} required data-testid="input-admin-email" />
+                    <Label htmlFor="input-admin-email">Email</Label>
+                    <Input type="email" value={adminForm.email} onChange={(e) => setAdminForm({ ...adminForm, email: e.target.value })} required id="input-admin-email" data-testid="input-admin-email" />
                   </div>
                   <PillButton type="submit" color="blue" disabled={createAdmin.isPending} className="w-full" data-testid="button-submit-add-admin">
                     {createAdmin.isPending ? "Creating..." : "Create Admin"}
@@ -531,7 +537,7 @@ export default function AdminVndrly() {
           </Dialog>
         </CardHeader>
         <CardContent className="p-0">
-          {adminsLoading ? (
+          {adminsError ? <p role="alert">System administrators could not be loaded. <button type="button" className="vendor-mini-card-button" onClick={() => void retryAdmins()}>Retry</button></p> : adminsLoading ? (
             <div className="p-6 space-y-3">{[1, 2, 3].map((i) => <Skeleton key={i} className="h-10 w-full" />)}</div>
           ) : admins && admins.length > 0 ? (
             <Table>
@@ -580,7 +586,7 @@ export default function AdminVndrly() {
 function DemoUserLabelsCard() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
-  const { data, isLoading } = useListDemoUserLabels({
+  const { data, isLoading, isError, refetch } = useListDemoUserLabels({
     query: { queryKey: getListDemoUserLabelsQueryKey() },
   });
   const upsert = useUpsertDemoUserLabel();
@@ -589,6 +595,7 @@ function DemoUserLabelsCard() {
   // Keyed by `${username}|${locale}` -> current input string.
   const [drafts, setDrafts] = useState<Record<string, string>>({});
 
+  if (isError) return <Card><CardHeader><CardTitle>Demo Account Labels</CardTitle></CardHeader><CardContent><p role="alert">Demo labels could not be loaded. <button type="button" className="vendor-mini-card-button" onClick={() => void refetch()}>Retry</button></p></CardContent></Card>;
   if (isLoading || !data) {
     return (
       <Card>

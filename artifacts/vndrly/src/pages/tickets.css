@@ -29,7 +29,8 @@
 [data-testid="tickets-page"] .ticket-history-search { position:relative; width:100%; min-width:0; flex:none; }
 [data-testid="tickets-page"] .ticket-history-search > svg { position:absolute; left:12px; top:50%; transform:translateY(-50%); width:16px; height:16px; pointer-events:none; }
 [data-testid="tickets-page"] .ticket-history-search input { box-sizing:border-box; width:100% !important; max-width:100%; height:36px; min-height:36px; padding:4px 12px 4px 36px; border:2px solid var(--brand-primary); border-radius:999px; background:#303236; color:#ececec; font:400 14px/20px Inter,sans-serif; }
-[data-testid="tickets-page"] .ticket-history-selectors { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:8px; width:100%; }
+[data-testid="tickets-page"] .ticket-history-selectors { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; width:100%; }
+@media(max-width:480px) { [data-testid="tickets-page"] .ticket-history-selectors { grid-template-columns:repeat(2,minmax(0,1fr)); } [data-testid="tickets-page"] .ticket-history-selectors > :last-child { grid-column:1/-1; } }
 [data-testid="tickets-page"] .ticket-history-selectors > button { display:flex; align-items:center; justify-content:space-between; gap:8px; width:100% !important; max-width:none !important; min-width:0 !important; height:36px; min-height:36px; padding:4px 12px; box-sizing:border-box; border:2px solid var(--brand-primary); border-radius:999px; background:#303236; color:#ececec; font:400 14px/20px Inter,sans-serif; }
 [data-testid="tickets-page"] .ticket-history-selectors > button > svg { width:16px; height:16px; flex-shrink:0; }
 [data-testid="tickets-page"] [data-testid="tickets-history-scroll"] { display:flex; flex-direction:column; gap:10px; max-height:75vh; overflow-y:auto; }
@@ -44,7 +45,7 @@
 [data-testid="tickets-page"] .ticket-history-card { scroll-margin-top:70px; }
 [data-testid="tickets-page"] .ticket-journeys .ticket-history-card,
 [data-testid="tickets-page"] .ticket-journeys .flagged-tickets-card { padding:0; width:100%; max-width:100%; box-sizing:border-box; }
-.portal-phone-main:has([data-testid="tickets-page"] .ticket-history-card) { display:flex; flex-direction:column; overflow:hidden; }
+.portal-phone-main:not(:has([data-ticket-embedded="true"])):has([data-testid="tickets-page"] .ticket-history-card) { display:flex; flex-direction:column; overflow:hidden; }
 [data-testid="tickets-page"]:has(.ticket-history-card) { flex:1; min-height:0; overflow:hidden; }
 [data-testid="tickets-page"]:has(.ticket-history-card) .ticket-journeys { flex:1; min-height:0; display:flex; flex-direction:column; overflow:hidden; width:100%; max-width:100%; }
 [data-testid="tickets-page"]:has(.ticket-history-card) .ticket-journeys > [data-slot="card-content"] { flex:1; min-height:0; display:flex; flex-direction:column; overflow:hidden; }
@@ -88,8 +89,86 @@ html body [data-testid="tickets-page"] :is(.journey-category > summary, .journey
 html body [data-testid="tickets-page"] .journey-history-more { box-sizing:border-box; display:inline-flex; align-items:center; justify-content:center; height:32px; min-height:32px; padding:0 10px; border:1px solid var(--brand-primary); border-radius:8px; background:#2b2b2f; color:#ececec; font:400 12px/16px Inter,sans-serif !important; text-decoration:none; }
 html body [data-testid="tickets-page"] .journey-payment :is(input, select, textarea) { border:2px solid var(--brand-primary) !important; border-radius:999px !important; background:#303236 !important; font:400 14px/20px Inter,sans-serif !important; min-height:36px !important; }
 html body [data-testid="tickets-page"] .journey-payment textarea { border-radius:14px !important; min-height:88px !important; }
+html body [data-testid="tickets-page"] .ticket-journeys:has(.ticket-history-card) { padding:8px; }
+html body [data-testid="tickets-page"] .ticket-journeys:has(.ticket-history-card) > [data-slot="card-content"],
+html body [data-testid="tickets-page"] .ticket-journeys .ticket-history-card { overflow:visible; }
+html body [data-testid="tickets-page"] [data-testid="tickets-history-scroll"] { background:color-mix(in srgb,#242426 85%,white 15%); margin-inline:-8px; padding-inline:8px; }
+html body [data-testid="tickets-page"] [data-testid="tickets-history-scroll"] .ticket-activity-card { box-shadow:0 3px 6px rgba(0,0,0,.24); }
+html body [data-testid="tickets-page"] [data-testid="tickets-history-scroll"] .ticket-activity-card { background-color:#38383d; }
+html body [data-testid="tickets-page"] [data-testid="tickets-history-scroll"] .ticket-activity-card:is(:hover,:active) { background-color:#303034; }
+html body [data-testid="tickets-page"] [data-testid="tickets-history-scroll"] .ticket-activity-status .status-live-indicator { background:transparent !important; border:0 !important; box-shadow:none !important; border-radius:0; padding:0; min-height:0; }
+html body [data-testid="tickets-page"] [data-testid="tickets-history-scroll"] .ticket-activity-status .status-indicator-dot { display:none; }
+html body [data-testid="tickets-page"] .ticket-journeys .ticket-history-card { border:0 !important; border-radius:0 !important; background:transparent !important; padding:0 !important; gap:8px; }
+html body [data-testid="tickets-page"] .ticket-history-card .ticket-history-controls { position:relative; z-index:2; gap:8px; flex-shrink:0; }
+html body [data-testid="tickets-page"] .ticket-history-controls::after { content:""; position:absolute; top:calc(100% + 8px); left:-8px; right:-8px; height:12px; background:linear-gradient(to bottom,rgba(0,0,0,.24),transparent); pointer-events:none; }
+html body [data-testid="tickets-page"] .ticket-history-card .ticket-history-order { margin:0; color:#b3b3b3; font:400 12px/16px Inter,sans-serif !important; }
+html body [data-testid="tickets-page"] .ticket-history-pagination { display:grid; grid-template-columns:33px minmax(0,1fr) 33px; flex-shrink:0; align-items:center; gap:8px; margin:-8px -8px 0; padding:16px 8px 0; background:#242426; border-top:1px solid #414145; font:400 12px/16px Inter,sans-serif; color:#b3b3b3; }
+html body [data-testid="tickets-page"] .ticket-history-pagination > span { text-align:center; }
+html body [data-testid="tickets-page"] .ticket-history-pagination { position:relative; z-index:2; }
+html body [data-testid="tickets-page"] .ticket-history-pagination::before { content:""; position:absolute; bottom:100%; left:0; right:0; height:12px; background:linear-gradient(to top,rgba(0,0,0,.24),transparent); pointer-events:none; }
+.ticket-history-filter-menu.app-select-menu [data-radix-select-viewport] { padding:4px; }
+body .ticket-history-filter-menu.app-select-menu [role="option"] { position:relative; display:flex; align-items:center; min-height:32px; padding:6px 32px 6px 10px; border-radius:7px; font:400 12px/16px Inter,sans-serif; }
+.ticket-history-filter-menu [role="option"] > span:first-child { position:absolute; right:8px; top:50%; transform:translateY(-50%); display:flex; width:16px; height:16px; align-items:center; justify-content:center; }
+.ticket-history-filter-menu [role="option"] > span:first-child svg { width:16px; height:16px; }
 html body [data-testid="tickets-page"] .journey-open-ticket { min-height:32px; height:32px; border:1px solid var(--brand-primary); border-radius:8px; font:400 12px/16px Inter,sans-serif !important; }
 html body:has([data-testid="tickets-page"]) :is([role="dialog"]:not([data-testid="modal-notifications"]), .vendor-edit-flyout) { padding:16px !important; gap:12px !important; }
 html body:has([data-testid="tickets-page"]) .vendor-edit-flyout-body { padding:12px 0 0 !important; }
 html body:has([data-testid="tickets-page"]) :is([role="dialog"]:not([data-testid="modal-notifications"]), .vendor-edit-flyout) form { display:grid; gap:12px; }
 html body:has([data-testid="tickets-page"]) :is([role="dialog"]:not([data-testid="modal-notifications"]), .vendor-edit-flyout) label { display:block; margin:0 0 8px; }
+
+/* Shadows on this component's scroll-area headers and footers only. */
+:is(header,[data-slot="card-header"],[data-app-modal-header],[data-scroll-header],h2,h3,[class$="-header"],[class*="-header "],[class$="-heading"],[class*="-heading "],.assessment-entry-selection,.file-library-search):has(+ :is([data-testid="tickets-page"] [data-testid="tickets-history-scroll"],[data-testid="tickets-page"][data-ticket-panel-fullscreen="true"] .ticket-journeys)):not(header *) { box-shadow:0 8px 10px -5px #0009; }
+:is([data-testid="tickets-page"] [data-testid="tickets-history-scroll"],[data-testid="tickets-page"][data-ticket-panel-fullscreen="true"] .ticket-journeys) + :is(footer,[data-slot="card-footer"],[data-scroll-footer],[class$="-footer"],[class*="-footer "],.app-modal-actions,.modal-safe-footer,[class$="-composer"],[class*="-composer "]) { box-shadow:0 -8px 10px -5px #0009; }
+:is([data-testid="tickets-page"] [data-testid="tickets-history-scroll"],[data-testid="tickets-page"][data-ticket-panel-fullscreen="true"] .ticket-journeys) > :is(header,[data-scroll-header]) { box-shadow:0 8px 10px -5px #0009; }
+:is([data-testid="tickets-page"] [data-testid="tickets-history-scroll"],[data-testid="tickets-page"][data-ticket-panel-fullscreen="true"] .ticket-journeys) > :is(footer,[data-scroll-footer],.app-modal-actions) { box-shadow:0 -8px 10px -5px #0009; }
+:is([data-testid="tickets-page"] [data-testid="tickets-history-scroll"],[data-testid="tickets-page"][data-ticket-panel-fullscreen="true"] .ticket-journeys) > table > thead { box-shadow:0 8px 10px -5px #0009; }
+:is([data-testid="tickets-page"] [data-testid="tickets-history-scroll"],[data-testid="tickets-page"][data-ticket-panel-fullscreen="true"] .ticket-journeys) > table > tfoot { box-shadow:0 -8px 10px -5px #0009; }
+[data-slot="card"]:has(> [data-slot="card-content"]:is(:is([data-testid="tickets-page"] [data-testid="tickets-history-scroll"],[data-testid="tickets-page"][data-ticket-panel-fullscreen="true"] .ticket-journeys)),> [data-slot="card-content"] > :is(div,section,ul,ol):is([data-testid="tickets-page"] [data-testid="tickets-history-scroll"],[data-testid="tickets-page"][data-ticket-panel-fullscreen="true"] .ticket-journeys):not([hidden]):not(.hidden):not([style*="display: none"])) > [data-slot="card-header"] { box-shadow:0 8px 10px -5px #0009; }
+[data-slot="card"]:has(> [data-slot="card-content"]:is(:is([data-testid="tickets-page"] [data-testid="tickets-history-scroll"],[data-testid="tickets-page"][data-ticket-panel-fullscreen="true"] .ticket-journeys)),> [data-slot="card-content"] > :is(div,section,ul,ol):is([data-testid="tickets-page"] [data-testid="tickets-history-scroll"],[data-testid="tickets-page"][data-ticket-panel-fullscreen="true"] .ticket-journeys):not([hidden]):not(.hidden):not([style*="display: none"])) > [data-slot="card-footer"] { box-shadow:0 -8px 10px -5px #0009; }
+
+/* Every Ticket Tracking face occupies the same host, regardless of content. */
+.portal-phone-main:not(:has([data-ticket-embedded="true"])):has([data-testid="tickets-page"]) { display:flex; flex-direction:column; overflow:hidden; }
+[data-testid="tickets-page"][data-ticket-face] { flex:1; min-height:0; overflow:hidden; }
+html body [data-testid="tickets-page"][data-ticket-face] > .ticket-journeys {
+  flex:1 1 0; min-height:0; width:100%; max-width:100%; box-sizing:border-box;
+  display:flex; flex-direction:column; overflow:hidden; padding:8px;
+}
+html body [data-testid="tickets-page"][data-ticket-face] > .ticket-journeys > [data-slot="card-header"] { flex:none; }
+html body [data-testid="tickets-page"][data-ticket-face] > .ticket-journeys > [data-slot="card-content"] {
+  flex:1 1 0; min-height:0; overflow-y:auto; overscroll-behavior:contain;
+}
+html body [data-testid="tickets-page"][data-ticket-face="history"] > .ticket-journeys > [data-slot="card-content"] {
+  display:flex; flex-direction:column; overflow:hidden;
+}
+
+/* Reuse the tracking host on the vendor dashboard without the page heading. */
+html body [data-testid="tickets-page"][data-ticket-embedded="true"]:not([data-ticket-panel-fullscreen="true"]) {
+  flex:none; height:calc(100dvh - 240px); min-height:360px; padding:0 !important; margin:0; gap:0;
+  width:100%; max-width:none;
+}
+[data-testid="tickets-page"][data-ticket-embedded="true"] > .tickets-page-heading { display:none !important; }
+
+html body [data-testid="tickets-page"] .ticket-hotlist-panel > [data-slot="card"] {
+  border:0 !important; border-radius:0 !important; padding:0 !important; background:transparent !important;
+}
+html body [data-testid="tickets-page"] .ticket-hotlist-panel [data-slot="card-header"] [data-slot="card-title"] { display:none !important; }
+html body [data-testid="tickets-page"] .ticket-hotlist-panel [data-slot="card-header"] { padding:0 0 8px !important; }
+html body main [data-testid="tickets-page"] .ticket-hotlist-panel .hotlist-section-header {
+  display:flex !important; flex-direction:row !important; flex-wrap:nowrap !important;
+  align-items:center !important; justify-content:space-between !important; gap:8px;
+}
+html body main [data-testid="tickets-page"] .ticket-hotlist-panel .hotlist-section-header > div { display:contents !important; }
+html body main [data-testid="tickets-page"] .ticket-hotlist-panel .hotlist-section-header > p {
+  order:-1; flex:1 1 auto; min-width:0; margin:0 !important; text-align:left !important;
+}
+html body main [data-testid="tickets-page"] .ticket-hotlist-panel .hotlist-section-header .hotlist-header-actions {
+  display:flex !important; flex:none; width:auto !important; margin:0 0 0 auto !important; justify-content:flex-end;
+}
+
+/* Job Offers shares the Hotlist panel and its outer card. */
+html body main [data-testid="tickets-page"] .ticket-hotlist-panel .marketplace-job-inbox-embedded { border:0 !important; border-radius:0 !important; padding:0 !important; margin-top:16px; background:transparent !important; }
+html body main [data-testid="tickets-page"] .marketplace-job-inbox-header { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:8px; }
+html body main [data-testid="tickets-page"] .marketplace-job-inbox .app-card-heading { font:700 17px/22px Inter,sans-serif !important; }
+html body main [data-testid="tickets-page"] .marketplace-job-inbox .app-card-heading > svg { width:20px; height:20px; color:var(--brand-primary); }
+html body main [data-testid="tickets-page"] .marketplace-job-inbox .ticket-mini-card-button { height:32px !important; min-height:32px !important; max-height:32px !important; font:400 12px/16px Inter,sans-serif !important; }
+html body main [data-testid="tickets-page"] .marketplace-job-inbox .vwin-job-tickets .app-card-heading { justify-content:flex-start !important; text-align:left !important; align-self:stretch !important; }

@@ -6,7 +6,7 @@ import { SiteComMiniButton } from "./sitecom-mini-button";
 export type StaffingHostPanel = { id: string; label: string; content: ReactNode };
 const panelIcons = { hours: Clock3, subscriptions: CreditCard, groups: Users, finance: ShieldCheck, roles: UserCheck };
 
-export default function StaffingHostCard({ title, panels, children }: { title: string; panels: StaffingHostPanel[]; children: ReactNode }) {
+export default function StaffingHostCard({ title, panels, children, headerActions }: { title: string; panels: StaffingHostPanel[]; children: ReactNode; headerActions?: ReactNode }) {
   const [active, setActive] = useState<string | null>(null);
   const contentId = useId();
   useEffect(() => {
@@ -23,9 +23,10 @@ export default function StaffingHostCard({ title, panels, children }: { title: s
     <CardHeader className="staffing-host-heading">
       <CardTitle><UserCheck style={{ color: "var(--brand-primary)" }} />{title}</CardTitle>
       <div className="staffing-host-actions" role="group" aria-label="Staffing tools">
+        {headerActions}
         {panels.map(item => {
           const Icon = panelIcons[item.id as keyof typeof panelIcons] ?? UserCheck;
-          return <SiteComMiniButton key={item.id} icon={<Icon aria-hidden="true" />} className="staffing-host-button" title={item.label} aria-label={item.label} aria-pressed={panel?.id === item.id} aria-controls={contentId} onClick={() => setActive(current => current === item.id ? null : item.id)} />;
+          return <SiteComMiniButton key={item.id} icon={<Icon aria-hidden="true" />} active={panel?.id === item.id} className="staffing-host-button" title={item.label} aria-label={item.label} aria-pressed={panel?.id === item.id} aria-controls={contentId} onClick={() => setActive(current => current === item.id ? null : item.id)} />;
         })}
       </div>
     </CardHeader>

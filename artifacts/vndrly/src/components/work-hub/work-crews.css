@@ -1,0 +1,6 @@
+:is(.work-crews-surface,.work-crews-dialog) .vendor-mini-card-button {
+  height:32px !important;min-height:32px !important;max-height:32px !important;font:400 12px/16px Inter,sans-serif !important;
+}
+:is(.work-crews-surface,.work-crews-dialog) .vendor-mini-card-button :is(span,label) { font:400 12px/16px Inter,sans-serif !important; }
+.work-crews-surface .hub-card-heading h2,.work-crews-dialog [data-slot="dialog-title"] { font:700 17px/22px Inter,sans-serif !important; }
+.work-crews-surface .hub-card-heading > svg,.work-crews-dialog [data-slot="dialog-title"] > svg { width:20px !important;height:20px !important; }

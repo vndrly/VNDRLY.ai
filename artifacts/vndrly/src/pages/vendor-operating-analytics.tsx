@@ -1,16 +1,9 @@
-import { useState, type ReactNode } from "react";
+import { Skeleton } from "@/components/ui/skeleton";
+import { SiteComMiniButton } from "@/components/sitecom-mini-button";
+import { Component, lazy, Suspense, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { Link } from "wouter";
-import {
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  Tooltip,
-  Legend,
-  ResponsiveContainer,
-} from "recharts";
 import {
   BarChart3,
   Clock,
@@ -32,6 +25,16 @@ import {
   WorkHubMiniCardButton,
 } from "@/components/work-hub/chrome";
 import "./vendor-operating-analytics.css";
+
+const VendorAnalyticsTrend = lazy(() => import("./vendor-analytics-trend"));
+
+class AnalyticsChartBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() { return { failed: true }; }
+  render() {
+    return this.state.failed ? <div className="insight-chart-error"><p role="alert">Unable to load the chart.</p><SiteComMiniButton icon={<RefreshCw aria-hidden="true" />} aria-label="Reload page" title="Reload page" onClick={() => window.location.reload()} /></div> : this.props.children;
+  }
+}
 
 const usd = (value: number) =>
   new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(
@@ -76,14 +79,26 @@ export default function VendorAnalytics({ vendorId }: { vendorId: number }) {
       vendorId,
       days,
     ],
-    queryFn: async () => {
-      const response = await fetch(
-        `${import.meta.env.BASE_URL.replace(/\/$/, "")}/api/analytics/vendor/${vendorId}?view=operating&days=${days}`,
-        { credentials: "include" },
-      );
-      if (!response.ok) throw new Error("Could not load vendor analytics");
-      return response.json();
+    queryFn: async ({ signal }) => {
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 20_000);
+      const cancel = () => { clearTimeout(timeout); controller.abort(); };
+      signal.addEventListener("abort", cancel, { once: true });
+      if (signal.aborted) cancel();
+      try {
+        const response = await fetch(
+          `${import.meta.env.BASE_URL.replace(/\/$/, "")}/api/analytics/vendor/${vendorId}?view=operating&days=${days}`,
+          { credentials: "include", signal: controller.signal },
+        );
+        if (!response.ok) throw new Error("Could not load vendor analytics");
+        return await response.json();
+      } finally {
+        clearTimeout(timeout);
+        signal.removeEventListener("abort", cancel);
+      }
     },
+    enabled: !!user && Number.isInteger(vendorId) && vendorId > 0,
+    staleTime: 30_000,
     retry: false,
     refetchInterval: 60000,
   });
@@ -124,14 +139,14 @@ export default function VendorAnalytics({ vendorId }: { vendorId: number }) {
               </option>
             ))}
           </BrandedSelect>
-          <WorkHubMiniCardButton
+          <SiteComMiniButton
+            icon={<RefreshCw aria-hidden="true" />}
+            title={c("Refresh analytics", "Actualizar análisis")}
             aria-label={c("Refresh analytics", "Actualizar análisis")}
             data-vwin-control="icon"
             onClick={() => void query.refetch()}
             disabled={query.isFetching}
-          >
-            <RefreshCw aria-hidden="true" />
-          </WorkHubMiniCardButton>
+          />
         </div>
       </header>
       {query.isPending && (
@@ -147,6 +162,18 @@ export default function VendorAnalytics({ vendorId }: { vendorId: number }) {
           )}
         </p>
       )}
+      {!d && <div className="analytics-loading-layout" aria-busy={query.isPending}>
+        <div className="vendor-insight-metrics">{[c("Awaiting review", "En revisión"), c("Overdue receivables", "Cuentas vencidas"), c("Work closed", "Trabajos cerrados"), c("Paid invoices", "Facturas pagadas")].map(title => <div key={title}><span>{title}</span><Skeleton className="h-8 w-full" /></div>)}</div>
+        <div className="vendor-insight-grid">{[
+          [c("Needs attention now", "Requiere atención ahora"), AlertTriangle],
+          [c("Where work stands", "Estado del trabajo"), ClipboardCheck],
+          [c("Invoice collection", "Cobranza de facturas"), CircleDollarSign],
+          [c("Work arriving & closing", "Trabajo recibido y cerrado"), BarChart3],
+          [c("Customers, sites & services", "Clientes, sitios y servicios"), MapPin],
+          [c("Delivery evidence", "Evidencia de ejecución"), Users],
+          [c("How complete is the picture?", "¿Qué tan completos están los datos?"), Database],
+        ].map(([title, Icon]) => <Panel key={title as string} title={title as string} icon={Icon as typeof BarChart3}><Skeleton className="h-32 w-full" /></Panel>)}</div>
+      </div>}
       {d && (
         <>
           <div className="insight-context">
@@ -385,40 +412,7 @@ export default function VendorAnalytics({ vendorId }: { vendorId: number }) {
               subtitle={`${windowLabel} · ${c("Created and closed each month; these can be different tickets.", "Creados y cerrados por mes; pueden ser tickets distintos.")}`}
             >
               {d.trend.some((r) => r.tickets || r.closed) ? (
-                <div className="insight-chart">
-                  <ResponsiveContainer width="100%" height={230}>
-                    <BarChart data={d.trend}>
-                      <XAxis
-                        dataKey="month"
-                        tick={{ fill: "#c6cbd1", fontSize: 11 }}
-                      />
-                      <YAxis
-                        allowDecimals={false}
-                        tick={{ fill: "#c6cbd1", fontSize: 11 }}
-                      />
-                      <Tooltip
-                        contentStyle={{
-                          background: "#242424",
-                          border: "1px solid #666",
-                          color: "#ececec",
-                        }}
-                      />
-                      <Legend />
-                      <Bar
-                        name={c("Created", "Creados")}
-                        dataKey="tickets"
-                        fill="var(--brand-primary)"
-                        radius={[4, 4, 0, 0]}
-                      />
-                      <Bar
-                        name={c("Closed", "Cerrados")}
-                        dataKey="closed"
-                        fill="#b8bec6"
-                        radius={[4, 4, 0, 0]}
-                      />
-                    </BarChart>
-                  </ResponsiveContainer>
-                </div>
+                <AnalyticsChartBoundary key={`${vendorId}:${days}`}><Suspense fallback={<Skeleton className="h-[230px] w-full" />}><VendorAnalyticsTrend trend={d.trend} spanish={i18n.language.startsWith("es")} /></Suspense></AnalyticsChartBoundary>
               ) : (
                 <p className="insight-empty">
                   {c(

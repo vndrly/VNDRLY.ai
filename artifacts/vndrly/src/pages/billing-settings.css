@@ -1,0 +1,29 @@
+.billing-settings-page { display:grid; gap:16px; min-width:0; width:100%; color:#ececec; font-family:Inter,sans-serif; }
+.billing-settings-heading-row { display:flex; align-items:center; gap:8px; min-width:0; }
+.billing-settings-heading-row > a { flex:none; align-self:flex-start; }
+.billing-settings-heading-row > svg { width:20px; height:20px; color:var(--brand-primary); flex:none; align-self:flex-start; margin-top:6px; }
+.billing-settings-heading h1 { margin:0; font:700 17px/22px Inter,sans-serif; }
+.billing-settings-heading p { margin:4px 0 0; color:#b3b3b3; font:400 12px/18px Inter,sans-serif; }
+.billing-settings-page > [data-slot=card] { min-width:0; padding:0; gap:0; border:2px solid var(--brand-primary) !important; border-radius:14px; background:#242426; color:#ececec; }
+.billing-settings-page > [data-slot=card] > [data-slot=card-header] { display:grid; gap:8px; padding:6px 6px 12px !important; text-align:left; }
+.billing-settings-page [data-slot=card-title] { display:flex; align-items:center; justify-content:flex-start; gap:8px; margin:0; font:700 17px/22px Inter,sans-serif !important; }
+.billing-settings-page [data-slot=card-title] svg { width:20px; height:20px; color:var(--brand-primary); flex:none; }
+.billing-settings-page [data-slot=card-header] > p { margin:0; color:#b3b3b3; font:400 12px/18px Inter,sans-serif; }
+.billing-settings-page [data-slot=card-content] { min-width:0; padding:0 6px 6px !important; }
+.billing-settings-page table { width:100%; border-collapse:collapse; table-layout:fixed; }
+.billing-settings-page :is(th,td) { padding:10px 8px; text-align:left; vertical-align:top; border-bottom:1px solid #ffffff26; font:400 12px/18px Inter,sans-serif; }
+.billing-settings-page th { color:#b3b3b3; font-weight:600; }
+.billing-settings-page th:first-child { width:30%; }
+.billing-settings-page td > p { margin:6px 0 0; color:#b3b3b3; font:400 12px/18px Inter,sans-serif; }
+.billing-settings-page .billing-settings-select { width:100% !important; max-width:480px; height:36px !important; min-height:36px !important; border:1px solid var(--brand-primary) !important; border-radius:18px !important; background:#303034 !important; color:#ececec; font:400 12px/18px Inter,sans-serif !important; }
+.billing-settings-page [data-testid=card-late-fee-rule] [data-slot=card-content] { display:grid; gap:12px; }
+.billing-settings-page [data-testid=card-late-fee-rule] [data-slot=card-content] > div { width:100%; max-width:480px; display:grid; gap:6px; }
+.billing-settings-page label { font:400 12px/18px Inter,sans-serif; }
+.billing-settings-page input { box-sizing:border-box; width:100%; height:36px; padding:0 12px; border:1px solid var(--brand-primary); border-radius:18px; color:#ececec; background:#303034; font:400 12px/18px Inter,sans-serif; }
+.billing-settings-page [data-testid=card-late-fee-rule] p { margin:0; color:#b3b3b3; font:400 12px/18px Inter,sans-serif; }
+.billing-settings-page > div:last-child:has([data-testid=button-save-billing-settings]) { display:flex; justify-content:flex-end; }
+.billing-settings-page [data-testid=button-save-billing-settings] { height:32px; min-height:32px; font:400 12px/16px Inter,sans-serif; }
+.billing-settings-page [data-testid=button-save-billing-settings] svg { width:16px; height:16px; }
+.billing-settings-menu [role=option] { position:relative; min-height:32px; padding:6px 32px 6px 12px; font:400 14px/20px Inter,sans-serif; }
+.billing-settings-menu [role=option] > span:first-child { position:absolute; right:8px; top:50%; transform:translateY(-50%); display:flex; align-items:center; justify-content:center; width:16px; height:16px; }
+@media(max-width:480px) { .billing-settings-page :is(th,td) { padding:8px 4px; } .billing-settings-page th:first-child { width:34%; } }

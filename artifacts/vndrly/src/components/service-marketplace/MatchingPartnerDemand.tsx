@@ -79,12 +79,7 @@ function PartnerRate({
       capability.defaultUnit ??
       "per_hour",
   );
-  const [currency, setCurrency] = useState(
-    cached?.currency ??
-      initial?.currency ??
-      capability.defaultRateCard?.currency ??
-      "USD",
-  );
+  const currency = "USD";
   const [notes, setNotes] = useState(cached?.notes ?? initial?.notes ?? "");
   const [conditions, setConditions] = useState(
     cached?.conditions ?? initial?.commercialConditions ?? "",
@@ -238,14 +233,6 @@ function PartnerRate({
                     </option>
                   ))}
                 </select>
-              </label>
-              <label className="text-sm">
-                {t("marketplace.currency")}
-                <Input
-                  maxLength={3}
-                  value={currency}
-                  onChange={(e) => setCurrency(e.target.value.toUpperCase())}
-                />
               </label>
               <label className="text-sm">
                 {t("marketplace.crews")}
