@@ -2,17 +2,23 @@ import { NativeModules } from "react-native";
 import { router } from "expo-router";
 import { apiFetchRaw } from "@/lib/api";
 import { isGateReleasePath } from "@/lib/gate-release";
+import { vendorRecordDestination } from "./vendor-record-destination";
+import { vendorLinkedPage } from "./vendor-linked-page";
 
 const memory = new Map<string, string>();
 
 export function openIosAdminRoute(route: string) {
+  const linked = vendorLinkedPage(route);
+  if (linked) {
+    router.push({ pathname: "/vendor-linked-page", params: { href: linked } } as never);
+    return;
+  }
   if (route === "/vwin/back") {
     if (router.canGoBack()) router.back();
     else router.replace("/(tabs)/site-security" as never);
     return;
   }
-  const ticket = /^\/tickets\/(\d+)\/?$/.exec(route);
-  const destination = ticket ? `/tracking/${ticket[1]}` : route;
+  const destination = vendorRecordDestination(route);
   if (destination.startsWith("/") && isGateReleasePath(destination))
     router.push(destination as never);
 }

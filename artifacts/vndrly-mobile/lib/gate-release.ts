@@ -22,6 +22,7 @@ const pages = new Set([
   "equipment",
   "vendor-admin",
   "vendor-dashboard",
+  "vendor-linked-page",
   "vendor-company",
   "field-employees",
   "vendor-catalog",
@@ -102,6 +103,8 @@ export function isGateReleasePath(path: string): boolean {
   if (parts[0] === "ticket") return /^\/ticket\/[1-9]\d*(?:\/crew-tracker)?$/.test(path.split(/[?#]/,1)[0])
     && Number.isSafeInteger(Number(parts[1]));
   if (parts[0] === "tracking") return /^\/tracking\/[1-9]\d*$/.test(path.split(/[?#]/,1)[0])
+    && parts.length === 2 && Number.isSafeInteger(Number(parts[1]));
+  if (parts[0] === "invoice") return /^\/invoice\/[1-9]\d*$/.test(path.split(/[?#]/,1)[0])
     && parts.length === 2 && Number.isSafeInteger(Number(parts[1]));
   if (parts[0] === "admin") return parts.length === 2 && parts[1] === "tasks-crews";
   if (!pages.has(parts[0])) return false;

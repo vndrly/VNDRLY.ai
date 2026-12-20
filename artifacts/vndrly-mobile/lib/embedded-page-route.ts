@@ -1,5 +1,5 @@
 /** Existing embedded routes and their Expo Router counterparts. */
-type WorkflowPagePath = "/workflows";
+type WorkflowPagePath = "/workflows" | `/partners/${number}` | `/billing-settings/${number}/${number}` | `/onboarding/vendor${string}`;
 export type EmbeddedPagePath = WorkflowPagePath | "/admin/vndrly" | "/admin/billing" | "/admin/payroll" | "/reports" | `/analytics/vendor/${number}` | "/" | "/gate" | "/gate/change-over" | "/gate/map" | "/gate/history" | "/gate/shift-notes" | "/gate/header" | "/personal-agreements" | "/admin/billing-payroll" | "/admin/import-export" | "/mapping" | `/tickets/${number}` | "/work-hub" | `/work-hub/${string}` | `/field-employees/${number}`;
 
 export function embeddedPageRoute(href: unknown): string | null {
