@@ -1,4 +1,4 @@
-vi.mock("@/components/flagged-tickets-card", () => ({ default: () => <section aria-label="Flagged Tickets" /> }));
+vi.mock("@/components/flagged-tickets-card", () => ({ default: () => <section id="flagged-tickets" aria-label="Flagged Tickets" /> }));
 vi.mock("@/components/work-hub/work-crews", () => ({ WorkCrews: () => <section aria-label="Current work crews" /> }));
 vi.mock("@/components/dashboard-ticket-panels", () => ({ useDashboardTicketPanels: () => ({ data: undefined }), DashboardTicketPanels: () => null, DashboardTicketLocationCount: () => null }));
 vi.mock("@/hooks/use-eligible-vendor-field-employees", async (importOriginal) => {
