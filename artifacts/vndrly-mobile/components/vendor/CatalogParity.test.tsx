@@ -9,6 +9,7 @@ vi.mock("@/lib/api",()=>({apiFetch:(...args:unknown[])=>mocks.fetch(...args),api
 vi.mock("@/lib/ios-admin-host",()=>({openIosAdminRoute:vi.fn()}));
 vi.mock("./VendorTranslation",()=>({useVendorTranslation:()=>({t:(key:string)=>key})}));
 vi.mock("@expo/vector-icons",()=>({Feather:()=>null}));
+vi.mock("../../../vwin-admin-native/src/shared/ui",()=>({Icon:()=>null}));
 vi.mock("@workspace/api-client-react",()=>({
   useListVendorMarketplaceServiceAreas:()=>({data:{items:[{active:true,effectiveUntil:null,vendorCapabilityId:null,radiusMiles:"100"}]},isPending:false,isError:false}),
   useSaveVendorMarketplaceServiceArea:()=>({mutateAsync:mocks.save,isPending:false}),

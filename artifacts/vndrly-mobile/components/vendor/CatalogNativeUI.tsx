@@ -1,8 +1,9 @@
 import React, { createContext, useContext, useState, useRef, useImperativeHandle } from "react";
 import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions, type StyleProp, type ViewStyle, type TextStyle } from "react-native";
 import { Feather } from "@expo/vector-icons";
-import Svg, { Path } from "react-native-svg";
+import {Icon as SharedIcon} from "../../../vwin-admin-native/src/shared/ui";
 import { useBrand } from "@/hooks/use-brand";
+import SelectionPopup,{type SelectionAnchor} from "@/components/SelectionPopup";
 
 type Props = { children?: React.ReactNode; className?: string; style?: unknown; onChange?:(event:{target:{value:string;checked?:boolean}})=>void;onValueChange?:(value:string)=>void;onCheckedChange?:(value:boolean)=>void; [key: string]: any };
 const DisabledContext=createContext(false);
@@ -110,23 +111,26 @@ export const Input = React.forwardRef<TextInput, InputProps>(function Input(prop
   const inheritedDisabled=useContext(DisabledContext);const label=useContext(LabelContext);
   return <TextInput ref={node=>{if(typeof ref === "function")ref(node);else if(ref)ref.current=node;if(testId){if(node)registry?.set(testId,node);else registry?.delete(testId);}}} {...identity(props)} accessibilityLabel={identity(props).accessibilityLabel??label} value={props.value ?? ""} onChangeText={value => {props.onChange?.({target:{value}});props.onChangeText?.(value);}} placeholder={props.placeholder} placeholderTextColor="#b8bec6" editable={!props.disabled && !inheritedDisabled && !props.readOnly} maxLength={props.maxLength} keyboardType={props.type === "number" || props.inputMode === "decimal" ? "decimal-pad" : "default"} style={[styles.input,{borderColor:primary},(props.disabled||inheritedDisabled)&&styles.disabled,nativeStyle(props.style)]} />;
 });
-type SelectState = {value:string;onValueChange:(value:string)=>void;disabled:boolean;open:boolean;setOpen:(open:boolean)=>void;options:Map<string,React.ReactNode>};
+type SelectState = {value:string;onValueChange:(value:string)=>void;disabled:boolean;open:boolean;setOpen:(open:boolean)=>void;options:Map<string,React.ReactNode>;anchor:SelectionAnchor|null;setAnchor:(anchor:SelectionAnchor|null)=>void;label:string;setLabel:(label:string)=>void};
 const SelectContext = createContext<SelectState|null>(null);
 function useSelect() { const value=useContext(SelectContext); if(!value) throw new Error("Catalog Select child requires Select"); return value; }
 function collectOptions(children:React.ReactNode, options:Map<string,React.ReactNode>) { React.Children.forEach(children, child => {if(React.isValidElement<Props>(child)) {if(child.type === SelectItem) options.set(child.props.value,child.props.children); else collectOptions(child.props.children,options);}}); }
 export function Select(props:Props) {
   const [open,setOpen]=useState(false); const options=new Map<string,React.ReactNode>();collectOptions(props.children,options);
+  const [anchor,setAnchor]=useState<SelectionAnchor|null>(null),[label,setLabel]=useState("");
   const disabled=useContext(DisabledContext)||!!props.disabled;
-  return <SelectContext.Provider value={{value:props.value,onValueChange:props.onValueChange??(()=>{}),disabled,open,setOpen,options}}><View style={{minWidth:0}}>{props.children}</View></SelectContext.Provider>;
+  return <SelectContext.Provider value={{value:props.value,onValueChange:props.onValueChange??(()=>{}),disabled,open,setOpen,options,anchor,setAnchor,label,setLabel}}><View style={{minWidth:0}}>{props.children}</View></SelectContext.Provider>;
 }
 export function SelectTrigger(props:Props) {
   const state=useSelect(); const {primary}=useBrand();
-  return <Pressable {...identity(props)} accessibilityRole="combobox" accessibilityState={{disabled:state.disabled,expanded:state.open}} disabled={state.disabled} onPress={()=>state.setOpen(true)} style={[styles.input,{borderColor:primary,flexDirection:"row",alignItems:"center",justifyContent:"space-between",gap:12},state.disabled&&styles.disabled]}>{childrenText(props.children)}<Feather name="chevron-down" size={16} color="#ececec" /></Pressable>;
+  const trigger=useRef<View>(null);const fieldLabel=useContext(LabelContext);
+  return <Pressable ref={trigger} {...identity(props)} accessibilityRole="combobox" accessibilityState={{disabled:state.disabled,expanded:state.open}} disabled={state.disabled} onPress={()=>trigger.current?.measureInWindow((x,y,width,height)=>{state.setAnchor({x,y,width,height});state.setLabel(identity(props).accessibilityLabel??fieldLabel??plainLabel(state.options.get(state.value))??"");state.setOpen(true);})} style={[styles.input,{borderColor:primary,flexDirection:"row",alignItems:"center",justifyContent:"space-between",gap:12},state.disabled&&styles.disabled]}>{childrenText(props.children)}<SharedIcon name="chevron-down" size={16} color="#ececec" /></Pressable>;
 }
 export function SelectValue(props:Props) {const state=useSelect();return <Text style={[textStyle,{flexShrink:1}]}>{state.options.get(state.value) ?? props.placeholder}</Text>;}
 export function SelectContent(props:Props) {
-  const state=useSelect();const {primary}=useBrand();
-  return <Modal visible={state.open&&!state.disabled} transparent animationType="fade" onRequestClose={()=>state.setOpen(false)}><Pressable style={styles.backdrop} accessibilityLabel="Dismiss options" onPress={()=>state.setOpen(false)}><Pressable style={[styles.menu,{borderColor:primary}]} onPress={event=>event.stopPropagation()}><ScrollView>{props.children}</ScrollView></Pressable></Pressable></Modal>;
+  const state=useSelect();
+  if(!state.open||state.disabled||!state.anchor)return null;
+  return <SelectionPopup visible label={state.label} anchor={state.anchor} onClose={()=>state.setOpen(false)}><ScrollView keyboardShouldPersistTaps="handled">{props.children}</ScrollView></SelectionPopup>;
 }
 export function SelectItem(props:Props) {
   const state=useSelect();const {primary}=useBrand();
@@ -149,12 +153,12 @@ export function WorkHubMiniCardButton(props:Props) {
 }
 export const GreyButton=WorkHubMiniCardButton;
 export function AfePill(props:Props) {return <View {...identity(props)} style={styles.afe}><View style={{width:6,height:6,borderRadius:3,backgroundColor:"#60A5FA"}}/><Text style={[styles.miniText,{color:"#60A5FA",fontFamily:"Inter_600SemiBold",fontWeight:"600"}]}>{props.children}</Text></View>;}
-function icon(name:React.ComponentProps<typeof Feather>["name"]) {return function CatalogIcon(props:Props) {const {primary}=useBrand();return <Feather name={name} size={props.size ?? 20} color={props.color ?? primary} accessibilityElementsHidden={props["aria-hidden"] === "true"} />;};}
+function icon(name:string) {return function CatalogIcon(props:Props) {const {primary}=useBrand();return <SharedIcon name={name} size={props.size ?? 20} color={props.color ?? primary} />;};}
 export const AlertCircle=icon("alert-circle");
 export const Info=icon("info");
 export const Search=icon("search");
 export const ShoppingCart=icon("shopping-cart");
-export function ShieldCheck(props:Props) {const {primary}=useBrand();return <Svg width={props.size??20} height={props.size??20} viewBox="0 0 24 24" fill="none" stroke={props.color??primary} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><Path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11"/><Path d="m9 12 2 2 4-4"/></Svg>;}
+export const ShieldCheck=icon("shield-check");
 const styles=StyleSheet.create({
   card:{padding:6,borderWidth:2,borderRadius:14,backgroundColor:"#242424",gap:12,minWidth:0},
   heading:{flexDirection:"row",alignItems:"center",gap:8,minWidth:0},

@@ -8,7 +8,7 @@ import {
 } from "react-native";
 import { SvgXml } from "react-native-svg";
 import halftone from "@/assets/images/shift-modal-halftone.json";
-import { Feather } from "@expo/vector-icons";
+import { Icon } from "../../../vwin-admin-native/src/shared/ui";
 import { useQueryClient } from "@tanstack/react-query";
 import { useBrand } from "@/hooks/use-brand";
 import DismissibleModal from "@/components/DismissibleModal";
@@ -118,13 +118,13 @@ export default function ProfileChatConnections() {
   return (
     <>
       <SphereBackButton
-        size={32}
+        size={33}
         accessibilityLabel="Connect Teams and Slack"
         onPress={() => {
           reset();
           setOpen(true);
         }}
-        overlay={<Feather name="message-square" size={18} color="#fff" />}
+        overlay={<Icon name="message-square" size={16.5} color="#fff" />}
       />
       <DismissibleModal
         transparentSurface
@@ -174,7 +174,7 @@ export default function ProfileChatConnections() {
               <View
                 style={{ flexDirection: "row", alignItems: "center", gap: 8 }}
               >
-                <Feather
+                <Icon
                   name="message-square"
                   size={20}
                   color={brand.primary}

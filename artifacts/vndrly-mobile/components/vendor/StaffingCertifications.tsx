@@ -1,3 +1,4 @@
+import SelectionPopup,{type SelectionAnchor} from '@/components/SelectionPopup';
 import StaffingTrainingCredit from './StaffingTrainingCredit';
 import {uploadCredentialDocument,openCredentialDocument} from '@/lib/credential-documents';
 import StatusShield from '@/components/StatusShield';
@@ -18,7 +19,7 @@ import {
   EXTERNAL_CERTIFICATION_CATALOG,
 } from "@workspace/api-zod/external-certification-catalog";
 import StaffingIcon from './StaffingIcon';
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import {
   ActivityIndicator, Switch,
@@ -112,6 +113,8 @@ export default function EmployeeCertificationsPanel({ employeeId, onChanged, def
   const [industryOpen,setIndustryOpen]=useState(false);
   const [form, setForm] = useState<FormState>(blankForm);
   const [pickerOpen, setPickerOpen] = useState(false);
+  const pickerRef=useRef<View>(null),[pickerAnchor,setPickerAnchor]=useState<SelectionAnchor|null>(null);
+  const openPicker=()=>pickerRef.current?.measureInWindow((x,y,width,height)=>{setPickerAnchor({x,y,width,height});setPickerOpen(true);});
   const [credentialSearch, setCredentialSearch] = useState("");
   const credential = EXTERNAL_CERTIFICATION_CATALOG.find(item => item.name === form.name);
   const fields = credential ? [CREDENTIAL_HOLDER_FIELD, ...credential.fields] : [];
@@ -262,7 +265,7 @@ export default function EmployeeCertificationsPanel({ employeeId, onChanged, def
 
 
   return (
-    <><View style={{borderWidth:1,borderColor:'#555',borderRadius:6,padding:12,gap:12}}><View style={{flexDirection:'row',alignItems:'center',gap:8}}><StaffingIcon name="shield" size={20} color="#f59e0b"/><Text style={{fontFamily:'Inter_700Bold',fontSize:17,lineHeight:22,color:'#ececec'}}>Certifications &amp; Training ({certs.length})</Text></View><BrandedOnboardingSelect compact compactHeight={40} label="Add certification" value="Add certification…" onPress={()=>{setCredentialSearch('');setPickerOpen(true);}}/>
+    <><View style={{borderWidth:1,borderColor:'#555',borderRadius:6,padding:12,gap:12}}><View style={{flexDirection:'row',alignItems:'center',gap:8}}><StaffingIcon name="shield" size={20} color="#f59e0b"/><Text style={{fontFamily:'Inter_700Bold',fontSize:17,lineHeight:22,color:'#ececec'}}>Certifications &amp; Training ({certs.length})</Text></View><View ref={pickerRef} collapsable={false}><Pressable accessibilityRole="button" accessibilityLabel="Add certification" disabled={!catalogNames.some(name=>!certs.some(cert=>cert.name===name))} onPress={()=>{setCredentialSearch('');openPicker();}} style={{minHeight:44,borderWidth:1,borderColor:colors.primary,borderRadius:9999,paddingVertical:8,paddingHorizontal:12,flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:8,backgroundColor:'#303034'}}><Text style={{flex:1,fontFamily:'Inter_400Regular',fontSize:14,lineHeight:20,color:'#ececec'}}>{catalogNames.some(name=>!certs.some(cert=>cert.name===name))?'Add certification…':'All certifications added'}</Text><WorkHubIcon name="chevron-down" size={16} color={colors.primary}/></Pressable></View>
       {profileTraining && <View style={{flexDirection:"row",alignItems:"center"}}><View style={{flex:1}}><GateRow label={`Industry certifications (${loading ? "—" : certs.length})`} expanded={industryOpen} onPress={()=>setIndustryOpen(value=>!value)}/></View><Pressable accessibilityRole="button" accessibilityLabel="Add industry certification" onPress={startAdd} style={{height:32,minWidth:32,alignItems:"center",justifyContent:"center"}}><Text style={{color:colors.primary,fontSize:20}}>+</Text></Pressable></View>}
       {(!profileTraining || industryOpen) && (loading ? (
         <ActivityIndicator color={colors.primary} style={{ marginVertical: 12 }} />
@@ -300,14 +303,14 @@ export default function EmployeeCertificationsPanel({ employeeId, onChanged, def
           {editingId ? (
             <Text style={{ color: colors.foreground }}>{form.name}</Text>
           ) : (
-          <BrandedOnboardingSelect
+<View ref={pickerRef} collapsable={false}>          <BrandedOnboardingSelect
             compact compactHeight={40}
-            onPress={() => { setCredentialSearch(defaultCertificationName === "PEC" && !form.name ? "PEC" : ""); setPickerOpen(true); }}
+            onPress={() => { setCredentialSearch(defaultCertificationName === "PEC" && !form.name ? "PEC" : ""); openPicker(); }}
             testID="input-cert-name"
             label="Name *"
             value={form.name || t("employees.certifications.chooseType", { defaultValue: "Choose credential type" })}
             expanded={pickerOpen}
-          />
+          /></View>
           )}
           {editingId && !credential && (
             <Text style={{ color: colors.mutedForeground }}>
@@ -358,11 +361,13 @@ export default function EmployeeCertificationsPanel({ employeeId, onChanged, def
           </View></View><View style={{gap:8}}><Text style={{color:colors.foreground,fontFamily:'Inter_400Regular',fontSize:14}}>Certification card / document</Text><ProfileMiniCardButton borderColor={colors.primary} disabled={uploading||saving} onPress={()=>void attachSupportingDocument()}>Choose file</ProfileMiniCardButton>
           {!!(form.documentPath || form.documentUrl) && <ProfileMiniCardButton borderColor={colors.primary} onPress={() => viewDocument(form.documentPath ? `/api/storage${form.documentPath}` : form.documentUrl)}>View supporting document</ProfileMiniCardButton>}
 </View>
-      <DismissibleModal visible={pickerOpen} transparent onRequestClose={() => setPickerOpen(false)}>
-        <View style={styles.photoBackdrop}>
-          <View style={[styles.picker, { borderColor: colors.primary }]}>
+
+
+      </EmployeeDialogContent>) : null}
+      {pickerOpen&&pickerAnchor&&<SelectionPopup visible label="Certification choices" anchor={pickerAnchor} onClose={()=>setPickerOpen(false)}>
+        <View>
             <BrandedOnboardingField compact={!!profileTraining}
-              label={t("employees.certifications.searchTypes", { defaultValue: "Search credential types" })}
+              label="Search certifications"
               value={credentialSearch}
               onChangeText={setCredentialSearch}
             />
@@ -378,6 +383,7 @@ export default function EmployeeCertificationsPanel({ employeeId, onChanged, def
                   style={[styles.pickerOption, { borderBottomColor: colors.border }]}
                   onPress={() => {
                     setForm(current => {
+                      if(!formOpen)return {...blankForm,name:option.name};
                       if (option.name === current.name) return current;
 
                       return {
@@ -386,6 +392,7 @@ export default function EmployeeCertificationsPanel({ employeeId, onChanged, def
                       };
                     });
                     setPickerOpen(false);
+                    if(!formOpen){setEditingId(null);setFormOpen(true);}
                   }}
                 >
                   <Text numberOfLines={2} style={{ minWidth: 0, flexShrink: 1, lineHeight: 20, color: option.name === form.name ? colors.primary : colors.foreground }}>{option.name}</Text>
@@ -396,13 +403,9 @@ export default function EmployeeCertificationsPanel({ employeeId, onChanged, def
                 </Pressable>}
                 </View>;
               })}
-              {!options.length && <Text style={{ color: colors.mutedForeground }}>{t("employees.certifications.noTypes", { defaultValue: "No matching credential types." })}</Text>}
+              {!options.length && <Text style={{ color: colors.mutedForeground }}>{"No matching certifications."}</Text>}
             </ScrollView>
-          </View>
-        </View>
-      </DismissibleModal>
-
-      </EmployeeDialogContent>) : null}
+          </View></SelectionPopup>}
 
       <DismissibleModal
         visible={!!previewPhoto}
