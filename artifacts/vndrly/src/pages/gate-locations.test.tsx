@@ -19,7 +19,6 @@ it("uses the same authorized map and admin lists as Gate Map without an addition
  expect(screen.getByTestId("embedded-sites").textContent).toBe("Site list");
  expect(state.map).toHaveBeenLastCalledWith(expect.objectContaining({showGateSelector:true}));
  expect(state.map.mock.lastCall?.[0]).not.toHaveProperty("allowedSiteIds");
- expect(state.admin.mock.lastCall?.[0]).not.toHaveProperty("allowedSiteIds");
+ expect(state.map).toHaveBeenLastCalledWith(expect.objectContaining({administrationInMap:true,siteListInMap:true}));
  expect(screen.queryByRole("region",{name:"Gate location setup"})).toBeNull();
- expect(screen.getByRole("region",{name:"Gate coverage map"}).compareDocumentPosition(screen.getByRole("region",{name:"Administrative functions"})) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 });

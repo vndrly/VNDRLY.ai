@@ -30,7 +30,7 @@ describe("follow-up batch UI contracts", () => {
   });
 
   it("does not overlay an organization logo inside the employee form scroller", () => {
-    const employees = source("../pages/field-employees.tsx");
+    const employees = source("../pages/employees.tsx");
     expect(employees).not.toContain("img-edit-office-vendor-logo");
   });
 

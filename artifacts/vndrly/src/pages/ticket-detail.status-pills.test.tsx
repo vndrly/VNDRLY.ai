@@ -1,3 +1,5 @@
+// Checklist data fetching has its own QueryClient-backed component tests.
+vi.mock("@/components/ticket-service-checklists", () => ({ TicketServiceChecklists: () => null }));
 vi.mock("@/components/ticket-approval-route", () => ({default: () => null}));
 // Business assertions inspect each panel; panel navigation is tested separately.
 vi.mock("@/components/ticket-work-panels", () => ({ default: ({panels}: {panels: Array<{id:string;content:import("react").ReactNode}>}) => <>{panels.map(panel => <div key={panel.id}>{panel.content}</div>)}</> }));

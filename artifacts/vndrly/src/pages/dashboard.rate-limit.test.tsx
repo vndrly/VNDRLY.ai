@@ -209,17 +209,20 @@ it.each([
 
 it("scrolls to the Hotlist card when the dashboard opens at its anchor", async () => {
   const originalUrl = window.location.href;
+  const originalUser = dashboardAuth.user;
+  dashboardAuth.user = { userId: 1, role: "partner", partnerId: 1 };
   window.history.replaceState(null, "", "/#hotlist");
   try {
     summaryFetcher.mockResolvedValue({});
     activityFetcher.mockResolvedValue([]);
     statsFetcher.mockResolvedValue([]);
     renderWithClient();
-    const card = screen.getByTestId("hotlist-stub").parentElement!;
+    const card = document.getElementById("hotlist")!;
     card.scrollIntoView = vi.fn();
     await waitFor(() => expect(card.scrollIntoView).toHaveBeenCalledWith({ block: "start" }));
   } finally {
     window.history.replaceState(null, "", originalUrl);
+    dashboardAuth.user = originalUser;
   }
 });
 
