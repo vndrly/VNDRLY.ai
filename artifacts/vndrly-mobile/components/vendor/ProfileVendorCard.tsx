@@ -71,12 +71,14 @@ export function VendorDashboardProfileCard({
     [edit, setEdit] = useState(false);
   const toggle = (value: "deposit" | "transcription") =>
     setFace(face === value ? "info" : value);
-  const mini = (icon: string, label: string, press: () => void) => (
+  const mini = (icon: string, label: string, press: () => void, active?: boolean) => (
     <SphereBackButton
-      size={32}
+      size={33}
+      color={active === false ? "#70747c" : brand.primary}
+      accessibilityState={{ selected: active }}
       accessibilityLabel={label}
       onPress={press}
-      overlay={<Icon name={icon} size={16} />}
+      overlay={<Icon name={icon} size={16.5} color="#ffffff" />}
     />
   );
   return (
@@ -141,12 +143,14 @@ export function VendorDashboardProfileCard({
                 ? "Show vendor information"
                 : "Transcription policy",
               () => toggle("transcription"),
+              face === "transcription",
             )}
           {deposit &&
             mini(
               "landmark",
               face === "deposit" ? "Show vendor information" : "Direct deposit",
               () => toggle("deposit"),
+              face === "deposit",
             )}
           {face !== "info" &&
             mini("x", "Close and show vendor information", () =>

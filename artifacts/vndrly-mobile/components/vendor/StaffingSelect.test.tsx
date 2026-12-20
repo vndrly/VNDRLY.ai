@@ -1,0 +1,16 @@
+import React from 'react';
+import {cleanup,fireEvent,render,screen} from '@testing-library/react';
+import {afterEach,expect,it,vi} from 'vitest';
+import StaffingSelect from './StaffingSelect';
+const state=vi.hoisted(()=>({anchor:null as {x:number;y:number;width:number;height:number}|null}));
+vi.mock('@/hooks/useColors',()=>({useColors:()=>({primary:'#123456',foreground:'#ececec'})}));
+vi.mock('@/hooks/use-brand',()=>({useBrand:()=>({primary:'#123456'})}));
+vi.mock('@/components/PlateStatePicker',()=>({PLATE_STATE_PICKER_VISUALS:{surface:'#303034',pillRadius:8,borderWidth:1,compactHeight:40}}));
+vi.mock('@/components/work-hub/WorkHubIcon',()=>({default:()=>null}));
+vi.mock('@/components/ModalDraft',async()=>{const React=await import('react');return {ModalPressable:React.forwardRef(({onPress,children,disabled,accessibilityLabel}:any,ref)=>{React.useImperativeHandle(ref,()=>({measureInWindow:(receive:any)=>receive(41,83,263,40)}));return <button aria-label={accessibilityLabel} disabled={disabled} onClick={onPress}>{children}</button>;})};});
+vi.mock('@/components/SelectionPopup',()=>({default:({visible,anchor,label,children}:any)=>{state.anchor=anchor;return visible?<div role="dialog" aria-label={label}>{children}</div>:null;}}));
+afterEach(()=>{cleanup();state.anchor=null;});
+it('opens with the measured trigger width and retains grouped options and selection',()=>{const onChange=vi.fn();render(<StaffingSelect label="Staff positions" value="office" options={[{value:'office',label:'Office Staff',group:'Office'},{value:'gate',label:'Site Security',group:'SiteCom'}]} onChange={onChange}/>);expect(screen.queryByRole('dialog')).toBeNull();fireEvent.click(screen.getByRole('button',{name:'Staff positions'}));expect(state.anchor).toEqual({x:41,y:83,width:263,height:40});expect(screen.getByText('SiteCom')).toBeTruthy();fireEvent.click(screen.getByRole('button',{name:'Site Security'}));expect(onChange).toHaveBeenCalledExactlyOnceWith('gate');expect(screen.queryByRole('dialog')).toBeNull();});
+it('preserves disabled triggers and disabled options without calling the field callback',()=>{const onChange=vi.fn();const view=render(<StaffingSelect label="Assigned role" value="office" disabled options={[{value:'office',label:'Office Staff'}]} onChange={onChange}/>);fireEvent.click(screen.getByRole('button',{name:'Assigned role'}));expect(screen.queryByRole('dialog')).toBeNull();view.rerender(<StaffingSelect label="Assigned role" value="office" options={[{value:'office',label:'Office Staff'},{value:'locked',label:'Unavailable role',disabled:true}]} onChange={onChange}/>);fireEvent.click(screen.getByRole('button',{name:'Assigned role'}));fireEvent.click(screen.getByRole('button',{name:'Unavailable role'}));expect(onChange).not.toHaveBeenCalled();expect(screen.getByRole('dialog')).toBeTruthy();});
+
+it('shows a source placeholder without adding it to the selectable option list',()=>{render(<StaffingSelect label="Staff positions" placeholder="Select staff position" value="" options={[{value:'office',label:'Office Staff'}]} onChange={vi.fn()}/>);expect(screen.getByText('Select staff position')).toBeTruthy();fireEvent.click(screen.getByRole('button',{name:'Staff positions'}));expect(screen.queryByRole('button',{name:'Select staff position'})).toBeNull();expect(screen.getByRole('button',{name:'Office Staff'})).toBeTruthy();});

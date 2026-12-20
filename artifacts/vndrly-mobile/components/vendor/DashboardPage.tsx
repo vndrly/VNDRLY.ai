@@ -45,6 +45,7 @@ import { VendorHotlist } from "./TicketHotlist";
 import VendorJobOfferInbox from "./TicketJobOffers";
 import { Icon as DashboardIcon } from "../../../vwin-admin-native/src/shared/ui";
 import { useAdmin } from "../../../vwin-admin-native/src/shared/context";
+import ExistingNativeDashboard from "../../../vwin-admin-native/src/admin/business/VendorDashboard";
 const text = {
   fontFamily: "Inter_400Regular",
   fontSize: 14,
@@ -100,13 +101,13 @@ class DashboardSection extends Component<
           </Text>
           {failed && (
             <SphereBackButton
-              size={32}
+              size={33}
               accessibilityLabel="Reload dashboard"
               overlay={
                 <Feather
                   name="refresh-cw"
-                  size={16}
-                  color={this.props.primary}
+                  size={16.5}
+                  color="#ffffff"
                 />
               }
               onPress={() => {
@@ -143,6 +144,7 @@ export default function VendorDashboard({
   headerRight?: ReactNode;
 }) {
   const { user, activeMembershipId } = useAuth();
+  if (user?.role !== "vendor") return <ExistingNativeDashboard headerRight={headerRight} />;
   const identity = [user?.id, activeMembershipId, user?.vendorId].join(":");
   return <Dashboard key={identity} headerRight={headerRight} />;
 }
