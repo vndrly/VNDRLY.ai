@@ -20,8 +20,8 @@ import { useAuth } from "@/hooks/use-auth";
 import { useBrand } from "@/hooks/use-brand";
 import { apiFetch } from "@/lib/api";
 import TogglePillButton from "@/components/TogglePillButton";
-import type { OnboardingProgressRow } from "../../../vndrly/src/lib/onboarding-api";
-import { onboardingStepHref } from "../../../vndrly/src/lib/onboarding-progress-utils";
+import type { OnboardingProgressRow } from "./TicketHotlistTypes";
+import { onboardingStepHref } from "./TicketHotlistOnboarding";
 import { brandIconColor } from "../../../vndrly/src/lib/brand-color";
 const text = {
   fontFamily: "Inter_400Regular",

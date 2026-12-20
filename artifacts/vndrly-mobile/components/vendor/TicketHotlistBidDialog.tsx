@@ -3,7 +3,7 @@ import {useMutation,useQueryClient} from '@tanstack/react-query';
 import {useAuth} from '@/hooks/use-auth';
 import {useVendorTranslation as useTranslation} from './VendorTranslation';
 import {translateApiError} from '../../../vndrly/src/lib/api-error';
-import type {HotlistJobRow} from '../../../vndrly/src/lib/hotlist-api';
+import type {HotlistJobRow} from './TicketHotlistTypes';
 import {hotlistApi} from './TicketHotlistData';
 import {useToast,HotlistBox,HotlistText,PngPillButton,Dialog,DialogContent,DialogHeader,DialogTitle,Input,Label,Textarea} from './TicketHotlistUI';
 function validBidForm(form:{amountUsd:string;etaDays:string}){const amount=Number(form.amountUsd),eta=Number(form.etaDays);return !!form.amountUsd.trim()&&Number.isFinite(amount)&&amount>=0&&Math.abs(amount*100-Math.round(amount*100))<0.00001&&(!form.etaDays.trim()||(Number.isInteger(eta)&&eta>=0));}
