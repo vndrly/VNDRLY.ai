@@ -394,11 +394,11 @@ test("vendor staff profile: create office staff, retain scoped membership manage
   const person = (await pool.query("select id,user_id,roles,vendor_role from vendor_people where vendor_id=$1 and lower(email)=lower($2)", [seed.vendorId, memberEmail])).rows[0];
   seed.createdMemberUserIds.push(person.user_id);
   expect(person.roles).toContain("Office Staff"); expect(person.vendor_role).toBe("office");
-  await page.getByRole("button", { name: "Close employee profile", exact: true }).click();
+  await page.getByRole("button", { name: "Cancel", exact: true }).click();
   await page.getByText(/^Staff Positions \(/).click();
   await page.getByRole("button", { name: `E2E Office ${seed.stamp}`, exact: true }).click();
   await expect(page.getByTestId("shared-staff-profile").getByLabel("Assigned role", { exact: true })).toHaveValue("Office Staff");
-  await page.getByRole("button", { name: "Close employee profile", exact: true }).click();
+  await page.getByRole("button", { name: "Cancel", exact: true }).click();
   const membershipId = await findMembershipIdByEmail("vendor", seed.vendorId, memberEmail);
   const endpoint = `/api/orgs/vendor/${seed.vendorId}/members/${membershipId}`;
   expect([400,422]).toContain((await page.request.patch(endpoint,{data:{role:"ap"}})).status());

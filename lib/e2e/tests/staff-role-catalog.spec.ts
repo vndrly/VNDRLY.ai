@@ -30,7 +30,7 @@ test("company staffing roles persist and appear in dashboard staff profiles", as
     await modal.getByLabel("Email", { exact: true }).fill(email);
     await modal.getByRole("button", { name: "Create Staff Profile", exact: true }).click();
     await expect(page.getByText("Staff profile created", { exact: true })).toBeVisible();
-    await page.getByRole("button", { name: "Close employee profile", exact: true }).click();
+    await page.getByRole("button", { name: "Cancel", exact: true }).click();
     const before = (await pool.query("select id,job_title,roles,user_id from vendor_people where vendor_id=$1 and email=$2", [vendor.id, email])).rows[0];
     expect(before.job_title).toBe("Travel Coordinator"); expect(before.user_id).toBeNull();
     const catalog = await (await page.request.get(catalogPath)).json();
@@ -42,7 +42,7 @@ test("company staffing roles persist and appear in dashboard staff profiles", as
     await page.getByText(/^Staff Positions \(/).click();
     await page.getByRole("button", { name: "Taylor Fixture", exact: true }).click();
     await expect(page.getByRole("dialog").getByLabel("Assigned role", { exact: true })).toHaveValue("Travel Manager");
-    await page.getByRole("button", { name: "Close employee profile", exact: true }).click();
+    await page.getByRole("button", { name: "Cancel", exact: true }).click();
     await page.goto(`/vendors/${vendor.id}`);
     await expect(page.getByTestId("vendor-staffing-card")).toBeVisible();
     await expect(page.getByTestId("managed-subcontractor-hours-panel")).toHaveCount(0);
