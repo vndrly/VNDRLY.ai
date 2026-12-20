@@ -9,7 +9,7 @@ vi.mock("../work-hub/feature-access", () => ({ isWorkHubEnabled: async () => tru
 vi.mock("../work-hub/commands", () => ({ executeWorkHubCommand: state.execute }));
 vi.mock("../work-hub/audit", () => ({ appendWorkHubAudit: vi.fn() }));
 vi.mock("@workspace/db", () => ({
-  db: { select: state.select }, siteLocationsTable: { id: "id", name: "name", partnerId: "partnerId" }, siteWorkAssignmentsTable: {},
+  db: { select: state.select, execute: async () => ({rows:[]}) }, siteLocationsTable: { id: "id", name: "name", partnerId: "partnerId" }, siteWorkAssignmentsTable: {},
   workforceStaffingRequirementsTable: { id: "id", ownerOrgType: "type", ownerOrgId: "owner", siteId: "site", roleCode: "role", retiredAt: "retired" },
   pool: {query:state.query}, workHubShiftsTable:{id:"id",ownerOrgType:"type",ownerOrgId:"owner",siteLocationId:"site"},workHubShiftAssignmentsTable:{shiftId:"shift",userId:"user"},
 }));

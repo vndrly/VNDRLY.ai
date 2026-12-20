@@ -4916,7 +4916,9 @@
       "employee_outside_vendor": "No puedes gestionar empleados fuera de tu proveedor.",
       "employee_view_outside_vendor": "No puedes ver empleados fuera de tu proveedor.",
       "rows_required": "Se requiere un arreglo de filas.",
-      "rows_too_many": "Demasiadas filas en una sola solicitud. Envía 500 o menos."
+      "rows_too_many": "Demasiadas filas en una sola solicitud. Envía 500 o menos.",
+      "job_title_office_required": "Solo el personal de oficina de la empresa puede asignar cargos que otorguen acceso adicional.",
+      "company_required": "Seleccione una empresa antes de importar los accesos de empleados."
     },
     "fire_transmitter": {
       "invalid": "Esa configuración del transmisor de incendios no es válida.",
@@ -5190,7 +5192,9 @@
     },
     "subscription": {
       "invalid_fields": "Revisa los datos de la suscripción y el empleado.",
-      "request_failed": "No se pudieron guardar o cargar las suscripciones. Inténtalo de nuevo."
+      "request_failed": "No se pudieron guardar o cargar las suscripciones. Inténtalo de nuevo.",
+      "company_scope_forbidden": "Solo los administradores de la plataforma pueden seleccionar otra empresa.",
+      "invalid_company": "Seleccione una empresa válida."
     },
     "worker_subscription": {
       "invalid_request": "La solicitud de suscripción del trabajador no es válida.",
@@ -5215,7 +5219,8 @@
     },
     "ticket_routing": {
       "invalid_input": "Revisa los datos de envío del ticket e inténtalo de nuevo."
-    }
+    },
+    "field_job_title_office_required": "Solo el personal de oficina de la empresa puede asignar cargos que otorguen acceso adicional."
   },
   "fieldNav": {
     "home": "Inicio",

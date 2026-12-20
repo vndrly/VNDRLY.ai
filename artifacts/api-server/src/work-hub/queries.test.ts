@@ -19,6 +19,7 @@ vi.mock("@workspace/db", async () => {
     updatedAt: new Date("2026-09-11T10:00:00.000Z"),
   };
   const db = {
+    execute: vi.fn(async () => ({rows:[]})),
     select: vi.fn(() => {
       state.selectCount += 1;
       let table: unknown;

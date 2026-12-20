@@ -1018,6 +1018,7 @@
     "cameraUnavailablePickSite": "Camera is unavailable in this build. Choose a site by name instead."
   },
   "errors": {
+    "field_job_title_office_required": "Only company office staff can assign job titles that grant additional access.",
     "adjacent_job_required": "Resume an active job at this site before adding adjacent work, or start this job with its own arrival.",
     "account_not_found": "Account not found.",
     "employee_profile_required": "Create your company compliance profile before editing employee details.",
@@ -1309,6 +1310,8 @@
       "account_not_found": "We couldn't find the compliance account for this profile."
     },
     "field": {
+      "job_title_office_required": "Only company office staff can assign job titles that grant additional access.",
+      "company_required": "Select a company before importing employee logins.",
       "account_inactive": "Your field account is not active. Contact your office staff.",
       "login_required": "Sign in as a field employee to continue.",
       "mobile_viewer_login_required": "Sign in with a mobile field account to continue.",
@@ -1996,6 +1999,8 @@
       "internal_error": "The managed subcontractor request could not be completed."
     },
     "subscription": {
+      "company_scope_forbidden": "Only platform administrators can select another company.",
+      "invalid_company": "Choose a valid company.",
       "invalid_fields": "Check the subscription details and employee.",
       "request_failed": "Could not save or load subscriptions. Please try again."
     },
