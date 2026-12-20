@@ -2,8 +2,8 @@ import {useEffect} from "react";
 import {useQuery,useQueryClient} from "@tanstack/react-query";
 import {apiFetch} from "@/lib/api";
 import {subscribeAskVDataChanged} from "@/lib/askv-client-tools";
-import type {HotlistJobRow,HotlistBidRow,VendorListResponse} from "../../../vndrly/src/lib/hotlist-api";
-import type {OnboardingProgressRow} from "../../../vndrly/src/lib/onboarding-api";
+import type {HotlistJobRow,HotlistBidRow,VendorListResponse} from "./TicketHotlistTypes";
+import type {OnboardingProgressRow} from "./TicketHotlistTypes";
 export const hotlistApi={
  list:({includeAll=false}:{includeAll?:boolean}={})=>apiFetch<HotlistJobRow[]|VendorListResponse>(`/api/hotlist/jobs${includeAll?"?includeAll=1":""}`),
  bid:(jobId:number,body:{amountUsd:number;etaDays?:number|null;notes?:string|null})=>apiFetch<HotlistBidRow>(`/api/hotlist/jobs/${jobId}/bids`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)}),
