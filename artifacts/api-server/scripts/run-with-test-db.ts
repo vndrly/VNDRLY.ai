@@ -138,6 +138,13 @@ async function main(): Promise<void> {
       env,
     );
     if (fleetMigrationCode !== 0) process.exit(fleetMigrationCode);
+    // Catalog training tables are provisioned by a guarded migration, not Drizzle projections.
+    const catalogMigrationCode = await spawnChild(
+      "corepack",
+      ["pnpm", "--filter", "@workspace/api-server", "run", "migrate:catalog-training"],
+      env,
+    );
+    if (catalogMigrationCode !== 0) process.exit(catalogMigrationCode);
     process.exit(await spawnChild(childArgs[0]!, childArgs.slice(1), env));
   }
   throw new Error(

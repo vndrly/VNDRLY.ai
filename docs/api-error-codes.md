@@ -162,3 +162,10 @@ These dotted `code` values from `assistantRealtime.ts` are translated under `err
 | `assistant.session_required` | 400 | Open AskV to start a voice session. |
 | `assistant.tool_not_available` | 403 | Use the permitted screen or ask another question. |
 | `assistant.voice_disabled` | 503 | Continue with typed AskV while voice is unavailable for this account. |
+
+### Staff position and company scope errors
+
+- `field.job_title_office_required` / `field_job_title_office_required`: company office staff must assign a job title that grants additional access.
+- `field.company_required`: select a company before importing employee logins.
+- `subscription.company_scope_forbidden`: only platform administrators can select another company.
+- `subscription.invalid_company`: choose a valid company.

@@ -1,3 +1,6 @@
+// Membership authorization is covered by the library authority integration suite.
+vi.mock("../work-hub/library-core", async importOriginal => ({...await importOriginal<typeof import("../work-hub/library-core")>(),libraryAuthority:async()=>({owner:{type:"vendor",id:12},member:{role:"member"}})}));
+vi.mock("../work-hub/company-certification-standards",async()=>({companyCertificationPrograms:async()=> (await import("../data/vndrly-u-catalog")).vndrlyUCatalog.programs}));
 import express from "express";
 import request from "supertest";
 import {it,expect,vi,beforeEach} from "vitest";

@@ -4916,7 +4916,9 @@
       "employee_outside_vendor": "You can't manage employees outside your vendor.",
       "employee_view_outside_vendor": "You can't view employees outside your vendor.",
       "rows_required": "A rows array is required.",
-      "rows_too_many": "Too many rows in one request. Send 500 or fewer."
+      "rows_too_many": "Too many rows in one request. Send 500 or fewer.",
+      "job_title_office_required": "Only company office staff can assign job titles that grant additional access.",
+      "company_required": "Select a company before importing employee logins."
     },
     "fire_transmitter": {
       "invalid": "Those fire transmitter settings aren't valid.",
@@ -5190,7 +5192,9 @@
     },
     "subscription": {
       "invalid_fields": "Check the subscription details and employee.",
-      "request_failed": "Could not save or load subscriptions. Please try again."
+      "request_failed": "Could not save or load subscriptions. Please try again.",
+      "company_scope_forbidden": "Only platform administrators can select another company.",
+      "invalid_company": "Choose a valid company."
     },
     "worker_subscription": {
       "invalid_request": "The worker subscription request is invalid.",
@@ -5215,7 +5219,8 @@
     },
     "ticket_routing": {
       "invalid_input": "Review the ticket routing details and try again."
-    }
+    },
+    "field_job_title_office_required": "Only company office staff can assign job titles that grant additional access."
   },
   "fieldNav": {
     "home": "Home",
