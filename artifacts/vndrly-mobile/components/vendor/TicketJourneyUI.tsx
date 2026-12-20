@@ -46,8 +46,7 @@ const wrap = (children: ReactNode, title = false, extra?: TextStyle) => {
     title && {
       fontFamily: "Inter_700Bold",
       fontWeight: "700",
-      fontSize: 17,
-      lineHeight: 22,
+      fontSize:17,lineHeight:22,flexShrink:1,minWidth:0,
     },
     extra,
   ];
@@ -73,6 +72,9 @@ function layout(name: string, primary: string, width: number): ViewStyle {
       flexDirection: "row",
       alignItems: "center",
       gap: 8,
+      maxWidth: "100%",
+      minWidth: 0,
+      flexShrink: 1,
     });
   if (name.includes("journey-category"))
     Object.assign(s, { borderTopWidth: 1, borderTopColor: "#555" });
@@ -531,7 +533,16 @@ export function CardHeader(p: Props) {
 export function CardTitle(p: Props) {
   return (
     <TitleContext.Provider value>
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+      <View
+        style={{
+          flexDirection: "row",
+          alignItems: "center",
+          gap: 8,
+          flexWrap: "wrap",
+          width: "100%",
+          minWidth: 0,
+        }}
+      >
         {wrap(p.children, true)}
       </View>
     </TitleContext.Provider>

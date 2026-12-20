@@ -363,9 +363,21 @@ export function VendorPartnerApprovalsCard({
           alignItems: "center",
           justifyContent: "space-between",
           gap: 8,
+          minWidth: 0,
+          width: "100%",
+          flexWrap: "nowrap",
         }}
       >
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+        <View
+          style={{
+            flexDirection: "row",
+            alignItems: "center",
+            gap: 8,
+            minWidth: 0,
+            flexShrink: 1,
+            flexGrow: 1,
+          }}
+        >
           <Icon name="handshake" size={20} color={brand.primary} />
           <Text
             accessibilityRole="header"
@@ -376,6 +388,8 @@ export function VendorPartnerApprovalsCard({
                 fontWeight: "700",
                 fontSize: 17,
                 lineHeight: 22,
+                minWidth: 0,
+                flexShrink: 1,
               },
             ]}
           >
@@ -389,6 +403,9 @@ export function VendorPartnerApprovalsCard({
             gap: 8,
             width: 240,
             maxWidth: "48%",
+            minWidth: 0,
+            flexShrink: 1,
+            marginLeft: "auto",
             height: 36,
             borderWidth: 2,
             borderColor: brand.primary,
