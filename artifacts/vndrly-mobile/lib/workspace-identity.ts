@@ -5,7 +5,7 @@ export function workspaceForPath(path:string):Workspace {
  if(path === "/admin/tasks-crews") return "admin";
  if(path === "/askv" || path === "/(tabs)/askv") return "askv";
  if(["/work-hub/library","/work-hub/training","/work-hub/course","/work-hub/certifications","/work-hub/my-assignments"].some(page=>path.startsWith(page))) return "university";
- if(["/vendor-admin","/billing-payroll","/import-export","/vendor-dashboard","/vendor-company","/field-employees","/mapping","/tickets","/tracking","/vendor-catalog","/gate-admin"].some(page=>path===page||path.startsWith(`${page}/`))) return "admin";
+ if(["/vendor-admin","/billing-payroll","/import-export","/vendor-dashboard","/vendor-linked-page","/vendor-company","/field-employees","/mapping","/tickets","/tracking","/vendor-catalog","/gate-admin"].some(page=>path===page||path.startsWith(`${page}/`))) return "admin";
  if(path === "/work-hub" || path.startsWith("/work-hub/")) return "work-hub";
  return "gate";
 }
