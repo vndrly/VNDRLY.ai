@@ -458,7 +458,7 @@ export default function FieldEmployees() {
   const staffingCategories = workforceCards.filter(group => group.category !== "fleet").flatMap<{ category: "field" | "fleet" | "gate"; key: string; title: string; entryRole: string; people: PersonRow[] }>(group => group.category === "gate" ? [
     { ...group, key: "gate_supervisor", title: "Site Security Supervisors", entryRole: "Gate Supervisor", people: group.people.filter(person => workforceDisplayRoles("gate", person, accessByPersonId.get(person.id)?.operationalRoles).includes("gate_supervisor")) },
     { ...group, key: "gate", entryRole: "Gatekeeper", people: group.people.filter(person => !workforceDisplayRoles("gate", person, accessByPersonId.get(person.id)?.operationalRoles).includes("gate_supervisor")) },
-  ] : [{ ...group, key: group.category, entryRole: group.category === "fleet" ? "Driver" : "Field Worker" }]);
+  ] : [{ ...group, key: group.category, entryRole: "Field Worker" }]);
   const staffingRemoveControl = (person: { id: number; firstName: string; lastName: string }, source: "contact" | "employee") => <AlertDialog>
     <AlertDialogTrigger asChild><RemovePill aria-label={`Remove ${person.firstName} ${person.lastName}`} /></AlertDialogTrigger>
     <AlertDialogContent><AlertDialogHeader><AlertDialogTitle>Remove this employee?</AlertDialogTitle><AlertDialogDescription>{person.firstName} {person.lastName} will be hidden from your portal. A VNDRLY Admin can restore them if this was a mistake.</AlertDialogDescription></AlertDialogHeader>
