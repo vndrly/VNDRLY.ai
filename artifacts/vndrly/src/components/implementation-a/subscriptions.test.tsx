@@ -4,7 +4,8 @@ import { afterEach, beforeEach, it, expect, vi } from "vitest";
 import type { EmployeeSubscription } from "@workspace/api-zod";
 import { Subscriptions } from "./subscriptions";
 
-vi.mock("@/hooks/use-auth", () => ({ useAuth: () => ({ user: { userId: 7, vendorId: 22, activeMembershipId: 3 } }) }));
+const actor = vi.hoisted(() => ({ role: "vendor", vendorId: 22 as number | null }));
+vi.mock("@/hooks/use-auth", () => ({ useAuth: () => ({ user: { userId: 7, vendorId: actor.vendorId, role: actor.role, activeMembershipId: 3 } }) }));
 vi.mock("react-i18next", () => ({ useTranslation: () => ({ i18n: { language: "en" } }) }));
 vi.mock("./surface", () => ({ ImplementationSurface: ({ children }: any) => <section>{children}</section> }));
 vi.mock("@/components/image-pill", () => ({ default: ({ children }: any) => <span>{children}</span> }));
@@ -22,8 +23,18 @@ beforeEach(() => {
   });
   vi.stubGlobal("fetch", fetcher);
 });
-afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
+afterEach(() => { cleanup(); vi.unstubAllGlobals(); actor.role = "vendor"; actor.vendorId = 22; });
 function mount() { return render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })}><Subscriptions /></QueryClientProvider>); }
+it("lets a platform admin choose a company before reading its subscriptions", async () => {
+  actor.role = "admin"; actor.vendorId = null;
+  fetcher.mockImplementation(async (url: string) => ({ ok: true, json: async () => url === "/api/vendors" ? [{ id: 22, name: "Selected vendor" }] : url === "/api/partners" ? [] : { canManage: true, companyName: "Selected vendor", employees: [], subscriptions: [] } }));
+  mount();
+  await screen.findByRole("option", { name: "Selected vendor (vendor)" });
+  expect(fetcher.mock.calls.some(([url]) => url.includes("/subscriptions"))).toBe(false);
+  fireEvent.change(screen.getByLabelText("Company"), { target: { value: "vendor:22" } });
+  await screen.findByText("No subscriptions yet.");
+  expect(fetcher.mock.calls.some(([url]) => url === "/api/implementation-a/subscriptions?orgType=vendor&orgId=22")).toBe(true);
+});
 it("explains a missing company context instead of showing an internal error key", async () => {
   fetcher.mockResolvedValue({ ok: false, status: 400, json: async () => ({ code: "subscription.company_required" }) });
   mount();

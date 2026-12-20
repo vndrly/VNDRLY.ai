@@ -44,3 +44,25 @@ it("creates the missing service checklist without leaving the ticket", async () 
   const [, init] = env.request.mock.calls[0];
   expect(JSON.parse(init.body).payload).toMatchObject({ name: "H2S checklist", workTypeId: 22 });
 });
+
+it("keeps existing answers attached to their items when inserting a line", async () => {
+  mount();
+  await screen.findByText("Confirm monitors");
+  fireEvent.click(screen.getByRole("button", { name: "Add Checklist" }));
+  fireEvent.click(screen.getByRole("button", { name: "Edit" }));
+  fireEvent.change(screen.getByLabelText("Fields (one per line)"), { target: { value: "New inspection\nConfirm monitors" } });
+  env.request.mockResolvedValue({ id: "list-1" });
+  fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+  await waitFor(() => expect(env.request).toHaveBeenCalled());
+  const definition = JSON.parse(env.request.mock.calls[0][1].body).payload.definition;
+  expect(definition[0].id).not.toBe("field-1");
+  expect(definition[1]).toMatchObject({ id: "field-1", label: "Confirm monitors" });
+});
+
+it("shows a failed response save instead of silently discarding the change", async () => {
+  mount();
+  await screen.findByText("Confirm monitors");
+  vi.mocked(fetch).mockResolvedValueOnce({ ok: false } as Response);
+  fireEvent.click(screen.getByRole("checkbox", { name: "Confirm monitors" }));
+  expect(await screen.findByRole("alert")).toHaveProperty("textContent", "Checklist could not be saved. Please try again.");
+});

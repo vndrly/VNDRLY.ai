@@ -16,7 +16,7 @@ describe("HotlistCatalogFilterBar", () => {
       />,
     );
 
-    expect(screen.getByTestId("pill-catalog-filtered").getAttribute("data-color")).toBe("brand");
+    expect(screen.getByTestId("button-filter-by-catalog").getAttribute("aria-pressed")).toBe("true");
     expect(screen.getByText("17 hidden")).toBeTruthy();
     await userEvent.click(screen.getByRole("button", { name: "Show all" }));
     expect(showAll).toHaveBeenCalledOnce();

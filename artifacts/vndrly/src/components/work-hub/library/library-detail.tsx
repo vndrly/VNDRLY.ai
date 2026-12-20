@@ -1,3 +1,4 @@
+import CourseAugmentationMaterials from "../course-augmentation-materials";
 import { formatTrainingTitle } from "@/lib/training-title";
 import React, { useState } from "react";
 import {useAuth} from "@/hooks/use-auth";
@@ -108,6 +109,7 @@ export default function LibraryDetail({ itemId }: { itemId: string }) {
   };
   return (
     <View style={{ gap: 12 }}>
+      {m.kind==="training"&&<CourseAugmentationMaterials courseId={itemId}/>}
       <View style={card}>
         <Heading>
           {["training", "bundle"].includes(m.kind) ? formatTrainingTitle(data.title) : data.title}

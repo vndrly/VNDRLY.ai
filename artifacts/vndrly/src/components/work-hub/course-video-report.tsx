@@ -1,0 +1,6 @@
+import {useRepository} from "./repository-client";
+export default function CourseVideoReport({augmentationId}:{augmentationId:string}){
+ const repo=useRepository();if(!repo.data?.canManageTraining&&!repo.data?.canAssessTraining)return null;
+ const rows=(repo.data.videoProgress??[]).filter(row=>row.data.augmentationId===augmentationId);
+ return <section aria-label="Video watched progress report"><h3>Video watched progress</h3>{!rows.length?<p>No video viewing recorded yet.</p>:<div className="app-scroll-table overflow-x-auto"><table className="w-full text-left"><thead><tr><th>Employee</th><th>Video</th><th>Watched</th><th>Saved position</th><th>Last activity</th></tr></thead><tbody>{rows.map(row=>{const p=row.data.progress;const augmentation=repo.data!.augmentations.find(a=>a.id===augmentationId);const part=augmentation?.data.requirements?.find((item:any)=>item.id===row.data.requirementId);return <tr key={row.id}><td>{repo.data!.options.people.find(person=>person.userId===row.data.userId)?.name??`Employee ${row.data.userId}`}</td><td>{part?.title??"Video"}{part?.revision!==row.data.revision?" (previous version)":""}</td><td>{p.percent}%{p.complete?" · Completed":""}</td><td>{Math.floor(p.position)} / {Math.floor(p.duration)} seconds</td><td>{new Date(row.updatedAt).toLocaleString()}</td></tr>;})}</tbody></table></div>}</section>;
+}

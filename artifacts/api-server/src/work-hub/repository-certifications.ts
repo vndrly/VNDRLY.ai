@@ -1,6 +1,11 @@
+import {augmentationRenewalStarts} from "./augmentation-renewal";
 import { and, eq, desc, sql, inArray } from "drizzle-orm";
 import { randomUUID } from "node:crypto";
 import { storedTrainingProjection } from "./stored-training-projections";
+import {companyCertificationAudience} from "./certification-augmentation";
+import {vndrlyUCatalog} from "../data/vndrly-u-catalog";
+import {augmentationRequirementRevision} from "./augmentation-requirements";
+import {AugmentationRequirementsSchema,assessmentProgress} from "@workspace/api-zod/augmentation";
 import {
   db,
   timeDatabaseStage,
@@ -39,6 +44,7 @@ export async function assignRepositoryCourses(
   actor: LibraryActor,
   renewalMonths?: number | null,
 ) {
+  let assignedCount=0;
   const rows = await tx
     .select()
     .from(templates)
@@ -121,8 +127,10 @@ export async function assignRepositoryCourses(
           dueAt: dueAt.toISOString(),
         }),
       });
+      assignedCount++;
     }
   }
+  return assignedCount;
 }
 export async function repositoryCertificationProgress(
   reader: Pick<typeof db, "select">,
@@ -198,7 +206,7 @@ async function computeRepositoryCertificationProgress(
     .select()
     .from(records)
     .where(options.optimized
-      ? and(repositoryScope(owner), inArray(records.kind, ["vendor_augmentation", "document", "augmentation_ack"]))
+      ? and(repositoryScope(owner), inArray(records.kind, ["vendor_augmentation", "document", "augmentation_ack", "augmentation_result", "augmentation_video_progress", "augmentation_attempt"]))
       : repositoryScope(owner))),
   timeDatabaseStage("people", () => companyLibraryPeople(reader, owner)),
   ]);
@@ -338,7 +346,7 @@ async function computeRepositoryCertificationProgress(
       type: "course",
     };
   };
-  const output = [];
+  const output: (DisplaySource & {augmented:boolean;required?:boolean;assessmentRequired?:boolean;companyStandardFor?:string;[key:string]:any})[] = [];
   for (const person of people) {
     // Direct course assignments are training progress, not certifications.
     const directCourses = new Set(assigned.filter((row) => {
@@ -392,9 +400,10 @@ async function computeRepositoryCertificationProgress(
         complete: !b.data.certificationRequirements?.assessmentRequired && steps.length > 0 && steps.every((s) => s.complete),
       });
     }
-    for (const aug of augmentations.filter((r) =>
-      ((r.data.userIds as number[]) ?? []).includes(person),
-    )) {
+    for (const aug of augmentations) {
+      const canonicalStandard=(aug.data.companyWide||aug.data.definitionOnly)&&(vndrlyUCatalog.programs.some(program=>program.id===aug.data.baseItemId)||vndrlyUCatalog.courses.some(course=>course.id===aug.data.baseItemId));
+      const eligible=(canonicalStandard||aug.data.definitionOnly)?(await companyCertificationAudience(reader,owner,String(aug.data.baseItemId))).some(member=>member.userId===person):aug.data.companyWide?output.some(item=>item.userId===person&&item.id===aug.data.baseItemId):((aug.data.userIds as number[])??[]).includes(person);
+      if(!eligible)continue;
       const base = findCourse(String(aug.data.baseItemId)),
         b = parseBundle(base?.bundleDefinition);
       const requirements = b.success
@@ -438,6 +447,7 @@ async function computeRepositoryCertificationProgress(
         bonusEligible: !baseIds.has(r.id),
       }));
       for (const id of (aug.data.documentIds as string[]) ?? []) {
+        if((aug.data.requirements as any[]??[]).some(p=>p.documentId===id))continue;
         const doc = repository.find(
             (d) => d.id === id && d.kind === "document",
           ),
@@ -471,6 +481,34 @@ async function computeRepositoryCertificationProgress(
           completedAt: ack?.updatedAt.toISOString() ?? null,
         });
       }
+      const cycleStart=(aug.data.renewalMode==="inherited"||aug.data.definitionOnly||aug.data.companyWide)?(await augmentationRenewalStarts(reader,owner,String(aug.data.baseItemId)))[String(person)]:undefined;
+      for(const part of AugmentationRequirementsSchema.parse(aug.data.requirements??[])) {
+        const revision=augmentationRequirementRevision(part);
+        const doc=part.documentId?repository.find(r=>r.id===part.documentId&&r.kind==="document"):null;
+        const results=repository.filter(r=>r.kind==="augmentation_result"&&r.data.augmentationId===aug.id&&r.data.requirementId===part.id&&r.data.userId===person&&r.data.revision===revision&&(!cycleStart||Date.parse(String(r.data.assessedAt??r.createdAt.toISOString()))>=Date.parse(cycleStart)))
+          .sort((a,b)=>new Date(b.createdAt).getTime()-new Date(a.createdAt).getTime());
+        const latest=results[0];
+        const materialCurrent=!part.documentId || !!doc&&doc.data.state==="active"&&doc.data.currentFileId===part.fileId&&await canReadDocument(doc,person);
+        const video=repository.find(r=>r.kind==="augmentation_video_progress"&&r.data.augmentationId===aug.id&&r.data.requirementId===part.id&&r.data.userId===person&&r.data.revision===revision);
+        const activeAttempt=repository.find(record=>record.kind==="augmentation_attempt"&&record.data.augmentationId===aug.id&&record.data.requirementId===part.id&&record.data.userId===person&&record.data.revision===revision&&!record.data.submittedAt&&(!cycleStart||record.createdAt.getTime()>=Date.parse(cycleStart)));
+        const assessment=assessmentProgress(part,latest?{...latest.data,createdAt:latest.createdAt.toISOString()}:undefined,cycleStart);
+        const unexpired=latest&&(!aug.data.renewalMonths||new Date(latest.createdAt).setUTCMonth(new Date(latest.createdAt).getUTCMonth()+Number(aug.data.renewalMonths))>Date.now());
+        steps.push({id:part.id,title:part.title,type:part.kind,revision,assessmentState:part.kind==="quiz"&&activeAttempt&&latest?.data.outcome!=="pass"?"in_progress":assessment.state,completedItems:assessment.completed,totalItems:assessment.total,percent:assessment.percent,bonusEligible:true,version:revision,complete:!!materialCurrent&&(part.kind==="video"?!!(video?.data.progress as any)?.complete:!!unexpired&&latest?.data.outcome==="pass"&&(!["supervisor","practical"].includes(part.kind)||assessment.state==="complete")),href:part.documentId?`/api/work-hub/file-library/${part.documentId}/download`:`/vndrly-u?augmentation=${aug.id}`,completedAt:latest?.data.outcome==="pass"?latest.createdAt.toISOString():null});
+      }
+      if(canonicalStandard){
+        output.push({id:aug.id,title:String(aug.data.title),userId:person,augmented:true,required:true,companyStandardFor:String(aug.data.baseItemId),steps:steps.map(step=>({...step,augmentationId:aug.id})),complete:steps.every(step=>step.complete)});
+        continue;
+      }
+      if(aug.data.companyWide||aug.data.definitionOnly){
+        const standard=output.find(item=>item.userId===person&&item.id===aug.data.baseItemId) as any;
+        if(standard){
+          const additions=steps.filter(step=>!baseIds.has(step.id));
+          for(const step of additions)if(!standard.steps.some((existing:any)=>existing.id===step.id&&existing.type===step.type))standard.steps.push({...step,augmentationId:aug.id});
+          standard.complete=standard.complete&&additions.every(step=>step.complete);
+          standard.augmented=true;standard.required=true;standard.companyStandard=true;
+        }
+        continue;
+      }
       output.push({
         id: aug.id,
         title: String(aug.data.title),
@@ -478,12 +516,17 @@ async function computeRepositoryCertificationProgress(
         augmented: true,
         addedBy: aug.data.addedBy,
         addedAt: aug.data.addedAt,
-        required: aug.data.required,
+        required: aug.data.required===true,
         steps,
         assessmentRequired: b.success && !!b.data.certificationRequirements?.assessmentRequired,
         complete: !(b.success && b.data.certificationRequirements?.assessmentRequired) && steps.length > 0 && steps.every((s) => s.complete),
       });
     }
+  }
+  // A required company part of a course also gates every certification containing it.
+  for(const certification of output.filter(item=>!item.standalone&&!item.companyStandardFor)){
+    const linked=certification.steps.filter(step=>step.type==="course").flatMap(step=>output.filter(course=>course.userId===certification.userId&&course.id===step.id&&course.augmented));
+    for(const course of linked){for(const step of course.steps.filter(step=>step.bonusEligible))if(!certification.steps.some(existing=>existing.id===step.id&&existing.type===step.type))certification.steps.push({...step});if(!course.complete)certification.complete=false;certification.augmented=true;}
   }
   const uniqueRequirements = new Map<string, { complete: boolean }>();
   for (const certification of output.filter(

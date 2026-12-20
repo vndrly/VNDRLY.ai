@@ -1,4 +1,5 @@
 import { ticketStaffContext, eligibleGateEmployeeCondition, eligibleManagedGateEmployees, managedGateTicketCondition } from "../lib/ticket-staff-eligibility";
+import { ticketListOrder } from "../lib/ticket-list-order";
 import {readTicketGateProof} from "../services/ticket-gate-proof";
 import {effectiveFinancialAmountSql} from "../lib/effective-financial-line";
 import { ticketAfeSql } from "../lib/ticket-afe";
@@ -1121,7 +1122,7 @@ router.get("/tickets", async (req, res): Promise<void> => {
     let itemsQuery: any = whereClause
       ? ticketQuery(session.userId).where(whereClause)
       : ticketQuery(session.userId);
-    itemsQuery = itemsQuery.orderBy(allHistory ? desc(ticketsTable.updatedAt) : desc(ticketsTable.createdAt), desc(ticketsTable.id)).limit(limit);
+    itemsQuery = itemsQuery.orderBy(...ticketListOrder(query.success?query.data.sortBy:undefined,query.success?query.data.sortDir:undefined,allHistory,{id:ticketsTable.id,updated:ticketsTable.updatedAt,created:ticketsTable.createdAt,site:siteLocationsTable.name,vendor:vendorsTable.name,person:ticketSelect.fieldEmployeeName,status:ticketsTable.status,approved:ticketsTable.approvedAt})).limit(limit);
     items = offset > 0 ? await itemsQuery.offset(offset) : await itemsQuery;
   }
   const total = Number(countRow?.value ?? 0);

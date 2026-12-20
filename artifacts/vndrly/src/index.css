@@ -1,4 +1,10 @@
 @import "./components/ui/checkbox.css";
+@import "./components/ui/table-scroll-boundaries.css";
+
+/* Explicit opt-in on an existing scroll boundary; never infer from titles. */
+.app-scroll-header-shadow { box-shadow:0 8px 10px -5px #0009; }
+.app-scroll-footer-shadow { box-shadow:0 -8px 10px -5px #0009; }
+.dashboard-ticket-scroll-group[open] > summary { box-shadow:0 8px 10px -5px #0009; }
 
 :root {
   --color-background: hsl(var(--background));

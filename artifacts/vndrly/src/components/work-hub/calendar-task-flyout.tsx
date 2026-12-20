@@ -21,7 +21,7 @@ type Row = Record<string, any>;
 type Owner = { type: "vendor" | "partner"; id: number };
 const emptyTask = () => ({ title: "", description: "", dueAt: "", priority: "normal", userIds: [] as number[], crewIds: [] as string[] });
 
-export default function CalendarTaskFlyout({ owner, canAssign, triggerLabel = "Add Task", iconOnly = false, requireAssignment = false }: { owner: Owner; canAssign: boolean; triggerLabel?: string; iconOnly?: boolean; requireAssignment?: boolean }) {
+export default function CalendarTaskFlyout({ owner, canAssign, triggerLabel = "Add Task", iconOnly = false, requireAssignment = false, companyScope = false }: { owner: Owner; canAssign: boolean; triggerLabel?: string; iconOnly?: boolean; requireAssignment?: boolean; companyScope?: boolean }) {
   const actionTitle = triggerLabel === "Add Ticket Assignment" ? triggerLabel : "Add Task";
   const formId = useId();
   const [, navigate] = useLocation();
@@ -31,14 +31,15 @@ export default function CalendarTaskFlyout({ owner, canAssign, triggerLabel = "A
   const [ticket, setTicket] = useState<TaskTicketSelection | null>(null);
   const attempts = useRef(new Map<string, string>());
   const qc = useQueryClient(), brand = useBrand();
-  const people = useQuery<Row[]>({ queryKey: ["work-hub", "calendar-people", owner], queryFn: () => workHubRequest("/people"), enabled: open && canAssign });
-  const crews = useQuery<Row[]>({ queryKey: ["work-hub", "calendar-crews", owner], queryFn: () => workHubRequest("/crews"), enabled: open && canAssign && !requireAssignment });
+  const companyCrews=useQuery<{workers:{userId:number;name:string}[];crews:{id:string;name:string;expired:boolean;members:{userId:number}[]}[]}>({queryKey:["work-hub","assignment-company-crews",owner],queryFn:()=>workHubRequest(`/work-crews?orgType=${owner.type}&orgId=${owner.id}`),enabled:open&&canAssign&&companyScope});
+  const people = useQuery<Row[]>({ queryKey: ["work-hub", "calendar-people", owner], queryFn: () => workHubRequest("/people"), enabled: open && canAssign && !companyScope });
+  const crews = useQuery<Row[]>({ queryKey: ["work-hub", "calendar-crews", owner], queryFn: () => workHubRequest("/crews"), enabled: open && canAssign && !requireAssignment && !companyScope });
   const createTask = useMutation({
     mutationFn: async () => {
       if (attachTicket && !ticket?.serviceIds.length) throw new Error("Find a ticket and select its services.");
       const due = task.dueAt ? new Date(task.dueAt) : null;
       if (due && Number.isNaN(due.getTime())) throw new Error("Choose a valid due date.");
-      const members = canAssign && !requireAssignment ? await Promise.all(task.crewIds.map(id => workHubRequest(`/crews/${id}/members`) as Promise<Row[]>)) : [];
+      const members = canAssign && !requireAssignment ? await Promise.all(task.crewIds.map(id => companyScope ? Promise.resolve(companyCrews.data?.crews.find(crew=>crew.id===id&&!crew.expired)?.members??[]) : workHubRequest(`/crews/${id}/members`) as Promise<Row[]>)) : [];
       const assignees = canAssign ? [...new Set([...task.userIds, ...members.flat().map(member => Number(member.userId)).filter(Boolean)])] : [];
       if (requireAssignment && !assignees.length) throw new Error("Select an individual to assign.");
       // No assignee creates one company hopper task; an on-shift person remains assignable.
@@ -71,7 +72,7 @@ export default function CalendarTaskFlyout({ owner, canAssign, triggerLabel = "A
           <label className="flex items-center gap-2"><input type="checkbox" checked={attachTicket} onChange={event=>{setAttachTicket(event.target.checked);if(!event.target.checked)setTicket(null);}}/>Attach to ticket</label>
           {attachTicket && <TaskTicketPicker owner={owner} value={ticket} onChange={setTicket} />}
           {canAssign && <details className="hub-task-assignees"><summary>{requireAssignment ? "Assign individuals" : "Assign crew or individuals (optional)"}</summary>
-            {people.isError || (!requireAssignment && crews.isError) ? <p role="alert">{requireAssignment ? "Assignments could not load." : "Assignments could not load. You can still add this task unassigned."}</p> : <Picker individualsOnly={requireAssignment} required={requireAssignment} twoColumns people={people.data ?? []} crews={crews.data ?? []} userIds={task.userIds} crewIds={task.crewIds} onUsers={userIds => setTask({ ...task, userIds })} onCrews={crewIds => setTask({ ...task, crewIds })} />}
+            {(companyScope ? companyCrews.isError : people.isError || (!requireAssignment && crews.isError)) ? <p role="alert">{requireAssignment ? "Assignments could not load." : "Assignments could not load. You can still add this task unassigned."}</p> : <Picker individualsOnly={requireAssignment} required={requireAssignment} twoColumns people={companyScope ? (companyCrews.data?.workers??[]).map(worker=>({id:worker.userId,displayName:worker.name})) : people.data ?? []} crews={companyScope ? companyCrews.data?.crews.filter(crew=>!crew.expired)??[] : crews.data ?? []} userIds={task.userIds} crewIds={task.crewIds} onUsers={userIds => setTask({ ...task, userIds })} onCrews={crewIds => setTask({ ...task, crewIds })} />}
           </details>}
           {createTask.error && <p role="alert">{createTask.error instanceof Error ? createTask.error.message : "Unable to create task."}</p>}
         </form>}

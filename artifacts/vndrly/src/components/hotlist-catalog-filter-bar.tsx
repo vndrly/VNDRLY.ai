@@ -1,5 +1,6 @@
-import { ListChecks } from "lucide-react";
+import { List, ListChecks } from "lucide-react";
 import "./hotlist-catalog-filter-bar.css";
+import { SiteComMiniButton } from "./sitecom-mini-button";
 
 export default function HotlistCatalogFilterBar({
   includeAll, filteredCount, onShowAll, onFilter,
@@ -11,16 +12,16 @@ export default function HotlistCatalogFilterBar({
 }) {
   return (
     <div className="hotlist-catalog-controls flex flex-wrap items-center justify-end gap-2 text-xs" data-testid="hotlist-catalog-filter-bar">
-      <button type="button" className="vendor-mini-card-button" aria-pressed={!includeAll} onClick={onFilter} data-testid="button-filter-by-catalog">
-        <ListChecks className="h-3 w-3" aria-hidden="true" />
-        {includeAll ? "Filter to my services" : <span data-color="brand" data-testid="pill-catalog-filtered">Filtered by your services</span>}
-      </button>
+      <SiteComMiniButton icon={<ListChecks aria-hidden="true" />} active={!includeAll} aria-pressed={!includeAll}
+        aria-label={includeAll ? "Filter to my services" : "Filtered by your services"}
+        title={includeAll ? "Filter to my services" : "Filtered by your services"}
+        onClick={onFilter} data-testid="button-filter-by-catalog" />
       {!includeAll && filteredCount > 0 ? (
         <span className="text-muted-foreground" data-testid="text-catalog-filtered-count">{filteredCount} hidden</span>
       ) : null}
-      <button type="button" className="vendor-mini-card-button" aria-pressed={includeAll} onClick={onShowAll} data-testid="button-show-all-jobs">
-        {includeAll ? <span data-testid="pill-catalog-all">Showing all jobs</span> : "Show all"}
-      </button>
+      <SiteComMiniButton icon={<List aria-hidden="true" />} active={includeAll} aria-pressed={includeAll}
+        aria-label={includeAll ? "Showing all jobs" : "Show all"} title={includeAll ? "Showing all jobs" : "Show all"}
+        onClick={onShowAll} data-testid="button-show-all-jobs" />
     </div>
   );
 }

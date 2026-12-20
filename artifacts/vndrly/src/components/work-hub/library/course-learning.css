@@ -1,0 +1,25 @@
+/* Dedicated VNDRLY/U course delivery surface. */
+.library-page .course-learning { min-width:0; }
+.library-page .course-learning h2 { font:700 17px/22px Inter,sans-serif; }
+.library-page .course-learning-overview { border:1px solid var(--brand-primary); border-radius:12px; padding:16px; display:grid; gap:12px; }
+.library-page .course-learning-metrics { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; }
+.library-page .course-learning-metrics > div { display:grid; gap:6px; background:#303034; border-radius:8px; padding:12px; }
+.library-page .course-learning progress { width:100%; accent-color:var(--brand-primary); }
+.library-page .course-learning-layout { display:grid; grid-template-columns:minmax(200px,260px) minmax(0,1fr); gap:20px; align-items:start; }
+.library-page .course-learning-outline { min-width:0; border:1px solid var(--brand-primary); border-radius:12px; overflow:hidden; }
+.library-page .course-learning-outline h2 { margin:0; padding:12px; box-shadow:0 8px 10px -5px #0009; position:relative; z-index:1; }
+.library-page .course-learning-outline ol { list-style:none; margin:0; padding:8px; max-height:65dvh; overflow-y:auto; }
+.library-page .course-learning-outline li + li { margin-top:8px; }
+.library-page .course-learning-outline button { width:100%; display:grid; gap:5px; padding:12px; border:1px solid #ffffff26; border-radius:8px; text-align:left; background:#303034; color:inherit; overflow-wrap:anywhere; }
+.library-page .course-learning-outline button[aria-current="step"] { border-color:var(--brand-primary); background:color-mix(in srgb,var(--brand-primary) 13%,#303034); }
+.library-page .course-learning-outline button span { font-size:12px; color:#b3b3b3; }
+.library-page .course-learning-outline button:focus-visible { outline:2px solid var(--brand-primary); outline-offset:-3px; }
+.library-page .course-learning-stage { color:var(--brand-primary); font-size:12px; }
+.library-page .course-learning > button,
+.library-page .course-learning [aria-label="Current lesson"] button { height:32px; min-height:32px; font:400 12px Inter,sans-serif; }
+.library-page .course-reference-material { border-top:1px solid #ffffff26; padding-top:12px; }
+@media(max-width:760px) {
+ .library-page .course-learning-layout { grid-template-columns:minmax(0,1fr); }
+ .library-page .course-learning-outline ol { max-height:220px; }
+ .library-page .course-learning-metrics { grid-template-columns:minmax(0,1fr); }
+}

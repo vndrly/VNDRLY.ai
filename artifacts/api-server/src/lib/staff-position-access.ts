@@ -10,12 +10,13 @@ export const STAFF_POSITION_FUNCTIONS = {
   "Warehouse Coordinator": { ticketScheduling: false, capabilities: ["asset.create", "asset.manage", "asset.checkout", "asset.verify-issued"] },
 } satisfies Record<string, { ticketScheduling: boolean; capabilities: WorkHubCapability[] }>;
 
-type CatalogEntry = { id: string; label: string; aliases?: string[] };
+type CatalogEntry = { id: string; label: string; aliases?: string[]; trainingAssessor?:boolean };
 export function positionFunctions(positions: readonly string[], catalog: { entries?: CatalogEntry[] } | null = null) {
   const capabilities = new Set<WorkHubCapability>();
   let ticketScheduling = false;
   for (const position of positions) {
     const entry = catalog?.entries?.find(role => role.label === position || role.aliases?.includes(position));
+    if(entry?.trainingAssessor)capabilities.add("training.assess");
     const canonical = entry?.id.startsWith("common:") ? entry.id.slice(7) : position;
     const definition = STAFF_POSITION_FUNCTIONS[canonical as keyof typeof STAFF_POSITION_FUNCTIONS];
     if (!definition) continue;

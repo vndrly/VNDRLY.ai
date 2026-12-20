@@ -1,3 +1,5 @@
+import {vndrlyUCatalog} from '../data/vndrly-u-catalog';
+vi.mock('./company-certification-standards',()=>({companyCertificationPrograms:vi.fn(async()=>vndrlyUCatalog.programs)}));
 import {beforeEach,describe,it,expect,vi} from 'vitest';
 import {PgDialect} from 'drizzle-orm/pg-core';
 const mocks=vi.hoisted(()=>({execute:vi.fn(),authority:vi.fn(),audience:vi.fn(),notice:vi.fn(),holds:vi.fn(),people:vi.fn()}));

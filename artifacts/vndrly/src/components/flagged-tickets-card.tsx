@@ -13,6 +13,8 @@ import {
 import TicketStatusBadge from "@/components/ticket-status-badge";
 import { useBrand } from "@/hooks/use-brand";
 import { cn } from "@/lib/utils";
+import { useAuth } from "@/hooks/use-auth";
+import "./flagged-tickets-card.css";
 
 const API_BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
 
@@ -30,10 +32,12 @@ type FlaggedTicket = {
 export default function FlaggedTicketsCard({ embedded = false }: { embedded?: boolean }) {
   const { t } = useTranslation();
   const brand = useBrand();
+  const { user } = useAuth();
   const iconStyle = { color: brand.isOrgBranded ? brand.primary : "#f59e0b" };
 
-  const { data, isLoading } = useQuery({
-    queryKey: ["flagged-tickets"],
+  const { data, isLoading, isError, refetch } = useQuery({
+    queryKey: ["flagged-tickets", user?.userId, user?.activeMembershipId, user?.vendorId, user?.partnerId],
+    enabled: Boolean(user),
     queryFn: async () => {
       const r = await fetch(`${API_BASE}/api/tickets/flagged`, { credentials: "include" });
       if (!r.ok) throw new Error("flagged fetch failed");
@@ -46,6 +50,8 @@ export default function FlaggedTicketsCard({ embedded = false }: { embedded?: bo
   const body = <div className="space-y-2">
           {isLoading ? (
             <p className="text-sm text-muted-foreground">{t("common.loading")}</p>
+          ) : isError ? (
+            <p role="alert">Flagged tickets could not be loaded. <button type="button" className="vendor-mini-card-button" onClick={() => void refetch()}>Retry</button></p>
           ) : tickets.length === 0 ? (
             <p className="text-sm text-muted-foreground">{t("flagged.empty")}</p>
           ) : (

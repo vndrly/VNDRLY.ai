@@ -33,6 +33,7 @@ import {
 import { visitsApi, type VisitorRow } from "@/lib/visits-api";
 import type { MapboxCircle, MapboxPoint } from "@/components/mapbox-map";
 import SiteMapToolbox from "@/components/map/site-map-toolbox";
+import "./site-map-page.css";
 
 const LazyMapboxMap = lazy(() =>
   import("@/components/mapbox-map").then((mod) => ({ default: mod.MapboxMap })),
@@ -180,13 +181,14 @@ export default function SiteMapPage() {
   // (any site). Vendor / field-employee users would only ever see 403s from
   // the API, so block at the page level for a cleaner UX.
   const allowed = user?.role === "partner" || user?.role === "admin";
+  const scope = [user?.userId, user?.activeMembershipId, user?.vendorId, user?.partnerId].join(":");
   const initialSiteId = typeof window !== "undefined"
     ? Number(new URLSearchParams(window.location.search).get("siteId"))
     : NaN;
-  const { data: sitesResp } = useListSiteLocations(undefined, {
+  const { data: sitesResp, isPending: sitesLoading, isError: sitesError, refetch: retrySites } = useListSiteLocations(undefined, {
     query: {
       enabled: allowed,
-      queryKey: getListSiteLocationsQueryKey(),
+      queryKey: [...getListSiteLocationsQueryKey(), scope],
     },
   });
   // The list endpoint returns `{ items: [...] }`, but with several
@@ -209,7 +211,7 @@ export default function SiteMapPage() {
   const [viewMode, setViewMode] = useState<"single" | "all">("single");
   const [liveStatus, setLiveStatus] = useState<LiveConnectionStatus>("connecting");
   const overviewQuery = useQuery<OverviewResponse>({
-    queryKey: ["site-map-overview"], enabled: allowed && viewMode === "all",
+    queryKey: ["site-map-overview", scope], enabled: allowed && viewMode === "all",
     refetchInterval: NEARBY_FALLBACK_POLL_MS,
     queryFn: async ({ signal }) => {
       const r = await fetch(`${API_BASE}/api/site-map/overview`, { credentials: "include", signal });
@@ -218,7 +220,7 @@ export default function SiteMapPage() {
     },
   });
   const nearbyQuery = useQuery<SiteMapResponse>({
-    queryKey: ["site-map-nearby", selectedSiteId], enabled: allowed && viewMode === "single" && selectedSiteId != null,
+    queryKey: ["site-map-nearby", scope, selectedSiteId], enabled: allowed && viewMode === "single" && selectedSiteId != null,
     refetchInterval: NEARBY_FALLBACK_POLL_MS,
     queryFn: async ({ signal }) => {
       const r = await fetch(`${API_BASE}/api/site-map/${selectedSiteId}/nearby`, { credentials: "include", signal });
@@ -232,6 +234,11 @@ export default function SiteMapPage() {
   const error = activeQuery.error?.message ?? null;
   const loading = activeQuery.isLoading;
   const loadedAt = activeQuery.dataUpdatedAt ? new Date(activeQuery.dataUpdatedAt) : null;
+  useEffect(() => {
+    setSelectedSiteId(null);
+    setViewMode("single");
+    setLiveStatus("connecting");
+  }, [scope]);
 
   // Auto-select the first site as soon as the list resolves so the user
   // lands on a usable map without an extra click.
@@ -267,7 +274,7 @@ export default function SiteMapPage() {
     return () => {
       es?.close();
     };
-  }, [allowed, viewMode, selectedSiteId]);
+  }, [allowed, viewMode, selectedSiteId, scope]);
 
   const center: [number, number] | null = data?.site.latitude != null && data?.site.longitude != null
     ? [data.site.latitude, data.site.longitude]
@@ -286,7 +293,7 @@ export default function SiteMapPage() {
   // pin-able by requiring a check-in lat/lng. Polled on the same
   // 30s interval the Visitors page uses to keep the load light.
   const { data: visitorsResp } = useQuery<VisitorRow[]>({
-    queryKey: ["site-map-active-visitors"],
+    queryKey: ["site-map-active-visitors", scope],
     queryFn: () => visitsApi.list(),
     enabled: allowed,
     refetchInterval: 30_000,
@@ -465,7 +472,7 @@ export default function SiteMapPage() {
 
   // Guard: a partner without sites should still see a clear empty state
   // instead of a broken-looking map.
-  const noSites = sites.length === 0;
+  const noSites = !sitesLoading && !sitesError && sites.length === 0;
 
   if (!allowed) {
     return (
@@ -485,7 +492,7 @@ export default function SiteMapPage() {
   }
 
   return (
-    <div className="space-y-4">
+    <div className="site-map-page space-y-4">
       <div className="flex items-center justify-between flex-wrap gap-2">
         <div className="flex items-center gap-3">
           <PageHistoryLink href="/" className="group inline-flex items-center" aria-label="Back" data-testid="button-back"><SphereBackButton size={40} /></PageHistoryLink>
@@ -510,9 +517,9 @@ export default function SiteMapPage() {
               on-site TogglePill, visitor pins). */}
           <button
             type="button"
-            onClick={() => selectedSiteId != null && void nearbyQuery.refetch()}
+            onClick={() => void activeQuery.refetch()}
             className="inline-flex items-center gap-1 text-xs underline text-gray-700 hover:text-[var(--brand-primary)] transition-colors"
-            disabled={selectedSiteId == null || loading}
+            disabled={(viewMode === "single" && selectedSiteId == null) || activeQuery.isFetching}
             data-testid="button-site-map-refresh"
           >
             <RefreshCw className={`h-3 w-3 ${loading ? "animate-spin" : ""}`} />
@@ -521,6 +528,7 @@ export default function SiteMapPage() {
         </div>
       </div>
 
+      {sitesError && <p role="alert">Site locations could not be loaded. <button type="button" className="vendor-mini-card-button" onClick={() => void retrySites()}>Retry sites</button></p>}
       <Card>
         <ContentCardHeader title="Map filters" spanish="Filtros del mapa" />
         <CardContent className="p-3 flex items-center gap-3 flex-wrap">
@@ -541,7 +549,7 @@ export default function SiteMapPage() {
             <Select
               value={selectedSiteId != null ? String(selectedSiteId) : ""}
               onValueChange={(v) => setSelectedSiteId(Number(v))}
-              disabled={noSites}
+              disabled={noSites || sitesLoading || sitesError}
             >
               <SelectTrigger
                 id="site-map-site-select"

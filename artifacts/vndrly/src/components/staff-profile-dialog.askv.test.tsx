@@ -123,7 +123,7 @@ describe("Ask V employee reviewed save",()=>{
   it("patches an existing profile only after review and confirms access readback",async()=>{
     saved={...person,id:30,jobTitle:"Gatekeeper",phone:null,photoUrl:null}; savedAccess={operationalRoles:["gatekeeper"],siteLocationIds:[]};
     const onSaved=vi.fn(); render(<StaffProfileDialog open vendorId={7} person={saved} onOpenChange={vi.fn()} onSaved={onSaved}/>);
-    await screen.findByDisplayValue("Connie"); const token=await review(); expect(writes()).toHaveLength(0); expect((await run(token)).ok).toBe(true);
+    await screen.findByDisplayValue("Connie"); await waitFor(()=>expect((screen.getByRole("button",{name:"Save Changes"}) as HTMLButtonElement).disabled).toBe(false)); const token=await review(); expect(writes()).toHaveLength(0); expect((await run(token)).ok).toBe(true);
     expect(writes().map(([,init])=>init!.method)).toEqual(["POST","PUT"]); expect(onSaved).toHaveBeenCalledOnce();
   });
   it("operates registered role and real custom site checkbox drafts and invalidates review",async()=>{

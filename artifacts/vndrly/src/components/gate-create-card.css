@@ -1,0 +1,8 @@
+.gate-administration-card .gate-history-filter,
+.gate-administration-card .vendor-mini-card-button {
+  height:32px !important;min-height:32px !important;max-height:32px !important;
+  padding-block:0 !important;font:400 12px/16px Inter,sans-serif !important;
+}
+.gate-administration-card :is(.gate-history-filter,.vendor-mini-card-button) :is(span,label) { font:400 12px/16px Inter,sans-serif !important; }
+.gate-administration-card > .hub-card-heading h2 { font:700 17px/22px Inter,sans-serif !important; }
+.gate-administration-card > .hub-card-heading svg { width:20px !important;height:20px !important; }

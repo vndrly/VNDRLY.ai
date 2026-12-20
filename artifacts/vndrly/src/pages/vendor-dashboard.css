@@ -4,9 +4,9 @@
 .vendor-workspace-page[data-testid="dashboard-page"] .vendor-dashboard-heading h1 { margin:0; font-size:24px; line-height:1.2; font-weight:700; }
 .vendor-workspace-page[data-testid="dashboard-page"] .vendor-dashboard-heading p { margin:4px 0 0; font-size:13px; }
 .vendor-workspace-page[data-testid="dashboard-page"] .vendor-dashboard-summary { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr)); align-items:start; gap:12px; }
-.vendor-workspace-page[data-testid="dashboard-page"] [data-slot="card-header"] { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px 12px; padding:12px !important; }
-.vendor-workspace-page[data-testid="dashboard-page"] [data-slot="card-title"] { display:flex; align-items:center; gap:8px; min-width:0; margin:0; font-size:17px; line-height:22px; font-weight:700; }
-.vendor-workspace-page[data-testid="dashboard-page"] [data-slot="card-content"] { padding:0 12px 12px !important; min-width:0; }
+.vendor-workspace-page[data-testid="dashboard-page"] [data-slot="card-header"]:not(.employees-page *, [data-testid="page-vendor-catalog"] *, .vendor-profile-page *) { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px 12px; padding:12px !important; }
+.vendor-workspace-page[data-testid="dashboard-page"] [data-slot="card-title"]:not(.employees-page *, [data-testid="page-vendor-catalog"] *, .vendor-profile-page *) { display:flex; align-items:center; gap:8px; min-width:0; margin:0; font-size:17px; line-height:22px; font-weight:700; }
+.vendor-workspace-page[data-testid="dashboard-page"] [data-slot="card-content"]:not(.employees-page *, [data-testid="page-vendor-catalog"] *, .vendor-profile-page *) { padding:0 12px 12px !important; min-width:0; }
 .vendor-workspace-page[data-testid="dashboard-page"] .ticket-journeys > [data-slot="card-content"] { padding-bottom:0 !important; }
 .vendor-workspace-page[data-testid="dashboard-page"] .journey-category > summary { min-height:32px; padding-block:0; }
 .vendor-workspace-page[data-testid="dashboard-page"] .journey-category > summary > svg { width:16px; height:16px; }
@@ -56,19 +56,19 @@ html body main .vendor-workspace-page[data-testid="dashboard-page"] [data-slot="
   border:1px solid var(--brand-primary) !important; border-radius:14px !important;
   background:#242424 !important; text-align:left !important; min-width:0;
 }
-html body main .vendor-workspace-page[data-testid="dashboard-page"] [data-slot="card-header"] {
+html body main .vendor-workspace-page[data-testid="dashboard-page"] [data-slot="card-header"]:not(.employees-page *, [data-testid="page-vendor-catalog"] *, .vendor-profile-page *) {
   display:flex !important; flex-direction:row !important; align-items:center !important;
   justify-content:space-between !important; padding:16px 16px 12px !important;
   text-align:left !important;
 }
-html body main .vendor-workspace-page[data-testid="dashboard-page"] [data-slot="card-title"] {
+html body main .vendor-workspace-page[data-testid="dashboard-page"] [data-slot="card-title"]:not(.employees-page *, [data-testid="page-vendor-catalog"] *, .vendor-profile-page *) {
   justify-content:flex-start !important; text-align:left !important;
   align-self:flex-start !important; margin:0 !important; font:700 17px/22px Inter,sans-serif !important;
 }
 html body main .vendor-workspace-page[data-testid="dashboard-page"] [data-slot="card-title"] > svg {
   width:20px !important; height:20px !important; flex-shrink:0;
 }
-html body main .vendor-workspace-page[data-testid="dashboard-page"] [data-slot="card-content"] {
+html body main .vendor-workspace-page[data-testid="dashboard-page"] [data-slot="card-content"]:not(.employees-page *, [data-testid="page-vendor-catalog"] *, .vendor-profile-page *) {
   padding:0 16px 16px !important;
 }
 html body main .vendor-workspace-page[data-testid="dashboard-page"] .vendor-mini-card-button,
@@ -88,4 +88,50 @@ html body main .vendor-workspace-page[data-testid="dashboard-page"] [data-testid
 html body main .vendor-workspace-page[data-testid="dashboard-page"] [data-testid="onboarding-stepper"] button svg { width:14px; height:14px; }
 html body main .vendor-workspace-page[data-testid="dashboard-page"] [data-testid="onboarding-stepper"] span {
   display:block; text-align:center; margin-top:6px; padding:0 4px; font:400 12px/16px Inter,sans-serif; overflow-wrap:anywhere;
+}
+
+/* Shadows on this component's scroll-area headers and footers only. */
+:is(header,[data-slot="card-header"],[data-app-modal-header],[data-scroll-header],h2,h3,[class$="-header"],[class*="-header "],[class$="-heading"],[class*="-heading "],.assessment-entry-selection,.file-library-search):has(+ :is(.vendor-workspace-page[data-testid="dashboard-page"] [data-testid="recent-activity-scroll"])):not(header *) { box-shadow:0 8px 10px -5px #0009; }
+:is(.vendor-workspace-page[data-testid="dashboard-page"] [data-testid="recent-activity-scroll"]) + :is(footer,[data-slot="card-footer"],[data-scroll-footer],[class$="-footer"],[class*="-footer "],.app-modal-actions,.modal-safe-footer,[class$="-composer"],[class*="-composer "]) { box-shadow:0 -8px 10px -5px #0009; }
+:is(.vendor-workspace-page[data-testid="dashboard-page"] [data-testid="recent-activity-scroll"]) > :is(header,[data-scroll-header]) { box-shadow:0 8px 10px -5px #0009; }
+:is(.vendor-workspace-page[data-testid="dashboard-page"] [data-testid="recent-activity-scroll"]) > :is(footer,[data-scroll-footer],.app-modal-actions) { box-shadow:0 -8px 10px -5px #0009; }
+:is(.vendor-workspace-page[data-testid="dashboard-page"] [data-testid="recent-activity-scroll"]) > table > thead { box-shadow:0 8px 10px -5px #0009; }
+:is(.vendor-workspace-page[data-testid="dashboard-page"] [data-testid="recent-activity-scroll"]) > table > tfoot { box-shadow:0 -8px 10px -5px #0009; }
+[data-slot="card"]:has(> [data-slot="card-content"]:is(:is(.vendor-workspace-page[data-testid="dashboard-page"] [data-testid="recent-activity-scroll"])),> [data-slot="card-content"] > :is(div,section,ul,ol):is(.vendor-workspace-page[data-testid="dashboard-page"] [data-testid="recent-activity-scroll"]):not([hidden]):not(.hidden):not([style*="display: none"])) > [data-slot="card-header"] { box-shadow:0 8px 10px -5px #0009; }
+[data-slot="card"]:has(> [data-slot="card-content"]:is(:is(.vendor-workspace-page[data-testid="dashboard-page"] [data-testid="recent-activity-scroll"])),> [data-slot="card-content"] > :is(div,section,ul,ol):is(.vendor-workspace-page[data-testid="dashboard-page"] [data-testid="recent-activity-scroll"]):not([hidden]):not(.hidden):not([style*="display: none"])) > [data-slot="card-footer"] { box-shadow:0 -8px 10px -5px #0009; }
+
+/* Vendor dashboard SOT: 8px outer inset (2px border + 6px padding). */
+html body main .vendor-workspace-page[data-testid="dashboard-page"] :is(.vendor-profile-host, .staffing-host-card, .safety-dashboard-card, .vendor-dashboard-loading-card, #service-catalog-finder, .ticket-journeys, #partner-approvals, .gate-map-compact) {
+  border:2px solid var(--brand-primary) !important;
+  border-radius:14px !important;
+  padding:6px !important;
+}
+html body main .vendor-workspace-page[data-testid="dashboard-page"] :is(.vendor-profile-host, .staffing-host-card, .safety-dashboard-card, .vendor-dashboard-loading-card, #service-catalog-finder, .ticket-journeys, #partner-approvals, .gate-map-compact) > [data-slot="card-header"] {
+  padding:0 0 8px !important;
+}
+html body main .vendor-workspace-page[data-testid="dashboard-page"] :is(.vendor-profile-host, .staffing-host-card, .safety-dashboard-card, .vendor-dashboard-loading-card, #service-catalog-finder, .ticket-journeys, #partner-approvals, .gate-map-compact) > [data-slot="card-content"] {
+  padding:0 !important;
+}
+html body main .vendor-workspace-page[data-testid="dashboard-page"] :is([data-slot="card-title"], .app-card-heading, [data-card-heading-title]),
+html body:has(.vendor-workspace-page[data-testid="dashboard-page"]) :is([role="dialog"], [role="alertdialog"]) :is([data-slot="dialog-title"], .app-card-heading) {
+  font:700 17px/22px Inter,sans-serif !important;
+}
+html body main .vendor-workspace-page[data-testid="dashboard-page"] :is([data-slot="card-title"], .app-card-heading, [data-card-heading-title]) > svg,
+html body:has(.vendor-workspace-page[data-testid="dashboard-page"]) :is([role="dialog"], [role="alertdialog"]) :is([data-slot="dialog-title"], .app-card-heading) > svg {
+  width:20px !important; height:20px !important; flex-shrink:0;
+}
+html body main .vendor-workspace-page[data-testid="dashboard-page"] :is(.vendor-mini-card-button, .hub-task-mini-card, .ticket-mini-card-button, .finance-role-save),
+html body:has(.vendor-workspace-page[data-testid="dashboard-page"]) :is([role="dialog"], [role="alertdialog"]) :is(.vendor-mini-card-button, .hub-task-mini-card, .ticket-mini-card-button, .finance-role-save) {
+  box-sizing:border-box; height:32px !important; min-height:32px !important; max-height:32px !important;
+  font:400 12px/16px Inter,sans-serif !important;
+}
+html body main .vendor-workspace-page[data-testid="dashboard-page"] :is(.vendor-mini-card-button, .hub-task-mini-card, .ticket-mini-card-button, .finance-role-save) :is(span,label),
+html body:has(.vendor-workspace-page[data-testid="dashboard-page"]) :is([role="dialog"], [role="alertdialog"]) :is(.vendor-mini-card-button, .hub-task-mini-card, .ticket-mini-card-button, .finance-role-save) :is(span,label) {
+  font:400 12px/16px Inter,sans-serif !important;
+}
+.vendor-dashboard-loading-card > [data-slot="card-header"] { display:flex; align-items:center; justify-content:space-between; }
+
+/* Workforce disclosure labels are body rows, rather than card headings. */
+html body main .vendor-workspace-page[data-testid="dashboard-page"] .vendor-staffing-category .app-card-heading {
+  font:400 14px/20px Inter,sans-serif !important;
 }

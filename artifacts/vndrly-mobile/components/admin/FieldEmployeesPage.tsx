@@ -96,7 +96,7 @@ function EmployeesBody({ vendorId, primary, canManage }: { vendorId: number; pri
       </Card>
       <DefineRoles vendorId={vendorId} primary={primary} catalog={roles.data} operations={enabled} />
       <FinanceRoleAssignments />
-      <Card title="Company Staffing" icon="user" primary={primary}>
+      <Card title="Staffing" icon="user" primary={primary}>
         {canManage ? <Members vendorId={vendorId} primary={primary} members={members.data?.members ?? members.data?.items ?? []} onEdit={(member) => {
           const match = people.find((person) => person.email.toLowerCase() === member.username.toLowerCase());
           if (match) setProfile({ person: match, type: "Office Staff" });
@@ -200,7 +200,7 @@ function Members({ vendorId, primary, members, onEdit }: { vendorId: number; pri
   };
   return (
     <View style={{ gap: 8 }}>
-      <View style={serviceRow}><Text style={cardTitle}>Members</Text><ProfileMiniCardButton borderColor={primary} onPress={() => { setEmail(""); setName(""); setPassword(""); setRole("member"); setError(""); setOpen(true); }}>Add member</ProfileMiniCardButton></View>
+      <View style={serviceRow}><Text style={cardTitle}>Administrative Team ({members.filter((member) => ["admin", "member", "ap"].includes(member.role)).length})</Text><ProfileMiniCardButton borderColor={primary} onPress={() => { setEmail(""); setName(""); setPassword(""); setRole("member"); setError(""); setOpen(true); }}>Add member</ProfileMiniCardButton></View>
       {members.filter((member) => ["admin", "member", "ap"].includes(member.role)).map((member) => (
         <Pressable key={member.userId} onPress={() => onEdit(member)} style={serviceRow}><Text style={body}>{member.displayName}</Text><Text style={muted}>{member.role}</Text></Pressable>
       ))}
@@ -412,7 +412,7 @@ function Contractors({ vendorId, primary, data }: { vendorId: number; primary: s
   };
   return (
     <View style={{ gap: 8 }}>
-      <View style={serviceRow}><Text style={cardTitle}>Vendor Managed</Text><ProfileMiniCardButton borderColor={primary} onPress={() => { setCompanyName(""); setError(""); setCompanyOpen(true); }}>Add Contractor</ProfileMiniCardButton></View>
+      <View style={serviceRow}><Text style={cardTitle}>Vendor Managed ({(data?.items ?? []).reduce((count, company) => count + company.workers.filter((worker) => worker.status === "active").length, 0)})</Text><ProfileMiniCardButton borderColor={primary} onPress={() => { setCompanyName(""); setError(""); setCompanyOpen(true); }}>Add Contractor</ProfileMiniCardButton></View>
       {(data?.items ?? []).map((company) => (
         <View key={company.id} style={{ gap: 6 }}>
           <View style={serviceRow}><Text style={body}>{company.name}</Text><ProfileMiniCardButton borderColor={primary} disabled={company.status !== "managed"} onPress={() => { setError(""); setEditor({ companyId: company.id, name: "", email: "", role: "gatekeeper", siteIds: [], sendInvitation: false }); }}>Add Contract Employee</ProfileMiniCardButton></View>

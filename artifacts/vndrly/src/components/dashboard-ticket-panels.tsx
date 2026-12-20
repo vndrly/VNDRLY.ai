@@ -110,7 +110,7 @@ export function DashboardTicketPanels({ query, enabled }: { query: ReturnType<ty
                   ? `${[...(linkedSites.get(first.linkId) ?? [])].join(" / ")} · Linked gates`
                   : [first.siteName, first.gateName].filter(Boolean).join(" · ");
                 return (
-                  <details key={key} className="group/gate mb-2 min-w-0 rounded-lg border border-border">
+                  <details key={key} className="dashboard-ticket-scroll-group group/gate mb-2 min-w-0 rounded-lg border border-border">
                     <summary className="flex cursor-pointer list-none items-center gap-2 p-2 text-sm [&::-webkit-details-marker]:hidden">
                       <ChevronRight aria-hidden="true" className="size-4 shrink-0 group-open/gate:rotate-90" />
                       <span className="min-w-0 flex-1 break-words">{label}</span>

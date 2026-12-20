@@ -1,0 +1,31 @@
+/* Keep platform settings scoped to the same card and control metrics as SiteCom. */
+html main .admin-settings-page [data-slot="card"] { padding:8px !important; }
+html main .admin-settings-page [data-slot="card-header"] {
+  display:flex !important;
+  flex-direction:row !important;
+  flex-wrap:wrap;
+  align-items:center !important;
+  gap:8px;
+  padding:0 0 8px !important;
+}
+html main .admin-settings-page [data-slot="card-content"] { padding:0 !important; }
+html main .admin-settings-page [data-slot="card-title"] {
+  margin:0 !important;
+  font:700 17px/22px Inter,sans-serif !important;
+  justify-content:flex-start !important;
+}
+html main .admin-settings-page [data-slot="card-title"] svg { width:20px !important;height:20px !important; }
+.admin-settings-page button,
+.admin-settings-dialog button,
+.admin-settings-page button :is(span,label),
+.admin-settings-dialog button :is(span,label) {
+  font:400 12px/16px Inter,sans-serif !important;
+}
+.admin-settings-page button,
+.admin-settings-dialog button,
+.admin-settings-dialog[role="dialog"] button[data-modal-pill-action] { height:32px !important;min-height:32px !important;max-height:32px !important; }
+.admin-settings-dialog [data-slot="dialog-title"] { font:700 17px/22px Inter,sans-serif !important; }
+.admin-settings-dialog [data-slot="dialog-title"] svg { width:20px !important;height:20px !important; }
+@media(max-width:639px) {
+  .admin-settings-page form .grid-cols-2 { grid-template-columns:minmax(0,1fr); }
+}

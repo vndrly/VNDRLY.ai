@@ -1,11 +1,12 @@
 import { formatTrainingTitle } from "@/lib/training-title";
 import {VendorAugmented} from "../repository-certifications";
-import React, { useState } from "react";
+import React, { lazy, Suspense, useState } from "react";
 import {RefreshCw} from "lucide-react";
 import { SiteComMiniButton } from "@/components/sitecom-mini-button";
 import "@/components/sitecom-surface.css";
-import {WorkHubFiles} from "../files";
-import {Switch} from "@/components/ui/switch";
+import {useRepository} from "../repository-client";
+import AugmentationCompletion from "../augmentation-completion";
+import CompanyTrainingAssessments from "../company-training-assessments";
 import {
   Paragraph as Text,
   Field as TextInput,
@@ -20,8 +21,9 @@ import { z } from "zod/v4";
 import { AssignmentMetadataSchema } from "@workspace/api-zod";
 import { useTranslation } from "react-i18next";
 import { useLibrary as useFormCampaigns } from "./use-library";
-import LibraryEditor from "./library-editor";
+
 import {TrainingActions} from './training-actions';
+const LibraryEditor = lazy(() => import("./library-editor"));
 const resumeCourseSchema=z.object({course:z.object({title:z.string(),href:z.string(),lastWorkedAt:z.string()}).nullable()});
 const itemsSchema = z.object({
   items: z.array(
@@ -80,9 +82,13 @@ const assignmentsSchema = z
 export default function LibraryWorkspace({
   canManage = false,
   signedInName = "",
+  summary,
+  promotion,
 }: {
   canManage?: boolean;
   signedInName?: string;
+  summary?: React.ReactNode;
+  promotion?: React.ReactNode;
 }) {
   const [assignmentScope,setAssignmentScope] = useState<"mine"|"company">("mine");
   const companyScope = canManage && assignmentScope === "company";
@@ -90,7 +96,7 @@ export default function LibraryWorkspace({
   const router = { push: (path: string) => navigate(path) };
   const { t } = useTranslation(),
     colors = useColors(),
-    [selectedTab, setTab] = useState<string | null>(null),
+    [selectedTab, setTab] = useState<string | null>(()=>new URLSearchParams(window.location.search).has("augmentation")?"augmented":null),
     [myServices,setMyServices]=useState(false),
     [courseProgramId,setCourseProgramId]=useState<string>(),
     [mine,setMine]=useState(false),
@@ -98,7 +104,11 @@ export default function LibraryWorkspace({
     [archived] = useState(false),
     [create, setCreate] = useState(false),
     [notice, setNotice] = useState("");
-  const tab = selectedTab ?? "bundles";
+  const trainingRepository=useRepository();
+  const canAugment=trainingRepository.data?.canAdmin===true;
+  const canAssess=trainingRepository.data?.canAssessTraining===true;
+  const requestedTab = selectedTab === "library" ? "augmented" : selectedTab ?? "bundles";
+  const tab=requestedTab==="augmented"&&!canAugment?"assignments":requestedTab==="assessments"&&!canAssess?"assignments":requestedTab;
   const list = useFormCampaigns(
     `/api/work-hub/library?archived=${archived}&myServices=${tab==="training"&&myServices}${tab === "bundles" ? "&kind=bundle" : ""}`,
     (v) => itemsSchema.parse(v),
@@ -157,16 +167,33 @@ export default function LibraryWorkspace({
       : tab === "assignments"
         ? (companyScope ? assignments : checklist)
         : list;
-  return (
-    <View style={{ gap: 12 }}>
-      {tab==="augmented"&&<VendorAugmented/>}
-      <View style={{...card,position:"relative"}}>
+  const companyTrainingCards = (tab === "training" &&
+        list.data?.items
+          .filter(
+            (i) =>
+              i.kind === "training" && i.platformManaged &&
+              i.title.toLowerCase().includes(search.toLowerCase()),
+          )
+          .map((item) => (
+            <div key={item.itemId} data-library-card data-company-training-card style={{...card,display:"flex",flexDirection:"column",backgroundColor:undefined}}>
+              <div style={{display:"flex",alignItems:"flex-start",justifyContent:"space-between",gap:12}}>
+              <Heading>{["training", "bundle"].includes(item.kind) ? formatTrainingTitle(item.title) : item.title}</Heading>
+              {typeof libraryItemPercent(item.itemId)==='number'&&<span style={{flexShrink:0}}>{libraryItemPercent(item.itemId)}%</span>}
+              </div>
+              <Text style={label}>
+                {t(`workHubLibrary.kind_${item.kind}`)} ·{" "}
+                {t(`workHubLibrary.state_${item.state}`)} ·{" "}
+                {t("workHubLibrary.version")} {item.contentVersion}
+              </Text>
+              <TrainingActions itemId={item.itemId} canManage={canManage}/>
+            </div>
+          )));
+  const companyTrainingCount = tab === "training" ? (list.data?.items.filter(item => item.kind === "training" && item.platformManaged && item.title.toLowerCase().includes(search.toLowerCase())).length ?? 0) : 0;
+  const catalogControls = (
+    <div className="library-catalog-controls">
         <div className="library-toolbar">
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-          {(canManage
-            ? ["library", "training", "bundles", "augmented", "assignments"]
-            : ["toComplete", "bundles", "assignments"]
-          ).map((value) => (
+          {[...(canManage?["training","bundles"]:["toComplete","bundles"]),...(canAugment?["augmented"]:[]),...(canAssess&&!canAugment?["assessments"]:[]),"assignments"].map((value) => (
             <TogglePillButton
               key={value}
               color="brand"
@@ -178,11 +205,11 @@ export default function LibraryWorkspace({
                 setNotice("");
               }}
             >
-              {value==="library"?"From Library":value==="training"?"VNDRLY/U Courses":value==="bundles"?"VNDRLY/U Certifications":value==="augmented"?"Vendor Augmented":t(`workHubLibrary.${value}`)}
+              {value==="training"?"VNDRLY/U Courses":value==="bundles"?"VNDRLY/U Certifications":value==="augmented"?"Vendor Augmented":value==="assessments"?"Enter assessment(s)":t(`workHubLibrary.${value}`)}
             </TogglePillButton>
           ))}
         </View>
-        <SiteComMiniButton aria-label={t("workHubLibrary.refresh")} title={t("workHubLibrary.refresh")} icon={<RefreshCw aria-hidden="true" />} onClick={()=>void relevant.reload()} />
+        {tab !== "bundles" && tab !== "training" && !summary && <SiteComMiniButton aria-label={t("workHubLibrary.refresh")} title={t("workHubLibrary.refresh")} icon={<RefreshCw aria-hidden="true" />} onClick={()=>{void relevant.reload();void trainingRepository.query.refetch();}} />}
         </div>
         {tab === "assignments" && <div data-testid="assignment-scope" style={{display:"flex",flexDirection:"row",alignItems:"center",justifyContent:"space-between",gap:8}}>
           <TogglePillButton disabled={!resumeCourse.data?.course} onPress={()=>{if(resumeCourse.data?.course)router.push(resumeCourse.data.course.href);}}>{t("workHubLibrary.continueCourse")}</TogglePillButton>
@@ -191,10 +218,11 @@ export default function LibraryWorkspace({
           {canManage && <TogglePillButton solid={companyScope} onPress={() => setAssignmentScope("company")}>{t("workHubLibrary.assignmentCompany")}</TogglePillButton>}
           </div>
         </div>}
+        <div className={["training","bundles"].includes(tab)?"library-certification-filter-row":undefined}>
         {tab!=="library"&&<TextInput
           className="library-search-input"
-          accessibilityLabel={t("workHubLibrary.searchContent")}
-          placeholder={t("workHubLibrary.searchContent")}
+          accessibilityLabel={tab==="training"?"Filter courses":tab==="bundles"?"Filter certifications":t("workHubLibrary.searchContent")}
+          placeholder={tab==="training"?"Filter courses":tab==="bundles"?"Filter certifications":t("workHubLibrary.searchContent")}
           value={search}
           onChangeText={setSearch}
           style={{
@@ -208,38 +236,27 @@ export default function LibraryWorkspace({
             fontSize: 14,
           }}
         />}
-        {tab==="training"&&<div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:12}}><Text style={label}>{t("workHubLibrary.managedTraining")}</Text><label style={{display:"flex",alignItems:"center",gap:8,marginLeft:"auto"}}><span>{t("workHubLibrary.allTraining")}</span><Switch aria-label={t("workHubLibrary.myServices")} checked={myServices} onCheckedChange={setMyServices}/><span>{t("workHubLibrary.myServices")}</span></label></div>}
-        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-        {canManage && ["training", "bundles"].includes(tab) && (
-          <>
-            {tab==="bundles"&&<TogglePillButton
-              color="brand"
-              onPress={() =>
-                tab === "bundles"
-                  ? router.push("/vndrly-u/bundle/new" as never)
-                  : setCreate(!create)
-              }
-            >
-              {t(
-                tab === "bundles"
-                  ? "workHubLibrary.newBundle"
-                  : "workHubLibrary.createContent",
-              )}
-            </TogglePillButton>}
-          </>
-        )}
-        {tab==="bundles"&&<div className="ml-auto flex items-center gap-2" role="group" aria-label="Certification filter">
-          <TogglePillButton color="brand" solid={mine} onPress={()=>setMine(true)}>Mine</TogglePillButton>
-          <TogglePillButton color="brand" solid={!mine} onPress={()=>setMine(false)}>All</TogglePillButton>
+        {["training","bundles"].includes(tab)&&<div className="ml-auto flex items-center gap-2" role="group" aria-label={tab==="training"?"Course filter":"Certification filter"}>
+          <TogglePillButton color="brand" solid={tab==="training"?myServices:mine} onPress={()=>tab==="training"?setMyServices(true):setMine(true)}>Mine</TogglePillButton>
+          <TogglePillButton color="brand" solid={tab==="training"?!myServices:!mine} onPress={()=>tab==="training"?setMyServices(false):setMine(false)}>All</TogglePillButton>
         </div>}
-        </View>
+        </div>
         {!!(notice || relevant.error) && (
           <Text style={label}>{notice || relevant.error}</Text>
         )}
-      </View>
+      </div>
+  );
+  return (
+    <div className={tab !== "bundles" && tab !== "training" ? "library-inline-panel" : undefined} style={{display:"flex",flexDirection:"column",...(tab !== "bundles" && tab !== "training" ? {...card,gap:12,position:"relative" as const} : {gap:12})}}>
+      {promotion}
+      {tab !== "bundles" && tab !== "training" && summary && <div style={{position:"relative"}}>{summary}<div style={{position:"absolute",top:10,right:10}}><SiteComMiniButton aria-label={t("workHubLibrary.refresh")} title={t("workHubLibrary.refresh")} icon={<RefreshCw aria-hidden="true" />} onClick={()=>{void relevant.reload();void trainingRepository.query.refetch();}} /></div></div>}
+      {tab !== "bundles" && tab !== "training" && catalogControls}
+      {tab==="augmented"&&<VendorAugmented/>}
+      {tab==="assessments"&&canAssess&&<CompanyTrainingAssessments/>}
+      {tab==="assignments"&&trainingRepository.data?.augmentations.filter(a=>(a.data.userIds??[]).includes(trainingRepository.user?.userId)).map(a=><section key={a.id}><Heading>{a.data.title}</Heading><AugmentationCompletion augmentation={a}/></section>)}
       {create && (
         <View style={card}>
-          <LibraryEditor
+          <Suspense fallback={<p role="status">Loading editor…</p>}><LibraryEditor
             files={filesApi.data?.files}
             disabled={list.busy || list.uncertain}
             onSave={async (draft) => {
@@ -248,7 +265,7 @@ export default function LibraryWorkspace({
               setCreate(false);
               router.push(`/vndrly-u/library/${id}` as never);
             }}
-          />
+          /></Suspense>
           {list.uncertain && (
             <TogglePillButton
               color="brand"
@@ -291,8 +308,7 @@ export default function LibraryWorkspace({
               </TogglePillButton>
             </View>
           ))}
-      {tab==="library"&&<WorkHubFiles defaultScope="company" trainingMaterials/>}
-      {(tab==='bundles'||tab==='training')&&<VndrlyUCatalog kind={tab==='bundles'?'programs':'courses'} search={search} mine={tab==='bundles'&&mine} courseProgramId={courseProgramId} onOpenProgram={id=>{setCourseProgramId(id);setTab('training');setSearch('');}}/>}
+      {(tab==='bundles'||tab==='training')&&<VndrlyUCatalog headerSummary={summary} additionalCourses={companyTrainingCards} additionalCourseCount={companyTrainingCount} headerAction={<SiteComMiniButton aria-label={t("workHubLibrary.refresh")} title={t("workHubLibrary.refresh")} icon={<RefreshCw aria-hidden="true" />} onClick={()=>{void relevant.reload();void trainingRepository.query.refetch();}} />} headerControls={catalogControls} kind={tab==='bundles'?'programs':'courses'} search={search} mine={tab==='bundles'&&mine} courseProgramId={courseProgramId} onOpenProgram={id=>{setCourseProgramId(id);setTab('training');setSearch('');}}/>}
       {tab === "bundles" && !!list.data?.items.length && (
         <View style={card}>
           <details>
@@ -311,27 +327,6 @@ export default function LibraryWorkspace({
           </details>
         </View>
       )}
-      {tab === "training" &&
-        list.data?.items
-          .filter(
-            (i) =>
-              i.kind === "training" && i.platformManaged &&
-              i.title.toLowerCase().includes(search.toLowerCase()),
-          )
-          .map((item) => (
-            <View key={item.itemId} style={card}>
-              <div style={{display:"flex",alignItems:"flex-start",justifyContent:"space-between",gap:12}}>
-              <Heading>{["training", "bundle"].includes(item.kind) ? formatTrainingTitle(item.title) : item.title}</Heading>
-              {typeof libraryItemPercent(item.itemId)==='number'&&<span style={{flexShrink:0}}>{libraryItemPercent(item.itemId)}%</span>}
-              </div>
-              <Text style={label}>
-                {t(`workHubLibrary.kind_${item.kind}`)} ·{" "}
-                {t(`workHubLibrary.state_${item.state}`)} ·{" "}
-                {t("workHubLibrary.version")} {item.contentVersion}
-              </Text>
-              <TrainingActions itemId={item.itemId} canManage={canManage}/>
-            </View>
-          ))}
       {tab === "assignments" &&
         assignmentItems
           ?.filter((i) =>
@@ -376,6 +371,6 @@ export default function LibraryWorkspace({
             </TogglePillButton>
           </View>
         ))}
-    </View>
+    </div>
   );
 }

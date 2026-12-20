@@ -183,7 +183,11 @@ function sortRows(rows: PersonRow[], sort: { key: SortKey; dir: SortDir }) {
   });
 }
 
-export default function FieldEmployees() {
+export default function FieldEmployees() { return <EmployeeWorkspace />; }
+
+export function VendorStaffingCard() { return <EmployeeWorkspace staffingOnly />; }
+
+function EmployeeWorkspace({ staffingOnly = false }: { staffingOnly?: boolean }) {
   const { t } = useTranslation();
   const { user } = useAuth();
   const { toast } = useToast();
@@ -415,7 +419,7 @@ export default function FieldEmployees() {
     }
     toast({ title: t("fieldEmployees.restoredToast") });
     queryClient.invalidateQueries({ queryKey: removedQueryKey });
-    queryClient.invalidateQueries({ queryKey: getListFieldEmployeesQueryKey({}) });
+    queryClient.invalidateQueries({ queryKey: getListFieldEmployeesQueryKey() });
     queryClient.invalidateQueries({ queryKey: ["vendor-contacts", "all"] });
   };
 
@@ -560,7 +564,7 @@ export default function FieldEmployees() {
         <div className="flex flex-wrap gap-1" data-testid={`roles-${p.id}`}>
           {(() => {
             const access = accessByPersonId.get(p.id);
-            const chips = kind === "office" ? [access?.isAdmin ? "admin" : "office"] : workforceDisplayRoles(kind, p, access?.operationalRoles);
+            const chips = kind === "office" ? [access?.isAdmin || p.vendorRole === "admin" ? "admin" : "office"] : workforceDisplayRoles(kind, p, access?.operationalRoles);
             if (chips.length === 0) return <EmployeeRolePill role={p.vendorRole} />;
             return chips.map((role) => (
               <EmployeeRolePill
@@ -582,6 +586,98 @@ export default function FieldEmployees() {
     </TableRow>
     );
   };
+
+  const staffingCard = (vendorId && (isVendor || canManageSubcontractors) && <StaffingHostCard key={staffScope} title="Staffing" headerActions={<BulkLoginUploadDialog visible={(isAdmin || isVendor) && !isPartner} miniButton />} panels={[
+        ...(canManageSubcontractors ? [{ id: "hours", label: "Subcontractor hours", content: <ManagedSubcontractorHoursPanel vendorId={vendorId} companies={hoursCompanies.data?.items ?? []} start={hoursRange.start} end={hoursRange.end} /> }] : []),
+        { id: "subscriptions", label: "Subscriptions", content: <Subscriptions /> },
+        { id: "groups", label: "Manage groups", content: <CollaborationWorkspace groupsEmbedded /> },
+        ...(canManageAdminTeam ? [{ id: "finance", label: "Finance role assignments", content: <FinanceRoleAssignments alphabetizeRoles /> }] : []),
+        { id: "roles", label: "Define roles", content: <DefineStaffRoles vendorId={vendorId} operations={companyOperations?.categories ?? []} logoSrc={vendorData?.logoSquareUrl || vendorData?.logoUrl || undefined} companyName={vendorData?.name} /> },
+      ] satisfies StaffingHostPanel[]}>
+      <div className="vendor-staffing-categories">
+      {/* Hide the Members card unless the viewer is a system admin or
+          has an admin-role membership in THIS vendor — mirrors the
+          backend authz so non-admin org members don't see a card that
+          would 403 on every action. */}
+      {isVendor && canManageAdminTeam && <section className="vendor-staffing-category">
+        <CardHeader className="flex flex-row items-center justify-between" style={{ display: "flex", flexDirection: "row", flexWrap: "nowrap", alignItems: "center", justifyContent: "space-between" }} onClick={() => toggleWorkforceGroup("admin")}>
+          <div data-slot="card-title" className="app-card-heading text-[17px] font-semibold leading-none tracking-tight [&>svg]:w-5 [&>svg]:h-5 [&>svg]:shrink-0 [&>svg]:self-start [&>svg]:card-icon-drop-shadow"><UserCheck style={{ color: "var(--brand-primary)" }} />Administrative Team <span>({staffingAdminPeople.length})</span></div>
+          <SiteComMiniButton icon={<Plus aria-hidden="true" />} aria-label="add team member" title="add team member" data-testid="button-add-vendor-member" data-askv-action="activate" data-askv-saves="false" onClick={event => { event.stopPropagation(); addStaff("Office Staff", "Team Member"); }} />
+        </CardHeader>
+        {expandedWorkforceGroups.admin && <CardContent className="p-0">
+          <StaffingSummaryList emptyText="No administrative team members added yet" people={staffingAdminPeople.map(person => ({
+            id: person.id, name: `${person.firstName} ${person.lastName}`, email: person.email, phone: person.phone,
+            role: siteSecurityRoleLabel(person.jobTitle || "Team Member"), onOpen: () => openStaffProfile(person),
+            enrollment: <StaffEnrollmentControl vendorId={vendorId} personKey={`person:${person.id}`} name={`${person.firstName} ${person.lastName}`} email={person.email} canManage={isVendor} />,
+            remove: staffingRemoveControl(person, contactIds.has(person.id) ? "contact" : "employee"),
+          }))} />
+        </CardContent>}
+      </section>}
+
+
+      {isVendor && <section className="vendor-staffing-category">
+        <CardHeader className="flex flex-row items-center justify-between" style={{ display: "flex", flexDirection: "row", flexWrap: "nowrap", alignItems: "center", justifyContent: "space-between" }} onClick={() => toggleWorkforceGroup("staff")}>
+          <div data-slot="card-title" className="app-card-heading text-[17px] font-semibold leading-none tracking-tight [&>svg]:w-5 [&>svg]:h-5 [&>svg]:shrink-0 [&>svg]:self-start [&>svg]:card-icon-drop-shadow"><UserCheck style={{ color: "var(--brand-primary)" }} />Staff Positions <span>({staffingOfficePeople.length})</span></div>
+          <SiteComMiniButton icon={<Plus aria-hidden="true" />} aria-label="add office staff" title="add office staff" data-testid="button-add-contact" data-askv-action="activate" data-askv-saves="false" onClick={event => { event.stopPropagation(); addStaff("Office Staff"); }} />
+        </CardHeader>
+        {expandedWorkforceGroups.staff && <CardContent className="p-0">
+          <StaffingSummaryList emptyText="No office staff added yet" people={staffingOfficePeople.map(person => ({
+            id: person.id, name: `${person.firstName} ${person.lastName}`, email: person.email, phone: person.phone,
+            role: siteSecurityRoleLabel(person.jobTitle || "Office Staff"), onOpen: () => { if (isVendor) openStaffProfile(person); },
+            enrollment: <StaffEnrollmentControl vendorId={vendorId} personKey={`person:${person.id}`} name={`${person.firstName} ${person.lastName}`} email={person.email} canManage={isVendor} />,
+            remove: staffingRemoveControl(person, "contact"),
+          }))} />
+        </CardContent>}
+      </section>}
+
+      {isVendor && staffingCategories.map(group => <section className="vendor-staffing-category" key={group.key} data-testid={`workforce-card-${group.key}`}>
+        <CardHeader className="flex flex-row items-center justify-between" style={{ display: "flex", flexDirection: "row", flexWrap: "nowrap", alignItems: "center", justifyContent: "space-between" }} onClick={() => toggleWorkforceGroup(group.key)}>
+          <div data-slot="card-title" className="app-card-heading text-[17px] font-semibold leading-none tracking-tight [&>svg]:w-5 [&>svg]:h-5 [&>svg]:shrink-0 [&>svg]:self-start [&>svg]:card-icon-drop-shadow"><UserCheck style={{ color: "var(--brand-primary)" }} />{group.title} <span>({group.people.length})</span></div>
+          <SiteComMiniButton icon={<Plus aria-hidden="true" />} aria-label={group.key === "field" ? "add field worker" : `add ${group.title.toLowerCase()}`} title={group.key === "field" ? "add field worker" : `add ${group.title.toLowerCase()}`} data-testid={`button-add-${group.key}-employee`} data-askv-action="activate" data-askv-saves="false" onClick={event => { event.stopPropagation(); addStaff(group.category === "gate" ? "Gatekeeper" : "Field Employee", group.entryRole); }} />
+        </CardHeader>
+        {expandedWorkforceGroups[group.key] && <CardContent className="p-0">
+          <StaffingSummaryList showEmptyColumns={group.key === "gate_supervisor"} emptyText={`No ${group.title.toLowerCase()} yet`} people={group.people.map(person => ({
+            id: person.id, name: `${person.firstName} ${person.lastName}`, email: person.email, phone: person.phone,
+            role: siteSecurityRoleLabel(person.jobTitle || group.entryRole),
+            onOpen: () => openStaffProfile(person),
+            enrollment: <StaffEnrollmentControl vendorId={vendorId} personKey={`person:${person.id}`} name={`${person.firstName} ${person.lastName}`} email={person.email} />,
+            remove: staffingRemoveControl(person, contactIds.has(person.id) ? "contact" : "employee"),
+          }))} />
+        </CardContent>}
+      </section>)}
+      {canManageSubcontractors && !guidedEmployeeRequested && <section className="vendor-staffing-category" data-testid="managed-subcontractor-employees-section">
+        <CardHeader className="flex flex-row items-center justify-between" style={{ display: "flex", flexDirection: "row", flexWrap: "nowrap", alignItems: "center", justifyContent: "space-between" }} onClick={() => toggleWorkforceGroup("vendor_managed")}>
+          <div data-slot="card-title" className="app-card-heading text-[17px] font-semibold leading-none tracking-tight [&>svg]:w-5 [&>svg]:h-5 [&>svg]:shrink-0 [&>svg]:self-start [&>svg]:card-icon-drop-shadow"><UserCheck style={{ color: "var(--brand-primary)" }} />Vendor Managed <span>({vendorManagedPeople.length})</span></div>
+          <SiteComMiniButton icon={<Plus aria-hidden="true" />} aria-label="add vendor managed" title="add vendor managed" data-askv-action="activate" data-askv-saves="false" onClick={event => { event.stopPropagation(); setContractorCompanyName(""); setContractorCompanyOpen(true); }} />
+        </CardHeader>
+        {expandedWorkforceGroups.vendor_managed && <CardContent className="p-0">
+          {managedContractors.isLoading ? <p className="py-2">Loading contractors…</p> : managedContractors.isError ? <p role="alert" className="py-2">Unable to load contractors.</p> : <StaffingSummaryList emptyText="No contracted employees added yet" people={vendorManagedPeople.map(worker => ({
+            id: worker.id, name: worker.name, email: worker.email.endsWith("@unenrolled.invalid") ? "" : worker.email, phone: worker.phone,
+            role: worker.role === "gate_supervisor" ? "Site Security Supervisor" : "Site Security",
+            onOpen: () => undefined,
+            enrollment: <StaffEnrollmentControl vendorId={vendorId} personKey={`worker:${worker.id}`} name={worker.name} email={worker.email} />,
+            remove: <AlertDialog><AlertDialogTrigger asChild><RemovePill aria-label={`Remove ${worker.name}`} /></AlertDialogTrigger><AlertDialogContent><AlertDialogHeader><AlertDialogTitle>Remove {worker.name}?</AlertDialogTitle><AlertDialogDescription>This ends their staffing relationship with your company and revokes its gate access. Their historical records and login for other companies are retained.</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel>Cancel</AlertDialogCancel><AlertDialogAction onClick={() => { const company = (managedContractors.data?.items ?? []).find(item => item.workers.some(person => person.id === worker.id)); if (!company) return; void fetch(`/api/vendors/${vendorId}/managed-subcontractors/${company.id}/workers/${worker.id}`, { method: "PATCH", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ status: "terminated" }) }).then(() => queryClient.invalidateQueries({ queryKey: ["vendor-managed-subcontractors", vendorId] })); }}>Remove</AlertDialogAction></AlertDialogFooter></AlertDialogContent></AlertDialog>,
+          }))} />}
+        </CardContent>}
+      </section>}
+      <Dialog open={contractorCompanyOpen} onOpenChange={setContractorCompanyOpen}>
+        <DialogContent>
+          <DialogHeader><DialogTitle>Add Contractor</DialogTitle></DialogHeader>
+          <form className="space-y-3" onSubmit={event => { event.preventDefault(); if (!vendorId || !contractorCompanyName.trim()) return; void fetch(`/api/vendors/${vendorId}/managed-subcontractors`, { method: "POST", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: contractorCompanyName.trim() }) }).then(async response => { const data = await response.json(); if (!response.ok) throw new Error(data.error ?? "Unable to save contractor"); setContractorCompanyOpen(false); setContractorCompanyName(""); await queryClient.invalidateQueries({ queryKey: ["vendor-managed-subcontractors", vendorId] }); }).catch(error => toast({ title: error instanceof Error ? error.message : "Unable to save contractor", variant: "destructive" })); }}>
+            <Label htmlFor="managed-company-name">Company name</Label>
+            <Input id="managed-company-name" required maxLength={200} value={contractorCompanyName} onChange={event => setContractorCompanyName(event.target.value)} />
+            <button type="submit" className="vendor-mini-card-button">Add Contractor</button>
+          </form>
+        </DialogContent>
+      </Dialog>
+      </div>
+      </StaffingHostCard>);
+  const staffProfileDialog = (staffCompanyId && <StaffProfileDialog key={staffScope} open={staffOpen && (!isVendor || staffCompanyId === vendorId)} onOpenChange={open=>{setStaffOpen(open);if(!open){setStaffNextSiteId(undefined);setGuidedStaff(false);}}} vendorId={staffCompanyId} person={staffTarget} defaultSiteId={staffNextSiteId} defaultType={staffDefaultType} defaultRole={staffDefaultRole} operationCategories={companyOperations?.categories} canVerify={canVerifyCerts} nextSteps={guidedStaff && helperSite && nextSteps?.selected?.id === "first-watch" && nextSteps.selected.action?.href.startsWith("/field-employees") ? { siteName: helperSite.name, onReturn: () => nextSteps?.show() } : undefined} onSaved={profile => {
+        if (!guidedStaff || staffScopeRef.current !== staffScope) return;
+        const saved: SavedNextStepsWorker = { kind: "direct", vendorPeopleId: profile.id, userId: profile.userId, name: `${profile.firstName} ${profile.lastName}` };
+        setSavedHelperWorker(saved); nextSteps?.workerSaved(saved);
+      }} />);
+  if (staffingOnly) return <div className="employees-page current-theme-legacy" style={{ width: "100%" }}><div className="employees-page-staffing">{staffingCard}</div>{staffProfileDialog}</div>;
 
   return (
     <div className="employees-page current-theme-legacy" data-testid="field-employees-page">
@@ -610,7 +706,7 @@ export default function FieldEmployees() {
               </Select>
             </div>
           )}
-        <BulkLoginUploadDialog visible={(isAdmin || isVendor) && !isPartner} />
+        <BulkLoginUploadDialog visible={isAdmin && !isVendor && !canManageSubcontractors && !isPartner} />
         </div>
       </header>
 
@@ -724,95 +820,7 @@ export default function FieldEmployees() {
         </Card>
       ) : isVendor && vendorId ? (
         <div className="employees-page-staffing">
-      {(isVendor || canManageSubcontractors) && <StaffingHostCard key={staffScope} title={`${vendorData?.name ?? "Company"} Staffing`} panels={[
-        ...(canManageSubcontractors ? [{ id: "hours", label: "Subcontractor hours", content: <ManagedSubcontractorHoursPanel vendorId={vendorId} companies={hoursCompanies.data?.items ?? []} start={hoursRange.start} end={hoursRange.end} /> }] : []),
-        { id: "subscriptions", label: "Subscriptions", content: <Subscriptions /> },
-        { id: "groups", label: "Manage groups", content: <CollaborationWorkspace groupsEmbedded /> },
-        ...(canManageAdminTeam ? [{ id: "finance", label: "Finance role assignments", content: <FinanceRoleAssignments alphabetizeRoles /> }] : []),
-        { id: "roles", label: "Define roles", content: <DefineStaffRoles vendorId={vendorId} operations={companyOperations?.categories ?? []} logoSrc={vendorData?.logoSquareUrl || vendorData?.logoUrl || undefined} companyName={vendorData?.name} /> },
-      ] satisfies StaffingHostPanel[]}>
-      <div className="vendor-staffing-categories">
-      {/* Hide the Members card unless the viewer is a system admin or
-          has an admin-role membership in THIS vendor — mirrors the
-          backend authz so non-admin org members don't see a card that
-          would 403 on every action. */}
-      {isVendor && canManageAdminTeam && <section className="vendor-staffing-category">
-        <CardHeader className="flex flex-row items-center justify-between" style={{ display: "flex", flexDirection: "row", flexWrap: "nowrap", alignItems: "center", justifyContent: "space-between" }} onClick={() => toggleWorkforceGroup("admin")}>
-          <div data-slot="card-title" className="app-card-heading text-[17px] font-semibold leading-none tracking-tight [&>svg]:w-5 [&>svg]:h-5 [&>svg]:shrink-0 [&>svg]:self-start [&>svg]:card-icon-drop-shadow"><UserCheck style={{ color: "var(--brand-primary)" }} />Administrative Team</div>
-          ({staffingAdminPeople.length})
-          <SiteComMiniButton icon={<Plus aria-hidden="true" />} aria-label="add team member" title="add team member" data-testid="button-add-vendor-member" data-askv-action="activate" data-askv-saves="false" onClick={event => { event.stopPropagation(); addStaff("Office Staff", "Team Member"); }} />
-        </CardHeader>
-        {expandedWorkforceGroups.admin && <CardContent className="p-0">
-          <StaffingSummaryList emptyText="No administrative team members added yet" people={staffingAdminPeople.map(person => ({
-            id: person.id, name: `${person.firstName} ${person.lastName}`, email: person.email, phone: person.phone,
-            role: siteSecurityRoleLabel(person.jobTitle || "Team Member"), onOpen: () => openStaffProfile(person),
-            enrollment: <StaffEnrollmentControl vendorId={vendorId} personKey={`person:${person.id}`} name={`${person.firstName} ${person.lastName}`} email={person.email} canManage={isVendor} />,
-            remove: staffingRemoveControl(person, contactIds.has(person.id) ? "contact" : "employee"),
-          }))} />
-        </CardContent>}
-      </section>}
 
-
-      {isVendor && <section className="vendor-staffing-category">
-        <CardHeader className="flex flex-row items-center justify-between" style={{ display: "flex", flexDirection: "row", flexWrap: "nowrap", alignItems: "center", justifyContent: "space-between" }} onClick={() => toggleWorkforceGroup("staff")}>
-          <div data-slot="card-title" className="app-card-heading text-[17px] font-semibold leading-none tracking-tight [&>svg]:w-5 [&>svg]:h-5 [&>svg]:shrink-0 [&>svg]:self-start [&>svg]:card-icon-drop-shadow"><UserCheck style={{ color: "var(--brand-primary)" }} />Staff Positions</div>
-          ({staffingOfficePeople.length})
-          <SiteComMiniButton icon={<Plus aria-hidden="true" />} aria-label="add office staff" title="add office staff" data-testid="button-add-contact" data-askv-action="activate" data-askv-saves="false" onClick={event => { event.stopPropagation(); addStaff("Office Staff"); }} />
-        </CardHeader>
-        {expandedWorkforceGroups.staff && <CardContent className="p-0">
-          <StaffingSummaryList emptyText="No office staff added yet" people={staffingOfficePeople.map(person => ({
-            id: person.id, name: `${person.firstName} ${person.lastName}`, email: person.email, phone: person.phone,
-            role: siteSecurityRoleLabel(person.jobTitle || "Office Staff"), onOpen: () => { if (isVendor) openStaffProfile(person); },
-            enrollment: <StaffEnrollmentControl vendorId={vendorId} personKey={`person:${person.id}`} name={`${person.firstName} ${person.lastName}`} email={person.email} canManage={isVendor} />,
-            remove: staffingRemoveControl(person, "contact"),
-          }))} />
-        </CardContent>}
-      </section>}
-
-      {isVendor && staffingCategories.map(group => <section className="vendor-staffing-category" key={group.key} data-testid={`workforce-card-${group.key}`}>
-        <CardHeader className="flex flex-row items-center justify-between" style={{ display: "flex", flexDirection: "row", flexWrap: "nowrap", alignItems: "center", justifyContent: "space-between" }} onClick={() => toggleWorkforceGroup(group.key)}>
-          <div data-slot="card-title" className="app-card-heading text-[17px] font-semibold leading-none tracking-tight [&>svg]:w-5 [&>svg]:h-5 [&>svg]:shrink-0 [&>svg]:self-start [&>svg]:card-icon-drop-shadow"><UserCheck style={{ color: "var(--brand-primary)" }} />{group.title}</div>
-          ({group.people.length})
-          <SiteComMiniButton icon={<Plus aria-hidden="true" />} aria-label={group.key === "field" ? "add field worker" : `add ${group.title.toLowerCase()}`} title={group.key === "field" ? "add field worker" : `add ${group.title.toLowerCase()}`} data-testid={`button-add-${group.key}-employee`} data-askv-action="activate" data-askv-saves="false" onClick={event => { event.stopPropagation(); addStaff(group.category === "gate" ? "Gatekeeper" : "Field Employee", group.entryRole); }} />
-        </CardHeader>
-        {expandedWorkforceGroups[group.key] && <CardContent className="p-0">
-          <StaffingSummaryList showEmptyColumns={group.key === "gate_supervisor"} emptyText={`No ${group.title.toLowerCase()} yet`} people={group.people.map(person => ({
-            id: person.id, name: `${person.firstName} ${person.lastName}`, email: person.email, phone: person.phone,
-            role: siteSecurityRoleLabel(person.jobTitle || group.entryRole),
-            onOpen: () => openStaffProfile(person),
-            enrollment: <StaffEnrollmentControl vendorId={vendorId} personKey={`person:${person.id}`} name={`${person.firstName} ${person.lastName}`} email={person.email} />,
-            remove: staffingRemoveControl(person, contactIds.has(person.id) ? "contact" : "employee"),
-          }))} />
-        </CardContent>}
-      </section>)}
-      {canManageSubcontractors && !guidedEmployeeRequested && <section className="vendor-staffing-category" data-testid="managed-subcontractor-employees-section">
-        <CardHeader className="flex flex-row items-center justify-between" style={{ display: "flex", flexDirection: "row", flexWrap: "nowrap", alignItems: "center", justifyContent: "space-between" }} onClick={() => toggleWorkforceGroup("vendor_managed")}>
-          <div data-slot="card-title" className="app-card-heading text-[17px] font-semibold leading-none tracking-tight [&>svg]:w-5 [&>svg]:h-5 [&>svg]:shrink-0 [&>svg]:self-start [&>svg]:card-icon-drop-shadow"><UserCheck style={{ color: "var(--brand-primary)" }} />Vendor Managed</div>
-          ({vendorManagedPeople.length})
-          <SiteComMiniButton icon={<Plus aria-hidden="true" />} aria-label="add vendor managed" title="add vendor managed" data-askv-action="activate" data-askv-saves="false" onClick={event => { event.stopPropagation(); setContractorCompanyName(""); setContractorCompanyOpen(true); }} />
-        </CardHeader>
-        {expandedWorkforceGroups.vendor_managed && <CardContent className="p-0">
-          {managedContractors.isLoading ? <p className="py-2">Loading contractors…</p> : managedContractors.isError ? <p role="alert" className="py-2">Unable to load contractors.</p> : <StaffingSummaryList emptyText="No contracted employees added yet" people={vendorManagedPeople.map(worker => ({
-            id: worker.id, name: worker.name, email: worker.email.endsWith("@unenrolled.invalid") ? "" : worker.email, phone: worker.phone,
-            role: worker.role === "gate_supervisor" ? "Site Security Supervisor" : "Site Security",
-            onOpen: () => undefined,
-            enrollment: <StaffEnrollmentControl vendorId={vendorId} personKey={`worker:${worker.id}`} name={worker.name} email={worker.email} />,
-            remove: <AlertDialog><AlertDialogTrigger asChild><RemovePill aria-label={`Remove ${worker.name}`} /></AlertDialogTrigger><AlertDialogContent><AlertDialogHeader><AlertDialogTitle>Remove {worker.name}?</AlertDialogTitle><AlertDialogDescription>This ends their staffing relationship with your company and revokes its gate access. Their historical records and login for other companies are retained.</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel>Cancel</AlertDialogCancel><AlertDialogAction onClick={() => { const company = (managedContractors.data?.items ?? []).find(item => item.workers.some(person => person.id === worker.id)); if (!company) return; void fetch(`/api/vendors/${vendorId}/managed-subcontractors/${company.id}/workers/${worker.id}`, { method: "PATCH", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ status: "terminated" }) }).then(() => queryClient.invalidateQueries({ queryKey: ["vendor-managed-subcontractors", vendorId] })); }}>Remove</AlertDialogAction></AlertDialogFooter></AlertDialogContent></AlertDialog>,
-          }))} />}
-        </CardContent>}
-      </section>}
-      <Dialog open={contractorCompanyOpen} onOpenChange={setContractorCompanyOpen}>
-        <DialogContent>
-          <DialogHeader><DialogTitle>Add Contractor</DialogTitle></DialogHeader>
-          <form className="space-y-3" onSubmit={event => { event.preventDefault(); if (!vendorId || !contractorCompanyName.trim()) return; void fetch(`/api/vendors/${vendorId}/managed-subcontractors`, { method: "POST", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: contractorCompanyName.trim() }) }).then(async response => { const data = await response.json(); if (!response.ok) throw new Error(data.error ?? "Unable to save contractor"); setContractorCompanyOpen(false); setContractorCompanyName(""); await queryClient.invalidateQueries({ queryKey: ["vendor-managed-subcontractors", vendorId] }); }).catch(error => toast({ title: error instanceof Error ? error.message : "Unable to save contractor", variant: "destructive" })); }}>
-            <Label htmlFor="managed-company-name">Company name</Label>
-            <Input id="managed-company-name" required maxLength={200} value={contractorCompanyName} onChange={event => setContractorCompanyName(event.target.value)} />
-            <button type="submit" className="vendor-mini-card-button">Add Contractor</button>
-          </form>
-        </DialogContent>
-      </Dialog>
-      </div>
-      </StaffingHostCard>}
       {isVendor && operationsError && <p role="alert">Unable to load workforce cards. Please refresh the page.</p>}
 
         </div>
@@ -941,11 +949,7 @@ export default function FieldEmployees() {
         </Dialog>
       )}
 
-      {staffCompanyId && <StaffProfileDialog key={staffScope} open={staffOpen && (!isVendor || staffCompanyId === vendorId)} onOpenChange={open=>{setStaffOpen(open);if(!open){setStaffNextSiteId(undefined);setGuidedStaff(false);}}} vendorId={staffCompanyId} person={staffTarget} defaultSiteId={staffNextSiteId} defaultType={staffDefaultType} defaultRole={staffDefaultRole} operationCategories={companyOperations?.categories} canVerify={canVerifyCerts} nextSteps={guidedStaff && helperSite && nextSteps?.selected?.id === "first-watch" && nextSteps.selected.action?.href.startsWith("/field-employees") ? { siteName: helperSite.name, onReturn: () => nextSteps?.show() } : undefined} onSaved={profile => {
-        if (!guidedStaff || staffScopeRef.current !== staffScope) return;
-        const saved: SavedNextStepsWorker = { kind: "direct", vendorPeopleId: profile.id, userId: profile.userId, name: `${profile.firstName} ${profile.lastName}` };
-        setSavedHelperWorker(saved); nextSteps?.workerSaved(saved);
-      }} />}
+      {staffProfileDialog}
     </div>
   );
 }

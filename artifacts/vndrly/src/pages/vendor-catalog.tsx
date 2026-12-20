@@ -1,8 +1,9 @@
 import "@/components/modal-consumer-layouts.css";
 import PageBackButton from "@/components/page-back-button";
 import "./vendor-catalog.css";
+import "@/components/sitecom-surface.css";
 import { CardHeading } from "@/components/ui/card-heading";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { useTranslation } from "react-i18next";
 import { translateApiError } from "@/lib/api-error";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -14,7 +15,7 @@ import {
   useGetVendor,
   getGetVendorQueryKey,
 } from "@workspace/api-client-react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
@@ -36,10 +37,9 @@ import { WorkHubMiniCardButton } from "@/components/work-hub/chrome";
 import GreyButton from "@/components/grey-button";
 import AfePill from "@/components/afe-pill";
 import { useAuth } from "@/hooks/use-auth";
+import { useBrand } from "@/hooks/use-brand";
 import { useToast } from "@/hooks/use-toast";
-import VendorCapabilityEditor from "@/components/service-marketplace/VendorCapabilityEditor";
-import PartnerCatalogImport from "@/components/service-marketplace/PartnerCatalogImport";
-import VendorJobOfferInbox from "@/components/service-marketplace/VendorJobOfferInbox";
+import ServiceAreaEditor, { type ServiceAreaDraft } from "@/components/service-marketplace/ServiceAreaEditor";
 import VendorServicesAndPricingCard from "@/components/vendor-services-pricing-card";
 
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
@@ -94,7 +94,7 @@ function rowToDraft(wt: WorkTypeRow): PricingDraft {
     selected: wt.selected,
     unitPrice: wt.unitPrice ?? "",
     unit: (wt.unit ?? "") as Unit | "",
-    currency: wt.currency ?? "USD",
+    currency: "USD",
     notes: wt.notes ?? "",
   };
 }
@@ -109,8 +109,23 @@ function draftsEqual(a: PricingDraft, b: PricingDraft): boolean {
   );
 }
 
-export default function VendorCatalog() {
+export default function VendorCatalog() { return <ServiceCatalogWorkspace />; }
+
+export function VendorServiceCatalogCard() { return <div className="current-theme-page current-theme-legacy"><ServiceCatalogWorkspace embedded /></div>; }
+
+function ServiceCatalogWorkspace({ embedded = false }: { embedded?: boolean }) {
   const { user } = useAuth();
+  useEffect(() => {
+    if (!embedded) return;
+    const followLink = () => {
+      if (window.location.hash === "#service-catalog-finder") document.getElementById("service-catalog-finder")?.scrollIntoView({ block: "start" });
+    };
+    followLink();
+    window.addEventListener("hashchange", followLink);
+    return () => window.removeEventListener("hashchange", followLink);
+  }, [embedded]);
+  const brand = useBrand();
+  const menuBrandStyle = { "--brand-primary": brand.primary } as CSSProperties;
   const { t } = useTranslation();
   const { toast } = useToast();
   const qc = useQueryClient();
@@ -155,27 +170,23 @@ export default function VendorCatalog() {
     },
   });
 
-  // Group bulk items by workTypeId, dedupe AFE values per work type
-  // (the same AFE may appear at multiple sites), and remember whether
-  // there are sites without an AFE so the row UI can decide whether
-  // to surface the "+N more" affordance even when ≤ 3 unique AFEs are
-  // shown inline.
+  // Count distinct sites per service, independently of shared/missing AFEs
+  // and multiple assignments at the same site.
   const afesByWorkType = useMemo(() => {
     const m = new Map<
       number,
       {
         uniqueAfes: { afe: string; siteNames: string[] }[];
-        totalSites: number;
-        sitesWithoutAfe: number;
+        siteIds: Set<number>;
       }
     >();
     for (const it of bulkAfes?.items ?? []) {
       let entry = m.get(it.workTypeId);
       if (!entry) {
-        entry = { uniqueAfes: [], totalSites: 0, sitesWithoutAfe: 0 };
+        entry = { uniqueAfes: [], siteIds: new Set() };
         m.set(it.workTypeId, entry);
       }
-      entry.totalSites += 1;
+      entry.siteIds.add(it.siteLocationId);
       if (it.afe) {
         let group = entry.uniqueAfes.find((g) => g.afe === it.afe);
         if (!group) {
@@ -183,8 +194,6 @@ export default function VendorCatalog() {
           entry.uniqueAfes.push(group);
         }
         group.siteNames.push(it.siteName);
-      } else {
-        entry.sitesWithoutAfe += 1;
       }
     }
     return m;
@@ -225,6 +234,17 @@ export default function VendorCatalog() {
     };
   })();
   const [search, setSearch] = useState<string>(initialFilters.q);
+  const finderScrollRef = useRef<HTMLDivElement>(null);
+  const coverageDrafts = useRef(new Map<string, ServiceAreaDraft>());
+  const [summaryEditId, setSummaryEditId] = useState<number | null>(null);
+  useEffect(() => {
+    if (summaryEditId === null) return;
+    const row = finderScrollRef.current?.querySelector<HTMLElement>(`[data-testid="work-type-row-${summaryEditId}"]`);
+    if (!row) return;
+    row.scrollIntoView({ block: "nearest" });
+    row.querySelector<HTMLInputElement>(`[data-testid="input-price-${summaryEditId}"]`)?.focus({ preventScroll: true });
+    setSummaryEditId(null);
+  }, [summaryEditId, search]);
   const [partnerFilter, setPartnerFilter] = useState<string>(
     initialFilters.partner,
   );
@@ -388,7 +408,7 @@ export default function VendorCatalog() {
           workTypeId: Number(id),
           unitPrice: d.unitPrice.trim() === "" ? null : d.unitPrice.trim(),
           unit: d.unit === "" ? null : d.unit,
-          currency: d.currency.trim() || "USD",
+          currency: "USD",
           notes: d.notes.trim() === "" ? null : d.notes.trim(),
         }));
       return jsonFetch<{
@@ -403,6 +423,7 @@ export default function VendorCatalog() {
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey });
+      void qc.invalidateQueries({ queryKey: ["vendor-services-pricing", vendorId] });
       void qc.invalidateQueries({ queryKey: ["account-next-steps"] });
       toast({ title: t("vendorCatalog.savedToast") });
     },
@@ -424,19 +445,14 @@ export default function VendorCatalog() {
   }
 
   return (
-    <div className="container max-w-3xl py-8 space-y-4" data-testid="page-vendor-catalog">
-      <div className="vendor-catalog-heading flex items-center gap-4">
+    <div className={embedded ? "current-theme-legacy" : "container max-w-3xl py-8 space-y-4"} data-testid="page-vendor-catalog">
+      {!embedded && <div className="vendor-catalog-heading flex items-center gap-4">
         <PageBackButton fallbackHref="/" />
         <h1 className="text-2xl font-semibold flex items-center gap-2" data-testid="text-page-title">
           <ShoppingCart className="w-6 h-6" style={{ color: "var(--brand-primary)" }} />
           {t("vendorCatalog.pageTitle", { defaultValue: "Services & Rates Catalog" })}
         </h1>
-      </div>
-      <VendorServicesAndPricingCard vendorId={vendorId} />
-      {import.meta.env.VITE_SEMANTIC_SERVICE_MARKETPLACE_ENABLED === "true" &&
-        (user?.role === "admin" || user?.availableMemberships?.some(membership =>
-          membership.id === user.activeMembershipId && membership.orgType === "vendor" && membership.orgId === vendorId && membership.role === "admin")) &&
-        <div key={vendorId} className="space-y-4"><VendorJobOfferInbox vendorId={vendorId} /><PartnerCatalogImport vendorId={vendorId} /><VendorCapabilityEditor vendorId={vendorId} /></div>}
+      </div>}
       {missingPriceCount > 0 ? (
         <p
           className="text-sm text-amber-900 bg-amber-50 border border-amber-200 rounded-lg px-4 py-3"
@@ -448,7 +464,7 @@ export default function VendorCatalog() {
           </span>
         </p>
       ) : null}
-      <Card id="service-catalog-finder">
+      {(embedded || user?.role !== "vendor") && <Card id="service-catalog-finder">
         <CardHeader>
           <CardHeading icon={<Search aria-hidden="true" />}>
             {t("vendorCatalog.finderTitle")}
@@ -456,8 +472,6 @@ export default function VendorCatalog() {
           <p className="text-xs text-muted-foreground">
             {t("vendorCatalog.subtitle")}
           </p>
-        </CardHeader>
-        <CardContent className="space-y-6">
           <div
             className="flex flex-col sm:flex-row gap-2"
             data-testid="vendor-catalog-filters"
@@ -485,7 +499,7 @@ export default function VendorCatalog() {
                   placeholder={t("vendorCatalog.partnerFilterPlaceholder")}
                 />
               </SelectTrigger>
-              <SelectContent>
+              <SelectContent className="sitecom-exact-width-menu vendor-catalog-menu" style={menuBrandStyle} align="start" collisionPadding={8}>
                 <SelectItem value="__all__">
                   {t("vendorCatalog.allPartners")}
                 </SelectItem>
@@ -497,7 +511,8 @@ export default function VendorCatalog() {
               </SelectContent>
             </Select>
           </div>
-
+        </CardHeader>
+        <CardContent ref={finderScrollRef} className="catalog-finder-scroll overflow-y-auto space-y-6">
           {isLoading ? (
             <div className="space-y-3">
               {[1, 2, 3].map((i) => (
@@ -621,9 +636,8 @@ export default function VendorCatalog() {
                     const id = `wt-${wt.id}`;
                     const afeInfo = afesByWorkType.get(wt.id);
                     const uniqueAfes = afeInfo?.uniqueAfes ?? [];
-                    const sitesWithoutAfe = afeInfo?.sitesWithoutAfe ?? 0;
                     const inlineAfes = uniqueAfes.slice(0, 3);
-                    const overflowCount = Math.max(uniqueAfes.length - inlineAfes.length, 0) + sitesWithoutAfe;
+                    const siteCount = afeInfo?.siteIds.size ?? 0;
                     return (
                       <div
                         key={wt.id}
@@ -642,6 +656,7 @@ export default function VendorCatalog() {
                             className="mt-1 border-[var(--brand-primary)] data-[state=checked]:bg-[var(--brand-primary)] data-[state=checked]:border-[var(--brand-primary)] data-[state=checked]:text-white"
                           />
                           <div className="flex-1 min-w-0 space-y-1">
+                            <div className="catalog-service-title-row">
                             <button
                               type="button"
                               onClick={() => setAfeModalWorkType(wt)}
@@ -658,12 +673,20 @@ export default function VendorCatalog() {
                               </span>
                             </button>
                             {partnerFilter === "__all__" && <p className="text-xs text-muted-foreground">{wt.partnerName}</p>}
+                            {siteCount > 0 && !isLoadingBulkAfes ? (
+                              <button type="button" onClick={() => setAfeModalWorkType(wt)}
+                                className="catalog-service-more text-muted-foreground hover:underline"
+                                data-testid={`button-afe-more-${wt.id}`} title={t("vendorCatalog.openAfeModal")}>
+                                {t("vendorCatalog.moreAfes", { count: siteCount })}
+                              </button>
+                            ) : null}
+                            </div>
                             {isLoadingBulkAfes ? (
                               <Skeleton
                                 className="h-5 w-32"
                                 data-testid={`afe-pills-loading-${wt.id}`}
                               />
-                            ) : inlineAfes.length > 0 || overflowCount > 0 ? (
+                            ) : inlineAfes.length > 0 ? (
                               <div className="flex flex-wrap items-center gap-1.5" data-testid={`afe-pills-${wt.id}`}>
                                 {inlineAfes.map(({ afe, siteNames }) => {
                                   const count = siteNames.length;
@@ -677,13 +700,6 @@ export default function VendorCatalog() {
                                     </AfePill>
                                   );
                                 })}
-                                {overflowCount > 0 ? (
-                                  <button type="button" onClick={() => setAfeModalWorkType(wt)}
-                                    className="text-[11px] font-medium text-muted-foreground hover:text-foreground hover:underline focus:outline-none focus:underline px-1"
-                                    data-testid={`button-afe-more-${wt.id}`} title={t("vendorCatalog.openAfeModal")}>
-                                    {t("vendorCatalog.moreAfes", { count: overflowCount })}
-                                  </button>
-                                ) : null}
                               </div>
                             ) : null}
                           </div>
@@ -741,7 +757,7 @@ export default function VendorCatalog() {
                                     placeholder={t("vendorCatalog.unitLabel")}
                                   />
                                 </SelectTrigger>
-                                <SelectContent>
+                                <SelectContent className="sitecom-exact-width-menu vendor-catalog-menu" style={menuBrandStyle} align="start" collisionPadding={8}>
                                   <SelectItem value="__none__">—</SelectItem>
                                   {UNIT_OPTIONS.map((u) => (
                                     <SelectItem key={u} value={u}>
@@ -750,24 +766,6 @@ export default function VendorCatalog() {
                                   ))}
                                 </SelectContent>
                               </Select>
-                            </label>
-                            <label className="text-xs space-y-1">
-                              <span className="text-muted-foreground">
-                                {t("vendorCatalog.currencyLabel")}
-                              </span>
-                              <Input
-                                value={draft.currency}
-                                onChange={(e) =>
-                                  setDraft(wt.id, {
-                                    currency: e.target.value
-                                      .toUpperCase()
-                                      .slice(0, 3),
-                                  })
-                                }
-                                maxLength={3}
-                                className="bg-white"
-                                data-testid={`input-currency-${wt.id}`}
-                              />
                             </label>
                             <label className="text-xs space-y-1 sm:col-span-3">
                               <span className="text-muted-foreground">
@@ -797,7 +795,8 @@ export default function VendorCatalog() {
             </>
           )}
 
-          <div className="vwin-catalog-footer flex items-center justify-end gap-2 pt-2 border-t">
+        </CardContent>
+          <CardFooter className="vwin-catalog-footer flex items-center justify-end gap-2 pt-2 border-t">
             <span
               className="text-xs text-muted-foreground mr-auto"
               data-testid="text-selected-count"
@@ -830,9 +829,17 @@ export default function VendorCatalog() {
                 {t("vendorCatalog.save")}
               </WorkHubMiniCardButton>
             )}
-          </div>
-        </CardContent>
-      </Card>
+          </CardFooter>
+          {import.meta.env.VITE_SEMANTIC_SERVICE_MARKETPLACE_ENABLED === "true" &&
+            (user?.role === "admin" || user?.availableMemberships?.some(membership =>
+              membership.orgType === "vendor" && membership.orgId === vendorId && membership.role === "admin")) &&
+            <div className="catalog-service-area-footer"><ServiceAreaEditor key={vendorId} vendorId={vendorId} draftCache={coverageDrafts.current} companyControlsOnly /></div>}
+          <VendorServicesAndPricingCard vendorId={vendorId} summary onEditService={id => {
+            setSearch("");
+            setPartnerFilter("__all__");
+            setSummaryEditId(id);
+          }} />
+      </Card>}
 
       <VendorWorkTypeAfeModal
         vendorId={vendorId}
@@ -875,7 +882,7 @@ function VendorWorkTypeAfeModal({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent hideClose aria-describedby={undefined} data-testid="dialog-vendor-afe">
+      <DialogContent aria-describedby={undefined} data-testid="dialog-vendor-afe">
         <DialogHeader>
           <DialogTitle data-testid="text-vendor-afe-title">
             <ShieldCheck aria-hidden="true" />
@@ -897,7 +904,9 @@ function VendorWorkTypeAfeModal({
             >
               {t("vendorCatalog.afeModal.error")}
             </p>
-          ) : items.length === 0 ? null : (
+          ) : items.length === 0 ? (
+            <p className="text-sm text-muted-foreground" data-testid="state-vendor-afe-empty">{t("vendorCatalog.afeModal.empty")}</p>
+          ) : (
             <div className="rounded border divide-y">
               <div className="vendor-afe-row grid grid-cols-[1fr_auto] items-center gap-3 px-3 py-2 text-xs font-semibold text-muted-foreground uppercase tracking-wide">
                 <span>{t("vendorCatalog.afeModal.siteHeader")}</span>

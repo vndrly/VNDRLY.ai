@@ -32,7 +32,7 @@ export function TicketSubmittedProof({ history, onRevisionChange }: { history?: 
     <p className="text-sm">Submitted {new Date(packet.submittedAt).toLocaleString()} · Saved evidence for this revision. Only the latest revision ({history.revision}) can be reviewed.</p>
     {packet.job?.scope_snapshot?.scope && <p>{packet.job.scope_snapshot.scope}</p>}
     {packet.ticket.notes && <p className="whitespace-pre-wrap">{packet.ticket.notes}</p>}
-    <div className="overflow-x-auto"><table className="w-full text-sm"><thead><tr><th className="text-left">Service / charge</th><th>Quantity</th><th>Unit price</th></tr></thead>
+    <div className="app-scroll-table overflow-x-auto"><table className="w-full text-sm"><thead><tr><th className="text-left">Service / charge</th><th>Quantity</th><th>Unit price</th></tr></thead>
       <tbody>{packet.lineItems.map((line, index) => <tr key={line.id ?? index}><td>{line.description}</td><td className="text-center">{line.precise_quantity ?? line.quantity}</td><td className="text-center">{line.precise_unit_price ?? line.unit_price}</td></tr>)}</tbody></table></div>
     {packet.notes.map((note, index) => {
       const photo = typeof note.content === "string" && note.content.startsWith("[photo] ") ? note.content.slice(8).trim() : null;

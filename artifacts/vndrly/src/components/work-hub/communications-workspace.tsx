@@ -11,7 +11,7 @@ export function CommunicationsWorkspace({ dashboard = false, onUnreadTotalChange
   const { user } = useAuth();
   const scope = [user?.userId, user?.activeMembershipId, user?.vendorId, user?.partnerId].join(":");
   return <>
-    <CollaborationWorkspace key={scope} chat abovePanel={dashboard ? <><DashboardProfileCard embedded idPrefix="comms-" /><FilesAndNotes embedded /></> : undefined} dashboard={dashboard} onUnreadTotalChange={onUnreadTotalChange} callsList={user ? <WorkHubCalls listOnly /> : undefined}
+    <CollaborationWorkspace key={scope} chat profilePanel={dashboard ? <DashboardProfileCard embedded idPrefix="comms-" /> : undefined} libraryPanel={dashboard ? <FilesAndNotes embedded /> : undefined} dashboard={dashboard} onUnreadTotalChange={onUnreadTotalChange} callsList={user ? <WorkHubCalls listOnly /> : undefined}
       meetingsPanel={user ? <Suspense fallback={null}><MeetingsModule embedded /></Suspense> : undefined} />
   </>;
 }

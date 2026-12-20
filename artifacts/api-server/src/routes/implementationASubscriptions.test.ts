@@ -26,3 +26,18 @@ it("rejects a revoked or changed account before reading or saving", async () => 
   expect((await request(app).get("/implementation-a/subscriptions")).status).toBe(403);
   expect(mocks.list).not.toHaveBeenCalled();
 });
+it.each(["vendor", "partner"])("lets a validated platform admin explicitly choose a %s company", async orgType => {
+  mocks.validate.mockResolvedValue({ userId: 1, role: "admin", vendorId: null, partnerId: null });
+  expect((await request(app).get(`/implementation-a/subscriptions?orgType=${orgType}&orgId=22`)).status).toBe(200);
+  expect(mocks.list).toHaveBeenCalledWith(expect.objectContaining({ role: "admin", vendorId: orgType === "vendor" ? 22 : null, partnerId: orgType === "partner" ? 22 : null }));
+});
+it("rejects another company scope from a vendor account before reading or saving", async () => {
+  expect((await request(app).get("/implementation-a/subscriptions?orgType=vendor&orgId=999")).status).toBe(403);
+  expect(mocks.list).not.toHaveBeenCalled();
+  expect(mocks.save).not.toHaveBeenCalled();
+});
+it("validates the explicit admin company selection", async () => {
+  mocks.validate.mockResolvedValue({ userId: 1, role: "admin" });
+  expect((await request(app).get("/implementation-a/subscriptions?orgType=vendor&orgId=-1")).status).toBe(400);
+  expect(mocks.list).not.toHaveBeenCalled();
+});

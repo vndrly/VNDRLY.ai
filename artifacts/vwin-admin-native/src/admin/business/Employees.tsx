@@ -148,7 +148,7 @@ function Roster() {
       </Grid>
       <FinanceAssignments vendorId={vendorId} />
       <Card
-        title={`${roster.data?.vendor?.name || identity.orgName || "Company"} Staffing`}
+        title="Staffing"
         icon="user-check"
         testID="company-staffing"
       >

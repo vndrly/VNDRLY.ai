@@ -157,12 +157,13 @@ function Workflows({ page }: { page: "billing" | "payroll" }) {
   );
 }
 export function WorkHubFinance({ page }: { page: "billing" | "payroll" }) {
+  const { user } = useAuth();
   const { owner, query } = useFinance();
   const title = page === "billing" ? "Billing / Invoicing" : "Payroll";
-  if (!owner) return <p>Select a company to open {title}.</p>;
+  if (!owner && user?.role !== "admin") return <p>Select a company to open {title}.</p>;
   const data = query.data;
   return (
-    <div className="billing-payroll-page hub-compact-forms space-y-4">
+    <div className="current-theme-page current-theme-legacy billing-payroll-page hub-compact-forms space-y-4">
       <WorkHubPageHeading module="finance" title={title} backFallbackHref="/" />
       {data?.frappe && (
         <p className="finance-provider-notice">
@@ -172,7 +173,7 @@ export function WorkHubFinance({ page }: { page: "billing" | "payroll" }) {
       <Workflows page={page} />
       {query.error ? <p role="alert">{query.error.message}</p> : null}
       {page === "billing" ? <InvoicesPage embedded /> : <PayrollPage embedded />}
-      {owner.type === "vendor" && <AccountingConnections vendorId={owner.id} />}
+      {owner?.type === "vendor" && <AccountingConnections vendorId={owner.id} />}
     </div>
   );
 }
@@ -215,6 +216,7 @@ export function FinanceRoleAssignments({ alphabetizeRoles = false }: { alphabeti
           <span style={{ display: "flex", alignItems: "center", gap: 8 }}>
             <span style={{ flex: 1, minWidth: 0 }}>
               <BrandedSelect
+                aria-label="Company member"
                 value={userId}
                 onChange={(e) => {
                   setUserId(e.target.value);
@@ -237,6 +239,7 @@ export function FinanceRoleAssignments({ alphabetizeRoles = false }: { alphabeti
               icon={<Save aria-hidden="true" />}
               aria-label="Save finance roles"
               title="Save finance roles"
+              disabled={!userId || mutation.isPending}
               onClick={() =>
                 mutation.mutate({
                   action: "grant",

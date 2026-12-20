@@ -1,3 +1,4 @@
+import {videoByteRange} from "../work-hub/video-range";
 import {
   indexMeetingRepositoryFile,
   meetingRepositoryAccess,
@@ -153,6 +154,7 @@ async function serve(
   doc: Document,
   versionId?: string,
   preview = false,
+  media?: {range?:string},
 ) {
   if (doc.data.state !== "active") throw new FileError(404, "File not found");
   if (doc.data.scope === "meeting") {
@@ -209,6 +211,17 @@ async function serve(
       file.checksumSha256
   )
     throw new FileError(409, "Stored file failed integrity verification");
+  if(media){
+    if(!/^video\/(mp4|webm|ogg|quicktime|x-m4v)$/.test(file.contentType))throw new FileError(415,"This file is not a supported video");
+    res.setHeader("Content-Type",file.contentType);
+    res.setHeader("Content-Disposition",`inline; filename*=UTF-8''${encodeURIComponent(file.fileName)}`);
+    res.setHeader("X-Content-Type-Options","nosniff");
+    res.setHeader("Cache-Control","private, no-store");
+    res.setHeader("Accept-Ranges","bytes");
+    let range;try{range=videoByteRange(media.range,object.body.length);}catch{res.setHeader("Content-Range",`bytes */${object.body.length}`);return res.status(416).end();}
+    if(range){res.setHeader("Content-Range",`bytes ${range.start}-${range.end}/${object.body.length}`);res.setHeader("Content-Length",range.end-range.start+1);return res.status(206).send(object.body.subarray(range.start,range.end+1));}
+    res.setHeader("Content-Length",object.body.length);return res.send(object.body);
+  }
   // Active formats never execute in the application origin, even through public links.
   const canPreview =
     /^(image\/(png|jpeg|gif|webp)|application\/pdf|text\/plain)$/.test(
@@ -492,6 +505,13 @@ router.get("/work-hub/file-library/:id", async (req, res) => {
   } catch (error) {
     return failure(res, error);
   }
+});
+router.get("/work-hub/file-library/:id/video",async(req,res)=>{
+ try{
+  const actor=getSessionFromRequest(req) as Actor|null;if(!actor?.userId)return res.sendStatus(401);
+  const doc=await loadDocument(z.uuid().parse(req.params.id));await documentAccess(actor,doc);
+  return await serve(res,doc,req.query.version?z.uuid().parse(req.query.version):undefined,false,{range:req.header("range")});
+ }catch(error){return failure(res,error);}
 });
 router.get("/work-hub/file-library/:id/download", async (req, res) => {
   try {

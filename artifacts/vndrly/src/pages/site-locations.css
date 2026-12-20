@@ -1,6 +1,34 @@
-.site-locations-card {
+html body main .site-locations-card[data-slot="card"] {
   overflow: hidden;
+  border:2px solid var(--brand-primary) !important;
+  border-radius:14px !important;
+  background:#242426 !important;
+  color:#ececec;
+  padding:8px !important;
 }
+.site-locations-card-header { display:flex; align-items:center; padding:0; margin:0 0 8px; }
+.site-locations-card-header .app-card-heading { display:flex; align-items:center; gap:8px; margin:0; font:700 17px/22px Inter,sans-serif !important; }
+.site-locations-card-header .app-card-heading > svg { width:20px; height:20px; color:var(--brand-primary); }
+.site-locations-card > [data-slot="card-content"] { padding:0 !important; }
+.site-locations-card .site-sort-button,.site-locations-card .site-row-actions :is(button,a),.site-locations-card [data-testid="button-clear-site-filters"] { height:32px; min-height:32px; font:400 12px/16px Inter,sans-serif; }
+.site-locations-card .site-sort-button svg { width:14px; height:14px; }
+.site-locations-card .site-sort-button > div { display:inline-flex; align-items:center; gap:6px; white-space:nowrap; }
+.site-locations-card .site-sort-button svg { display:block; flex-shrink:0; }
+.site-locations-card .site-sort-controls { padding:0 0 4px; gap:16px; }
+.site-locations-card .site-row-toggle { padding:7px 0; }
+.site-locations-card .site-row-check + .site-row-toggle { padding-left:28px; }
+.site-locations-card .site-row-check { left:0; }
+.site-locations-card .site-row-expanded { display:grid; gap:8px; padding:4px 0 8px; font:400 12px/16px Inter,sans-serif; }
+.site-locations-card .site-row-actions { gap:8px; align-items:center; }
+.site-locations-card .site-row-actions :is(a,button),.site-locations-card .site-ticket-list > button,.site-locations-card .site-row-expanded > button { display:inline-flex; align-items:center; justify-content:center; gap:6px; height:32px; min-height:32px; width:auto; justify-self:start; padding:0 10px; border:1px solid var(--brand-primary); border-radius:8px; background:#2b2b2f; color:#ececec; text-decoration:none; font:400 12px/16px Inter,sans-serif; }
+.site-locations-card .site-row-actions :is(a,button):hover,.site-locations-card .site-ticket-list > button:hover { background:#353539; color:var(--brand-primary); }
+.site-locations-card .site-ticket-list { display:grid; gap:8px; }
+.site-locations-card .site-ticket-list h3 { margin:0 0 4px; font:700 12px/16px Inter,sans-serif; color:#ececec; }
+.site-locations-card .site-ticket-list p,.site-locations-card .site-row-expanded > p { margin:0; color:#b3b3b3; }
+.site-locations-card a.site-ticket-link { display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:32px; padding:8px 0; color:#ececec; text-decoration:none; border-bottom:1px solid #414145; font:400 12px/16px Inter,sans-serif; }
+.site-locations-card a.site-ticket-link > span:last-child { color:#b3b3b3; text-decoration:none; }
+.site-locations-card a.site-ticket-link:hover { color:var(--brand-primary); }
+.site-locations-card :is(.site-row-actions a,a.site-ticket-link):focus-visible { outline:2px solid var(--brand-primary); outline-offset:2px; }
 
 .site-locations-card > [data-slot="card-header"] { padding: 8px 12px 4px !important; }
 
@@ -57,15 +85,33 @@
 }
 
 .app-select-menu.site-locations-select[role="listbox"] {
+  box-sizing: border-box;
+  min-width: var(--radix-select-trigger-width, 180px);
+  max-width: calc(100vw - 16px);
+  overflow: hidden;
   background: #242426;
   color: #ececec;
   border: 1px solid var(--brand-primary);
   border-radius: 12px;
 }
+.site-locations-select [data-radix-select-viewport] { padding:4px; }
 
 .site-locations-select [role="option"] {
+  box-sizing:border-box;
+  position:relative;
+  display:flex;
+  align-items:center;
+  width:100%;
+  height:32px;
+  min-height:32px;
+  padding:6px 32px 6px 10px;
+  font:400 12px/16px Inter,sans-serif;
+  cursor:pointer;
+  outline:none;
   border-radius: 7px;
 }
+.site-locations-select [role="option"] > span:first-child { position:absolute; right:8px; top:50%; transform:translateY(-50%); display:flex; align-items:center; justify-content:center; width:16px; height:16px; }
+.site-locations-select [role="option"] > span:first-child svg { width:16px; height:16px; color:var(--brand-primary); }
 
 .site-locations-select [role="option"][data-state="checked"],
 .app-select-menu.site-locations-select [role="option"][data-highlighted] {

@@ -31,6 +31,24 @@ export default defineConfig({
     include: ["@workspace/api-zod", "@workspace/gate-booth", "@workspace/plate-state"],
   },
   plugins: [{
+    name: 'local-live-stream-connections',
+    apply: 'serve',
+    configureServer(server) {
+      // Persistent SSE connections must not consume Vite's HTTP/1 slots:
+      // lazy page modules otherwise wait behind live streams in other tabs.
+      server.middlewares.use((req, res, next) => {
+        if (req.method !== 'GET' || !req.headers.accept?.includes('text/event-stream')
+          || !req.url?.startsWith('/api/') || req.headers.host !== 'localhost:5173') return next();
+        try {
+          const target = new URL(process.env.VITE_API_PROXY_TARGET ?? '');
+          if (target.protocol !== 'http:' || !['localhost', '127.0.0.1'].includes(target.hostname)
+            || target.port !== '8080' || target.pathname !== '/' || target.username || target.password) return next();
+          res.writeHead(307, { Location: `http://localhost:8080${req.url}`, 'Cache-Control': 'no-store' });
+          res.end();
+        } catch { next(); }
+      });
+    },
+  }, {
     name: 'local-bundled-recovery',
     apply: 'serve',
     configureServer(server) {

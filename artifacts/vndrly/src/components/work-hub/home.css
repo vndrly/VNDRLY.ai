@@ -237,6 +237,12 @@ main:has(.work-hub-home), .dark main:has(.work-hub-home) { background: #3a3d42 !
 .hub-site-awareness-count { width:64px; flex:none; }
 .hub-site-awareness-count select { justify-content:center; text-align:center; text-align-last:center; padding-inline:20px; }
 .hub-site-awareness-panels { display:grid; gap:8px; margin-top:8px; }
+.hub-site-awareness .gate-dropdown-trigger { position:relative; display:flex !important; align-items:center !important; width:100%; max-width:100%; min-width:0; overflow:hidden; padding-inline:12px 32px !important; }
+.hub-site-awareness .gate-dropdown-trigger > span { display:block; flex:1; min-width:0; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+.hub-site-awareness .gate-dropdown-trigger > svg { position:absolute; right:10px; top:50%; transform:translateY(-50%); flex:none; width:16px; height:16px; }
+.hub-site-awareness .hub-site-camera-slot { min-width:0; }
+.hub-site-awareness .hub-branded-select-wrap { width:100%; max-width:100%; min-width:0; overflow:hidden; border-radius:999px; }
+.hub-site-awareness .hub-branded-select-wrap > select { appearance:none !important; display:block; width:100%; max-width:100%; min-width:0; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; padding-inline-end:32px !important; }
 .hub-site-awareness-panel { min-width:0; min-height:0; aspect-ratio:16/9; border:2px solid var(--brand-primary); border-radius:14px; background:#242426; }
 .hub-site-awareness-expanded { display:flex; flex-direction:column; padding:8px; min-height:0; border-radius:0; }
 .hub-site-awareness-expanded .hub-site-awareness-panels { flex:none; align-items:start; }
@@ -274,3 +280,13 @@ main:has(.work-hub-home), .dark main:has(.work-hub-home) { background: #3a3d42 !
 .hub-site-recorded-camera .sitecom-youtube-player, .hub-site-recorded-camera iframe { display:block; width:100%; height:100%; min-height:180px; border:0; }
 .hub-site-awareness-panel .hub-site-recorded-camera { pointer-events:none; }
 .hub-site-recorded-caption { position:absolute; left:8px; bottom:8px; padding:2px 6px; background:#161616cc; color:#ececec; font:400 12px/18px Inter,sans-serif; }
+
+/* Shadows on this component's scroll-area headers and footers only. */
+:is(header,[data-slot="card-header"],[data-app-modal-header],[data-scroll-header],h2,h3,[class$="-header"],[class*="-header "],[class$="-heading"],[class*="-heading "],.assessment-entry-selection,.file-library-search):has(+ :is(.hub-calendar-my-tasks,.hub-hours-shifts,.hub-task-list,.hub-task-assignment-people,.hub-training-content)):not(header *) { box-shadow:0 8px 10px -5px #0009; }
+:is(.hub-calendar-my-tasks,.hub-hours-shifts,.hub-task-list,.hub-task-assignment-people,.hub-training-content) + :is(footer,[data-slot="card-footer"],[data-scroll-footer],[class$="-footer"],[class*="-footer "],.app-modal-actions,.modal-safe-footer,[class$="-composer"],[class*="-composer "]) { box-shadow:0 -8px 10px -5px #0009; }
+:is(.hub-calendar-my-tasks,.hub-hours-shifts,.hub-task-list,.hub-task-assignment-people,.hub-training-content) > :is(header,[data-scroll-header]) { box-shadow:0 8px 10px -5px #0009; }
+:is(.hub-calendar-my-tasks,.hub-hours-shifts,.hub-task-list,.hub-task-assignment-people,.hub-training-content) > :is(footer,[data-scroll-footer],.app-modal-actions) { box-shadow:0 -8px 10px -5px #0009; }
+:is(.hub-calendar-my-tasks,.hub-hours-shifts,.hub-task-list,.hub-task-assignment-people,.hub-training-content) > table > thead { box-shadow:0 8px 10px -5px #0009; }
+:is(.hub-calendar-my-tasks,.hub-hours-shifts,.hub-task-list,.hub-task-assignment-people,.hub-training-content) > table > tfoot { box-shadow:0 -8px 10px -5px #0009; }
+[data-slot="card"]:has(> [data-slot="card-content"]:is(:is(.hub-calendar-my-tasks,.hub-hours-shifts,.hub-task-list,.hub-task-assignment-people,.hub-training-content)),> [data-slot="card-content"] > :is(div,section,ul,ol):is(.hub-calendar-my-tasks,.hub-hours-shifts,.hub-task-list,.hub-task-assignment-people,.hub-training-content):not([hidden]):not(.hidden):not([style*="display: none"])) > [data-slot="card-header"] { box-shadow:0 8px 10px -5px #0009; }
+[data-slot="card"]:has(> [data-slot="card-content"]:is(:is(.hub-calendar-my-tasks,.hub-hours-shifts,.hub-task-list,.hub-task-assignment-people,.hub-training-content)),> [data-slot="card-content"] > :is(div,section,ul,ol):is(.hub-calendar-my-tasks,.hub-hours-shifts,.hub-task-list,.hub-task-assignment-people,.hub-training-content):not([hidden]):not(.hidden):not([style*="display: none"])) > [data-slot="card-footer"] { box-shadow:0 -8px 10px -5px #0009; }

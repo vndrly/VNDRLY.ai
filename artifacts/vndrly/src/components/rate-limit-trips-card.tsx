@@ -182,7 +182,7 @@ function TripWindowSection({ window: w }: { window: TripWindow }) {
             }.`}
       </p>
       {hasTrips && (
-        <div className="overflow-x-auto">
+        <div className="app-scroll-table overflow-x-auto">
           <table
             className="w-full text-sm"
             data-testid={`table-rate-limit-trips-${w.key}`}

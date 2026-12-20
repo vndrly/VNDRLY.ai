@@ -15,6 +15,20 @@ function mount(canAssign = true, requireAssignment = false) {
 }
 const writes = () => vi.mocked(workHubRequest).mock.calls.filter(([, options]) => options?.method === "POST");
 describe("Add Task flyout", () => {
+  it("loads platform Admin assignment choices from the selected company and sends that owner",async()=>{
+    const original=vi.mocked(workHubRequest).getMockImplementation()!;
+    vi.mocked(workHubRequest).mockImplementation(async(path,options)=>path==='/work-crews?orgType=partner&orgId=55'?{workers:[{userId:9,name:'Company worker'}],crews:[]}:path==='/tasks'&&options?.method==='POST'?{resource:{id:'new-task'}}:original(path,options));
+    try{
+      render(<QueryClientProvider client={new QueryClient()}><CalendarTaskFlyout owner={{type:'partner',id:55}} canAssign requireAssignment companyScope /></QueryClientProvider>);
+      fireEvent.click(screen.getByRole('button',{name:'Add Task'}));
+      fireEvent.change(screen.getByLabelText('Title'),{target:{value:'Selected company assignment'}});
+      fireEvent.click(screen.getByText('Assign individuals'));fireEvent.click(await screen.findByRole('checkbox',{name:'Company worker'}));
+      fireEvent.click(within(screen.getByRole('dialog')).getByRole('button',{name:'Add Task'}));
+      await waitFor(()=>expect(writes()).toHaveLength(1));
+      expect(JSON.parse(writes()[0][1]!.body as string)).toMatchObject({owner:{type:'partner',id:55},payload:{assigneeUserId:9}});
+      expect(vi.mocked(workHubRequest).mock.calls.some(([path])=>path==='/people')).toBe(false);
+    }finally{vi.mocked(workHubRequest).mockImplementation(original);}
+  });
   it("requires an assignee for ticket assignments before submitting", async () => {
     const dialog=mount(true,true);
     expect(dialog.queryByRole("button",{name:/^Close/})).toBeNull();

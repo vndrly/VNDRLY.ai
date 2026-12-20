@@ -72,6 +72,10 @@
 [data-app-modal-frame="sheet"][data-admin-sheet-side="right"] { inset: 0 0 0 auto; width: min(600px, 100vw); }
 [data-app-modal-frame="sheet"][data-admin-sheet-side="left"] { inset: 0 auto 0 0; width: min(600px, 100vw); }
 [data-app-modal-header] { position: relative; z-index: 1; flex-shrink: 0; border-bottom: 1px solid #ffffff26; min-height: 64px; }
+/* Only the boundaries of the modal's scrolling body receive these shadows. */
+[data-app-modal-frame]:has(> :is([data-testid="modal-body"],[data-testid="sheet-modal-body"],[data-testid="employee-dialog-body"])) > [data-app-modal-header] { z-index:20; box-shadow:0 8px 10px -5px #0009; }
+[data-app-modal-frame]:has(> :is([data-testid="modal-body"],[data-testid="sheet-modal-body"],[data-testid="employee-dialog-body"])) > .modal-safe-footer:not(:empty),
+[data-app-modal-frame] > :is([data-testid="modal-body"],[data-testid="sheet-modal-body"],[data-testid="employee-dialog-body"]) :is(.app-modal-actions,[data-slot="sheet-footer"]) { box-shadow:0 -8px 10px -5px #0009; }
 [data-app-modal-header] > div:not([aria-hidden]) { display: flex; align-items: center; flex-wrap: nowrap; gap: 10px; min-height: 64px; padding: 10px 16px; }
 [data-app-modal-header] > div:not([aria-hidden]) > div:first-child { display: flex; align-items: center; justify-content: center; flex-shrink: 0; width: 44px; height: 44px; }
 [data-app-modal-header] img { width: 44px; height: 44px; object-fit: contain; }

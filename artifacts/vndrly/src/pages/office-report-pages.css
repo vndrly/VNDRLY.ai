@@ -68,7 +68,9 @@
 .import-export-page [data-card-layout] > div:has(> p > strong) p { margin:0; }
 .import-export-page a { display:inline-block; padding:8px 0; color:#ececec; font-size:13px; text-decoration:none; }
 .import-export-page a:hover { color:var(--brand-primary); text-decoration:underline; }
-.import-export-page .vendor-mini-card-button { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:44px; padding:10px 12px; border:1px solid var(--brand-primary); border-radius:8px; background:#2b2b2f; color:#ececec; font-size:12px; font-weight:600; }
+.import-export-page .vendor-mini-card-button { display:inline-flex; align-items:center; justify-content:center; gap:8px; height:32px !important; min-height:32px !important; max-height:32px !important; padding:0 12px; border:1px solid var(--brand-primary); border-radius:8px; background:#2b2b2f; color:#ececec; font:400 12px/16px Inter,sans-serif !important; }
+.import-export-page .vendor-mini-card-button :is(span,label) { font:400 12px/16px Inter,sans-serif !important; }
+.import-export-page [data-card-layout] > h2 { font:700 17px/22px Inter,sans-serif !important; }
 .import-export-page .vendor-mini-card-button:disabled { opacity:.5; }
 .import-export-page input[type="file"] { max-width:100%; padding:8px; }
 .import-export-page input[type="file"]::file-selector-button { padding:6px 10px; margin-right:10px; border:1px solid var(--brand-primary); border-radius:6px; background:#2b2b2f; color:#ececec; }

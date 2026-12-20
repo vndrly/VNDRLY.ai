@@ -1,3 +1,4 @@
+import CourseAugmentationMaterials from "../course-augmentation-materials";
 import { formatTrainingTitle } from "@/lib/training-title";
 import { CardHeading } from "@/components/ui/card-heading";
 import React, { useEffect, useState } from "react";
@@ -98,9 +99,10 @@ export default function EmployeeResponse({
         },
       },
     );
-  if(training?.guided)return <GuidedTraining data={data} busy={api.mutation.isPending} uncertain={api.uncertain} send={payload=>api.sendAsync({path:`/library/instances/${instanceId}/guided`,payload,version:data.version})} retry={()=>api.retryAsync()} />;
+  if(training?.guided)return <><CourseAugmentationMaterials courseId={data.assignment.sourceItemId}/><GuidedTraining data={data} busy={api.mutation.isPending} uncertain={api.uncertain} send={payload=>api.sendAsync({path:`/library/instances/${instanceId}/guided`,payload,version:data.version})} retry={()=>api.retryAsync()} /></>;
   return (
     <div className="space-y-4">
+      <CourseAugmentationMaterials courseId={data.assignment.sourceItemId}/>
       <section className={card}>
         <CardHeading as="h3" className="font-semibold text-lg">{["training", "bundle"].includes(data.metadata.kind) ? formatTrainingTitle(data.title) : data.title}</CardHeading>
         <p>

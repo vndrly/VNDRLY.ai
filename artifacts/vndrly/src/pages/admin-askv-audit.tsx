@@ -1,3 +1,4 @@
+import "./admin-reviewed-surfaces.css";
 import { CardHeading } from "@/components/ui/card-heading";
 import { ContentCardHeader } from "@/components/ui/card";
 import { useMemo, useState } from "react";
@@ -216,7 +217,7 @@ export default function AdminAskVAudit() {
   }
 
   return (
-    <div className="p-6 space-y-6">
+    <div className="admin-reviewed-surface p-6 space-y-6">
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div className="flex items-center gap-3">
           <ContentPaneBackLink href="/" />

@@ -1,3 +1,6 @@
+import {db} from "@workspace/db";
+import {libraryAuthority} from "../work-hub/library-core";
+import {companyCertificationPrograms} from "../work-hub/company-certification-standards";
 import { Router, type Request, type Response } from "express";
 import {resumeLibraryCourse} from '../work-hub/library-resume';
 import {vndrlyUCatalog} from '../data/vndrly-u-catalog';
@@ -74,7 +77,7 @@ function handle(run: (r: Request, a: LibraryActor) => Promise<unknown>) {
     }
   };
 }
-router.get('/work-hub/catalog',handle(async()=>({programs:vndrlyUCatalog.programs,courses:vndrlyUCatalog.courses.map(({id,title})=>({id,title}))})));
+router.get('/work-hub/catalog',handle(async(_r,a)=>{const {owner}=await libraryAuthority(db,a);return {programs:await companyCertificationPrograms(db,owner),courses:vndrlyUCatalog.courses.map(({id,title})=>({id,title}))};}));
 router.get('/work-hub/catalog/training/state',handle((_r,a)=>catalogTrainingState(a)));
 router.patch('/work-hub/catalog/programs/:programId/credential',handle((r,a)=>updateCatalogCredential(a,String(r.params.programId),r.body)));
 router.delete('/work-hub/catalog/programs/:programId/credential',handle((r,a)=>updateCatalogCredential(a,String(r.params.programId),null,true)));

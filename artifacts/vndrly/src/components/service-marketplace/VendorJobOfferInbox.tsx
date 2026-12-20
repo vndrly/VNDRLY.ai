@@ -1,3 +1,6 @@
+import { RefreshCw } from "lucide-react";
+import { SiteComMiniButton } from "@/components/sitecom-mini-button";
+import "../../pages/vendor-catalog.css";
 import { CardHeading } from "@/components/ui/card-heading";
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -16,8 +19,10 @@ import AcceptedJobTickets from "./AcceptedJobTickets";
 
 export default function VendorJobOfferInbox({
   vendorId,
+  embedded = false,
 }: {
   vendorId: number;
+  embedded?: boolean;
 }) {
   const { t } = useTranslation();
   const [, navigate] = useLocation();
@@ -82,22 +87,23 @@ export default function VendorJobOfferInbox({
     });
   return (
     <section data-card-layout
-      className="marketplace-job-inbox space-y-3 rounded border p-4"
+      className={`marketplace-job-inbox space-y-3 ${embedded ? "marketplace-job-inbox-embedded" : "rounded border p-4"}`}
       aria-label={t("jobOffers.inbox")}
     >
-      <CardHeading as="h2" className="font-semibold">{t("jobOffers.inbox")}</CardHeading>
-      {(error || inbox.isError) && <p role="alert">{t("jobOffers.changed")}</p>}
-      <PngPillButton
-        color="blue"
-        type="button"
+      <header className="marketplace-job-inbox-header">
+      <CardHeading as="h2" className="font-semibold">{embedded ? "Job Offers" : t("jobOffers.inbox")}</CardHeading>
+      <SiteComMiniButton
+        icon={<RefreshCw aria-hidden="true" />}
+        aria-label={t("jobOffers.refresh")}
+        title={t("jobOffers.refresh")}
         disabled={busy || inbox.isFetching}
         onClick={() => {
           setSelected(null);
           void inbox.refetch();
         }}
-      >
-        {t("jobOffers.refresh")}
-      </PngPillButton>
+      />
+      </header>
+      {(error || inbox.isError) && <p role="alert">{t("jobOffers.changed")}</p>}
       {inbox.isLoading && <p role="status">{t("jobOffers.loading")}</p>}
       {inbox.data?.items.length === 0 && <p>{t("jobOffers.empty")}</p>}
       {inbox.data?.items.map((offer) => (
@@ -135,7 +141,7 @@ export default function VendorJobOfferInbox({
               {t("jobOffers.openTicket")}
             </a>
           )}
-          {offer.status === "accepted" && <AcceptedJobTickets offer={offer} />}
+          {offer.status === "accepted" && <AcceptedJobTickets offer={offer} showCreateForm={false} />}
         </article>
       ))}
       {selected && (

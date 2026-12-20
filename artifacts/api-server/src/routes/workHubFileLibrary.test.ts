@@ -181,6 +181,19 @@ describe.skipIf(process.env.VNDRLY_TEST_DB_MODE !== "fresh-local")(
         .insert(workHubChannelMembersTable)
         .values({ channelId: privateChannel, userId: memberId, mode: "owner" });
     });
+    it("serves authorized video byte ranges for native seeking while downloads stay attachments",async()=>{
+      const video=await upload("company",admin,"0123456789",{fileName:"training.mp4",contentType:"video/mp4"});
+      const url=`/work-hub/file-library/${video.documentId}/video?version=${video.fileId}`;
+      const partial=await request(app).get(url).set("Cookie",admin).set("Range","bytes=3-6");
+      expect(partial.status).toBe(206);expect(partial.headers["content-range"]).toBe("bytes 3-6/10");
+      expect(partial.headers["content-type"]).toContain("video/mp4");
+      expect(partial.headers["content-disposition"]).toContain("inline");
+      expect(partial.headers["content-length"]).toBe("4");
+      expect((await request(app).get(url).set("Cookie",external)).status).toBe(404);
+      expect((await request(app).get(url).set("Cookie",admin).set("Range","bytes=50-")).status).toBe(416);
+      const download=await request(app).get(`/work-hub/file-library/${video.documentId}/download`).set("Cookie",admin);
+      expect(download.headers["content-disposition"]).toContain("attachment");
+    });
     it("personal files are invisible to other members including company administrators", async () => {
       const personal = await upload("personal", member);
       expect(

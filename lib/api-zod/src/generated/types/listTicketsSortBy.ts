@@ -11,6 +11,7 @@ export type ListTicketsSortBy =
 
 export const ListTicketsSortBy = {
   ticket: "ticket",
+  number: "number",
   site: "site",
   vendor: "vendor",
   fieldEmployee: "fieldEmployee",

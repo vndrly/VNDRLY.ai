@@ -5584,7 +5584,7 @@ function CategoryChangeLogCard(): ReactElement {
           </p>
         )}
         {!loading && rows && rows.length > 0 && (
-          <div className="overflow-x-auto">
+          <div className="app-scroll-table overflow-x-auto">
             <table
               className="w-full text-xs"
               data-testid="table-catauditlog-rows"

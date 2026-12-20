@@ -1,3 +1,4 @@
+import "./admin-reviewed-surfaces.css";
 import { ContentCardHeader } from "@/components/ui/card";
 import { useState, useEffect, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
@@ -184,7 +185,7 @@ export default function Catalog() {
   const queryClient = useQueryClient();
   const brand = useBrand();
   const iconStyle = { color: brand.isOrgBranded ? brand.primary : "#f59e0b" };
-  const { data: rawWorkTypes, isLoading } = useQuery({
+  const { data: rawWorkTypes, isLoading, isError, refetch } = useQuery({
     queryKey: PLATFORM_WORK_TYPES_KEY,
     queryFn: async () => {
       const res = await apiFetch("/api/work-types?scope=platform");
@@ -786,7 +787,7 @@ export default function Catalog() {
   const formFields = (prefix: string) => (
     <>
       <div>
-        <Label>{t("catalog.productOrService")}</Label>
+        <Label htmlFor={`${prefix}-input-name`}>{t("catalog.productOrService")}</Label>
         <Input
           value={form.name}
           onChange={(e) => {
@@ -799,7 +800,7 @@ export default function Catalog() {
           required
           aria-invalid={nameError ? true : undefined}
           aria-describedby={nameError ? `${prefix}-name-error` : undefined}
-          data-testid={`${prefix}-input-name`}
+          id={`${prefix}-input-name`} data-testid={`${prefix}-input-name`}
         />
         {nameError && (
           <p
@@ -813,8 +814,8 @@ export default function Catalog() {
         )}
       </div>
       <div>
-        <Label>{t("catalog.phaseOfConstruction")}</Label>
-        <Input value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} required data-testid={`${prefix}-input-category`} list={`${prefix}-category-suggestions`} />
+        <Label htmlFor={`${prefix}-input-category`}>{t("catalog.phaseOfConstruction")}</Label>
+        <Input value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} required id={`${prefix}-input-category`} data-testid={`${prefix}-input-category`} list={`${prefix}-category-suggestions`} />
         {categories.length > 0 && (
           <datalist id={`${prefix}-category-suggestions`}>
             {categories.map((c) => <option key={c} value={c} />)}
@@ -822,7 +823,7 @@ export default function Catalog() {
         )}
       </div>
       <div>
-        <Label>{t("catalog.taxTreatment")}</Label>
+        <Label htmlFor={`${prefix}-select-tax-treatment`}>{t("catalog.taxTreatment")}</Label>
         <Select
           value={form.taxTreatment || TAX_TREATMENT_AUTO}
           onValueChange={(value) =>
@@ -832,7 +833,7 @@ export default function Catalog() {
             }))
           }
         >
-          <SelectTrigger data-testid={`${prefix}-select-tax-treatment`}>
+          <SelectTrigger id={`${prefix}-select-tax-treatment`} data-testid={`${prefix}-select-tax-treatment`}>
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -848,38 +849,38 @@ export default function Catalog() {
       </div>
       <div className="grid grid-cols-2 gap-4">
         <div>
-          <Label>{t("catalog.duration")}</Label>
-          <Input value={form.estimatedDuration} onChange={(e) => setForm({ ...form, estimatedDuration: e.target.value })} placeholder={t("catalog.durationPlaceholder")} data-testid={`${prefix}-input-duration`} />
+          <Label htmlFor={`${prefix}-input-duration`}>{t("catalog.duration")}</Label>
+          <Input value={form.estimatedDuration} onChange={(e) => setForm({ ...form, estimatedDuration: e.target.value })} placeholder={t("catalog.durationPlaceholder")} id={`${prefix}-input-duration`} data-testid={`${prefix}-input-duration`} />
         </div>
         <div>
-          <Label>{t("catalog.price")}</Label>
-          <Input type="number" step="0.01" min="0" value={form.estimatedPrice} onChange={(e) => setForm({ ...form, estimatedPrice: e.target.value })} placeholder="0.00" data-testid={`${prefix}-input-price`} />
+          <Label htmlFor={`${prefix}-input-price`}>{t("catalog.price")}</Label>
+          <Input type="number" step="0.01" min="0" value={form.estimatedPrice} onChange={(e) => setForm({ ...form, estimatedPrice: e.target.value })} placeholder="0.00" id={`${prefix}-input-price`} data-testid={`${prefix}-input-price`} />
         </div>
       </div>
       <div>
-        <Label>{t("catalog.description")}</Label>
-        <Textarea value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} placeholder={t("catalog.descriptionPlaceholder")} data-testid={`${prefix}-input-description`} />
+        <Label htmlFor={`${prefix}-input-description`}>{t("catalog.description")}</Label>
+        <Textarea value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} placeholder={t("catalog.descriptionPlaceholder")} id={`${prefix}-input-description`} data-testid={`${prefix}-input-description`} />
       </div>
       <div>
-        <Label>{t("catalog.requiredCertifications")}</Label>
+        <Label htmlFor={`${prefix}-input-required-certs`}>{t("catalog.requiredCertifications")}</Label>
         <Input
           value={form.requiredCertifications}
           onChange={(e) =>
             setForm({ ...form, requiredCertifications: e.target.value })
           }
           placeholder={t("catalog.certificationsPlaceholder")}
-          data-testid={`${prefix}-input-required-certs`}
+          id={`${prefix}-input-required-certs`} data-testid={`${prefix}-input-required-certs`}
         />
       </div>
       <div>
-        <Label>{t("catalog.blockingCertifications")}</Label>
+        <Label htmlFor={`${prefix}-input-blocking-certs`}>{t("catalog.blockingCertifications")}</Label>
         <Input
           value={form.blockingCertifications}
           onChange={(e) =>
             setForm({ ...form, blockingCertifications: e.target.value })
           }
           placeholder={t("catalog.certificationsPlaceholder")}
-          data-testid={`${prefix}-input-blocking-certs`}
+          id={`${prefix}-input-blocking-certs`} data-testid={`${prefix}-input-blocking-certs`}
         />
       </div>
       <div>
@@ -1002,7 +1003,7 @@ export default function Catalog() {
   );
 
   return (
-    <div className="space-y-6" data-testid="catalog-page">
+    <div className="admin-reviewed-surface space-y-6" data-testid="catalog-page">
       <div className="flex items-center justify-between gap-3 flex-wrap">
         <div className="flex items-center gap-3">
           <ContentPaneBackLink href="/" />
@@ -1030,7 +1031,7 @@ export default function Catalog() {
           <DialogTrigger asChild>
             <PngPillButton color="blue" className="px-3" data-testid="button-add-catalog-item"><Plus className="w-4 h-4" />{t("catalog.addItem")}</PngPillButton>
           </DialogTrigger>
-          <DialogContent className="max-h-[85vh] overflow-y-auto">
+          <DialogContent className="admin-reviewed-dialog max-h-[85vh] overflow-y-auto">
             <ModalLogoHeader />
             <DialogHeader><DialogTitle>{t("catalog.addNew")}</DialogTitle></DialogHeader>
             <form onSubmit={handleAdd} className="space-y-4">
@@ -1061,7 +1062,7 @@ export default function Catalog() {
       />
 
       <Dialog open={importOpen} onOpenChange={(o) => { setImportOpen(o); if (!o) { setImportRows([]); setImportFileName(""); setImportError(null); setImportSummary(null); } }}>
-        <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-[640px]">
+        <DialogContent className="admin-reviewed-dialog max-h-[85vh] overflow-y-auto sm:max-w-[640px]">
           <DialogHeader>
             <DialogTitle>{t("catalog.importTitle")}</DialogTitle>
           </DialogHeader>
@@ -1169,7 +1170,7 @@ export default function Catalog() {
       <Card>
         <ContentCardHeader title="Services catalog" spanish="Catálogo de servicios" />
         <CardContent className="p-0">
-          {isLoading ? (
+          {isError ? <p role="alert">The platform catalog could not be loaded. <button type="button" className="vendor-mini-card-button" onClick={() => void refetch()}>Retry catalog</button></p> : isLoading ? (
             <div className="p-6 space-y-3">{[1, 2, 3].map((i) => <Skeleton key={i} className="h-12 w-full" />)}</div>
           ) : workTypes && workTypes.length > 0 ? (
             <Table>
@@ -1276,7 +1277,7 @@ export default function Catalog() {
       </Card>
 
       <Dialog open={editOpen} onOpenChange={(o) => { setEditOpen(o); if (!o) setNameError(null); }}>
-        <DialogContent className="max-h-[85vh] overflow-y-auto">
+        <DialogContent className="admin-reviewed-dialog max-h-[85vh] overflow-y-auto">
           <ModalLogoHeader />
           <DialogHeader><DialogTitle>{t("catalog.editItem")}</DialogTitle></DialogHeader>
           <form onSubmit={handleEdit} className="space-y-4">
@@ -1296,7 +1297,7 @@ export default function Catalog() {
       </Dialog>
 
       <Dialog open={deleteOpen} onOpenChange={setDeleteOpen}>
-        <DialogContent>
+        <DialogContent className="admin-reviewed-dialog">
           <DialogHeader><DialogTitle>{t("catalog.removeItem")}</DialogTitle></DialogHeader>
           <p className="text-sm text-muted-foreground">
             {t("catalog.removeConfirmPrefix")} <span className="font-medium text-foreground">{selected?.name}</span>{t("catalog.removeConfirmSuffix")}

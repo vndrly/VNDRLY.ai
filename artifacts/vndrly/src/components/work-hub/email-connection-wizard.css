@@ -8,3 +8,13 @@
 .hub-email-connection-body p { margin: 0; }
 .hub-email-connection-dialog > .modal-safe-footer { justify-content: flex-end; padding: 12px 16px !important; margin: 0 !important; min-height: 0 !important; }
 .hub-email-connection-dialog .vendor-mini-card-button { height: 32px !important; min-height: 32px !important; max-height: 32px !important; font: 400 12px/16px Inter, sans-serif !important; }
+
+/* Shadows on this component's scroll-area headers and footers only. */
+:is(header,[data-slot="card-header"],[data-app-modal-header],[data-scroll-header],h2,h3,[class$="-header"],[class*="-header "],[class$="-heading"],[class*="-heading "],.assessment-entry-selection,.file-library-search):has(+ :is(.hub-email-connection-body)):not(header *) { box-shadow:0 8px 10px -5px #0009; }
+:is(.hub-email-connection-body) + :is(footer,[data-slot="card-footer"],[data-scroll-footer],[class$="-footer"],[class*="-footer "],.app-modal-actions,.modal-safe-footer,[class$="-composer"],[class*="-composer "]) { box-shadow:0 -8px 10px -5px #0009; }
+:is(.hub-email-connection-body) > :is(header,[data-scroll-header]) { box-shadow:0 8px 10px -5px #0009; }
+:is(.hub-email-connection-body) > :is(footer,[data-scroll-footer],.app-modal-actions) { box-shadow:0 -8px 10px -5px #0009; }
+:is(.hub-email-connection-body) > table > thead { box-shadow:0 8px 10px -5px #0009; }
+:is(.hub-email-connection-body) > table > tfoot { box-shadow:0 -8px 10px -5px #0009; }
+[data-slot="card"]:has(> [data-slot="card-content"]:is(:is(.hub-email-connection-body)),> [data-slot="card-content"] > :is(div,section,ul,ol):is(.hub-email-connection-body):not([hidden]):not(.hidden):not([style*="display: none"])) > [data-slot="card-header"] { box-shadow:0 8px 10px -5px #0009; }
+[data-slot="card"]:has(> [data-slot="card-content"]:is(:is(.hub-email-connection-body)),> [data-slot="card-content"] > :is(div,section,ul,ol):is(.hub-email-connection-body):not([hidden]):not(.hidden):not([style*="display: none"])) > [data-slot="card-footer"] { box-shadow:0 -8px 10px -5px #0009; }

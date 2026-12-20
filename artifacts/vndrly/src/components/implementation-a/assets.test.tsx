@@ -11,13 +11,17 @@ vi.mock("../equipment/client", () => ({
 }));
 
 it("shows custody and location in Equipment without a duplicate administration card", async () => {
+  HTMLElement.prototype.scrollIntoView = vi.fn();
   render(<QueryClientProvider client={new QueryClient()}><Assets /></QueryClientProvider>);
-  expect(await screen.findByText("Radio kit")).toBeTruthy();
-  const record = screen.getByText("Radio kit").closest("details")!;
+  fireEvent.keyDown(await screen.findByRole("combobox", {name:"Tracked equipment"}), {key:"ArrowDown"});
+  const option=await screen.findByRole("option", {name:"Radio kit"});
+  fireEvent.click(option);
+  const record = document.querySelector("details.equipment-record") as HTMLDetailsElement;
   record.open = true;
   fireEvent(record, new Event("toggle"));
   expect(await screen.findByText(/User Seven/)).toBeTruthy();
   expect(screen.getByText(/Booth rack/)).toBeTruthy();
-  expect(screen.getAllByRole("heading", { name: "Equipment" })).toHaveLength(1);
+  expect(screen.queryByRole("heading", { name: "Equipment" })).toBeNull();
+  expect(screen.getByRole("heading", { name: "Equipment map" })).toBeTruthy();
   expect(screen.queryByText("Custody administration", { exact: true })).toBeNull();
 });

@@ -221,6 +221,15 @@ beforeEach(() => {
 });
 
 describe("tickets list — AP reverse-payment action (Task #863)", () => {
+  it("requests history sorting from the server without reordering the returned page",()=>{
+    render(<Tickets />);fireEvent.click(screen.getByRole('button',{name:'Open All Tickets History'}));
+    expect(capturedListParams.value).toMatchObject({sortBy:'created',sortDir:'desc',offset:0});
+    fireEvent.click(screen.getByRole('combobox',{name:'Sort order'}));fireEvent.click(screen.getByRole('option',{name:'Oldest first'}));
+    expect(capturedListParams.value).toMatchObject({sortBy:'created',sortDir:'asc',offset:0});
+    fireEvent.click(screen.getByRole('combobox',{name:'Sort order'}));fireEvent.click(screen.getByRole('option',{name:'Tracking number: low to high'}));
+    expect(capturedListParams.value).toMatchObject({sortBy:'number',sortDir:'asc',offset:0});
+    expect(screen.getByTestId('row-ticket-4242').compareDocumentPosition(screen.getByTestId('row-ticket-9999')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
   it("offers a Reverse payment trigger on funds_dispersed rows for admins", () => {
     render(<Tickets />);
     fireEvent.click(screen.getByRole("button", {name:"Open All Tickets History"}));

@@ -20,6 +20,7 @@ export function subscriptionCompany(session: SessionPayload): SubscriptionCompan
 }
 export async function canManageEmployeeSubscriptions(session: SessionPayload, owner = subscriptionCompany(session)) {
   if (session.managedSubcontractor) return false;
+  if (session.role === "admin") return true;
   if (owner.type === "vendor") return isVendorOfficeStaff({ ...session, userId: session.userId!, role: session.role!, vendorId: session.vendorId ?? null }, owner.id);
   return session.role === "partner" && session.partnerId === owner.id && session.membershipRole === "admin";
 }

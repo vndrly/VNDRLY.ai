@@ -18,9 +18,6 @@ import { useLibrary as useFormCampaigns } from "./use-library";
 import OptionSwitch from "./option-switch";
 import BundleEditor from "./bundle-editor";
 import AssignmentReview from "./assignment-review";
-const listSchema = z.object({
-  items: z.array(z.object({ itemId: z.uuid(), title: z.string() })),
-});
 const detailSchema = z.object({
   itemId: z.uuid(),
   title: z.string(),
@@ -37,18 +34,14 @@ export default function BundleDetail({ itemId }: { itemId: string }) {
   const router = { push: (path: string) => navigate(path) };
   const { t } = useTranslation(),
     colors = useColors(),
-    isNew = itemId === "new",
     api = useFormCampaigns(
-      isNew ? "/api/work-hub/bundles" : `/api/work-hub/bundles/${itemId}`,
-      (v) =>
-        isNew
-          ? { new: true as const, list: listSchema.parse(v) }
-          : { new: false as const, ...detailSchema.parse(v) },
+      `/api/work-hub/bundles/${itemId}`,
+      (v) => detailSchema.parse(v),
     ),
     options = useFormCampaigns("/api/work-hub/library/options", (v) =>
       optionsSchema.parse(v),
     );
-  const [edit, setEdit] = useState(isNew),
+  const [edit, setEdit] = useState(false),
     [assign, setAssign] = useState(false),
     [enabled, setEnabled] = useState(false),
     [groups, setGroups] = useState<string[]>([]),
@@ -57,7 +50,7 @@ export default function BundleDetail({ itemId }: { itemId: string }) {
     [review, setReview] = useState<"publish" | "archive" | "onboarding" | null>(
       null,
     );
-  const data = api.data && !api.data.new ? api.data : null;
+  const data = api.data ?? null;
   useEffect(() => {
     if (data) {
       setEnabled(data.bundle.onboarding.enabled);
@@ -175,7 +168,7 @@ export default function BundleDetail({ itemId }: { itemId: string }) {
         </View>
       )}
       {edit &&
-        (isNew || (data?.metadata.state === "draft" && data.canManage)) && (
+        (data?.metadata.state === "draft" && data.canManage) && (
           <View style={card}>
             <BundleEditor
               key={`${itemId}:${data?.metadata.version ?? 0}`}
@@ -183,19 +176,13 @@ export default function BundleDetail({ itemId }: { itemId: string }) {
               title={data?.title}
               disabled={api.busy || api.uncertain}
               onSave={async (value) => {
-                const result = await api.send(
-                  isNew
-                    ? "/api/work-hub/bundles"
-                    : `/api/work-hub/bundles/${itemId}`,
+                await api.send(
+                  `/api/work-hub/bundles/${itemId}`,
                   value,
                   data?.metadata.version,
-                  isNew ? "POST" : "PATCH",
+                  "PATCH",
                 );
                 setEdit(false);
-                if (isNew)
-                  router.push(
-                    `/vndrly-u/bundle/${z.uuid().parse(result.resource.itemId)}` as never,
-                  );
               }}
             />
           </View>
@@ -327,12 +314,8 @@ export default function BundleDetail({ itemId }: { itemId: string }) {
           onPress={() =>
             void api
               .retryOriginal()
-              .then((result) => {
+              .then(() => {
                 setReview(null);
-                if (isNew)
-                  router.push(
-                    `/vndrly-u/bundle/${z.uuid().parse(result.resource.itemId)}` as never,
-                  );
               })
               .catch((e) => setNotice(e.message))
           }

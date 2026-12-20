@@ -76,7 +76,11 @@ export function WorkHubFiles({
   folderView,
   uploadFirst = false,
   showUpload = true,
+  selectedDocumentIds,
+  onSelectDocument,
 }: {
+  selectedDocumentIds?: string[];
+  onSelectDocument?: (document: Document) => void;
   sourceView?: "channel" | "meeting";
   folderView?: string | null;
   uploadFirst?: boolean;
@@ -327,6 +331,7 @@ export function WorkHubFiles({
           ),
         ),
       });
+      if (onSelectDocument) onSelectDocument({id:reservation.resource.documentId,data:{name:file.name,currentFileId:reservation.resource.fileId,state:"active",scope:"company",purpose:"training"}} as Document);
     },
     onSuccess: () => {
       setReplace(null);
@@ -559,7 +564,7 @@ export function WorkHubFiles({
         </CardContent>
       </Card></div>;
   return (
-    <div className="vendor-repository company-file-library flex flex-col gap-4">
+    <div className="vendor-repository company-file-library flex flex-col gap-4" data-training-library={trainingMaterials || undefined}>
       {uploadFirst && uploadCard}
       {sourceView&&<label className="file-library-field">{sourceView==="channel" ? "Channel" : "Meeting"}<BrandedSelect aria-label={sourceView==="channel" ? "Files from channel" : "Files from meeting"} value={selectedSource} onChange={e=>setSelectedSource(e.target.value)}><option value="">{sourceView==="channel" ? "Choose a channel" : "Choose a meeting"}</option>{sourceView==="channel" ? channels.data?.filter(c=>c.contextKind!=="chat").map(c=><option key={c.id} value={c.id}>{c.name}</option>) : sourceMeetings.data?.meetings.map(m=><option key={m.item.occurrence.id} value={m.item.occurrence.id}>{m.item.meeting.title} · {new Date(m.item.occurrence.startsAt).toLocaleDateString()}</option>)}</BrandedSelect></label>}
       {sourceView&&<p>Files uploaded through the selected {sourceView}. Original access permissions apply.</p>}
@@ -642,9 +647,10 @@ export function WorkHubFiles({
           >{`${window.location.origin}/api/work-hub/file-library/public/${share.token}`}</a>
         </p>
       )}
-      <div className="grid gap-3">
+      <div className="file-library-results grid gap-3">
         {rows.map((doc) => (
           <Card key={doc.id}>
+            {onSelectDocument && <button type="button" className="repo-action" aria-pressed={selectedDocumentIds?.includes(doc.id) ?? false} onClick={()=>onSelectDocument(doc)}>{selectedDocumentIds?.includes(doc.id) ? "Added to course" : "Add to course"}</button>}
             <CardHeader>
               <CardTitle className="flex gap-2 items-center">
                 <FileText className="h-5 w-5" />
@@ -833,6 +839,7 @@ export function WorkHubFiles({
           </Card>
         ))}
       </div>
+      {trainingMaterials && <footer className="file-library-footer">{rows.length} {rows.length === 1 ? "file" : "files"}</footer>}
     </div>
   );
 }

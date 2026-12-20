@@ -47,13 +47,15 @@ const toDraft = (capability?: MarketplaceCapability): Draft => ({
   price: String(capability?.defaultRateCard?.unitPrice ?? ""),
   unit:
     capability?.defaultRateCard?.unit ?? capability?.defaultUnit ?? "per_hour",
-  currency: capability?.defaultRateCard?.currency ?? "USD",
+  currency: "USD",
 });
 
 export default function VendorCapabilityEditor({
   vendorId,
+  companyControlsContainer,
 }: {
   vendorId: number;
+  companyControlsContainer?: HTMLElement | null;
 }) {
   const { t } = useTranslation();
   const qc = useQueryClient();
@@ -175,7 +177,7 @@ export default function VendorCapabilityEditor({
         ? {
             unitPrice: Number(draft.price),
             unit: draft.unit,
-            currency: draft.currency,
+            currency: "USD",
           }
         : null,
       qualifications: {
@@ -307,6 +309,7 @@ export default function VendorCapabilityEditor({
         )}
         {selected === null && (
           <ServiceAreaEditor
+            companyControlsContainer={companyControlsContainer}
             vendorId={vendorId}
             draftCache={coverageDrafts.current}
           />
@@ -394,16 +397,6 @@ export default function VendorCapabilityEditor({
                       </option>
                     ))}
                   </select>
-                </label>
-                <label className="text-sm">
-                  {t("marketplace.currency")}
-                  <Input
-                    maxLength={3}
-                    value={draft.currency}
-                    onChange={(e) =>
-                      change("currency", e.target.value.toUpperCase())
-                    }
-                  />
                 </label>
               </div>
               {!saved && (
@@ -505,6 +498,7 @@ export default function VendorCapabilityEditor({
               </div>
             )}
             <ServiceAreaEditor
+              companyControlsContainer={companyControlsContainer}
               key={`${vendorId}:${saved?.id ?? "new"}`}
               vendorId={vendorId}
               capabilityId={saved?.id}

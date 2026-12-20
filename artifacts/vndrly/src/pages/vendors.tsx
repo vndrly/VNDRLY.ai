@@ -1,3 +1,4 @@
+import "./admin-reviewed-surfaces.css";
 import PageHistoryLink from "@/components/page-history-link";
 import { ContentCardHeader } from "@/components/ui/card";
 import { useEffect, useState } from "react";
@@ -96,7 +97,7 @@ export default function Vendors() {
   const brand = useBrand();
   const accentColor = brand.isOrgBranded ? brand.primary : "#f59e0b";
   const iconStyle = { color: accentColor };
-  const { data: vendors, isLoading } = useListVendors();
+  const { data: vendors, isLoading, isError, refetch } = useListVendors();
   const createVendor = useCreateVendor();
   const updateVendor = useUpdateVendor();
   const queryClient = useQueryClient();
@@ -392,7 +393,7 @@ export default function Vendors() {
     (nearMatches.length > 0 && !confirmDifferent);
 
   return (
-    <div className="space-y-6" data-testid="vendors-page">
+    <div className="admin-reviewed-surface space-y-6" data-testid="vendors-page">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
           <PageHistoryLink href="/" className="group inline-flex items-center" aria-label="Back" data-testid="button-back"><SphereBackButton size={40} /></PageHistoryLink>
@@ -405,12 +406,12 @@ export default function Vendors() {
           <DialogTrigger asChild>
             <PngPillButton color="blue" className="px-2" data-testid="button-add-vendor"><Plus className="w-4 h-4" />{t("vendors.addVendor")}</PngPillButton>
           </DialogTrigger>
-          <DialogContent>
+          <DialogContent className="admin-reviewed-dialog">
             <DialogHeader><DialogTitle>{t("vendors.addVendor")}</DialogTitle></DialogHeader>
             <form onSubmit={handleSubmit} className="space-y-4">
               <div>
-                <Label>{t("vendors.companyName")}</Label>
-                <Input data-testid="input-vendor-name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required />
+                <Label htmlFor="vendors-input-vendor-name">{t("vendors.companyName")}</Label>
+                <Input id="vendors-input-vendor-name" data-testid="input-vendor-name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required />
                 {hasHardDuplicate ? (
                   // Hard (canonical-name) duplicate: server will 409 on
                   // submit no matter what, so render a red blocker
@@ -503,11 +504,11 @@ export default function Vendors() {
                   </p>
                 )}
               </div>
-              <div><Label>{t("vendors.contactName")}</Label><Input data-testid="input-contact-name" value={form.contactName} onChange={(e) => setForm({ ...form, contactName: e.target.value })} required /></div>
-              <div><Label>{t("vendors.contactEmail")}</Label><Input data-testid="input-contact-email" type="email" value={form.contactEmail} onChange={(e) => setForm({ ...form, contactEmail: e.target.value })} required /></div>
-              <div><Label>{t("vendors.contactPhone")}</Label><Input data-testid="input-contact-phone" value={form.contactPhone} onChange={(e) => setForm({ ...form, contactPhone: handlePhoneInput(e.target.value) })} /></div>
-              <div><Label>{t("vendors.physicalAddress")}</Label><Input data-testid="input-physical-address" value={form.physicalAddress} onChange={(e) => setForm({ ...form, physicalAddress: e.target.value })} placeholder={t("vendors.addressPlaceholder")} /></div>
-              <div><Label>{t("vendors.billingAddress")}</Label><Input data-testid="input-billing-address" value={form.billingAddress} onChange={(e) => setForm({ ...form, billingAddress: e.target.value })} placeholder={t("vendors.addressPlaceholder")} /></div>
+              <div><Label htmlFor="vendors-input-contact-name">{t("vendors.contactName")}</Label><Input id="vendors-input-contact-name" data-testid="input-contact-name" value={form.contactName} onChange={(e) => setForm({ ...form, contactName: e.target.value })} required /></div>
+              <div><Label htmlFor="vendors-input-contact-email">{t("vendors.contactEmail")}</Label><Input id="vendors-input-contact-email" data-testid="input-contact-email" type="email" value={form.contactEmail} onChange={(e) => setForm({ ...form, contactEmail: e.target.value })} required /></div>
+              <div><Label htmlFor="vendors-input-contact-phone">{t("vendors.contactPhone")}</Label><Input id="vendors-input-contact-phone" data-testid="input-contact-phone" value={form.contactPhone} onChange={(e) => setForm({ ...form, contactPhone: handlePhoneInput(e.target.value) })} /></div>
+              <div><Label htmlFor="vendors-input-physical-address">{t("vendors.physicalAddress")}</Label><Input id="vendors-input-physical-address" data-testid="input-physical-address" value={form.physicalAddress} onChange={(e) => setForm({ ...form, physicalAddress: e.target.value })} placeholder={t("vendors.addressPlaceholder")} /></div>
+              <div><Label htmlFor="vendors-input-billing-address">{t("vendors.billingAddress")}</Label><Input id="vendors-input-billing-address" data-testid="input-billing-address" value={form.billingAddress} onChange={(e) => setForm({ ...form, billingAddress: e.target.value })} placeholder={t("vendors.addressPlaceholder")} /></div>
               <PngPillButton color="blue" type="submit" disabled={submitDisabled} data-testid="button-submit-vendor" className="w-full">{createVendor.isPending ? t("vendors.creating") : t("vendors.createVendor")}</PngPillButton>
             </form>
           </DialogContent>
@@ -551,7 +552,7 @@ export default function Vendors() {
       <Card>
         <ContentCardHeader title="Vendors" spanish="Proveedores" />
         <CardContent className="p-0">
-          {isLoading ? (
+          {isError ? <p role="alert">Vendors could not be loaded. <button type="button" className="vendor-mini-card-button" onClick={() => void refetch()}>Retry vendors</button></p> : isLoading ? (
             <div className="p-6 space-y-3">{[1, 2, 3].map((i) => <Skeleton key={i} className="h-12 w-full" />)}</div>
           ) : vendors && vendors.length > 0 ? (
             <Table>

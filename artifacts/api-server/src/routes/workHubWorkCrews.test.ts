@@ -11,6 +11,15 @@ import router from "./workHubWorkCrews";
 const app=express().use(express.json(),router);
 beforeEach(()=>{vi.clearAllMocks();mock.validate.mockResolvedValue(mock.session);mock.read.mockResolvedValue({workers:[],crews:[]});mock.save.mockResolvedValue({replayed:false,resource:{id:"saved"}});});
 it("reads only the authenticated company's worker pool",async()=>{expect((await request(app).get('/work-hub/work-crews?ownerId=999')).status).toBe(200);expect(mock.read).toHaveBeenCalledWith({type:"vendor",id:1054});});
+it("allows a validated platform Admin to select a company, while rejecting other company overrides",async()=>{
+ expect((await request(app).get('/work-hub/work-crews?orgType=partner&orgId=33')).status).toBe(403);
+ mock.validate.mockResolvedValue({...mock.session,role:'admin',vendorId:null});
+ expect((await request(app).get('/work-hub/work-crews?orgType=partner&orgId=33')).status).toBe(200);
+ expect(mock.read).toHaveBeenCalledWith({type:'partner',id:33});
+ expect((await request(app).get('/work-hub/work-crews?orgType=partner&orgId=0')).status).toBe(400);
+ const response=await request(app).post('/work-hub/work-crews?orgType=partner&orgId=33').send({owner:{type:'vendor',id:1054},context:{kind:'organization',id:'1054'},operationId:'11111111-1111-4111-8111-111111111111',payloadVersion:1,expectedVersion:null,payload:{name:'Crew',userIds:[1]}});
+ expect(response.status).toBe(403);expect(mock.save).not.toHaveBeenCalled();
+});
 it("rejects a mismatched company and revoked management role",async()=>{
  const response=await request(app).post('/work-hub/work-crews').send({owner:{type:"vendor",id:999},context:{kind:"organization",id:"999"},operationId:"11111111-1111-4111-8111-111111111111",payloadVersion:1,expectedVersion:null,payload:{name:"Crew",userIds:[1]}});
  expect(response.status).toBe(403);expect(mock.save).not.toHaveBeenCalled();

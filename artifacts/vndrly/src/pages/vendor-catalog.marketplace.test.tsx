@@ -124,6 +124,7 @@ let failCoverageWrites: boolean;
 let invalidBase: boolean;
 let requests: { path: string; method: string; body: any }[];
 let client: QueryClient;
+let siteAfes: { workTypeId: number; assignmentId: number; siteLocationId: number; siteCode: string; siteName: string; partnerName: string; afe: string | null }[];
 function mount(page = false) {
   client = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
@@ -141,6 +142,7 @@ const writes = () =>
     (r) => r.method !== "GET" && !r.path.endsWith("/capabilities/preview"),
   );
 beforeEach(async () => {
+  siteAfes = [];
   user.availableMemberships[0].role = "admin";
   await i18n.changeLanguage("en");
   capabilities = [structuredClone(capability)];
@@ -269,7 +271,7 @@ beforeEach(async () => {
             },
           ],
         };
-      else if (path.includes("site-afes")) result = { vendorId: 7, items: [] };
+      else if (path.includes("site-afes")) result = { vendorId: 7, items: siteAfes };
       else result = { id: 7, name: "MidCon" };
       return new Response(JSON.stringify(result), {
         headers: { "content-type": "application/json" },
@@ -284,6 +286,17 @@ afterEach(() => {
 });
 
 describe("vendor semantic marketplace", () => {
+  it("counts distinct sites for each service regardless of shared AFEs or repeated assignments", async () => {
+    siteAfes = [
+      { workTypeId: 31, assignmentId: 1, siteLocationId: 10, siteCode: "A", siteName: "Alpha", partnerName: "Flywheel", afe: "SHARED" },
+      { workTypeId: 31, assignmentId: 2, siteLocationId: 10, siteCode: "A", siteName: "Alpha", partnerName: "Flywheel", afe: "SHARED" },
+      { workTypeId: 31, assignmentId: 3, siteLocationId: 20, siteCode: "B", siteName: "Beta", partnerName: "Flywheel", afe: "SHARED" },
+      { workTypeId: 31, assignmentId: 4, siteLocationId: 30, siteCode: "C", siteName: "Gamma", partnerName: "Flywheel", afe: null },
+      { workTypeId: 99, assignmentId: 5, siteLocationId: 40, siteCode: "D", siteName: "Other service", partnerName: "Flywheel", afe: null },
+    ];
+    mount(true);
+    expect((await screen.findByTestId("button-afe-more-31")).textContent).toBe("+3 Sites");
+  });
   it("finds Site Security by legacy aliases and service descriptions without changing its displayed title", async () => {
     const originalFetch = globalThis.fetch;
     vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL, options?: RequestInit) => {
@@ -388,7 +401,7 @@ describe("vendor semantic marketplace", () => {
     await screen.findByText("Gate Services");
     fireEvent.click(screen.getByRole("button", { name: "Add capability" }));
     change("Service name", "Gate Services");
-    change("Company radius (miles)", "600");
+    change("Service Area (in miles)", "600");
     fireEvent.click(screen.getByLabelText("Override company coverage"));
     change("Service radius (miles)", "700");
     fireEvent.click(
@@ -419,7 +432,7 @@ describe("vendor semantic marketplace", () => {
         .value,
     ).toBe("700");
     expect(
-      (screen.getByLabelText("Company radius (miles)") as HTMLInputElement)
+      (screen.getByLabelText("Service Area (in miles)") as HTMLInputElement)
         .value,
     ).toBe("600");
   });
@@ -469,7 +482,7 @@ describe("vendor semantic marketplace", () => {
   it("does not load marketplace tools for a vendor member", async () => {
     user.availableMemberships[0].role = "member";
     mount(true);
-    await screen.findByText("Legacy Gatekeeping");
+    await screen.findAllByText("Legacy Gatekeeping");
     expect(screen.queryByRole("button", { name: "Add capability" })).toBeNull();
     expect(requests.some((r) => r.path.includes("service-marketplace"))).toBe(
       false,
@@ -525,9 +538,9 @@ describe("vendor semantic marketplace", () => {
       await screen.findByText("Using company default coverage"),
     ).toBeTruthy();
     expect(screen.queryByLabelText("Service radius (miles)")).toBeNull();
-    change("Company radius (miles)", "600");
+    change("Service Area (in miles)", "600");
     fireEvent.click(
-      screen.getByRole("button", { name: "Save company coverage" }),
+      screen.getByRole("button", { name: "Save Service Area" }),
     );
     expect(await screen.findByText("Company default: 600 miles")).toBeTruthy();
     expect(areas.find((a) => a.vendorCapabilityId === 10)?.active).toBe(false);
@@ -586,9 +599,9 @@ describe("vendor semantic marketplace", () => {
       await screen.findByRole("button", { name: "Edit Gate Services" }),
     );
     change("Description", "Unsaved service details");
-    change("Company radius (miles)", "600");
+    change("Service Area (in miles)", "600");
     fireEvent.click(
-      screen.getByRole("button", { name: "Save company coverage" }),
+      screen.getByRole("button", { name: "Save Service Area" }),
     );
     await waitFor(() =>
       expect(
@@ -631,7 +644,7 @@ describe("vendor semantic marketplace", () => {
     expect(
       (
         screen.getByRole("button", {
-          name: "Save company coverage",
+          name: "Save Service Area",
         }) as HTMLButtonElement
       ).disabled,
     ).toBe(true);
@@ -741,15 +754,16 @@ describe("vendor semantic marketplace", () => {
   it("keeps the legacy catalog and AFE controls accessible with the feature enabled", async () => {
     mount(true);
     expect(
-      await screen.findByRole("button", { name: "Add capability" }),
-    ).toBeTruthy();
-    expect(await screen.findByText("Legacy Gatekeeping")).toBeTruthy();
+      screen.queryByRole("button", { name: "Add capability" }),
+    ).toBeNull();
+    expect(await screen.findByRole("button", { name: "Save Service Area" })).toBeTruthy();
+    expect((await screen.findAllByText("Legacy Gatekeeping")).length).toBeGreaterThan(0);
     expect(screen.getByTestId("button-open-afe-modal-31")).toBeTruthy();
   });
   it("does not request marketplace data when the rollout flag is off", async () => {
     vi.stubEnv("VITE_SEMANTIC_SERVICE_MARKETPLACE_ENABLED", "false");
     mount(true);
-    await screen.findByText("Legacy Gatekeeping");
+    await screen.findAllByText("Legacy Gatekeeping");
     expect(screen.queryByRole("button", { name: "Add capability" })).toBeNull();
     expect(requests.some((r) => r.path.includes("service-marketplace"))).toBe(
       false,

@@ -26,7 +26,7 @@ import GateTaskHopper from "@/components/gate-task-hopper";
 import { ProfileActionButton } from "@/components/gate-profile-chrome";
 import NativeOperations from "@/components/work-hub/native-operations";
 import WorkHubAvailability from "@/components/work-hub/work-availability";
-import { ManagedCrews } from "@/components/implementation-a/managed-crews";
+import DashboardTasks from "@/components/work-hub/dashboard-tasks";
 import { Subscriptions } from "@/components/implementation-a/subscriptions";
 import { ImportExportTools } from "@/components/work-hub/import-export";
 
@@ -760,6 +760,7 @@ export function CalendarModule({stash=false,dashboard=false}:{stash?:boolean;das
           </>}
         />}
         </>}
+        {stash && !employeeView && <DashboardTasks ticketAttribution taskPath="/work-hub/stash" />}
         {stash && !employeeView && <SiteShiftAdministration gateDefinitions={companyOperations.data?.categories.includes("gate")===true} />}
         <div className="hub-calendar-create-cards grid gap-4">
           {scheduling && form.calendarType === "project" && canManage && (
@@ -985,12 +986,6 @@ export function CalendarModule({stash=false,dashboard=false}:{stash?:boolean;das
       </div></WorkHubFullscreenProvider>
   );
   return dashboard ? <WorkHubSurface>{content}</WorkHubSurface> : <Shell module="calendar" titleOverride={stash ? "John’s Stash" : undefined}>{content}</Shell>;
-}
-
-export function AdminTasksCrewsPage() {
-  const { user } = useAuth();
-  if (!canUseOfficeNavigation(user)) return <Redirect to="/work-hub" replace />;
-  return <WorkHubSurface legacyTheme><ManagedCrews personalTasks={<TasksModule assignmentsOnly />} /></WorkHubSurface>;
 }
 
 export function MyTasksCard() { return <TasksModule assignmentsOnly tasksCardOnly />; }
@@ -1719,7 +1714,7 @@ function WorkHubContent() {
   if (moduleName === "stash") return <PrivateStash />;
   if (moduleName === "native-work") return <NativeOperations />;
   if (moduleName === "implementation-exports") return <WorkHubSurface legacyTheme><Shell module="settings"><ImportExportTools /></Shell></WorkHubSurface>;
-  if (moduleName === "managed-crews") return <Redirect to={`/admin/tasks-crews${window.location.search}${window.location.hash}`} replace />;
+  if (moduleName === "managed-crews") return <Redirect to="/work-hub" replace />;
   if (moduleName === "assets") return <Redirect to={`/equipment-tracking${window.location.search}${window.location.hash}`} replace />;
   if (moduleName === "subscriptions") return <Subscriptions key={`${user?.userId}:${user?.activeMembershipId}`} />;
   if (module === ("chat" as ModuleKey)) return <CollaborationWorkspace chat callsList={<WorkHubCalls listOnly />} meetingsPanel={<MeetingsModule embedded />} />;

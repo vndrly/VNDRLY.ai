@@ -17,6 +17,13 @@ router.use("/implementation-a/subscriptions", async (req, res, next) => {
   if (!session?.userId) return res.status(401).json({ error: "Sign in to view subscriptions." });
   try { res.locals.subscriptionSession = await validateAssistantSession(session); }
   catch { return res.status(403).json({ error: "Your account context changed. Sign in again." }); }
+  if (req.query.orgType !== undefined || req.query.orgId !== undefined) {
+    const current = res.locals.subscriptionSession as SessionPayload;
+    if (current.role !== "admin") return res.status(403).json({ code: "subscription.company_scope_forbidden", error: "Only platform administrators can select another company." });
+    const scope = z.object({ orgType: z.enum(["vendor", "partner"]), orgId: z.coerce.number().int().positive() }).safeParse(req.query);
+    if (!scope.success) return res.status(400).json({ code: "subscription.invalid_company", error: "Choose a valid company." });
+    res.locals.subscriptionSession = { ...current, vendorId: scope.data.orgType === "vendor" ? scope.data.orgId : null, partnerId: scope.data.orgType === "partner" ? scope.data.orgId : null };
+  }
   res.setHeader("Cache-Control", "no-store"); return next();
 });
 const currentSession = (res: Response) => res.locals.subscriptionSession as SessionPayload;

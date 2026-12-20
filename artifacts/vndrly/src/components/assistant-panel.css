@@ -154,3 +154,13 @@
 [data-testid="assistant-panel"] .askv-menu-actions > button:focus-visible { outline: 2px solid var(--brand-primary); outline-offset: 2px; }
 
 @media (min-width:640px) { [data-testid="assistant-panel"] [data-testid="assistant-header"] { cursor:move; touch-action:none; user-select:none; } }
+
+/* Shadows on this component's scroll-area headers and footers only. */
+:is(header,[data-slot="card-header"],[data-app-modal-header],[data-scroll-header],h2,h3,[class$="-header"],[class*="-header "],[class$="-heading"],[class*="-heading "],.assessment-entry-selection,.file-library-search):has(+ :is([data-testid="assistant-panel"] [data-testid="assistant-conversation-scroll"])):not(header *) { box-shadow:0 8px 10px -5px #0009; }
+:is([data-testid="assistant-panel"] [data-testid="assistant-conversation-scroll"]) + :is(footer,[data-slot="card-footer"],[data-scroll-footer],[class$="-footer"],[class*="-footer "],.app-modal-actions,.modal-safe-footer,[class$="-composer"],[class*="-composer "]) { box-shadow:0 -8px 10px -5px #0009; }
+:is([data-testid="assistant-panel"] [data-testid="assistant-conversation-scroll"]) > :is(header,[data-scroll-header]) { box-shadow:0 8px 10px -5px #0009; }
+:is([data-testid="assistant-panel"] [data-testid="assistant-conversation-scroll"]) > :is(footer,[data-scroll-footer],.app-modal-actions) { box-shadow:0 -8px 10px -5px #0009; }
+:is([data-testid="assistant-panel"] [data-testid="assistant-conversation-scroll"]) > table > thead { box-shadow:0 8px 10px -5px #0009; }
+:is([data-testid="assistant-panel"] [data-testid="assistant-conversation-scroll"]) > table > tfoot { box-shadow:0 -8px 10px -5px #0009; }
+[data-slot="card"]:has(> [data-slot="card-content"]:is(:is([data-testid="assistant-panel"] [data-testid="assistant-conversation-scroll"])),> [data-slot="card-content"] > :is(div,section,ul,ol):is([data-testid="assistant-panel"] [data-testid="assistant-conversation-scroll"]):not([hidden]):not(.hidden):not([style*="display: none"])) > [data-slot="card-header"] { box-shadow:0 8px 10px -5px #0009; }
+[data-slot="card"]:has(> [data-slot="card-content"]:is(:is([data-testid="assistant-panel"] [data-testid="assistant-conversation-scroll"])),> [data-slot="card-content"] > :is(div,section,ul,ol):is([data-testid="assistant-panel"] [data-testid="assistant-conversation-scroll"]):not([hidden]):not(.hidden):not([style*="display: none"])) > [data-slot="card-footer"] { box-shadow:0 -8px 10px -5px #0009; }

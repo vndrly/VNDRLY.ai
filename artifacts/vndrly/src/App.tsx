@@ -140,7 +140,6 @@ const ForemanCrewMapPage = lazy(() => import("@/pages/foreman-crew-map"));
 const ForemanAnalytics = lazy(() => import("@/pages/foreman-analytics"));
 const Admin1099Transmitter = lazy(() => import("@/pages/admin-1099-transmitter"));
 const BillingPayrollPage = lazy(() => import("@/pages/billing-payroll"));
-const AdminTasksCrewsPage = lazy(() => import("@/pages/work-hub").then(module => ({ default: module.AdminTasksCrewsPage })));
 const AdminImportExportPage = lazy(() => import("@/pages/work-hub").then(module => ({ default: module.AdminImportExportPage })));
 const loadWorkHubPage = () => import("@/pages/work-hub");
 const WorkHubPage = lazy(loadWorkHubPage);
@@ -218,11 +217,11 @@ function AdminRoutes() {
         <Route path="/partners">{user?.role === "vendor" && user.vendorId ? <Redirect to={`/vendors/${user.vendorId}`} /> : <div className="current-theme-page current-theme-legacy"><Partners /></div>}</Route>
         <Route path="/partners/:id">{(params) => <div className="current-theme-page current-theme-legacy"><PartnerDetail id={parseInt(params.id)} /></div>}</Route>
         <Route path="/vendors"><div className="current-theme-page current-theme-legacy"><Vendors /></div></Route>
-        <Route path="/vendors/:id">{(params) => <VendorDetail id={parseInt(params.id)} />}</Route>
-        <Route path="/employees" component={FieldEmployees} />
-        <Route path="/field-employees" component={FieldEmployees} />
+        <Route path="/vendors/:id">{(params) => user?.role === "vendor" ? <Redirect to="/" replace /> : <VendorDetail id={parseInt(params.id)} />}</Route>
+        <Route path="/employees">{user?.role === "vendor" ? <Redirect to="/" replace /> : <FieldEmployees />}</Route>
+        <Route path="/field-employees">{user?.role === "vendor" ? <Redirect to={`/${window.location.search}${window.location.hash}`} replace /> : <FieldEmployees />}</Route>
         <Route path="/field-employees/:id">{(params) => <div className="current-theme-page current-theme-legacy"><FieldEmployeeDetail id={parseInt(params.id)} /></div>}</Route>
-        <Route path="/mapping"><div className="current-theme-page current-theme-legacy"><GateLocations /></div></Route>
+        <Route path="/mapping">{user?.role === "vendor" ? <Redirect to="/" replace /> : <div className="current-theme-page current-theme-legacy"><GateLocations /></div>}</Route>
         <Route path="/gate-locations"><Redirect to={`/mapping${window.location.search}${window.location.hash}`} replace /></Route>
         <Route path="/site-locations"><Redirect to={`/mapping${window.location.search}${window.location.hash}`} replace /></Route>
         <Route path="/crew-map"><Redirect to={`/mapping${window.location.search}${window.location.hash}`} replace /></Route>
@@ -231,7 +230,7 @@ function AdminRoutes() {
         <Route path="/crew-map/:id">{params => <Redirect to={`/mapping/crew/${params.id}${window.location.search}`} replace />}</Route>
         <Route path="/mapping/sites/:id/cameras">{(params) => <CameraCenterPage siteId={parseInt(params.id)} />}</Route>
         <Route path="/mapping/sites/:id">{(params) => <SiteLocationDetail id={parseInt(params.id)} />}</Route>
-        <Route path="/tickets" component={Tickets} />
+        <Route path="/tickets">{user?.role === "vendor" ? <Redirect to="/" replace /> : <Tickets />}</Route>
         <Route path="/groups"><Redirect to="/field-employees#manage-groups" replace /></Route>
         <Route path="/flagged"><Redirect to="/tickets#flagged-tickets" /></Route>
         <Route path="/safety-rubric" component={SafetyRubricPage} />
@@ -248,7 +247,7 @@ function AdminRoutes() {
         <Route path="/catalog"><div className="current-theme-page current-theme-legacy"><Catalog /></div></Route>
         <Route path="/catalog-health"><div className="current-theme-page current-theme-legacy"><CatalogHealth /></div></Route>
         <Route path="/partner-catalog"><div className="current-theme-page current-theme-legacy"><PartnerCatalog /></div></Route>
-        <Route path="/vendor-catalog"><div className="current-theme-page current-theme-legacy"><VendorCatalog /></div></Route>
+        <Route path="/vendor-catalog">{user?.role === "vendor" ? <Redirect to="/" replace /> : <div className="current-theme-page current-theme-legacy"><VendorCatalog /></div>}</Route>
         <Route path="/analytics/vendor/:id">{(params) => <div className="current-theme-page current-theme-legacy"><VendorAnalytics vendorId={parseInt(params.id)} /></div>}</Route>
         <Route path="/analytics/partner/:id">{(params) => <div className="current-theme-page current-theme-legacy"><PartnerAnalytics partnerId={parseInt(params.id)} /></div>}</Route>
         <Route path="/notifications/preferences"><Redirect to="/work-hub/profile?section=notifications#profile-setting-notifications" replace /></Route>
@@ -390,7 +389,7 @@ function AuthenticatedRouter() {
         {user && <Route path="/admin/billing">{embeddedGatePage ? <BillingPayrollPage page="billing" /> : <Layout><BillingPayrollPage page="billing" /></Layout>}</Route>}
         {user && <Route path="/admin/payroll">{embeddedGatePage ? <BillingPayrollPage page="payroll" /> : <Layout><BillingPayrollPage page="payroll" /></Layout>}</Route>}
         {user && <Route path="/admin/billing-payroll"><Redirect to="/admin/billing" /></Route>}
-        {user && <Route path="/admin/tasks-crews"><Layout><AdminTasksCrewsPage /></Layout></Route>}
+        {user && <Route path="/admin/tasks-crews"><Redirect to="/work-hub" replace /></Route>}
         {user && <Route path="/admin/import-export">{embeddedGatePage ? <AdminImportExportPage /> : <Layout><AdminImportExportPage /></Layout>}</Route>}
         {user && <Route path="/admin/subscriptions"><Redirect to="/field-employees#employee-subscriptions" /></Route>}
         <Route path="/forgot-password" component={ForgotPassword} />

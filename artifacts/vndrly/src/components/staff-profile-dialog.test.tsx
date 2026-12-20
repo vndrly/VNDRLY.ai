@@ -57,7 +57,7 @@ describe("shared staff profile",()=>{
     await waitFor(()=>expect(state.toast).toHaveBeenCalled());expect(fixture.body().profile.roles).toContain("Travel Coordinator");expect(fixture.body().profile.roles).toContain("Payroll Coordinator");expect(fixture.body().profile.roles).not.toContain("Payroll");
   });
   it("fails closed when current permissions cannot load",async()=>{
-    vi.stubGlobal("fetch",vi.fn(async()=>response({error:"Access denied"},false)));render(<StaffProfileDialog open onOpenChange={vi.fn()} vendorId={7} person={person}/>);expect((await screen.findByRole("alert")).textContent).toContain("Access denied");expect(screen.queryByRole("button",{name:"Save Changes"})).toBeNull();
+    vi.stubGlobal("fetch",vi.fn(async()=>response({error:"Access denied"},false)));render(<StaffProfileDialog open onOpenChange={vi.fn()} vendorId={7} person={person}/>);expect((await screen.findByRole("alert")).textContent).toContain("Access denied");expect((screen.getByRole("button",{name:"Save Changes"}) as HTMLButtonElement).disabled).toBe(true);
   });
   it("adds gate supervision without losing the scheduler's office access or sites",async()=>{
     const employee={...person,vendorRole:"office",jobTitle:"Scheduler",roles:["Office Staff","Scheduler"]};api(employee,{...access.people[0],operationalRoles:["office"]});render(<StaffProfileDialog open onOpenChange={vi.fn()} vendorId={7} person={employee}/>);await screen.findByLabelText("Assigned role");

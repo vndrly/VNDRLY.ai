@@ -1,0 +1,6 @@
+.payroll-run { background:transparent !important;color:#ececec; }
+.payroll-run > p { color:#b8bec6; }
+.payroll-run .app-card-heading { font:700 17px/22px Inter,sans-serif !important; }
+.payroll-run .app-card-heading > svg { width:20px !important;height:20px !important; }
+.payroll-run :is(.vendor-mini-card-button,button[data-modal-pill-action]) { height:32px !important;min-height:32px !important;max-height:32px !important;font:400 12px/16px Inter,sans-serif !important; }
+.payroll-run :is(.vendor-mini-card-button,button[data-modal-pill-action]) :is(span,label) { font:400 12px/16px Inter,sans-serif !important; }

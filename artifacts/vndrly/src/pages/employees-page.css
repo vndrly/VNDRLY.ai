@@ -2,7 +2,7 @@
 main:has(.employees-page), .dark main:has(.employees-page) { background: #3a3d42 !important; color: #ececec; }
 .employees-page {
   --employees-section-gap: 12px;
-  --employees-card-inset: 16px;
+  --employees-card-inset: 12px;
   --employees-field-gap: 12px;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -60,7 +60,7 @@ body:has(.employees-page) .vendor-edit-flyout [data-loading-copy] { display: non
 .employees-page-staffing { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--employees-section-gap); min-width: 0; }
 .employees-page div.bg-white { background-color: #242426; color: #ececec; }
 html:is([data-vwin-admin="true"], [data-vwin-embedded="true"]) body:has(.employees-page) :is(#root .employees-page, [role="dialog"]:not([data-testid="modal-notifications"]), .vendor-edit-flyout) :is([data-slot="card"], [data-card-layout]:not([data-testid="managed-subcontractor-hours-panel"])):not(.vendor-staffing-category),
-.employees-page :is([data-slot="card"], [data-card-layout]:not([data-testid="managed-subcontractor-hours-panel"])):not(.vendor-staffing-category) { background-color: #242426 !important; color: #ececec; border: 2px solid var(--brand-primary) !important; border-radius: 14px !important; box-shadow: none !important; font-family: Inter, sans-serif; padding: 0 !important; }
+.employees-page :is([data-slot="card"], [data-card-layout]:not([data-testid="managed-subcontractor-hours-panel"])):not(.vendor-staffing-category) { background-color: #242426 !important; color: #ececec; border: 2px solid var(--brand-primary) !important; border-radius: 14px !important; box-shadow: none !important; font-family: Inter, sans-serif; padding: 12px !important; }
 .employees-page h1, .employees-page h2, .employees-page h3, .employees-page [data-slot="card-title"] { color: #ececec; }
 .employees-page .text-muted-foreground, .employees-page th { color: #b3b3b3; }
 .employees-page thead, .employees-page tbody tr:hover { background-color: #303034; }
@@ -164,10 +164,16 @@ html:is([data-vwin-admin="true"], [data-vwin-embedded="true"]) body:has(.employe
 .employees-page .finance-administration .finance-role-option input { flex: none; }
 .employees-page div:has(> table) { min-width: 0; overflow-x: auto; }
 .employees-page table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.employees-page table { min-width: 1000px; }
+.employees-page td:nth-last-child(3) { white-space: nowrap; }
 .employees-page :is(th, td) { padding: 10px 12px; text-align: left; vertical-align: middle; }
 .employees-page tr + tr, .employees-page thead tr { border-top: 1px solid #48484c; }
 .employees-page td img { width: 24px; height: 24px; border-radius: 50%; object-fit: cover; }
 .employees-page td .flex { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.employees-page :is([data-testid^="button-edit-field-"], [data-testid^="button-edit-office-"]) > .flex {
+  flex-wrap: nowrap;
+  white-space: nowrap;
+}
 .employees-page th .flex { display: flex; align-items: center; gap: 4px; }
 .employees-page :is(td, th) svg { width: 16px; height: 16px; }
 /* These dialogs mount outside the Employees pane. */
@@ -475,7 +481,7 @@ body:has(.employees-page) :is(.vendor-edit-flyout, [role="dialog"]:not([data-tes
   color: #b3b3b3;
 }
 html main .employees-page [data-testid="managed-subcontractor-hours-panel"] {
-  padding: 16px !important;
+  padding: 12px !important;
   gap: 12px;
   background: #242426 !important;
   border: 2px solid var(--brand-primary) !important;
@@ -639,7 +645,29 @@ html body:has(.employees-page) .staff-profile-editor .staff-profile-editor-actio
 }
 html body:has(.employees-page) .staff-profile-editor .pay-rate-note { display: none !important; }
 html main .employees-page :is([data-slot="card"], [data-card-layout], [data-work-hub-card], .app-card-surface):not(.vendor-staffing-category) {
-  margin: 12px !important;
+  margin: 0 !important;
+  padding: 12px !important;
+}
+/* The shell owns the inset; headers and bodies must not add a second one. */
+html main .employees-page :is([data-slot="card"], .app-card-surface):not(.vendor-staffing-category) > [data-slot="card-header"] {
+  padding: 0 0 8px !important;
+  display: flex !important;
+  flex-direction: row !important;
+  flex-wrap: wrap;
+}
+html main .employees-page :is([data-slot="card"], .app-card-surface):not(.vendor-staffing-category) > [data-slot="card-content"] {
+  padding: 0 !important;
+}
+html main .employees-page .vendor-staffing-categories {
+  padding: 0 !important;
+}
+html main .employees-page [data-slot="card-title"] {
+  font: 700 17px/22px Inter, sans-serif !important;
+  justify-content: flex-start !important;
+  margin: 0 !important;
+}
+html main .employees-page :is(.vendor-mini-card-button, .hub-task-mini-card, .ticket-mini-card-button, .finance-role-save) :is(span, label) {
+  font: 400 12px/16px Inter, sans-serif !important;
 }
 
 /* Staffing hosts its existing tools in place, below a persistent heading. */

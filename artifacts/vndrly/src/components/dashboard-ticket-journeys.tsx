@@ -25,7 +25,7 @@ type Invoice = { id: number; number: string; status: string; total: string; bala
 type Detail = { assignedTo?: string | null; history: Event[]; invoices: Invoice[]; canRecordPayment: boolean;
   approvals: { order: number; approver: string; decision: string | null; comment: string | null; at: string | null }[] };
 
-export function DashboardTicketJourneys({ scope, enabled, headerAction, openTicketsAction, onOpenHistory, showStale = false, replacement, replacementTitle, replacementIcon }: { scope: string; enabled: boolean; headerAction?: ReactNode; openTicketsAction?: ReactNode; onOpenHistory?: () => void; showStale?: boolean; replacement?: ReactNode; replacementTitle?: string; replacementIcon?: ReactNode }) {
+export function DashboardTicketJourneys({ scope, enabled, headerAction, titleTrailing, openTicketsAction, onOpenHistory, showStale = false, replacement, replacementTitle, replacementIcon }: { scope: string; enabled: boolean; headerAction?: ReactNode; titleTrailing?:ReactNode; openTicketsAction?: ReactNode; onOpenHistory?: () => void; showStale?: boolean; replacement?: ReactNode; replacementTitle?: string; replacementIcon?: ReactNode }) {
   const { t } = useTranslation();
   const query = useQuery<{ tickets: JourneyTicket[] }>({ queryKey: ["ticket-journeys", scope], enabled, staleTime: 30_000,
     retry: (count, error) => !accessDenied(error) && count < 2,
@@ -44,7 +44,7 @@ export function DashboardTicketJourneys({ scope, enabled, headerAction, openTick
   const rows = (tickets: JourneyTicket[]) => tickets.map(ticket => <TicketRow key={ticket.id} ticket={ticket}
     scope={scope} selected={selected === ticket.id} select={() => setSelected(selected === ticket.id ? null : ticket.id)} />);
   return <Card className="ticket-journeys" data-testid="card-ticket-stats">
-    <CardHeader><CardTitle className="w-full">{replacement ? (replacementIcon ?? <CheckSquare2 aria-hidden="true" />) : <Route aria-hidden="true" />}{replacement ? (replacementTitle ?? "Ticket Assignment Builder") : t("dashboard.trackingStatus")}{headerAction && <span className="ticket-status-swap">{headerAction}</span>}</CardTitle></CardHeader>
+    <CardHeader><CardTitle className="w-full">{replacement ? (replacementIcon ?? <CheckSquare2 aria-hidden="true" />) : <Route aria-hidden="true" />}{replacement ? (replacementTitle ?? "Ticket Assignment Builder") : t("dashboard.trackingStatus")}{titleTrailing}{headerAction && <span className="ticket-status-swap">{headerAction}</span>}</CardTitle></CardHeader>
     <CardContent>
       {replacement ?? <>
       {enabled && query.isPending && <p role="status">{t("ticketJourney.loading")}</p>}

@@ -1,7 +1,7 @@
+import TrainingPromotion from "@/components/work-hub/library/training-promotion";
 import TrainingSummaryCard from "@/components/work-hub/training-summary-card";
-import OwnerAssignment from "@/components/work-hub/library/owner-assignment";
 import { VndrlyUWordmark } from "@/components/work-hub/vndrly-u-wordmark";
-import React from "react";
+import React, { lazy, Suspense } from "react";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "@/hooks/use-auth";
 import { isWorkHubAdmin } from "@/lib/work-hub-client";
@@ -10,15 +10,17 @@ import {
   WorkHubPageHeading,
 } from "@/components/work-hub/chrome";
 import LibraryWorkspace from "@/components/work-hub/library";
-import LibraryDetail from "@/components/work-hub/library/library-detail";
-import {CatalogCoursePage} from "@/components/work-hub/library/vndrly-u-catalog";
-import BundleDetail from "@/components/work-hub/library/bundle-detail";
-import CertificationProgramReference from '@/components/work-hub/library/certification-program-reference';
 import {certificationProgramById} from '@workspace/api-zod/certification-program-links';
-import EmployeeResponse from "@/components/work-hub/library/employee-response";
 import { z } from "zod/v4";
 import "@/components/current-theme-page.css";
 import "@/components/work-hub/library/library-theme.css";
+import "@/components/work-hub/library/training-surface.css";
+const OwnerAssignment = lazy(() => import("@/components/work-hub/library/owner-assignment"));
+const LibraryDetail = lazy(() => import("@/components/work-hub/library/library-detail"));
+const CatalogCoursePage = lazy(() => import("@/components/work-hub/library/vndrly-u-catalog").then(module => ({default: module.CatalogCoursePage})));
+const BundleDetail = lazy(() => import("@/components/work-hub/library/bundle-detail"));
+const CertificationProgramReference = lazy(() => import("@/components/work-hub/library/certification-program-reference"));
+const EmployeeResponse = lazy(() => import("@/components/work-hub/library/employee-response"));
 export default function LibraryPage({
   kind = "library",
   id,
@@ -33,8 +35,7 @@ export default function LibraryPage({
       id === undefined ||
       !!program ||
       (kind === "course" && /^VUC\d{3}-C\d+$/.test(id ?? "")) ||
-      z.uuid().safeParse(id).success ||
-      (kind === "bundle" && id === "new");
+      z.uuid().safeParse(id).success;
   return (
     <WorkHubSurface>
       <div className="current-theme-page library-page space-y-4">
@@ -47,7 +48,7 @@ export default function LibraryPage({
             ? t("workHubLibrary.assignedWork")
             : <VndrlyUWordmark pageHeading />}
         />
-        {valid && !id && kind === "library" && <TrainingSummaryCard />}
+        <Suspense fallback={<div role="status" className="library-loading-panel">Loading training view…</div>}>
         {!valid ? (
           <p>{t("workHubLibrary.invalidLink")}</p>
         ) : kind === "course" && id ? (
@@ -63,8 +64,9 @@ export default function LibraryPage({
         ) : id ? (
           <LibraryDetail key={id} itemId={id} />
         ) : (
-          <LibraryWorkspace canManage={isWorkHubAdmin(user)} signedInName={user?.displayName ?? ""} />
+          <LibraryWorkspace promotion={<TrainingPromotion/>} summary={<TrainingSummaryCard />} canManage={isWorkHubAdmin(user)} signedInName={user?.displayName ?? ""} />
         )}
+        </Suspense>
       </div>
     </WorkHubSurface>
   );

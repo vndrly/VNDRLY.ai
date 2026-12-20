@@ -1,0 +1,3 @@
+/* This class is attached only to the table's existing overflow wrapper. */
+.app-scroll-table > table > thead { box-shadow:0 8px 10px -5px #0009; }
+.app-scroll-table > table > tfoot { box-shadow:0 -8px 10px -5px #0009; }

@@ -192,7 +192,7 @@ function EndpointSection({ endpoint }: { endpoint: EndpointBudgets }) {
           </p>
         )}
       </header>
-      <div className="overflow-x-auto">
+      <div className="app-scroll-table overflow-x-auto">
         <table
           className="w-full text-sm"
           data-testid={`table-rate-limit-${endpoint.key}`}

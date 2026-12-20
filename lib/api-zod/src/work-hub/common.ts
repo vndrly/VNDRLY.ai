@@ -34,6 +34,7 @@ export const WORK_HUB_CAPABILITIES = [
   "meeting.record",
   "meeting.artifact.download",
   "policy.manage",
+  "training.assess",
   "connector.manage",
 ] as const;
 

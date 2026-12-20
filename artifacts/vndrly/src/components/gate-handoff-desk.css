@@ -146,3 +146,13 @@
 .gate-handoff-prepare .handoff-disclosure { margin:0; border-top:0; }
 .gate-handoff-prepare .handoff-disclosure > summary { border-top:1px solid #414145; }
 .gate-handoff-prepare .handoff-disclosure + .handoff-disclosure { margin-top:-8px; }
+
+/* Shadows on this component's scroll-area headers and footers only. */
+:is(header,[data-slot="card-header"],[data-app-modal-header],[data-scroll-header],h2,h3,[class$="-header"],[class*="-header "],[class$="-heading"],[class*="-heading "],.assessment-entry-selection,.file-library-search):has(+ :is(.gate-handoff-prepare .handoff-body)):not(header *) { box-shadow:0 8px 10px -5px #0009; }
+:is(.gate-handoff-prepare .handoff-body) + :is(footer,[data-slot="card-footer"],[data-scroll-footer],[class$="-footer"],[class*="-footer "],.app-modal-actions,.modal-safe-footer,[class$="-composer"],[class*="-composer "]) { box-shadow:0 -8px 10px -5px #0009; }
+:is(.gate-handoff-prepare .handoff-body) > :is(header,[data-scroll-header]) { box-shadow:0 8px 10px -5px #0009; }
+:is(.gate-handoff-prepare .handoff-body) > :is(footer,[data-scroll-footer],.app-modal-actions) { box-shadow:0 -8px 10px -5px #0009; }
+:is(.gate-handoff-prepare .handoff-body) > table > thead { box-shadow:0 8px 10px -5px #0009; }
+:is(.gate-handoff-prepare .handoff-body) > table > tfoot { box-shadow:0 -8px 10px -5px #0009; }
+[data-slot="card"]:has(> [data-slot="card-content"]:is(:is(.gate-handoff-prepare .handoff-body)),> [data-slot="card-content"] > :is(div,section,ul,ol):is(.gate-handoff-prepare .handoff-body):not([hidden]):not(.hidden):not([style*="display: none"])) > [data-slot="card-header"] { box-shadow:0 8px 10px -5px #0009; }
+[data-slot="card"]:has(> [data-slot="card-content"]:is(:is(.gate-handoff-prepare .handoff-body)),> [data-slot="card-content"] > :is(div,section,ul,ol):is(.gate-handoff-prepare .handoff-body):not([hidden]):not(.hidden):not([style*="display: none"])) > [data-slot="card-footer"] { box-shadow:0 -8px 10px -5px #0009; }

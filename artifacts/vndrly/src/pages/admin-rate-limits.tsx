@@ -1,3 +1,4 @@
+import "./admin-reviewed-surfaces.css";
 import { ContentCardHeader } from "@/components/ui/card";
 // Admin operations dashboard for the per-resource rate-limit budgets
 // (Task #709). Renders one card per limiter listed by
@@ -368,7 +369,7 @@ export default function AdminRateLimits() {
   }
 
   return (
-    <div className="p-6 space-y-6">
+    <div className="admin-reviewed-surface p-6 space-y-6">
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div className="flex items-center gap-3">
           <ContentPaneBackLink href="/" />
