@@ -1,4 +1,5 @@
 import http from "node:http";
+import { Readable } from "node:stream";
 
 const port = Number(process.env.EXPO_LOCAL_API_PROXY_PORT ?? 8099);
 const target = new URL(process.env.EXPO_LOCAL_API_PROXY_TARGET ?? "http://127.0.0.1:8080");
@@ -18,7 +19,7 @@ function setCors(res, origin) {
   res.setHeader("access-control-allow-credentials", "true");
   res.setHeader(
     "access-control-allow-headers",
-    "authorization,content-type,accept,x-requested-with,x-vndrly-client,x-work-hub-source,x-work-hub-device-id,x-vndrly-actor-user,x-vndrly-vendor,x-vndrly-membership",
+    "authorization,content-type,accept,last-event-id,x-requested-with,x-vndrly-client,x-work-hub-source,x-work-hub-device-id,x-vndrly-actor-user,x-vndrly-vendor,x-vndrly-membership",
   );
   res.setHeader("access-control-allow-methods", "GET,POST,PUT,PATCH,DELETE,OPTIONS");
   res.setHeader("access-control-expose-headers", "X-Conversation-Id");
@@ -81,6 +82,16 @@ const server = http.createServer(async (req, res) => {
     res.writeHead(upstream.status, responseHeaders);
     if (req.method === "HEAD") {
       res.end();
+      return;
+    }
+    if (upstream.headers.get("content-type")?.includes("text/event-stream") && upstream.body) {
+      // Event streams never finish: forward chunks immediately, including hello
+      // and resume/gap events, instead of waiting for arrayBuffer() forever.
+      res.flushHeaders();
+      const stream = Readable.fromWeb(upstream.body);
+      stream.on("error", error => res.destroy(error));
+      res.on("close", () => stream.destroy());
+      stream.pipe(res);
       return;
     }
     const bytes = Buffer.from(await upstream.arrayBuffer());

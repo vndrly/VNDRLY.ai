@@ -1,7 +1,7 @@
 import "@/lib/ios-admin-host";
 import React, { useMemo } from "react";
 import { View } from "react-native";
-import VendorDashboard from "../../vwin-admin-native/src/admin/business/VendorDashboard";
+import VendorDashboard from "@/components/vendor/DashboardPage";
 import { AdminProvider } from "../../vwin-admin-native/src/shared/context";
 import type { AdminBootstrap } from "../../vwin-admin-native/src/shared/native";
 import { useAuth } from "@/hooks/use-auth";
