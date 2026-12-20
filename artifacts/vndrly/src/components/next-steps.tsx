@@ -204,7 +204,7 @@ export function NextStepsProvider({ children }: { children: ReactNode }) {
     workflows: available,
     canRunWorkflows: account.canRunWorkflows,
     scope: account.scope, enabled: account.enabled || pageHelp.length > 0 || selected?.kind === "card-guide" || Boolean(selected && account.canRunWorkflows), open: plan.open && guidanceMode === "steps", count, canManageStaff: account.vendorAdmin,
-    partnerSettings: page === `/vendors/${account.vendorId}` ? account.query.data?.partnerSettings : undefined,
+    partnerSettings: (page === "/" || page === "/dashboard" || page === `/vendors/${account.vendorId}`) ? account.query.data?.partnerSettings : undefined,
     waiting: page === "/gate/change-over" && account.query.data?.firstWatch?.complete === false && !account.query.data.firstWatch.action
       ? account.query.data.firstWatch.message : null,
     attention: account.enabled && count > 0 && !plan.open && !selected && plan.seen !== fingerprint,

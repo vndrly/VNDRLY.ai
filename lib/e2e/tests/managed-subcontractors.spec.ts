@@ -84,8 +84,8 @@ test.describe("vendor managed subcontractors", () => {
     await page.goto("/field-employees");
     const card = page.getByTestId("managed-subcontractor-employees-section");
     await expect(card).toBeVisible();
-    await card.getByRole("button", { name: /^Vendor Managed/ }).click();
-    await card.getByRole("button", { name: "Add Contractor", exact: true }).click();
+    await card.getByText(/^Vendor Managed/).click();
+    await card.getByRole("button", { name: "add vendor managed", exact: true }).click();
     let dialog = page.getByRole("dialog");
     await dialog.getByLabel("Company name", { exact: true }).fill(`Example Staffing ${stamp}`);
     const companyCreated = page.waitForResponse(response => response.url().endsWith(`/api/vendors/${vendorId}/managed-subcontractors`) && response.request().method() === "POST");
@@ -149,7 +149,7 @@ test.describe("vendor managed subcontractors", () => {
       true,
     );
     await page.reload();
-    await card.getByRole("button", { name: /^Vendor Managed/ }).click();
+    await card.getByText(/^Vendor Managed/).click();
     await card.getByRole("button", { name: new RegExp(`Example Staffing ${stamp}`) }).click();
     await expect(
       card.getByText("Example Gate Worker", { exact: true }),
@@ -175,7 +175,7 @@ test.describe("vendor managed subcontractors", () => {
     const revoked = await page.request.patch(`/api/vendors/${vendorId}/managed-subcontractors/${company.id}/workers/${worker.id}`, { data: { status: "terminated" } });
     expect(revoked.ok()).toBeTruthy();
     await page.reload();
-    await card.getByRole("button", { name: /^Vendor Managed/ }).click();
+    await card.getByText(/^Vendor Managed/).click();
     await card.getByRole("button", { name: new RegExp(`Example Staffing ${stamp}`) }).click();
     await expect(card.getByText("Example Gate Worker", { exact: true })).toHaveCount(0);
     expect((await pool.query("select status from managed_subcontractor_worker_sponsorships where id=$1", [worker.id])).rows[0].status).toBe("terminated");

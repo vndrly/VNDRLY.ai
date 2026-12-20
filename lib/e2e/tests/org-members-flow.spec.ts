@@ -377,7 +377,7 @@ test("vendor staff profile: create office staff, retain scoped membership manage
   await loginAsVendor(page, { username, password: ADMIN_PASSWORD });
   await page.goto("/field-employees");
   await expect(page.getByTestId("vendor-staffing-card")).toBeVisible();
-  await page.getByRole("button", { name: "Add Office Staff", exact: true }).click();
+  await page.getByRole("button", { name: "add office staff", exact: true }).click();
   const form = page.getByTestId("shared-staff-profile");
   await expect(form.getByLabel("Assigned role", { exact: true })).toHaveValue("Office Staff");
   const memberEmail = `e2e-member-vendor-${seed.stamp}@example.com`;
@@ -395,7 +395,7 @@ test("vendor staff profile: create office staff, retain scoped membership manage
   seed.createdMemberUserIds.push(person.user_id);
   expect(person.roles).toContain("Office Staff"); expect(person.vendor_role).toBe("office");
   await page.getByRole("button", { name: "Close employee profile", exact: true }).click();
-  await page.getByRole("button", { name: /^Staff Positions \(/ }).click();
+  await page.getByText(/^Staff Positions \(/).click();
   await page.getByRole("button", { name: `E2E Office ${seed.stamp}`, exact: true }).click();
   await expect(page.getByTestId("shared-staff-profile").getByLabel("Assigned role", { exact: true })).toHaveValue("Office Staff");
   await page.getByRole("button", { name: "Close employee profile", exact: true }).click();

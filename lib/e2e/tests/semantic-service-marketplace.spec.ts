@@ -431,7 +431,7 @@ test("Gatekeeping and Perimeter Security match Gate Services; compare, send and 
         )
       ).rows,
     ).toHaveLength(0);
-    await f.vendorPage.goto("/vendor-catalog");
+    await f.vendorPage.goto("/#hotlist");
     const inbox = f.vendorPage.getByRole("region", {
       name: "Job offers",
       exact: true,
@@ -507,7 +507,7 @@ test("Gatekeeping and Perimeter Security match Gate Services; compare, send and 
       path: testInfo.outputPath("accepted-ticket.png"),
       fullPage: true,
     });
-    await f.vendorPage.goto("/vendor-catalog");
+    await f.vendorPage.goto("/#hotlist");
     await expect(
       f.vendorPage.getByRole("link", {
         name: "Open tracking ticket",

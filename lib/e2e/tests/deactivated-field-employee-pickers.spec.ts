@@ -258,6 +258,7 @@ test.describe.serial("Task #522 — vendor-side pickers exclude deactivated fiel
   test("phone intake is absent from vendor ticket tracking", async ({ page }) => {
     await loginAsVendor(page, seed.vendorUsername);
     await page.goto("/tickets");
+    await page.getByRole("button", {name:"Open Ticket Status",exact:true}).click();
     await expect(page.getByTestId("button-start-new-ticket")).toBeVisible();
     await expect(page.getByTestId("button-phone-intake")).toHaveCount(0);
   });
