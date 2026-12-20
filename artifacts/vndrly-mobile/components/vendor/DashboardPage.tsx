@@ -1,4 +1,5 @@
 import { useGateHeaderActions } from "@/components/gate/GateHeaderActions";
+import GateWebPage from "@/components/GateWebPage";
 import React, {
   Component,
   Suspense,
@@ -419,6 +420,7 @@ function Dashboard({ headerRight }: { headerRight?: ReactNode }) {
           </DashboardSection>
         </View>
       )}
+      {!!vendorId && <View testID="vendor-dashboard-map-layer" style={fullscreen ? {display:"none"} : {height:640,minHeight:640}}><GateWebPage path="/gate/vendor-dashboard-map" /></View>}
     </ScrollView>
   );
 }

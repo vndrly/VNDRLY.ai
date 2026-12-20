@@ -323,7 +323,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
   const navPaneStyle = { backgroundColor: NAV_PANE_DARK_BG } as const;
 
   const embeddedTicketMap = /^\/tickets\/[1-9]\d*$/.test(location) && new URLSearchParams(window.location.search).get("gateVisitMap") === "1";
-  if (embeddedGatePage && (inWorkHub || location === "/mapping" || location.startsWith("/mapping/") || embeddedTicketMap)) return inWorkHub ? <EmbeddedWorkspace>{children}</EmbeddedWorkspace> : <main style={brandStyleVars(brand)}>{children}</main>;
+  if (embeddedGatePage && (inWorkHub || location === "/gate/vendor-dashboard-map" || location === "/mapping" || location.startsWith("/mapping/") || embeddedTicketMap)) return inWorkHub ? <EmbeddedWorkspace>{children}</EmbeddedWorkspace> : <main style={brandStyleVars(brand)}>{children}</main>;
 
   return (
     <>

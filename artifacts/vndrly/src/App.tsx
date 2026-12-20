@@ -47,6 +47,7 @@ import { canUseOfficeNavigation } from "@/lib/office-navigation";
 import { isForemanPersona } from "@/lib/portal-base";
 
 const Dashboard = lazy(() => import("@/pages/dashboard"));
+const VendorDashboardMapHost = lazy(() => import("@/pages/vendor-dashboard-map-host"));
 const Login = lazy(() => import("@/pages/login"));
 const Partners = lazy(() => import("@/pages/partners"));
 const PartnerDetail = lazy(() => import("@/pages/partner-detail"));
@@ -221,6 +222,7 @@ function AdminRoutes() {
         <Route path="/employees">{user?.role === "vendor" ? <Redirect to="/" replace /> : <FieldEmployees />}</Route>
         <Route path="/field-employees">{user?.role === "vendor" ? <Redirect to={`/${window.location.search}${window.location.hash}`} replace /> : <FieldEmployees />}</Route>
         <Route path="/field-employees/:id">{(params) => <div className="current-theme-page current-theme-legacy"><FieldEmployeeDetail id={parseInt(params.id)} /></div>}</Route>
+        <Route path="/gate/vendor-dashboard-map">{user?.role === "vendor" ? <VendorDashboardMapHost /> : <Redirect to="/" replace />}</Route>
         <Route path="/mapping">{user?.role === "vendor" ? <Redirect to="/" replace /> : <div className="current-theme-page current-theme-legacy"><GateLocations /></div>}</Route>
         <Route path="/gate-locations"><Redirect to={`/mapping${window.location.search}${window.location.hash}`} replace /></Route>
         <Route path="/site-locations"><Redirect to={`/mapping${window.location.search}${window.location.hash}`} replace /></Route>
