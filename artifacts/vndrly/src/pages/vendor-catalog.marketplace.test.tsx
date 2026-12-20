@@ -14,7 +14,7 @@ import type {
   MarketplaceServiceArea,
 } from "@workspace/api-client-react";
 import VendorCapabilityEditor from "@/components/service-marketplace/VendorCapabilityEditor";
-import VendorCatalog from "./vendor-catalog";
+import { VendorServiceCatalogCard as VendorCatalog } from "./vendor-catalog";
 import i18n from "@/lib/i18n";
 
 const user = vi.hoisted(() => ({
