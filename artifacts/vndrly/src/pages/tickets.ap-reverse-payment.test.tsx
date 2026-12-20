@@ -222,7 +222,7 @@ beforeEach(() => {
 
 describe("tickets list — AP reverse-payment action (Task #863)", () => {
   it("requests history sorting from the server without reordering the returned page",()=>{
-    render(<Tickets />);fireEvent.click(screen.getByRole('button',{name:'Open All Tickets History'}));
+    render(<Tickets />);
     expect(capturedListParams.value).toMatchObject({sortBy:'created',sortDir:'desc',offset:0});
     fireEvent.click(screen.getByRole('combobox',{name:'Sort order'}));fireEvent.click(screen.getByRole('option',{name:'Oldest first'}));
     expect(capturedListParams.value).toMatchObject({sortBy:'created',sortDir:'asc',offset:0});
@@ -232,7 +232,7 @@ describe("tickets list — AP reverse-payment action (Task #863)", () => {
   });
   it("offers a Reverse payment trigger on funds_dispersed rows for admins", () => {
     render(<Tickets />);
-    fireEvent.click(screen.getByRole("button", {name:"Open All Tickets History"}));
+    
     // The funds_dispersed row gets the trigger; the approved row does
     // not. We assert by row id so the test doesn't depend on copy.
     expect(
@@ -246,7 +246,7 @@ describe("tickets list — AP reverse-payment action (Task #863)", () => {
   it("hides the Reverse payment trigger from non-admin viewers", () => {
     currentUser.value = partnerUser;
     render(<Tickets />);
-    fireEvent.click(screen.getByRole("button", {name:"Open All Tickets History"}));
+    
     expect(
       screen.queryByTestId("button-reverse-funds-4242"),
     ).toBeNull();
@@ -254,7 +254,7 @@ describe("tickets list — AP reverse-payment action (Task #863)", () => {
 
   it("opens the shared reason dialog when the row trigger is clicked", () => {
     render(<Tickets />);
-    fireEvent.click(screen.getByRole("button", {name:"Open All Tickets History"}));
+    
     fireEvent.click(screen.getByTestId("button-reverse-funds-4242"));
     expect(
       screen.getByTestId("input-ap-reverse-funds-reason"),
@@ -273,7 +273,7 @@ describe("tickets list — AP reverse-payment action (Task #863)", () => {
       "invalidates the ticket list on success",
     () => {
       render(<Tickets />);
-      fireEvent.click(screen.getByRole("button", {name:"Open All Tickets History"}));
+      
       fireEvent.click(screen.getByTestId("button-reverse-funds-4242"));
       const reasonInput = screen.getByTestId(
         "input-ap-reverse-funds-reason",
@@ -316,7 +316,7 @@ describe("tickets list — AP reverse-payment action (Task #863)", () => {
 
   it("shows a destructive toast and skips the mutation when reason is blank", () => {
     render(<Tickets />);
-    fireEvent.click(screen.getByRole("button", {name:"Open All Tickets History"}));
+    
     fireEvent.click(screen.getByTestId("button-reverse-funds-4242"));
     // The Confirm button is gated by the reason text, so simulate the
     // bypass path by clearing/leaving the text empty and exercising the
@@ -331,7 +331,7 @@ describe("tickets list — AP reverse-payment action (Task #863)", () => {
 
   it("includes funds_dispersed in the status filter dropdown for admins", () => {
     render(<Tickets />);
-    fireEvent.click(screen.getByRole("button", {name:"Open All Tickets History"}));
+    
     // Open the V2 status menu and look for the funds_dispersed option.
     // The label comes from `ticketDetail.fundsDispersed`, which the
     // existing en bundle resolves to "Funds Dispersed".

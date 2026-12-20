@@ -1,3 +1,5 @@
+// Checklist data fetching has its own QueryClient-backed component tests.
+vi.mock("@/components/ticket-service-checklists", () => ({ TicketServiceChecklists: () => null }));
 // Linked-task fetching is covered with its own real QueryClient harness.
 vi.mock("@/components/ticket-linked-tasks", () => ({ TicketLinkedTasks: () => null }));
 import * as React from "react";

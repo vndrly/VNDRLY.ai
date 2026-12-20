@@ -405,7 +405,7 @@ vi.mock("@/components/ui/radio-group", () => {
 });
 
 import { fireEvent, render, screen } from "@testing-library/react";
-import Tickets from "./tickets";
+import Tickets, { TicketTrackingWorkspace } from "./tickets";
 
 
 it("removes phone intake from the vendor office ticket page", () => {
@@ -433,11 +433,11 @@ it("swaps Ticket Assignment Builder into the Ticket Status card for admins only"
   expect(status.contains(builder)).toBe(true);
   expect(builder.getAttribute("data-required-assignment")).toBe("true");
   fireEvent.click(screen.getByRole("button",{name:"Open All Tickets History"}));
-  expect(status.contains(screen.getByRole("region",{name:"All Tickets History"}))).toBe(true);
+  expect(status.contains(screen.getByRole("region",{name:"Ticket history"}))).toBe(true);
   expect(screen.queryByRole("region",{name:"Ticket Assignment Builder"})).toBeNull();
   fireEvent.click(screen.getByRole("button",{name:"Open Flagged Tickets"}));
   expect(status.contains(screen.getByRole("region",{name:"Flagged Tickets"}))).toBe(true);
-  expect(screen.queryByRole("region",{name:"All Tickets History"})).toBeNull();
+  expect(screen.queryByRole("region",{name:"Ticket history"})).toBeNull();
   const memberships=vendorOfficeUser.availableMemberships;
   try {
     vendorOfficeUser.availableMemberships=[];
@@ -445,4 +445,18 @@ it("swaps Ticket Assignment Builder into the Ticket Status card for admins only"
     expect(screen.queryByRole("button",{name:"Open Ticket Assignment Builder"})).toBeNull();
     expect(screen.queryByRole("region",{name:"Ticket Assignment Builder"})).toBeNull();
   } finally {vendorOfficeUser.availableMemberships=memberships;}
+});
+
+
+it("opens the moved Hotlist panel when the dashboard uses its anchor", () => {
+  const originalUrl = window.location.href;
+  window.history.replaceState(null, "", "/#hotlist");
+  try {
+    render(<TicketTrackingWorkspace embedded hotlistPanel={<p>Hotlist jobs</p>} />);
+    expect(screen.getByText("Hotlist jobs")).toBeTruthy();
+    expect(document.getElementById("hotlist")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Close Hotlist" }).getAttribute("aria-pressed")).toBe("true");
+  } finally {
+    window.history.replaceState(null, "", originalUrl);
+  }
 });

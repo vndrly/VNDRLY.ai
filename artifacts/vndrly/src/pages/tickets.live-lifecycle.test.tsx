@@ -450,7 +450,7 @@ describe("tickets list — live lifecycle SSE (Task #663)", () => {
       seen.push(params); return { data:{items:[],total:0},isLoading:false };
     }) as any);
     render(<Tickets />);
-    fireEvent.click(screen.getByRole("button", {name:"Open All Tickets History"}));
+    
     fireEvent.click(screen.getByTestId("select-lifecycle-filter"));
     expect(screen.queryByRole("option", {name:"En Route"})).toBeNull();
     fireEvent.click(screen.getByRole("option", {name:"Cactus 152"}));
@@ -467,13 +467,13 @@ describe("tickets list — live lifecycle SSE (Task #663)", () => {
       return {data:{items:[{...SEED_TICKETS[0],id:1000+params.offset}],total:60},isLoading:false};
     }) as any);
     render(<Tickets />);
-    fireEvent.click(screen.getByRole("button", {name:"Open All Tickets History"}));
+    
     expect(seen.at(-1)).toMatchObject({limit:25,offset:0,allHistory:true});
-    fireEvent.click(screen.getByRole("button",{name:"Older"}));
+    fireEvent.click(screen.getByRole("button",{name:"Next page"}));
     await waitFor(()=>expect(seen.at(-1).offset).toBe(25));
-    fireEvent.click(screen.getByRole("button",{name:"Older"}));
+    fireEvent.click(screen.getByRole("button",{name:"Next page"}));
     await waitFor(()=>expect(seen.at(-1).offset).toBe(50));
-    expect((screen.getByRole("button",{name:"Older"}) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole("button",{name:"Next page"}) as HTMLButtonElement).disabled).toBe(true);
     fireEvent.change(screen.getByTestId("input-search-ticket"),{target:{value:"1000"}});
     await waitFor(()=>expect(seen.at(-1)).toMatchObject({offset:0,search:"1000",allHistory:true}));
   });
