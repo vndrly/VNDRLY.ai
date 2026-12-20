@@ -270,6 +270,7 @@ test.describe.serial("Task #522 — vendor-side pickers exclude deactivated fiel
     await loginAsVendor(page, seed.vendorUsername);
     await page.goto("/tickets");
 
+    await page.getByRole("button", {name:"Open Ticket Status",exact:true}).click();
     await page.locator('[data-testid="button-start-new-ticket"]').click();
     await page.getByTestId("select-site").click();
     await page.getByRole("option", { name: /E522 Site/ }).first().click();
@@ -400,7 +401,8 @@ test.describe.serial("Task #522 — vendor-side pickers exclude deactivated fiel
     }) => {
       await loginAsVendor(page, seed.vendorUsername);
       await page.goto("/tickets");
-      await page.locator('[data-testid="button-start-new-ticket"]').click();
+      await page.getByRole("button", {name:"Open Ticket Status",exact:true}).click();
+    await page.locator('[data-testid="button-start-new-ticket"]').click();
       await page.locator('[data-testid="select-field-employee"]').click();
       const empty = page.locator('[data-testid="empty-field-employee-list"]');
       await expect(empty).toBeVisible();
