@@ -13,6 +13,7 @@ const state = vi.hoisted(() => ({
   revoked: false,
   revokeManagerDuringRead: false,
   managerReads: 0,
+  position: null as string | null,
   policy: { photosRequiredOnCheckout: false, photosRequiredOnReturn: false, expectedReturnRequired: false, supervisorApprovalRequired: false, identifierRequired: false },
 }));
 vi.mock("../assistant/chatgpt-grant-store", () => ({ validateAssistantSession: async (session: unknown) => { if (state.revoked) throw new Error("revoked"); return session; } }));
@@ -25,7 +26,7 @@ vi.mock("../services/asset-database-repository", () => ({ databaseAssetRepositor
 } }));
 vi.mock("@workspace/db", async (importOriginal) => {
   const original = await importOriginal<typeof import("@workspace/db")>();
-  return { ...original, pool: { query: async () => ({ rows: [{ user_id: 12, display_name: "Synthetic coworker" }] }) }, db: { select: () => ({ from: (table: unknown) => ({
+  return { ...original, pool: { query: async () => ({ rows: [{ user_id: 12, display_name: "Synthetic coworker" }] }) }, db: { execute: async () => ({ rows: state.position ? [{ job_title: state.position, roles: [], staff_role_catalog: null }] : [] }), select: () => ({ from: (table: unknown) => ({
     innerJoin: () => ({ where: async () => state.revokeManagerDuringRead && ++state.managerReads === 1 ? [{ role: "asset_manager" }] : [] }),
     where: () => table === original.usersTable
       ? { limit: async () => state.holderName ? [{ displayName: state.holderName }] : [] }
@@ -51,10 +52,20 @@ beforeEach(() => {
   state.revoked = false;
   state.revokeManagerDuringRead = false;
   state.managerReads = 0;
+  state.position = null;
   state.policy = { photosRequiredOnCheckout: false, photosRequiredOnReturn: false, expectedReturnRequired: false, supervisorApprovalRequired: false, identifierRequired: false };
 });
 
 describe("asset inventory and custody routes", () => {
+  it("connects an active Inventory Coordinator assignment to inventory creation and revokes it immediately", async () => {
+    const input = { name: "Assigned inventory tool", category: "equipment", legalOwner: "Vendor", responsibleOwner: owner, aliases: [] };
+    state.position = "Inventory Coordinator";
+    const allowed = await request(app).post("/implementation-a/assets").set("Cookie", member).send(input);
+    expect(allowed.status).toBe(201);
+    state.position = null;
+    const denied = await request(app).post("/implementation-a/assets").set("Cookie", member).send(input);
+    expect(denied.status).toBe(403);
+  });
   it("rechecks a managed Asset Manager grant after asynchronous reads even when the session remains valid", async () => {
     const asset = await state.repository!.create({ name: "Synthetic held tool", category: "equipment", legalOwner: "Vendor", responsibleOwner: owner, aliases: [], provisional: false });
     await request(app).post(`/implementation-a/assets/${asset.id}/checkout`).set("Cookie", admin).send({ ...command(1), holderUserId: 11 });

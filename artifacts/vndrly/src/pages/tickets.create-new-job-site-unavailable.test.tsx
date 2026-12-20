@@ -1,4 +1,5 @@
 vi.mock("@/components/work-hub/dashboard-tasks", () => ({ default: () => null }));
+vi.mock("@/components/work-hub/work-crews", () => ({ WorkCrews: () => null }));
 vi.mock("@/components/flagged-tickets-card", () => ({ default: () => null }));
 vi.mock("@/components/dashboard-ticket-panels", () => ({ useDashboardTicketPanels: () => ({ data: undefined }), DashboardTicketPanels: () => null, DashboardTicketLocationCount: () => null }));
 vi.mock("@/hooks/use-eligible-vendor-field-employees", async (importOriginal) => {
@@ -6,7 +7,7 @@ vi.mock("@/hooks/use-eligible-vendor-field-employees", async (importOriginal) =>
   const api = await import("@workspace/api-client-react");
   return { ...actual, useServiceEmployees: () => api.useListFieldEmployees() };
 });
-vi.mock("@/components/dashboard-ticket-journeys", () => ({ DashboardTicketJourneys: () => null }));
+vi.mock("@/components/dashboard-ticket-journeys", () => ({ DashboardTicketJourneys: ({ openTicketsAction, replacement }: { openTicketsAction?: React.ReactNode; replacement?: React.ReactNode }) => <>{openTicketsAction}{replacement}</> }));
 import * as React from "react";
 import { describe, expect, it, vi, beforeEach } from "vitest";
 
@@ -418,6 +419,7 @@ function openDialogAndFill() {
 }
 
 beforeEach(() => {
+  window.history.replaceState(null, "", "/tickets");
   createTicketMock.mockReset();
   toastFn.mockReset();
   invalidateQueriesMock.mockReset();

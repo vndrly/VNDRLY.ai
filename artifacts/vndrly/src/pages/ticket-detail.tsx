@@ -61,6 +61,7 @@ import { CrewTimeSection } from "@/components/crew-time-section";
 import { TicketLinkedTasks } from "@/components/ticket-linked-tasks";
 import { TicketNudgePanel } from "@/components/ticket-nudge-panel";
 import { TicketFlagPanel } from "@/components/ticket-flag-panel";
+import { TicketServiceChecklists } from "@/components/ticket-service-checklists";
 import { getGoogleMapsUrl } from "@/lib/maps";
 import { buildTicketProofPacket, fieldProofPacket } from "@/lib/proof-packet";
 import { forwardRef, useState, useEffect, useMemo, useRef, useCallback, type ButtonHTMLAttributes } from "react";
@@ -1666,6 +1667,7 @@ export default function TicketDetail({ id, embedded = false }: { id: number; emb
       )}
 
       {user?.role === "field_employee" && ticket && !assignmentRemoved && <TicketFieldActions id={id} status={ticket.status} lifecycleState={ticket.lifecycleState} onSaved={invalidate} />}
+      {ticket && <TicketServiceChecklists ticketId={id} />}
       <TicketWorkPanels key={`work-panels:${id}:${user?.userId}:${user?.activeMembershipId}`} title={t("fieldWorkspace.workRecord")} ptt={!embedded} panels={[
         {id:"record",title:t("fieldWorkspace.workRecord"),content:(<>
       <Card id="activity-log">

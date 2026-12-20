@@ -137,7 +137,10 @@ export function deriveWorkHubCapabilities(
     (input.context.kind === "gate" || input.context.kind === "site")
   )
     return [...GATEKEEPER_CAPABILITIES];
-  if (participant || ownerMatch) return [...PARTICIPANT_CAPABILITIES];
+  if (participant || ownerMatch) return [...new Set([
+    ...PARTICIPANT_CAPABILITIES,
+    ...(ownerMatch ? session.staffPositionCapabilities ?? [] : []),
+  ])];
   throw new WorkHubAccessError("not_found");
 }
 

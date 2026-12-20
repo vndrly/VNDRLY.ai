@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dashboardTaskGroup, dashboardTasksForGroup, isStaleDashboardTask, taskElapsed, readDashboardTasks, type DashboardTask } from "./dashboard-tasks";
+import { assignedTicketGroup, assignedTicketsForGroup, dashboardTaskGroup, dashboardTasksForGroup, isStaleDashboardTask, taskElapsed, ticketAssignedTo, readDashboardTasks, type AssignedTicket, type DashboardTask } from "./dashboard-tasks";
 const now = Date.parse("2026-10-23T12:00:00Z"), hour = 3600000;
 const task = (hours: number, status = "open"): DashboardTask => ({ id: "t", title: "Inspect", assigneeUserId: 9, status, createdAt: new Date(now - hours * hour).toISOString() });
 describe("Dashboard task age and elapsed time", () => {
@@ -49,5 +49,17 @@ describe("Dashboard task age and elapsed time", () => {
   it("collects all pages for accurate counts and rejects changing permission scope", async () => {
     expect((await readDashboardTasks(async path => path.includes("cursor=") ? { scope: "company", tasks: [task(60)], nextCursor: null } : { scope: "company", tasks: [task(1)], nextCursor: "next" })).tasks).toHaveLength(2);
     await expect(readDashboardTasks(async path => ({ scope: path.includes("cursor=") ? "self" : "company", tasks: [], nextCursor: path.includes("cursor=") ? null : "next" }))).rejects.toThrow("scope changed");
+  });
+  it("groups assigned tickets by ticket status and age, not by task records", () => {
+    const ticket = (hours: number, status: string, fieldEmployeeId: number | null = 964): AssignedTicket => ({ id: hours, status, fieldEmployeeId, createdAt: new Date(now - hours * hour).toISOString() });
+    expect(assignedTicketGroup(ticket(4, "initiated"), now)).toBe("new");
+    expect(assignedTicketGroup(ticket(48, "initiated"), now)).toBe("unstarted");
+    expect(assignedTicketGroup(ticket(4, "in_progress"), now)).toBe("progress");
+    expect(assignedTicketGroup(ticket(800, "initiated"), now)).toBe("stale");
+    expect(assignedTicketGroup(ticket(4, "approved"), now)).toBe("completed");
+    expect(assignedTicketGroup(ticket(4, "cancelled"), now)).toBeNull();
+    expect(ticketAssignedTo(ticket(4, "initiated"), 1066, 964)).toBe(true);
+    expect(ticketAssignedTo(ticket(4, "initiated", 937), 1066, 964)).toBe(false);
+    expect(assignedTicketsForGroup([ticket(4, "initiated"), ticket(80, "initiated")], "unstarted", now).map(item => item.id)).toEqual([80]);
   });
 });

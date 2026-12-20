@@ -43,6 +43,36 @@ export function dashboardTaskGroup(task: DashboardTask, _company: boolean, now: 
   return age >= 0 && age < 48 * HOUR ? "new" : "unstarted";
 }
 
+export type AssignedTicket = {
+  id: number; status: string; createdAt: string; updatedAt?: string | null;
+  fieldEmployeeId?: number | null; fieldEmployeeName?: string | null;
+  foremanUserId?: number | null; siteName?: string | null;
+};
+const COMPLETED_TICKET_STATUSES = new Set(["approved", "awaiting_payment", "funds_dispersed"]);
+const PROGRESS_TICKET_STATUSES = new Set(["in_progress", "submitted", "pending_review", "completed"]);
+const CLOSED_TICKET_STATUSES = new Set(["cancelled", "denied"]);
+export function ticketAssignedTo(ticket: AssignedTicket, userId?: number | null, vendorPeopleId?: number | null) {
+  return (vendorPeopleId != null && ticket.fieldEmployeeId === vendorPeopleId) || (userId != null && ticket.foremanUserId === userId);
+}
+export function assignedTicketGroup(ticket: AssignedTicket, now: number): DashboardTaskGroup | null {
+  if (CLOSED_TICKET_STATUSES.has(ticket.status)) return null;
+  if (COMPLETED_TICKET_STATUSES.has(ticket.status)) return "completed";
+  const age = now - Date.parse(ticket.createdAt);
+  if (Number.isFinite(age) && age > 30 * 24 * HOUR) return "stale";
+  if (PROGRESS_TICKET_STATUSES.has(ticket.status)) return "progress";
+  return Number.isFinite(age) && age >= 0 && age < 48 * HOUR ? "new" : "unstarted";
+}
+export function assignedTicketsForGroup(tickets: AssignedTicket[], group: DashboardTaskGroup, now: number) {
+  return tickets.filter(ticket => assignedTicketGroup(ticket, now) === group)
+    .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
+}
+export async function readAssignedTickets(): Promise<AssignedTicket[]> {
+  const response = await fetch("/api/tickets?limit=500", { credentials: "include" });
+  if (!response.ok) throw new Error("Tickets could not be loaded");
+  const body = await response.json() as { items?: AssignedTicket[] };
+  return body.items ?? [];
+}
+
 export function taskElapsed(task: DashboardTask, now: number): string | null {
   const start = Date.parse(isUnassignedDashboardTask(task) ? task.createdAt : task.assignedAt ?? task.createdAt);
   const end = task.status === "completed" ? Date.parse(task.completedAt ?? "") : now;

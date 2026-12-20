@@ -50,15 +50,14 @@ main:not(.vendor-onboarding-shell main):has(:is(.vendor-profile-page, .vendor-wo
 .vendor-profile-heading { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; min-width: 0; }
 .vendor-profile-heading + [data-slot="card"] { margin-top: -4px; }
 .vendor-profile-heading > a, .vendor-profile-heading > button { flex-shrink: 0; }
-.vendor-profile-company-identity { display: flex; flex-direction: column; gap: 6px; padding-bottom: 6px; }
+.vendor-profile-company-identity { display: flex; align-items: center; min-width: 0; }
 .vendor-profile-company-identity [data-testid="vendor-header-logo"] { display: flex; align-items: center; height: 56px; max-width: 176px; min-width: 0; }
 .vendor-profile-company-identity img { display: block; width: auto; height: auto; max-width: 100%; max-height: 56px; object-fit: contain; }
-.vendor-profile-company-identity p { font-size: 12px; }
 .vendor-profile-heading h1 { margin: 0; font-size: 24px; font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; }
 .vendor-profile-heading p { margin: 4px 0 0; font-size: 14px; }
 .vendor-profile-page > * { min-width: 0; max-width: 100%; }
 .vendor-profile-page [data-slot="card-content"] { padding: 0 16px 16px; }
-.vendor-profile-page [data-slot="card-title"] { display: flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 600; }
+.vendor-profile-page [data-slot="card-title"] { display: flex; align-items: center; gap: 8px; font: 700 17px/22px Inter, sans-serif !important; }
 .vendor-profile-page [data-slot="card-title"] > svg { width: 20px; height: 20px; }
 .vendor-profile-information { display: flex; flex-direction: column; gap: 6px; font-size: 14px; line-height: 1.4; overflow-wrap: anywhere; }
 .vendor-profile-information > .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
@@ -71,7 +70,13 @@ main:not(.vendor-onboarding-shell main):has(:is(.vendor-profile-page, .vendor-wo
 .vendor-profile-page .vendor-direct-deposit p[role="alert"] { color: #f87171; }
 .vendor-profile-page .vendor-direct-deposit-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 16px; }
 .vendor-profile-page .vendor-direct-deposit label { display: grid; gap: 6px; min-width: 0; margin: 0; font-size: 13px; font-weight: 500; color: #ececec; }
-.vendor-profile-page .vendor-direct-deposit :is(input, select) { width: 100%; min-width: 0; border-color: var(--brand-primary); box-shadow: none; outline: none; }
+.vendor-profile-page .vendor-direct-deposit :is(input, select),
+.vendor-profile-edit :is(input:not([type=checkbox]):not([type=radio]):not([type=file]), select, textarea),
+.vendor-radius-flyout input { width: 100%; min-width: 0; box-sizing: border-box; border: 2px solid var(--brand-primary); background: #303236; color: #ececec; box-shadow: none; outline: none; font: 400 14px/20px Inter, sans-serif; }
+.vendor-profile-page .vendor-direct-deposit :is(input, select),
+.vendor-profile-edit :is(input:not([type=checkbox]):not([type=radio]):not([type=file]), select),
+.vendor-radius-flyout input { height: 36px; min-height: 36px; border-radius: 999px; padding: 4px 12px; }
+.vendor-profile-edit textarea { min-height: 88px; border-radius: 8px; padding: 8px 12px; }
 .vendor-profile-page .vendor-direct-deposit :is(input, select):is(:focus, :focus-visible) { outline: none; box-shadow: none; border-color: var(--brand-primary); background: color-mix(in srgb, var(--brand-primary) 12%, #303236); }
 .vendor-profile-page .vendor-direct-deposit .hub-branded-select option:is(:hover, :focus, :checked) { background: var(--brand-primary); color: #242426; }
 .vendor-profile-page .vendor-direct-deposit input::placeholder { color: #b3b3b3; }
@@ -94,7 +99,7 @@ main:not(.vendor-onboarding-shell main):has(:is(.vendor-profile-page, .vendor-wo
 .vendor-profile-page [data-testid^="icon-partner-row-"] { display: inline-flex; flex: 0 0 32px; width: 32px; height: 32px; object-fit: contain; border-radius: 6px; }
 .vendor-profile-page [data-testid^="row-partner-relationship-"] > div > div:nth-child(2) { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; font-size: 12px; margin-top: 8px; }
 .vendor-profile-page [data-testid^="approval-details-"] { display: flex; flex-wrap: wrap; gap: 8px; }
-.vendor-profile-page [data-testid^="link-billing-settings-"] { display: inline-flex; align-items: center; gap: 6px; margin-top: 8px; min-height: 36px; padding: 6px 10px; border: 1px solid var(--brand-primary); border-radius: 8px; background: #2b2b2f; color: #ececec; font-size: 12px; font-weight: 600; text-decoration: none; }
+.vendor-profile-page [data-testid^="link-billing-settings-"] { display: inline-flex; align-items: center; gap: 6px; margin-top: 8px; box-sizing: border-box; height: 32px; min-height: 32px; padding: 0 10px; border: 1px solid var(--brand-primary); border-radius: 8px; background: #2b2b2f; color: #ececec; font: 400 12px/16px Inter, sans-serif; text-decoration: none; }
 .vendor-profile-page [data-testid^="link-billing-settings-"]:hover { background: #353539; color: var(--brand-primary); }
 .vendor-profile-page [data-testid^="link-billing-settings-"] svg { width: 14px; height: 14px; }
 .vendor-profile-page .vendor-partner-group > summary > span:last-child { margin-left: auto; }
@@ -147,6 +152,18 @@ main:not(.vendor-onboarding-shell main):has(:is(.vendor-profile-page, .vendor-wo
 .vendor-profile-page hr,
 .vendor-profile-page .divide-y > :not([hidden]) ~ :not([hidden]) { border-color: #3a3a3a; }
 
+.vendor-profile-page .vendor-profile-host > [data-slot="card-header"] { align-items: flex-end !important; padding-bottom: 6px !important; }
+.vendor-profile-page .vendor-profile-host > [data-slot="card-header"] > :is([data-slot="card-title"], .vendor-profile-host-actions) { align-self: flex-end !important; }
+.vendor-profile-host-actions { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+.vendor-profile-page .vendor-profile-transcription { display: flex; flex-direction: column; gap: 12px; }
+.vendor-profile-page .vendor-profile-transcription > * + * { margin-top: 0; }
+.vendor-profile-page .vendor-profile-transcription p { margin: 0; }
+.vendor-profile-page .vendor-profile-transcription-actions { display: flex; flex-wrap: wrap; align-items: center; align-self: flex-start; justify-content: flex-start; gap: 8px; width: fit-content; max-width: 100%; }
+.vendor-profile-page .vendor-profile-transcription-actions > .vendor-mini-card-button { width: fit-content; max-width: none; flex: 0 0 auto; align-self: center; white-space: nowrap; }
+.vendor-profile-page .vendor-profile-host [data-slot="card-title"] { font-family: Inter, sans-serif; font-size: 17px !important; font-weight: 700 !important; line-height: 22px !important; }
+.vendor-profile-page :is(.vendor-mini-card-button, .vendor-radius-mini-card),
+.vendor-radius-flyout .vendor-mini-card-button,
+.vendor-profile-edit :is(.vendor-mini-card-button, .vendor-radius-mini-card) { box-sizing: border-box; width: fit-content; max-width: 100%; height: 32px; min-height: 32px; max-height: 32px; padding: 0 10px; font: 400 12px/16px Inter, sans-serif; }
 .vendor-profile-info-header { flex-wrap: wrap; }
 .vendor-profile-info-actions, .vendor-radius-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
 .vendor-profile-info-actions { margin-left: auto; }
@@ -198,17 +215,20 @@ main:not(.vendor-onboarding-shell main):has(:is(.vendor-profile-page, .vendor-wo
 .vendor-partner-group > summary:focus-visible { outline: 2px solid var(--brand-primary); outline-offset: 2px; border-radius: 4px; }
 .vendor-profile-page .partner-approvals-header { flex-direction: row; align-items: center; justify-content: space-between; gap: 12px; }
 .vendor-profile-page .partner-approvals-header > * { margin-top: 0; min-width: 0; }
-.partner-approvals-search { display: flex; align-items: center; gap: 6px; margin-left: auto; width: 240px; max-width: 48%; min-height: 32px; padding: 4px 10px; border: 1px solid var(--brand-primary); border-radius: 999px; color: #a9adb4; background: #303236; }
-.partner-approvals-search input { width: 100%; min-width: 0; border: 0; outline: none; background: transparent; color: #ececec; font-size: 12px; }
-.partner-approvals-search:focus-within { outline: 2px solid var(--brand-primary); outline-offset: 2px; }
+.partner-approvals-search { display: flex; align-items: center; gap: 8px; margin-left: auto; width: 240px; max-width: 48%; height: 36px; min-height: 36px; padding: 4px 12px; border: 2px solid var(--brand-primary) !important; border-radius: 999px; color: #a9adb4; background: #303236; box-sizing: border-box; }
+.partner-approvals-search input { width: 100%; min-width: 0; height: 28px; border: 0 !important; outline: none; background: transparent; color: #ececec; font: 400 14px/20px Inter, sans-serif !important; }
+.partner-approvals-search:focus-within { outline: none; border-color: var(--brand-primary); }
 
 
 @media (max-width: 480px) {
   .vendor-profile-footer-actions .vendor-profile-info-actions { gap: 6px; }
 }
 
-.vendor-reviews-list { border-top: 1px solid #3a3a3a; }
-.vendor-reviews-list > summary { display: flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; list-style: none; font-size: 13px; }
+.vendor-profile-ratings { display: flex; flex-direction: column; gap: 0; padding-top: 8px; border-top: 1px solid #ffffff26; }
+.vendor-profile-ratings-summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; box-sizing: border-box; height: 32px; min-height: 32px; font: 600 14px/20px Inter, sans-serif; color: #ececec; }
+.vendor-profile-ratings-score { display: flex; align-items: center; gap: 8px; margin-left: auto; font-weight: 400; color: #b3b3b3; }
+.vendor-reviews-list { border-top: 0; }
+.vendor-reviews-list > summary { display: flex; align-items: center; gap: 10px; box-sizing: border-box; height: 32px; min-height: 32px; cursor: pointer; list-style: none; font: 400 14px/20px Inter, sans-serif; }
 .vendor-reviews-list > summary::-webkit-details-marker { display: none; }
 .vendor-reviews-list > summary > span:first-child { flex: 1; }
 .vendor-reviews-list > summary > span:last-child { color: #b3b3b3; }
@@ -416,6 +436,82 @@ main:not(.vendor-onboarding-shell main):has(:is(.vendor-profile-page, .vendor-wo
 }
 .vendor-onboarding-shell [data-testid="onboarding-brand-title"] { font-size: 18px; line-height: 1.5; }
 
+html body .vendor-profile-page [data-slot="card"],
+html body .vendor-profile-edit,
+html body .vendor-radius-flyout,
+html body:has(.vendor-profile-page) :is([role="dialog"]:not([data-testid="modal-notifications"]), [role="alertdialog"]) {
+  border: 2px solid var(--brand-primary) !important;
+  border-radius: 14px !important;
+  background: #242426 !important;
+  color: #ececec;
+  font-family: Inter, sans-serif;
+}
+html body .vendor-profile-page :is([data-slot="card-title"], .app-card-heading),
+html body .vendor-profile-edit :is(h2, [data-slot="dialog-title"]),
+html body .vendor-radius-flyout :is(h2, h3, [data-slot="dialog-title"]),
+html body:has(.vendor-profile-page) :is([role="dialog"]:not([data-testid="modal-notifications"]), [role="alertdialog"]) :is(h2, [data-slot="dialog-title"]) {
+  font: 700 17px/22px Inter, sans-serif !important;
+}
+html body .vendor-profile-page :is(p, label, li, summary, .text-sm, .text-xs),
+html body .vendor-profile-page .vendor-profile-transcription p,
+html body .vendor-profile-edit :is(p, label, li),
+html body:has(.vendor-profile-page) :is([role="dialog"]:not([data-testid="modal-notifications"]), [role="alertdialog"]) :is(p, label, li) {
+  font-family: Inter, sans-serif !important;
+  font-size: 14px !important;
+  font-weight: 400 !important;
+  line-height: 20px !important;
+}
+html body .vendor-profile-page :is(input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=search]), select, textarea, [role="combobox"]),
+html body .vendor-profile-edit :is(input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=color]), select, textarea),
+html body .vendor-radius-flyout input,
+html body:has(.vendor-profile-page) :is([role="dialog"]:not([data-testid="modal-notifications"]), [role="alertdialog"]) :is(input:not([type=checkbox]):not([type=radio]):not([type=file]), select, textarea, [role="combobox"]) {
+  box-sizing: border-box !important;
+  height: 36px !important;
+  min-height: 36px !important;
+  border: 2px solid var(--brand-primary) !important;
+  border-radius: 999px !important;
+  background: #303236 !important;
+  color: #ececec !important;
+  font: 400 14px/20px Inter, sans-serif !important;
+}
+html body .vendor-profile-page textarea,
+html body .vendor-profile-edit textarea,
+html body:has(.vendor-profile-page) :is([role="dialog"], [role="alertdialog"]) textarea {
+  height: auto !important;
+  min-height: 88px !important;
+  border-radius: 14px !important;
+}
+html body .vendor-profile-page :is(.vendor-mini-card-button, .hub-task-mini-card),
+html body .vendor-profile-edit :is(.vendor-mini-card-button, button[type="submit"]),
+html body:has(.vendor-profile-page) :is([role="dialog"]:not([data-testid="modal-notifications"]), [role="alertdialog"]) :is(.vendor-mini-card-button, button) {
+  height: 32px !important;
+  min-height: 32px !important;
+  max-height: 32px !important;
+  font: 400 12px/16px Inter, sans-serif !important;
+}
+html body .vendor-profile-page :is(a, span, summary, strong):not([data-slot="card-title"] *):not(.vendor-mini-card-button):not(.vendor-mini-card-button *):not(.sitecom-mini-button):not(.sitecom-mini-button *):not([data-testid^="link-billing-settings-"]) {
+  font-family: Inter, sans-serif !important;
+  font-size: 14px !important;
+  font-weight: 400 !important;
+  line-height: 20px !important;
+}
+html body .vendor-profile-page a[data-testid^="link-billing-settings-"][href^="/billing-settings/"] {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 32px !important;
+  min-height: 32px !important;
+  padding: 0 10px;
+  border: 1px solid var(--brand-primary) !important;
+  border-radius: 8px;
+  background: #2b2b2f;
+  color: #ececec !important;
+  font: 400 12px/16px Inter, sans-serif !important;
+  text-decoration: none;
+}
+
 .vendor-onboarding-page-heading > div {
   align-items: center;
   margin-bottom: 0;
@@ -488,3 +584,7 @@ main:not(.vendor-onboarding-shell main):has(:is(.vendor-profile-page, .vendor-wo
   outline: none !important;
   box-shadow: none !important;
 }
+html body:has(.vendor-profile-page) :is(.vendor-edit-flyout, [role="dialog"]:not([data-testid="modal-notifications"])) { padding:16px !important; gap:12px !important; }
+html body:has(.vendor-profile-page) .vendor-edit-flyout-body { padding:12px 0 0 !important; }
+html body:has(.vendor-profile-page) :is(.vendor-edit-flyout, [role="dialog"]:not([data-testid="modal-notifications"])) form { display:grid; gap:12px; }
+html body:has(.vendor-profile-page) :is(.vendor-edit-flyout, [role="dialog"]:not([data-testid="modal-notifications"])) label { display:block; margin:0 0 8px; }

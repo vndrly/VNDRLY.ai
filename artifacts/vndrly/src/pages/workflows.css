@@ -16,6 +16,8 @@ body:has(.workflows-page[data-embedded]),#root:has(.workflows-page[data-embedded
 .workflow-registry-search > svg { position:absolute; left:12px; top:10px; width:16px; height:16px; color:#aaa; }
 .workflow-registry-search input { width:100%; padding-left:36px; }
 .workflow-result-count { font-size:12px; color:#aaa; margin:8px 0; }
+.workflow-registry-groups { display:flex; flex-direction:column; gap:12px; }
+.workflow-registry-group h3 { margin:0; font:700 14px/20px Inter,sans-serif; }
 .workflow-registry-list { list-style:none; padding:0; margin:0; }
 .workflow-registry-row { display:flex; gap:12px; align-items:center; width:100%; padding:10px 0; border-top:1px solid #3a3a3a; text-align:left; color:inherit; }
 .workflow-registry-row > span:first-child { flex:1; min-width:0; }

@@ -1003,7 +1003,6 @@ function TasksModule({ management = false, assignmentsOnly = false, tasksCardOnl
   const { t } = useTranslation();
   const { user } = useAuth();
   const canManage = isWorkHubAdmin(user) || user?.vendorRole === "office" || user?.vendorRole === "both";
-  const [modifyOpen, setModifyOpen] = useState(false);
   const owner = useOwner();
   const qc = useQueryClient();
   const tasks = useQuery<Row[]>({
@@ -1029,7 +1028,7 @@ function TasksModule({ management = false, assignmentsOnly = false, tasksCardOnl
   const required = useQuery<Row>({
     queryKey: ["work-hub", "required-actions", user?.userId, user?.activeMembershipId],
     queryFn: () => workHubRequest("/required-actions"),
-    enabled: Boolean(user) && !management,
+    enabled: Boolean(user) && !management && !assignmentsOnly,
   });
   const [checklistCreatorOpen, setChecklistCreatorOpen] = useState(false);
   const [selectedChecklist, setSelectedChecklist] = useState("");
@@ -1162,9 +1161,8 @@ function TasksModule({ management = false, assignmentsOnly = false, tasksCardOnl
           </CardContent>
         </Card>);
   const requiredActionsCard = (<Card className="mt-4">
-        <CardHeader className={assignmentsOnly ? "hub-checklists-header" : "flex flex-row flex-wrap items-start justify-between gap-3"} data-card-header-row={assignmentsOnly || undefined}>
-          <CardTitle><WorkHubCardTitle icon={ListChecks}>{assignmentsOnly ? "My Checklists" : "My checklists, forms, and approvals"}</WorkHubCardTitle></CardTitle>
-          {assignmentsOnly && canManage && <WorkHubMiniCardButton onClick={() => setModifyOpen(true)}>Modify</WorkHubMiniCardButton>}
+        <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3">
+          <CardTitle><WorkHubCardTitle icon={ListChecks}>My checklists, forms, and approvals</WorkHubCardTitle></CardTitle>
         </CardHeader>
         <CardContent className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {required.data?.checklists?.map(({ instance, template }: Row) => (
@@ -1286,21 +1284,15 @@ function TasksModule({ management = false, assignmentsOnly = false, tasksCardOnl
               )}
             </article>
           ))}
-          {!required.data?.checklists?.length &&
-            (assignmentsOnly || (!required.data?.forms?.length && !required.data?.approvals?.length)) && (
-              <Empty>{assignmentsOnly ? "No checklists assigned." : "No required actions."}</Empty>
+          {!required.data?.checklists?.length && !required.data?.forms?.length && !required.data?.approvals?.length && (
+              <Empty>No required actions.</Empty>
             )}
         </CardContent>
       </Card>);
   if (tasksCardOnly) return assignmentsCard;
   if (assignmentsOnly) return <>
     {linkedTask && tasks.data?.some(row => row.id === linkedTask && row.gateHopper && row.assigneeUserId === user?.userId) && <GateTaskHopper taskId={linkedTask} personalOnly />}
-    {assignmentsCard}{requiredActionsCard}
-    {canManage && <Dialog open={modifyOpen} onOpenChange={setModifyOpen}>
-      <VendorEditFlyout className="managed-crews-dialog" title="Modify checklists" logoSrc={brand.logoSquareUrl || brand.logoUrl || undefined} logoAlt={`${brand.name} logo`} onClose={() => setModifyOpen(false)}>
-        <div className="managed-crews-page"><TasksModule management /></div>
-      </VendorEditFlyout>
-    </Dialog>}
+    {assignmentsCard}
   </>;
   return (
     <div className="space-y-4" data-testid={management ? "work-hub-task-management" : "work-hub-personal-tasks"}>

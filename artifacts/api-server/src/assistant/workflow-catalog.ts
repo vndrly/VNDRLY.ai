@@ -3,7 +3,7 @@ import { toolsForRealtime, VOICE_WORKFLOWS } from "./tool-packs";
 
 /** Internal pack selection/progress protocols are not user workflows. */
 export const INTERNAL_WORKFLOW_TOOLS = new Set(["select_tool_pack", "read_gate_task", "update_gate_task"]);
-export type CatalogWorkflow = { id:string; title:string; description:string; keywords:string[]; access:"admin"|"office"|"account"; category:string; toolName:string; action?:string; requiredFields:string[]; confirmation:boolean; mutating:boolean; packs:string[]; destination?:string; steps?:string[] };
+export type CatalogWorkflow = { id:string; title:string; description:string; keywords:string[]; access:"admin"|"office"|"account"; category:string; categories:string[]; toolName:string; action?:string; requiredFields:string[]; confirmation:boolean; mutating:boolean; packs:string[]; destination?:string; steps?:string[] };
 const words=(value:string)=>value.replaceAll("_"," ").replace(/\bwork hub\b/g,"Work Hub");
 const title=(value:string)=>{const text=words(value);return text.charAt(0).toUpperCase()+text.slice(1);};
 function displayTitle(tool:AskVToolDefinition,action?:string){
@@ -23,15 +23,31 @@ function category(tool:AskVToolDefinition) {
   if (/asset|equipment|custody|inventory/.test(name))return "Equipment & Tracking";
   if (/gate|visitor|visit_|plate|watch|handoff/.test(name))return "SiteCom";
   if (tool.workHubFamily==="administration" || /onboarding|account|subscription|invitation|import|staff_profile/.test(name))return "Admin";
+  if (/ticket/.test(name))return "Field";
   return "Work Hub";
+}
+/** Extra headings for one registry row when the same operation matches another product. */
+export function displayCategories(tool: AskVToolDefinition) {
+  const primary = category(tool);
+  const name = tool.name;
+  const extra = [
+    /fleet|cargo|yard_order/.test(name) ? "Fleet" : "",
+    /library|training|certification|course|credential/.test(name) ? "VNDRLY/U" : "",
+    /asset|equipment|custody|inventory/.test(name) ? "Equipment & Tracking" : "",
+    /gate|visitor|visit_|plate|watch|handoff/.test(name) ? "SiteCom" : "",
+    tool.workHubFamily==="administration" || /onboarding|account|subscription|invitation|import|staff_profile/.test(name) ? "Admin" : "",
+    /ticket/.test(name) && primary !== "Fleet" && primary !== "SiteCom" ? "Field" : "",
+  ].filter((label): label is string => label.length > 0 && label !== primary);
+  return [primary, ...extra];
 }
 export function productWorkflowDefinition(tool:AskVToolDefinition,action?:string){
  const product=category(tool);
- const paths:Record<string,string>={"Work Hub":"/work-hub","SiteCom":"/site-security","VNDRLY/U":"/vndrly-u","Equipment & Tracking":"/equipment-tracking"};
+ const paths:Record<string,string>={"Work Hub":"/work-hub","Field":"/work-hub","SiteCom":"/site-security","VNDRLY/U":"/vndrly-u","Equipment & Tracking":"/equipment-tracking"};
  const destination=paths[product];if(!destination)return {};
+ const opened=product==="Field"?"Work Hub":product;
  const task=displayTitle(tool,action);
  return {destination,steps:[
-  `Open ${product} and check the current company, access and selected record.`,
+  `Open ${opened} and check the current company, access and selected record.`,
   `Read the current ${product} record and available choices before preparing ${task.toLowerCase()}. Preserve existing values and ask for missing facts.`,
   tool.mutating?`Prepare the exact change with ${words(tool.name)}${action?` (${words(action)})`:""}. Let the user review and correct the details, then obtain explicit confirmation before saving.`:`Run ${words(tool.name)}${action?` (${words(action)})`:""} with the user's requested filters and current authorized context.`,
   tool.mutating?"Verify the saved canonical result. An opened page, prefilled form or pending request is not completion; reconcile uncertain results before retrying.":"Show the returned results and explain any missing or incomplete data. Reading never completes an assignment or changes a record.",
@@ -52,7 +68,7 @@ export function workflowCatalogForSession(session:{role?:string;membershipRole?:
       description:displayDescription(tool,action),
       keywords:[words(tool.name),tool.description,...(action?[words(action)]:[])],
       access:tool.companyAdminOnly ? "admin" as const : tool.roles.includes("field_employee")||tool.roles.includes("any") ? "account" as const : "office" as const,
-      ...productWorkflowDefinition(tool,action),category:category(tool),toolName:tool.name,...(action?{action}:{}),requiredFields:required.map(words),
+      ...productWorkflowDefinition(tool,action),category:category(tool),categories:displayCategories(tool),toolName:tool.name,...(action?{action}:{}),requiredFields:required.map(words),
       confirmation:tool.confirmation==="required",mutating:tool.mutating,packs:[...new Set(packs.get(tool.name)??[])],
     }));
   }).sort((a,b)=>a.title.localeCompare(b.title));

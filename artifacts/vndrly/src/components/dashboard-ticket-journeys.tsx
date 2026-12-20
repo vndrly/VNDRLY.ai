@@ -2,7 +2,7 @@ import { useState, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { Link } from "wouter";
-import { Check, ChevronRight, Circle, Clock, Route } from "lucide-react";
+import { Check, CheckSquare2, ChevronRight, Circle, Clock, Route } from "lucide-react";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { PngPillButton } from "@/components/png-pill-rollover";
 import { journeyCategories, journeyCategory, partitionTicketJourneys, staleActiveJourneys, type JourneyTicket } from "@/lib/ticket-journey";
@@ -25,7 +25,7 @@ type Invoice = { id: number; number: string; status: string; total: string; bala
 type Detail = { assignedTo?: string | null; history: Event[]; invoices: Invoice[]; canRecordPayment: boolean;
   approvals: { order: number; approver: string; decision: string | null; comment: string | null; at: string | null }[] };
 
-export function DashboardTicketJourneys({ scope, enabled, headerAction, showStale = false }: { scope: string; enabled: boolean; headerAction?: ReactNode; showStale?: boolean }) {
+export function DashboardTicketJourneys({ scope, enabled, headerAction, openTicketsAction, onOpenHistory, showStale = false, replacement, replacementTitle, replacementIcon }: { scope: string; enabled: boolean; headerAction?: ReactNode; openTicketsAction?: ReactNode; onOpenHistory?: () => void; showStale?: boolean; replacement?: ReactNode; replacementTitle?: string; replacementIcon?: ReactNode }) {
   const { t } = useTranslation();
   const query = useQuery<{ tickets: JourneyTicket[] }>({ queryKey: ["ticket-journeys", scope], enabled, staleTime: 30_000,
     retry: (count, error) => !accessDenied(error) && count < 2,
@@ -44,15 +44,16 @@ export function DashboardTicketJourneys({ scope, enabled, headerAction, showStal
   const rows = (tickets: JourneyTicket[]) => tickets.map(ticket => <TicketRow key={ticket.id} ticket={ticket}
     scope={scope} selected={selected === ticket.id} select={() => setSelected(selected === ticket.id ? null : ticket.id)} />);
   return <Card className="ticket-journeys" data-testid="card-ticket-stats">
-    <CardHeader><CardTitle className="w-full"><Route aria-hidden="true" />{t("dashboard.trackingStatus")}{headerAction}</CardTitle></CardHeader>
+    <CardHeader><CardTitle className="w-full">{replacement ? (replacementIcon ?? <CheckSquare2 aria-hidden="true" />) : <Route aria-hidden="true" />}{replacement ? (replacementTitle ?? "Ticket Assignment Builder") : t("dashboard.trackingStatus")}{headerAction && <span className="ticket-status-swap">{headerAction}</span>}</CardTitle></CardHeader>
     <CardContent>
+      {replacement ?? <>
       {enabled && query.isPending && <p role="status">{t("ticketJourney.loading")}</p>}
       {!enabled ? <p role="status">{t("ticketJourney.paused")}</p>
         : accessDenied(query.error) ? <p role="alert">{t("ticketJourney.accessRequired")}</p>
         : query.isError && !query.data ? <div role="status">{t("ticketJourney.reconnecting")} <button type="button" className="journey-link" onClick={() => void query.refetch()}>{t("ticketJourney.retry")}</button> <Link href="/tickets" className="journey-link">{t("nav.tracking")}</Link></div>
         : <>
           {query.isError && <p role="status" className="journey-muted">{t("ticketJourney.stale")}</p>}
-          <h3>{t("ticketJourney.open")} <span>{query.data ? open.length : "—"}</span></h3>
+          <h3><span>{t("ticketJourney.open")} ({query.data ? open.length : "—"})</span>{openTicketsAction && <span className="journey-open-action">{openTicketsAction}</span>}</h3>
           {journeyCategories.map(category => {
             const tickets = open.filter(ticket => journeyCategory(ticket) === category);
             if (category === "other" && !tickets.length) return null;
@@ -65,10 +66,10 @@ export function DashboardTicketJourneys({ scope, enabled, headerAction, showStal
             <summary><ChevronRight aria-hidden="true" /><span>{t("ticketJourney.staleActive")}</span><b>{query.data ? staleTickets.length : "—"}</b></summary>
             {expandedCategories.has("staleActive") && (staleTickets.length ? rows(staleTickets) : <p className="journey-muted">{t("ticketJourney.empty")}</p>)}
           </details>}
-          <details className="journey-category journey-history" onToggle={e => { if (e.target === e.currentTarget) toggleCategory("history", e.currentTarget.open); }}><summary><ChevronRight aria-hidden="true" /><span>{t("ticketJourney.history")}</span><Link href="/tickets" className="journey-history-more" onClick={event => event.stopPropagation()}>{t("ticketJourney.more")}</Link><b>{query.data ? history.length : "—"}</b></summary>
+          <details className="journey-category journey-history" onToggle={e => { if (e.target === e.currentTarget) toggleCategory("history", e.currentTarget.open); }}><summary><ChevronRight aria-hidden="true" /><span>{t("ticketJourney.history")}</span><button type="button" className="journey-history-more" onClick={event => { event.preventDefault(); event.stopPropagation(); onOpenHistory?.(); }}>{t("ticketJourney.more")}</button><b>{query.data ? history.length : "—"}</b></summary>
             {expandedCategories.has("history") && (history.length ? rows(history) : <p className="journey-muted">{t("ticketJourney.noHistory")}</p>)}
           </details>
-        </>}
+        </>}</>}
     </CardContent>
   </Card>;
 }

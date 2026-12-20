@@ -29,6 +29,8 @@ export default function MiniCardDialogContent({
   settings,
   children,
   className,
+  showCloseButton = true,
+  footerContent,
 }: {
   icon: ElementType;
   label: string;
@@ -37,6 +39,8 @@ export default function MiniCardDialogContent({
   settings?: ReactNode;
   children: ReactNode;
   className?: string;
+  showCloseButton?: boolean;
+  footerContent?: ReactNode;
 }) {
   const [settingsOpen, setSettingsOpen] = useState(false);
 
@@ -44,12 +48,13 @@ export default function MiniCardDialogContent({
     <DialogContent
       bare
       hideClose
+      footerContent={footerContent}
       accentHeaderStyle={{ display: "none" }}
       className={className}
     >
       <AppModalHeader
         accentHeaderStyle={ASKV_HEADER_STYLE}
-        closeControl={
+        closeControl={showCloseButton ? (
           <DialogClose asChild>
             <button
               type="button"
@@ -60,7 +65,7 @@ export default function MiniCardDialogContent({
               <X className="h-4 w-4" />
             </button>
           </DialogClose>
-        }
+        ) : null}
         description={<DialogDescription>{definition}</DialogDescription>}
         icon={Icon}
         iconColor={iconColor}

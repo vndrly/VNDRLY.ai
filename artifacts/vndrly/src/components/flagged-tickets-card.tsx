@@ -27,7 +27,7 @@ type FlaggedTicket = {
   flaggedByName: string | null;
 };
 
-export default function FlaggedTicketsCard() {
+export default function FlaggedTicketsCard({ embedded = false }: { embedded?: boolean }) {
   const { t } = useTranslation();
   const brand = useBrand();
   const iconStyle = { color: brand.isOrgBranded ? brand.primary : "#f59e0b" };
@@ -43,16 +43,7 @@ export default function FlaggedTicketsCard() {
   });
 
   const tickets = data?.tickets ?? [];
-
-  return (
-      <Card id="flagged-tickets" className="flagged-tickets-card" data-testid="card-flagged-tickets">
-        <CardHeader className="pb-2">
-          <CardTitle role="heading" aria-level={2} className="text-base flex items-center gap-2">
-            <Flag className={CARD_TITLE_ICON_CLASS} style={iconStyle} />
-            {t("flagged.cardTitle", { count: tickets.length, defaultValue: "Flagged Tickets ({{count}})" })}
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-2">
+  const body = <div className="space-y-2">
           {isLoading ? (
             <p className="text-sm text-muted-foreground">{t("common.loading")}</p>
           ) : tickets.length === 0 ? (
@@ -84,7 +75,17 @@ export default function FlaggedTicketsCard() {
               </Link>
             ))
           )}
-        </CardContent>
+        </div>;
+  if (embedded) return <div id="flagged-tickets" className="flagged-tickets-card" data-testid="card-flagged-tickets" role="region" aria-label="Flagged Tickets">{body}</div>;
+  return (
+      <Card id="flagged-tickets" className="flagged-tickets-card" data-testid="card-flagged-tickets">
+        <CardHeader className="pb-2">
+          <CardTitle role="heading" aria-level={2} className="text-base flex items-center gap-2">
+            <Flag className={CARD_TITLE_ICON_CLASS} style={iconStyle} />
+            {t("flagged.cardTitle", { count: tickets.length, defaultValue: "Flagged Tickets ({{count}})" })}
+          </CardTitle>
+        </CardHeader>
+        <CardContent>{body}</CardContent>
       </Card>
   );
 }

@@ -1,4 +1,5 @@
 vi.mock("@/components/work-hub/dashboard-tasks", () => ({ default: () => null }));
+vi.mock("@/components/work-hub/work-crews", () => ({ WorkCrews: () => null }));
 vi.mock("@/components/flagged-tickets-card", () => ({ default: () => null }));
 vi.mock("@/components/dashboard-ticket-journeys", () => ({ DashboardTicketJourneys: () => null }));
 vi.mock("@/hooks/use-eligible-vendor-field-employees", async (importOriginal) => {

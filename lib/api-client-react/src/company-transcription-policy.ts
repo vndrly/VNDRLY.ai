@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
 export type CompanyPolicyState={policy:{enabled:boolean;version:number;verifiedByUserId?:number;effectiveAt?:string}|null;available:boolean};
 export const COMPANY_TRANSCRIPTION_COPY={
- title:'Company transcription policy',
+ title:'Transcription policy',
  scope:'Authorize transcription for all company employees in internal calls, meetings and voicemail without individual prompts. Guests and external participants require separate authorization.',
  disclosure:'A persistent transcription notice is shown to participants. Microphone permissions and audio controls still apply.',
  partnerUnavailable:'Company transcription policy is unavailable for partner companies. Internal calling currently supports vendor companies only.',

@@ -6,14 +6,15 @@
 .staff-assigned-role button:hover { color: var(--brand-primary); }
 .staff-assigned-role button:focus-visible { outline: 2px solid var(--brand-primary); outline-offset: 2px; border-radius: 3px; }
 .staff-profile-editor, .staff-profile-editor * { box-sizing: border-box; }
-.staff-profile-editor > .platform-agreement-header { min-height: 52px; align-items: center; padding-bottom: 10px; border-bottom: 1px solid #ffffff26; }
-.staff-profile-editor .vendor-edit-flyout-body { padding: 4px; }
-.staff-profile-editor [data-testid="shared-staff-profile"] { display: grid; gap: 14px; }
+.staff-profile-editor > .platform-agreement-header { min-height: 44px; align-items: center; padding: 0 0 12px; margin: 0; border-bottom: 1px solid #ffffff26; }
+.staff-profile-editor .vendor-edit-flyout-body { padding: 12px 0 0; }
+.staff-profile-editor [data-testid="shared-staff-profile"] { display: grid; gap: 8px; }
+.staff-profile-editor [data-testid="shared-staff-profile"] > * { margin-top: 0; margin-bottom: 0; }
 .staff-profile-editor [data-testid="shared-staff-profile"] > .grid-cols-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .staff-profile-editor [data-testid="shared-staff-profile"] label:has(+ input),
 .staff-profile-editor label[for="staff-assigned-role"],
 .staff-profile-editor label[for="staff-pay-basis"],
-.staff-profile-editor label[for="staff-deposit-type"] { display: block; margin-bottom: 6px; font-size: 13px; font-weight: 500; }
+.staff-profile-editor label[for="staff-deposit-type"] { display: block; margin: 0 0 4px; font: 400 14px/20px Inter, sans-serif; }
 .staff-profile-editor [data-testid="shared-staff-profile"] input:not([type="checkbox"]):not([type="radio"]),
 .staff-profile-editor #staff-assigned-role,
 .staff-profile-editor #staff-pay-basis,
@@ -21,11 +22,11 @@
 .staff-profile-editor #staff-assigned-role,
 .staff-profile-editor #staff-pay-basis,
 .staff-profile-editor #staff-deposit-type { padding-right: 36px; margin-top: 0; }
-.staff-profile-editor .pay-rate-note,
-.staff-profile-editor .employment-file p { margin: 6px 0 0; color: #b3b3b3; font-size: 12px; line-height: 1.5; }
-.staff-profile-editor .employment-file { display: grid; gap: 8px; }
+.staff-profile-editor .employment-file p { margin: 0; color: #b3b3b3; font: 400 14px/20px Inter, sans-serif; }
+.staff-profile-editor .employment-file { display: grid; gap: 12px; }
 .staff-profile-editor .employment-file h3 { margin: 0; font-size: 14px; }
-.staff-profile-editor .employment-file .grid-cols-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.staff-profile-editor .employment-file .grid-cols-2,
+.staff-profile-editor [data-testid="shared-staff-profile"] > .grid-cols-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 8px; }
 .staff-profile-editor .employment-file-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 10px; border: 1px solid #ffffff26; border-radius: 8px; background: #303034; }
 .staff-profile-editor .employment-file-row strong { display: block; font-size: 13px; }
 .staff-profile-editor .employment-file-row span { color: #b3b3b3; font-size: 12px; }

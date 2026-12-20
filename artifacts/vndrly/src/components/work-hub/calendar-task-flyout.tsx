@@ -4,7 +4,7 @@ import "@/components/sitecom-surface.css";
 import { useLocation } from "wouter";
 import { useId, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { CheckSquare2 } from "lucide-react";
+import { CheckSquare2, Plus } from "lucide-react";
 import { Dialog } from "@/components/ui/dialog";
 import { VendorEditFlyout } from "@/components/vendor-edit-flyout";
 import { Input } from "@/components/ui/input";
@@ -58,7 +58,7 @@ export default function CalendarTaskFlyout({ owner, canAssign, triggerLabel = "A
   });
   const close = () => { if (!createTask.isPending) { setOpen(false); setTask(emptyTask()); setAttachTicket(false);setTicket(null); attempts.current.clear();createTask.reset(); } };
   return <>
-    {iconOnly ? <SiteComMiniButton icon={<CheckSquare2 aria-hidden="true" />} aria-label={triggerLabel} title={triggerLabel} onClick={() => setOpen(true)} /> : <button type="button" className="hub-task-mini-card" onClick={() => setOpen(true)}><CheckSquare2 size={16} aria-hidden="true" />{triggerLabel}</button>}
+    {iconOnly ? <SiteComMiniButton icon={triggerLabel === "Add Ticket Assignment" ? <Plus aria-hidden="true" /> : <CheckSquare2 aria-hidden="true" />} aria-label={triggerLabel} title={triggerLabel} onClick={() => setOpen(true)} /> : <button type="button" className="hub-task-mini-card" onClick={() => setOpen(true)}>{triggerLabel === "Add Ticket Assignment" ? <Plus size={16} aria-hidden="true" /> : <CheckSquare2 size={16} aria-hidden="true" />}{triggerLabel}</button>}
     <Dialog open={open} onOpenChange={value => value ? setOpen(true) : close()}>
       <VendorEditFlyout description={requireAssignment ? "Use to add billable assignments to a ticket" : undefined} showCloseButton={!requireAssignment} className={`hub-calendar-dialog${requireAssignment ? " hub-ticket-assignment-dialog" : ""}`} title={actionTitle} logoSrc={brand.logoSquareUrl || brand.logoUrl || undefined} logoAlt={`${brand.name} logo`} onClose={close} dismissDisabled={createTask.isPending} footerAction={ <button type="submit" form={formId} className="vendor-mini-card-button" disabled={createTask.isPending || !task.title.trim() || (requireAssignment && !task.userIds.length) || (attachTicket && !ticket?.serviceIds.length)}>{createTask.isPending ? "Adding…" : actionTitle}</button>}>
         {<form id={formId} aria-label={actionTitle} className="hub-schedule-form hub-task-flyout-form grid gap-3" onSubmit={event => { event.preventDefault(); createTask.mutate(); }}>

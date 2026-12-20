@@ -1,6 +1,7 @@
 import { useRef, useState, type CSSProperties } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Users } from "lucide-react";
+import { Megaphone, Plus, Users } from "lucide-react";
+import { SiteComMiniButton } from "@/components/sitecom-mini-button";
 import { Dialog } from "@/components/ui/dialog";
 import { VendorEditFlyout } from "@/components/vendor-edit-flyout";
 import { useBrand } from "@/hooks/use-brand";
@@ -10,6 +11,7 @@ import { ProfileActionButton } from "@/components/gate-profile-chrome";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { CrewAnnouncements } from "./crew-announcements";
+import "../implementation-a/managed-crews.css";
 import { WorkspacePanelHeading } from "./workspace-panel";
 
 export type WorkCrew = { id: string; name: string; purpose: string; noExpiry: boolean; expiresAt: string | null; expired: boolean; members: { userId: number; name: string }[] };
@@ -18,7 +20,7 @@ export function useWorkCrews() {
   const { user } = useAuth();
   return useQuery<Workspace>({ queryKey: ["work-hub", "work-crews", user?.userId, user?.activeMembershipId, user?.vendorId, user?.partnerId], queryFn: () => workHubRequest("/work-crews"), enabled: Boolean(user), refetchInterval: 15000, retry: false });
 }
-export function WorkCrews() {
+export function WorkCrews({ embedded = false }: { embedded?: boolean }) {
   const { user } = useAuth(), owner = ownerForUser(user), query = useWorkCrews(), qc = useQueryClient(), brand = useBrand();
   const [creating, setCreating] = useState(false), [announcing, setAnnouncing] = useState(false), [search, setSearch] = useState("");
   const empty = { name: "", purpose: "", userIds: [] as number[], noExpiry: false };
@@ -30,19 +32,12 @@ export function WorkCrews() {
   const assign = useMutation({ mutationFn: () => workHubRequest<{ resource: { memberCount: number } }>(`/work-crews/${selected!.id}/assign`, { method: "POST", body: JSON.stringify(envelope(selected!.id,{title:job.title,description:job.description,dueAt:job.dueAt?new Date(job.dueAt).toISOString():null})) }), onSuccess: result => { setSaved(`Job assigned to all ${result.resource.memberCount} crew members.`); setSelected(null); setJob({title:"",description:"",dueAt:""}); operations.current.clear(); void qc.invalidateQueries({queryKey:["work-hub"]}); } });
   const byName=new Intl.Collator(undefined,{sensitivity:"base"});
   const workers=[...(query.data?.workers??[])].sort((a,b)=>byName.compare(a.lastName?.trim()||a.name.trim().split(/\s+/).at(-1)||a.name,b.lastName?.trim()||b.name.trim().split(/\s+/).at(-1)||b.name)||byName.compare(a.name,b.name)),crews=(query.data?.crews??[]).filter(crew=>!crew.expired);
-  return <section aria-label="Work crews" className="grid gap-4">
-    {saved&&<p role="status">{saved}</p>}
-    <section data-work-hub-card aria-label="Current work crews" className="p-4 space-y-4">
-      <WorkspacePanelHeading
-        title="Current work crews"
-        subtitle="All work crews expire after 30 days of disuse."
-        icon={Users}
-        actions={<>
-          <ProfileActionButton disabled={query.data?.canManage===false} onClick={()=>{setCreating(true);setSaved("");}}>Create work crew</ProfileActionButton>
-          <ProfileActionButton disabled={!owner||query.data?.canManage===false} onClick={()=>setAnnouncing(true)}>Crew announcements</ProfileActionButton>
-        </>}
-      />
-      <div className="grid gap-3 pl-7">
+  const crewActions = <>
+    <SiteComMiniButton icon={<Plus aria-hidden="true" />} aria-label="Create work crew" title="Create work crew" disabled={query.data?.canManage===false} onClick={()=>{setCreating(true);setSaved("");}} />
+    <SiteComMiniButton icon={<Megaphone aria-hidden="true" />} aria-label="Crew announcements" title="Crew announcements" disabled={!owner||query.data?.canManage===false} onClick={()=>setAnnouncing(true)} />
+  </>;
+  const crewBody = <>
+      <div className={embedded ? "grid gap-3" : "grid gap-3 pl-7"}>
       {query.isError&&<p role="alert">Could not load work crews. Try again.</p>}
     {crews.map(crew=><article key={crew.id} className="flex min-w-0 items-center gap-3 rounded-2xl border border-white/15 p-3"><div className="min-w-0 flex-1"><h3 className="truncate font-semibold">{crew.name}</h3><p className="truncate text-sm text-muted-foreground" title={crew.members.map(member=>member.name).join(", ")}>{crew.members.map(member=>member.name).join(", ")}</p><p className="text-xs text-muted-foreground">{crew.expired?"Expired":crew.noExpiry?"Does not expire":`Expires ${new Date(crew.expiresAt!).toLocaleDateString()}`}</p></div><ProfileActionButton disabled={crew.expired} onClick={()=>{setSelected(crew);setSaved("");}}>Assign job</ProfileActionButton></article>)}
       {!query.isPending&&!query.isError&&!crews.length&&<p className="text-sm text-muted-foreground">No current work crews.</p>}
@@ -51,7 +46,8 @@ export function WorkCrews() {
       <label className="grid gap-1 text-sm">Job title<Input required maxLength={200} value={job.title} onChange={event=>setJob({...job,title:event.target.value})}/></label><label className="grid gap-1 text-sm">Job details<Textarea value={job.description} onChange={event=>setJob({...job,description:event.target.value})}/></label><label className="grid gap-1 text-sm">Due date<Input type="datetime-local" value={job.dueAt} onChange={event=>setJob({...job,dueAt:event.target.value})}/></label>
       {assign.isError&&<p role="alert">{assign.error.message}</p>}<div className="flex gap-2"><ProfileActionButton type="submit" disabled={!job.title.trim()||assign.isPending}>Assign to whole crew</ProfileActionButton><ProfileActionButton disabled={assign.isPending} onClick={()=>setSelected(null)}>Cancel</ProfileActionButton></div>
     </form>}
-    </section>
+  </>;
+  const dialogs = <>
     <Dialog open={creating} onOpenChange={value=>{if(!create.isPending)setCreating(value);}}>
       <VendorEditFlyout
         className="managed-crews-dialog"
@@ -87,5 +83,20 @@ export function WorkCrews() {
         <div className="managed-crews-page" style={{"--brand-primary":brand.primary} as CSSProperties}>{owner&&<CrewAnnouncements owner={owner} crews={crews} onCancel={()=>setAnnouncing(false)}/>}</div>
       </VendorEditFlyout>
     </Dialog>
+  </>;
+  if (embedded) return <section className="ticket-crews-face" aria-label="Current work crews">
+    {saved&&<p role="status">{saved}</p>}
+    <div className="ticket-crew-actions">{crewActions}</div>
+    <p className="text-sm text-muted-foreground">All work crews expire after 30 days of disuse.</p>
+    {crewBody}
+    {dialogs}
+  </section>;
+  return <section aria-label="Work crews" className="grid gap-4">
+    {saved&&<p role="status">{saved}</p>}
+    <section data-work-hub-card aria-label="Current work crews" className="p-4 space-y-4">
+      <WorkspacePanelHeading title="Current work crews" subtitle="All work crews expire after 30 days of disuse." icon={Users} actions={<div className="ticket-crew-actions">{crewActions}</div>} />
+      {crewBody}
+    </section>
+    {dialogs}
   </section>;
 }

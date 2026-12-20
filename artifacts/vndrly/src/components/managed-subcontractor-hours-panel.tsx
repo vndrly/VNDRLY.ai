@@ -1,5 +1,5 @@
 import { CardHeading } from "@/components/ui/card-heading";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Download, Mail, CheckCircle2, Clock3 } from "lucide-react";
 import { CARD_INNER_TILE_CLASS } from "@/components/ui/card";
@@ -27,6 +27,7 @@ async function json<T>(url: string, init?: RequestInit): Promise<T> {
 export default function ManagedSubcontractorHoursPanel({ vendorId, companies, initialCompanyId, start, end, showSettings = false }: { vendorId: number; companies: Company[]; initialCompanyId?: string; start: string; end: string; showSettings?: boolean }) {
   const qc = useQueryClient();
   const [companyId, setCompanyId] = useState(initialCompanyId ?? companies[0]?.id ?? "");
+  useEffect(() => { if (!companyId && companies[0]) setCompanyId(companies[0].id); }, [companies, companyId]);
   const [notice, setNotice] = useState("");
   const [recipients, setRecipients] = useState("");
   const [policy, setPolicy] = useState<Report["approvalPolicy"]>("either");
@@ -40,13 +41,13 @@ export default function ManagedSubcontractorHoursPanel({ vendorId, companies, in
     return value;
   } });
   const command = useMutation({ mutationFn: ({ suffix, method = "POST", body = {} }: { suffix: string; method?: string; body?: unknown }) => json(`${path}${suffix}?${range}`, { method, body: JSON.stringify(body) }), onSuccess: async () => { setNotice("Saved"); await qc.invalidateQueries({ queryKey: key }); } });
-  if (!companies.length) return null;
   return <section data-card-layout className="rounded-xl border-2 border-[color:var(--brand-primary)] bg-white p-4 space-y-4" data-testid="managed-subcontractor-hours-panel">
     <div className="subcontractor-hours-header flex flex-wrap items-start justify-between gap-3">
       <div><CardHeading as="h3" className="font-semibold">Subcontractor hours</CardHeading><p className="text-sm text-muted-foreground">Scheduled, accrued, and approved hours for outside payroll reporting.</p></div>
       {companies.length > 1 && <select aria-label="Subcontractor" className="rounded-full border-2 border-[color:var(--brand-primary)] bg-white px-3 py-2" value={companyId} onChange={(event) => setCompanyId(event.target.value)}>{companies.map((company) => <option key={company.id} value={company.id}>{company.name}</option>)}</select>}
     </div>
-    {report.isLoading && <p data-loading-copy="" role="status">Loading hours…</p>}
+    {!companies.length && <p className="text-sm text-muted-foreground">No subcontractor hours yet.</p>}
+    {companies.length > 0 && report.isLoading && <p data-loading-copy="" role="status">Loading hours…</p>}
     {report.isError && <p role="alert" className="text-destructive">{report.error.message}</p>}
     {report.data && <>
       <div className="subcontractor-hours-totals grid gap-3 sm:grid-cols-3">

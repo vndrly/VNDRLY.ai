@@ -1,10 +1,11 @@
 import { useRef, useState } from "react";
-import { CreditCard } from "lucide-react";
+import { CreditCard, Plus } from "lucide-react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { EmployeeSubscriptionFieldsSchema, subscriptionMonthlyEquivalent, type EmployeeSubscription, type EmployeeSubscriptionFields, type EmployeeSubscriptionsResponse } from "@workspace/api-zod";
 import { useAuth } from "@/hooks/use-auth";
 import { ProfileActionButton } from "@/components/gate-profile-chrome";
+import { SiteComMiniButton } from "@/components/sitecom-mini-button";
 import ImagePill from "@/components/image-pill";
 import { implementationARequest } from "./client";
 import "./subscriptions.css";
@@ -62,7 +63,7 @@ export function Subscriptions() {
     {query.isPending ? <p role="status">{c("Loading subscriptions…", "Cargando suscripciones…")}</p>
       : query.isError ? <p role="alert">{query.error.message === "subscription.company_required" ? c("Select a company to view subscriptions.", "Seleccione una empresa para ver las suscripciones.") : query.error.message} <button type="button" className="underline" onClick={() => void query.refetch()}>{c("Retry", "Reintentar")}</button></p>
       : <div className="subscription-content space-y-4">
-        <div className="subscription-toolbar flex flex-wrap items-center justify-between gap-3"><h2 className="subscription-card-title"><CreditCard aria-hidden="true" />{c("Subscriptions", "Suscripciones")}</h2>{query.data?.canManage && <ProfileActionButton onClick={() => edit()} disabled={busy}>{c("Add subscription", "Añadir suscripción")}</ProfileActionButton>}</div>
+        <div className="subscription-toolbar flex flex-wrap items-center justify-between gap-3"><h2 className="subscription-card-title"><CreditCard aria-hidden="true" />{c("Subscriptions", "Suscripciones")}</h2>{query.data?.canManage && <SiteComMiniButton icon={<Plus aria-hidden="true" />} aria-label={c("Add subscription", "Añadir suscripción")} title={c("Add subscription", "Añadir suscripción")} onClick={() => edit()} disabled={busy} />}</div>
         {notice && <p role="status" className="text-sm">{notice}</p>}
         {error && <p role="alert" className="text-sm text-red-300">{error}</p>}
         {activeDraft && <form className="subscription-editor grid gap-3 border-y border-white/15 py-4 sm:grid-cols-2" onSubmit={event => { event.preventDefault(); void save(); }}>

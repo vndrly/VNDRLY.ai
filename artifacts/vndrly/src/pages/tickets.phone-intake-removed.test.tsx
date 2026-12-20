@@ -1,14 +1,16 @@
-vi.mock("@/components/flagged-tickets-card", () => ({ default: () => null }));
+vi.mock("@/components/flagged-tickets-card", () => ({ default: () => <section aria-label="Flagged Tickets" /> }));
+vi.mock("@/components/work-hub/work-crews", () => ({ WorkCrews: () => <section aria-label="Current work crews" /> }));
 vi.mock("@/components/dashboard-ticket-panels", () => ({ useDashboardTicketPanels: () => ({ data: undefined }), DashboardTicketPanels: () => null, DashboardTicketLocationCount: () => null }));
 vi.mock("@/hooks/use-eligible-vendor-field-employees", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/hooks/use-eligible-vendor-field-employees")>();
   const api = await import("@workspace/api-client-react");
   return { ...actual, useServiceEmployees: () => api.useListFieldEmployees() };
 });
-vi.mock("@/components/dashboard-ticket-journeys", () => ({ DashboardTicketJourneys: () => <section aria-label="Ticket Status" /> }));
-vi.mock("@/components/work-hub/dashboard-tasks",()=>({default:({title,requireAssignment}:{title:string;requireAssignment:boolean})=><section aria-label={title} data-required-assignment={String(requireAssignment)} />}));
+vi.mock("@/components/dashboard-ticket-journeys", () => ({ DashboardTicketJourneys: ({ headerAction, replacement }: { headerAction?: React.ReactNode; replacement?: React.ReactNode }) => <section aria-label="Ticket Status">{headerAction}{replacement}</section> }));
+vi.mock("@/components/work-hub/dashboard-tasks",()=>({default:({title,requireAssignment,trailingAction}:{title:string;requireAssignment:boolean;trailingAction?:React.ReactNode})=><section aria-label={title} data-required-assignment={String(requireAssignment)}>{trailingAction}</section>}));
 import * as React from "react";
-import { expect, it, vi } from "vitest";
+import { beforeEach, expect, it, vi } from "vitest";
+beforeEach(() => { window.history.replaceState(null, "", "/tickets"); });
 
 // jsdom doesn't ship ResizeObserver, but several of the Radix primitives
 // the Tickets page mounts (Checkbox, etc.) reach for it via
@@ -402,27 +404,45 @@ vi.mock("@/components/ui/radio-group", () => {
   return { RadioGroup, RadioGroupItem };
 });
 
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import Tickets from "./tickets";
 
 
 it("removes phone intake from the vendor office ticket page", () => {
   render(<Tickets />);
+  expect(screen.queryByRole("region", { name: "Current work crews" })).toBeNull();
   expect(screen.queryByTestId("button-phone-intake")).toBeNull();
   expect(screen.queryByTestId("button-submit-phone-intake")).toBeNull();
   expect(createTicketMock).not.toHaveBeenCalled();
 });
 
-it("places Ticket Assignment Builder below Ticket Status on the tracking list for admins only",()=>{
+it("swaps Ticket Assignment Builder into the Ticket Status card for admins only",()=>{
   const {rerender}=render(<Tickets />);
+  const status=screen.getByRole("region",{name:"Ticket Status"});
+  expect(screen.queryByRole("region",{name:"Current work crews"})).toBeNull();
+  expect(screen.queryByRole("button",{name:"Open Work Crews"})).toBeNull();
+  expect(screen.getByRole("button",{name:"Full screen"})).toBeTruthy();
+  fireEvent.click(screen.getByRole("button",{name:"Open Ticket Assignment Builder"}));
+  fireEvent.click(screen.getByRole("button",{name:"Open Work Crews"}));
+  expect(status.contains(screen.getByRole("region",{name:"Current work crews"}))).toBe(true);
+  fireEvent.click(screen.getByRole("button",{name:"Show ticket status"}));
+  expect(screen.queryByRole("region",{name:"Current work crews"})).toBeNull();
+  expect(screen.queryByRole("region",{name:"Ticket Assignment Builder"})).toBeNull();
+  fireEvent.click(screen.getByRole("button",{name:"Open Ticket Assignment Builder"}));
   const builder=screen.getByRole("region",{name:"Ticket Assignment Builder"});
-  expect(builder.previousElementSibling).toBe(screen.getByRole("region",{name:"Ticket Status"}));
-  expect(builder.nextElementSibling?.id).toBe("all-tickets-history");
+  expect(status.contains(builder)).toBe(true);
   expect(builder.getAttribute("data-required-assignment")).toBe("true");
+  fireEvent.click(screen.getByRole("button",{name:"Open All Tickets History"}));
+  expect(status.contains(screen.getByRole("region",{name:"All Tickets History"}))).toBe(true);
+  expect(screen.queryByRole("region",{name:"Ticket Assignment Builder"})).toBeNull();
+  fireEvent.click(screen.getByRole("button",{name:"Open Flagged Tickets"}));
+  expect(status.contains(screen.getByRole("region",{name:"Flagged Tickets"}))).toBe(true);
+  expect(screen.queryByRole("region",{name:"All Tickets History"})).toBeNull();
   const memberships=vendorOfficeUser.availableMemberships;
   try {
     vendorOfficeUser.availableMemberships=[];
     rerender(<Tickets />);
+    expect(screen.queryByRole("button",{name:"Open Ticket Assignment Builder"})).toBeNull();
     expect(screen.queryByRole("region",{name:"Ticket Assignment Builder"})).toBeNull();
   } finally {vendorOfficeUser.availableMemberships=memberships;}
 });

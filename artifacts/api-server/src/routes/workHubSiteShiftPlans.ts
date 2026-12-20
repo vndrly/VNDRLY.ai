@@ -28,6 +28,7 @@ import {
   type WorkHubOwner,
 } from "@workspace/api-zod";
 import { getSessionFromRequest } from "../lib/session";
+import { readStaffPositionAccess, withStaffPositionAccess } from "../lib/staff-position-access";
 import { isWorkHubEnabled } from "../work-hub/feature-access";
 import {
   createWorkHubAccess,
@@ -102,7 +103,8 @@ router.use("/work-hub/site-shift-plans", async (req, res, next) => {
   if (!(await isWorkHubEnabled())) return res.sendStatus(404);
   if (
     session.managedSubcontractor ||
-    (session.role !== "admin" && session.membershipRole !== "admin")
+    (session.role !== "admin" && session.membershipRole !== "admin" &&
+      !(await readStaffPositionAccess(session)).capabilities.includes("shift.manage"))
   )
     return res.sendStatus(403);
   return next();
@@ -120,7 +122,7 @@ async function authorize(
   );
   requireWorkHubCapability(
     createWorkHubAccess({
-      session: { ...session, userId: session.userId! },
+      session: await withStaffPositionAccess({ ...session, userId: session.userId! }),
       owner,
       context: { kind: "organization", id: owner.id },
       participant: true,

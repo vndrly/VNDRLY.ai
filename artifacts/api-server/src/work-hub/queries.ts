@@ -6,6 +6,7 @@ import { managedWorkerSiteRole } from "../lib/managed-worker-access";
 import { createWorkHubAccess, requireWorkHubCapability, type WorkHubAccess } from "./context-access";
 import type { WorkHubCapability } from "@workspace/api-zod";
 import { collaborationChannelAccess, collaborationChannelScope } from "./collaboration-access";
+import { readStaffPositionAccess } from "../lib/staff-position-access";
 
 export async function isWorkHubParticipant(session: SessionPayload & { userId: number }, channel: typeof workHubChannelsTable.$inferSelect, database: Omit<typeof db, "$client"> = db): Promise<boolean> {
   // A platform session has no active customer context. Its personal Teams grant
@@ -68,7 +69,7 @@ export async function resolveChannelAccess(
   const participant = await isWorkHubParticipant(session, channel, database);
   if (!participant) throw new (await import("./context-access")).WorkHubAccessError("not_found");
   const access = createWorkHubAccess({
-    session, owner: { type: channel.ownerOrgType as "vendor" | "partner", id: channel.ownerOrgId },
+    session: { ...session, staffPositionCapabilities: (await readStaffPositionAccess(session, database)).capabilities }, owner: { type: channel.ownerOrgType as "vendor" | "partner", id: channel.ownerOrgId },
     context: { kind: channel.contextKind as "organization" | "ticket" | "site" | "crew" | "gate" | "chat", id: channel.contextId },
     participant, visibilityRevision: `${session.userId}:${channel.updatedAt.toISOString()}`,
   });

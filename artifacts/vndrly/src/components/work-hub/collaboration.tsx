@@ -28,10 +28,10 @@ import PollOverviewRow from "./poll-overview-row";
 import { ChatParticipants } from "./chat-participants";
 import { MessageReactions } from "./message-reactions";
 import "./collaboration.css";
-import { Fragment, lazy, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
+import { Fragment, lazy, Suspense, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { useSearch, useLocation } from "wouter";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Files, UserRoundCog, Maximize2, Minimize2, Mail, CalendarDays, Radio, ListTodo, MessageSquare, Hash, Star, Search, Users, Folder, StickyNote, ReceiptText, Trash2, ChevronRight, Check, Reply, Pencil, Vote, Plus, BellRing, PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { Maximize2, Minimize2, Mail, CalendarDays, Radio, ListTodo, MessageSquare, Hash, Star, Search, Users, Folder, StickyNote, ReceiptText, Trash2, ChevronRight, Check, Reply, Pencil, Vote, Plus, BellRing, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import { useBrand } from "@/hooks/use-brand";
 import {
@@ -50,7 +50,8 @@ import SphereBackButton from "@/components/sphere-back-button";
 import { SiteComMiniButton } from "@/components/sitecom-mini-button";
 import { useHostFullscreen } from "@/components/map-viewport";
 import MiniCardDialogContent from "@/components/mini-card-dialog-content";
-import { Dialog } from "@/components/ui/dialog";
+import { Dialog, DialogClose } from "@/components/ui/dialog";
+import { ModalDismissButton } from "@/components/modal-dismiss-button";
 import { Input } from "@/components/ui/input";
 import { useHubPreferences } from "./navigation";
 import {
@@ -61,6 +62,132 @@ import {
 } from "./chrome";
 
 type Row = Record<string, any>;
+function EditStaffTitleIcon({ className, style, ...props }: { className?: string; style?: CSSProperties; "aria-hidden"?: boolean | "true" }) {
+  return <Users {...props} className={className} style={{ ...style, alignSelf: "flex-start" }} />;
+}
+function isMidconAllGroup(name: unknown) {
+  const normalized = String(name ?? "").trim().toLowerCase();
+  return normalized === "midcon all" || normalized === "midcon (all)";
+}
+function managedGroupDisplayName(name: unknown) {
+  return String(name ?? "").trim().toLowerCase() === "gate" ? "SiteCom" : String(name ?? "");
+}
+function employeeDisplayName(row: Row) {
+  return [row.firstName, row.lastName].filter(Boolean).join(" ").trim() || String(row.displayName || row.email || "—");
+}
+function employeeRoleSet(row: Row) {
+  return new Set(
+    [row.vendorRole, ...(Array.isArray(row.roles) ? row.roles : []), ...(Array.isArray(row.operationalRoles) ? row.operationalRoles : [])]
+      .filter(Boolean)
+      .map((role) => String(role).trim().toLowerCase()),
+  );
+}
+function isAdminEmployee(row: Row) {
+  const roles = employeeRoleSet(row);
+  return row.isAdmin === true || roles.has("admin") || roles.has("administrative team");
+}
+function isOfficeStaffEmployee(row: Row) {
+  const roles = employeeRoleSet(row);
+  const vendorRole = String(row.vendorRole ?? "").trim().toLowerCase();
+  return roles.has("office") || roles.has("office staff") || vendorRole === "office" || vendorRole === "both" || vendorRole === "admin";
+}
+function isStaffEmployee(row: Row) {
+  return isAdminEmployee(row) || isOfficeStaffEmployee(row);
+}
+function isWatchTenderEmployee(row: Row) {
+  const roles = employeeRoleSet(row);
+  const title = String(row.jobTitle ?? "").trim().toLowerCase();
+  return roles.has("watch tender") || roles.has("watch_tender") || title === "watch tender" || title.includes("watch tender");
+}
+function isSitecomEmployee(row: Row) {
+  if (row.managedWorker === true) return true;
+  const roles = employeeRoleSet(row);
+  const grantRole = String(row.role ?? "").trim().toLowerCase();
+  return isAdminEmployee(row)
+    || roles.has("gatekeeper")
+    || roles.has("gate_supervisor")
+    || grantRole === "gatekeeper"
+    || grantRole === "gate_supervisor"
+    || isWatchTenderEmployee(row);
+}
+function managedGroupRosterKind(name: unknown) {
+  const normalized = String(name ?? "").trim().toLowerCase();
+  if (normalized === "midcon all" || normalized === "midcon (all)" || normalized === "midcon drill") return "all";
+  if (normalized === "admin") return "admin";
+  if (normalized === "staff") return "staff";
+  if (normalized === "gate" || normalized === "sitecom" || normalized === "site security") return "sitecom";
+  return null;
+}
+function employeeRowsFromPayload(payload: unknown): Row[] {
+  if (Array.isArray(payload)) return payload as Row[];
+  if (payload && typeof payload === "object") {
+    const record = payload as Record<string, unknown>;
+    for (const key of ["employees", "people", "rows", "data", "items"]) {
+      if (Array.isArray(record[key])) return record[key] as Row[];
+    }
+  }
+  return [];
+}
+async function readEmployeeRows(url: string): Promise<Row[]> {
+  try {
+    const response = await fetch(url, { credentials: "include" });
+    if (!response.ok) return [];
+    return employeeRowsFromPayload(await response.json());
+  } catch {
+    return [];
+  }
+}
+async function readManagedWorkerRows(vendorId: number): Promise<Row[]> {
+  try {
+    const response = await fetch(`/api/vendors/${vendorId}/managed-subcontractors`, { credentials: "include" });
+    if (!response.ok) return [];
+    const payload = await response.json();
+    const companies = Array.isArray(payload?.items) ? payload.items : [];
+    const rows: Row[] = [];
+    for (const company of companies) {
+      for (const worker of Array.isArray(company?.workers) ? company.workers : []) {
+        if (String(worker?.status) !== "active") continue;
+        rows.push({
+          ...worker,
+          displayName: String(worker.name || worker.displayName || "—"),
+        });
+      }
+    }
+    return rows;
+  } catch {
+    return [];
+  }
+}
+function rosterMembersForGroup(name: unknown, roster: Row[] | undefined, adminMembers?: Row[]) {
+  const kind = managedGroupRosterKind(name);
+  if (!kind) return null;
+  const rows = roster ?? [];
+  const filtered = kind === "all"
+    ? rows
+    : kind === "admin"
+      ? rows.filter(isAdminEmployee)
+      : kind === "sitecom"
+        ? rows.filter(isSitecomEmployee)
+        : rows.filter(isStaffEmployee);
+  const mapped = filtered.map((row) => ({
+    userId: kind === "all" ? (row.id ?? row.userId) : (row.userId ?? row.id),
+    displayName: employeeDisplayName(row),
+    mode: "member",
+  }));
+  if (kind === "admin") {
+    const byKey = new Map<string, { userId: unknown; displayName: string; mode: string }>();
+    for (const member of [...mapped, ...(adminMembers ?? [])]) {
+      const key = String(member.userId ?? member.displayName);
+      if (!byKey.has(key)) byKey.set(key, {
+        userId: member.userId,
+        displayName: String(member.displayName || "—"),
+        mode: "member",
+      });
+    }
+    return [...byKey.values()].sort((a, b) => String(a.displayName).localeCompare(String(b.displayName)));
+  }
+  return mapped.sort((a, b) => String(a.displayName).localeCompare(String(b.displayName)));
+}
 export function conversationCategory(channel: Row): "Channels" | "Chats" {
   if (channel.contextKind === "crew" || String(channel.contextId ?? "").startsWith("group:")) return "Channels";
   return channel.contextKind === "chat" ? "Chats" : "Channels";
@@ -136,32 +263,103 @@ export function directoryRoleLabel(
 export function PeoplePicker({
   value,
   onChange,
+  dropUp = false,
 }: {
   value: string;
   onChange: (value: string) => void;
+  dropUp?: boolean;
 }) {
   const [search, setSearch] = useState("");
+  const [open, setOpen] = useState(false);
+  const rootRef = useRef<HTMLDivElement>(null);
   const people = useRows(`/people?search=${encodeURIComponent(search)}`);
+  const selected = people.data?.find(person => String(person.id) === String(value));
+  const selectedLabel = selected
+    ? [selected.displayName, selected.organizationName, directoryRoleLabel(selected)].filter(Boolean).join(" · ")
+    : "Select a person";
+  useEffect(() => {
+    if (!dropUp) return;
+    const searchField = rootRef.current?.querySelector<HTMLInputElement>('[aria-label="Find a person"]');
+    const picker = rootRef.current?.querySelector<HTMLButtonElement>('[aria-label="Person"]');
+    if (!searchField || !picker) return;
+    const height = getComputedStyle(searchField).height;
+    picker.style.setProperty("height", height, "important");
+    picker.style.setProperty("min-height", height, "important");
+    picker.style.setProperty("max-height", height, "important");
+  }, [dropUp, search, open, value]);
   return (
-    <div className="grid gap-2">
+    <div ref={rootRef} className="grid gap-2" style={dropUp ? { width: "100%" } : undefined}>
       <BrandedInput
         aria-label="Find a person"
         placeholder="Search people by name or email"
         value={search}
         onChange={(e) => setSearch(e.target.value)}
       />
-      <BrandedSelect
-        aria-label="Person"
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-      >
-        <option value="">Select a person</option>
-        {people.data?.map(person => (
-          <option key={person.id} value={person.id}>
-            {[person.displayName, person.organizationName, directoryRoleLabel(person)].filter(Boolean).join(" · ")}
-          </option>
-        ))}
-      </BrandedSelect>
+      {dropUp ? (
+        <div style={{ position: "relative", width: "100%" }}>
+          <button
+            type="button"
+            aria-label="Person"
+            aria-haspopup="listbox"
+            aria-expanded={open}
+            className="hub-branded-field hub-branded-select"
+            style={{ width: "100%", textAlign: "left" }}
+            onClick={() => setOpen(current => !current)}
+          >
+            {selectedLabel}
+          </button>
+          {open && (
+            <div
+              role="listbox"
+              aria-label="Person"
+              style={{
+                position: "absolute",
+                left: 0,
+                right: 0,
+                bottom: "100%",
+                width: "100%",
+                maxHeight: "16rem",
+                overflowY: "auto",
+                marginBottom: 4,
+                zIndex: 20,
+                background: "#303034",
+                border: "1px solid var(--brand-primary)",
+                borderRadius: 8,
+              }}
+            >
+              <button type="button" role="option" aria-selected={!value} style={{ display: "block", width: "100%", textAlign: "left", padding: "6px 10px", background: "transparent", color: "#ececec", border: 0 }} onClick={() => { onChange(""); setOpen(false); }}>Select a person</button>
+              {people.data?.map(person => {
+                const label = [person.displayName, person.organizationName, directoryRoleLabel(person)].filter(Boolean).join(" · ");
+                return (
+                  <button
+                    key={person.id}
+                    type="button"
+                    role="option"
+                    aria-selected={String(person.id) === String(value)}
+                    style={{ display: "block", width: "100%", textAlign: "left", padding: "6px 10px", background: "transparent", color: "#ececec", border: 0 }}
+                    onClick={() => { onChange(String(person.id)); setOpen(false); }}
+                  >
+                    {label}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      ) : (
+        <BrandedSelect
+          aria-label="Person"
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+        >
+          <option value="">Select a person</option>
+          {people.data?.map(person => (
+            <option key={person.id} value={person.id}>
+              {[person.displayName, person.organizationName, directoryRoleLabel(person)].filter(Boolean).join(" · ")}
+            </option>
+          ))}
+        </BrandedSelect>
+      )}
       <HubError error={people.error} />
     </div>
   );
@@ -169,7 +367,7 @@ export function PeoplePicker({
 
 const WorkHubFiles = lazy(() => import("./files").then(module => ({ default: module.WorkHubFiles })));
 
-export function CollaborationWorkspace({ chat = false, groupsEmbedded = false, callsList, meetingsPanel, fileLibraryPanel, profilePanel, conversationEmbedded = false, dashboard = false, onUnreadTotalChange, abovePanel }: { onUnreadTotalChange?: (count: number) => void; dashboard?: boolean; abovePanel?:ReactNode; chat?: boolean; groupsEmbedded?: boolean; callsList?: ReactNode; meetingsPanel?: ReactNode; fileLibraryPanel?:ReactNode; profilePanel?:ReactNode; conversationEmbedded?: boolean }) {
+export function CollaborationWorkspace({ chat = false, groupsEmbedded = false, callsList, meetingsPanel, conversationEmbedded = false, dashboard = false, onUnreadTotalChange, abovePanel }: { onUnreadTotalChange?: (count: number) => void; dashboard?: boolean; abovePanel?:ReactNode; chat?: boolean; groupsEmbedded?: boolean; callsList?: ReactNode; meetingsPanel?: ReactNode; conversationEmbedded?: boolean }) {
   const [,navigateAttention]=useLocation();
   const [attentionNotification,setAttentionNotification]=useState<number | undefined>();
   function openAttention(item:AttentionItem){
@@ -189,15 +387,6 @@ export function CollaborationWorkspace({ chat = false, groupsEmbedded = false, c
   const [notificationsActive, setNotificationsActive] = useState(false);
   const connectorScope = useConnectorScope();
   useEffect(() => { setConnectedActive(false); setConnectedSelection(null); }, [connectorScope]);
-  const [filesActive,setFilesActive]=useState(false);
-  const [profileOpen, setProfileOpen] = useState(() => window.location.hash === "#profile-settings");
-  useEffect(() => {
-    const url = new URL(window.location.href);
-    if (profileOpen) url.hash = "profile-settings";
-    else if (url.hash === "#profile-settings") url.hash = "";
-    else return;
-    window.history.replaceState(window.history.state, "", url);
-  }, [profileOpen]);
   const [connectedActive, setConnectedActive] = useState(false);
   const [connectedSelection, setConnectedSelection] = useState<ConnectedSelection | null>(null);
   function selectConnected(value: ConnectedSelection | null) { setConnectedSelection(value); setConnectedActive(true); setChooserOpen(false); setCallsActive(false); setMeetingsActive(false); setPollsActive(false); setNotificationsActive(false); setCreateOpen(false); }
@@ -251,6 +440,126 @@ export function CollaborationWorkspace({ chat = false, groupsEmbedded = false, c
   };
   const channels = useRows("/channels?limit=100", chat && !pollsOnly);
   const crews = useRows("/crews", !pollsOnly);
+  const midconRoster = useQuery<Row[]>({
+    queryKey: ["employees-roster", user?.userId, user?.activeMembershipId, user?.vendorId],
+    enabled: !chat && !!user,
+    queryFn: async () => {
+      const vendorQuery = user?.vendorId ? `vendorId=${user.vendorId}&` : "";
+      const fieldUrl = `/api/field-employees?${vendorQuery}includeInactive=true`;
+      const officeUrl = `/api/vendor-contacts${user?.vendorId ? `?vendorId=${user.vendorId}` : ""}`;
+      const accessUrl = user?.vendorId ? `/api/vendors/${user.vendorId}/people-access` : "";
+      const [fieldRes, officeRes, accessRes] = await Promise.all([
+        fetch(fieldUrl, { credentials: "include" }),
+        fetch(officeUrl, { credentials: "include" }),
+        accessUrl ? fetch(accessUrl, { credentials: "include" }) : Promise.resolve(null),
+      ]);
+      const field = fieldRes.ok ? await fieldRes.json() : [];
+      const office = officeRes.ok ? await officeRes.json() : [];
+      const access = accessRes?.ok ? await accessRes.json() : { people: [] };
+      const accessById = new Map<number, Row>(
+        (Array.isArray(access?.people) ? access.people : []).map((person: Row) => [Number(person.vendorPeopleId), person]),
+      );
+      const byId = new Map<string, Row>();
+      for (const row of [...(Array.isArray(field) ? field : []), ...(Array.isArray(office) ? office : [])]) {
+        const grant = accessById.get(Number(row.id));
+        byId.set(String(row.id), {
+          ...row,
+          isAdmin: grant?.isAdmin === true,
+          operationalRoles: Array.isArray(grant?.operationalRoles) ? grant.operationalRoles : [],
+        });
+      }
+      return [...byId.values()];
+    },
+  });
+  const midconAllRoster = useQuery<Row[]>({
+    queryKey: ["midcon-all-employees", user?.userId, user?.activeMembershipId, user?.vendorId],
+    enabled: !chat && !!user,
+    queryFn: async () => {
+      const vendorQuery = user?.vendorId ? `vendorId=${user.vendorId}&` : "";
+      const [field, office, managed] = await Promise.all([
+        readEmployeeRows(`/api/field-employees?${vendorQuery}includeInactive=true`),
+        readEmployeeRows(`/api/vendor-contacts${user?.vendorId ? `?vendorId=${user.vendorId}` : ""}`),
+        user?.vendorId ? readManagedWorkerRows(user.vendorId) : Promise.resolve([]),
+      ]);
+      const byKey = new Map<string, Row>();
+      for (const row of [...field, ...office, ...managed]) {
+        const key = row.userId != null && row.userId !== ""
+          ? `user:${row.userId}`
+          : row.id != null && row.id !== ""
+            ? `id:${row.id}`
+            : row.email
+              ? `email:${String(row.email).trim().toLowerCase()}`
+              : `name:${employeeDisplayName(row)}`;
+        byKey.set(key, row);
+      }
+      return [...byKey.values()];
+    },
+  });
+  const sitecomRoster = useQuery<Row[]>({
+    queryKey: ["sitecom-employees", user?.userId, user?.activeMembershipId, user?.vendorId],
+    enabled: !chat && !!user,
+    queryFn: async () => {
+      const vendorQuery = user?.vendorId ? `vendorId=${user.vendorId}&` : "";
+      const accessUrl = user?.vendorId ? `/api/vendors/${user.vendorId}/people-access` : "";
+      const [field, office, managed, accessRes] = await Promise.all([
+        readEmployeeRows(`/api/field-employees?${vendorQuery}includeInactive=true`),
+        readEmployeeRows(`/api/vendor-contacts${user?.vendorId ? `?vendorId=${user.vendorId}` : ""}`),
+        user?.vendorId ? readManagedWorkerRows(user.vendorId) : Promise.resolve([]),
+        accessUrl ? fetch(accessUrl, { credentials: "include" }) : Promise.resolve(null),
+      ]);
+      const access = accessRes?.ok ? await accessRes.json() : { people: [] };
+      const accessById = new Map<number, Row>(
+        (Array.isArray(access?.people) ? access.people : []).map((person: Row) => [Number(person.vendorPeopleId), person]),
+      );
+      const byKey = new Map<string, Row>();
+      for (const row of [...field, ...office]) {
+        const grant = accessById.get(Number(row.id));
+        const key = row.userId != null && row.userId !== ""
+          ? `user:${row.userId}`
+          : row.id != null && row.id !== ""
+            ? `id:${row.id}`
+            : row.email
+              ? `email:${String(row.email).trim().toLowerCase()}`
+              : `name:${employeeDisplayName(row)}`;
+        byKey.set(key, {
+          ...row,
+          isAdmin: grant?.isAdmin === true,
+          operationalRoles: Array.isArray(grant?.operationalRoles) ? grant.operationalRoles : [],
+        });
+      }
+      for (const row of managed) {
+        const key = row.userId != null && row.userId !== ""
+          ? `user:${row.userId}`
+          : row.id != null && row.id !== ""
+            ? `id:${row.id}`
+            : row.email
+              ? `email:${String(row.email).trim().toLowerCase()}`
+              : `name:${employeeDisplayName(row)}`;
+        byKey.set(key, {
+          ...row,
+          managedWorker: true,
+          operationalRoles: row.role ? [row.role] : [],
+        });
+      }
+      return [...byKey.values()];
+    },
+  });
+  const adminRoster = useQuery<Row[]>({
+    queryKey: ["employees-admin-roster", user?.userId, user?.activeMembershipId, user?.vendorId],
+    enabled: !chat && !!user?.vendorId,
+    queryFn: async () => {
+      const response = await fetch(`/api/orgs/vendor/${user?.vendorId}/members`, { credentials: "include" });
+      if (!response.ok) return [];
+      const payload = await response.json();
+      return (Array.isArray(payload?.members) ? payload.members : [])
+        .filter((member: Row) => String(member.role).trim().toLowerCase() === "admin")
+        .map((member: Row) => ({
+          userId: member.userId,
+          displayName: String(member.displayName || member.username || "—"),
+          mode: "member",
+        }));
+    },
+  });
   const invitations = useRows("/invitations", chat && !pollsOnly);
   const [selected, setSelected] = useState(
     () => new URLSearchParams(window.location.search).get("channel") ?? "",
@@ -267,6 +576,7 @@ export function CollaborationWorkspace({ chat = false, groupsEmbedded = false, c
   const [crewName, setCrewName] = useState("");
   const [channelName, setChannelName] = useState("");
   const [memberRole, setMemberRole] = useState("member");
+  const [memberDraft, setMemberDraft] = useState<Row[] | null>(null);
   const crewChannels = useRows(`/crews/${crew}/channels`, false);
   const [search, setSearch] = useState("");
   const [overviewSearchOpen, setOverviewSearchOpen] = useState(false);
@@ -308,8 +618,7 @@ export function CollaborationWorkspace({ chat = false, groupsEmbedded = false, c
   useEffect(() => {
     const params = new URLSearchParams(searchParams);
     const view = params.get("view");
-    if (!["meetings", "calls", "polls", "notifications", "channels", "chat", "connected", "files"].includes(view ?? "")) return;
-    setFilesActive(view === "files" && !!fileLibraryPanel);
+    if (!["meetings", "calls", "polls", "notifications", "channels", "chat", "connected"].includes(view ?? "")) return;
     const account = linkedAccount;
     setConnectedActive(view === "connected");
     setConnectedSelection(account ? { account, kind: "email" } : null);
@@ -344,6 +653,12 @@ export function CollaborationWorkspace({ chat = false, groupsEmbedded = false, c
   const notes = useRows(`/channels/${active}/notes`, !!active);
   const members = useRows(`/channels/${active}/members`, !!active);
   const crewMembers = useRows(`/crews/${crew}/members`, !chat && !!crew);
+  useEffect(() => {
+    if (!crewEditor) setMemberDraft(null);
+  }, [crewEditor]);
+  useEffect(() => {
+    if (crewEditor && crewMembers.data && memberDraft === null) setMemberDraft(crewMembers.data);
+  }, [crewEditor, crewMembers.data, memberDraft]);
   const body = drafts[active] ?? preferences.drafts[active] ?? "";
   const desktopConversation = conversationEmbedded ? (window as Window & { chrome?: { webview?: {
     postMessage(value: object): void;
@@ -521,37 +836,53 @@ export function CollaborationWorkspace({ chat = false, groupsEmbedded = false, c
               onChange={(event) => setName(event.target.value)}
             />
             {isWorkHubAdmin(user) && (
-              <ProfileActionButton
-                disabled={!name.trim() || !owner || mutation.isPending}
+              <SiteComMiniButton
+                icon={<Plus aria-hidden="true" />}
+                aria-label="Create Group"
+                title="Create Group"
                 onClick={() =>
                   mutation
                     .mutateAsync({ path: "/crews", data: { owner, name } })
                     .then(() => setName(""))
                     .catch(() => undefined)
                 }
-              >
-                Create Group
-              </ProfileActionButton>
+              />
             )}
           </div>
-          <div className="hub-group-list">
-            {crews.data?.map((item) => (
-              <ProfileActionButton
-                key={item.id}
-                type="button"
-                aria-label={`Edit ${item.name}`}
-                className="hub-group-card justify-start text-left text-sm"
-                onClick={() => {
-                  setCrew(item.id);
-                  setCrewEditor(item);
-                  setCrewName(item.name);
-                }}
-              >
-                {item.name}
-              </ProfileActionButton>
-            ))}
+          <div className="staffing-summary-list" role="table" aria-label="Managed groups" style={{ display: "flex", flexDirection: "column", width: "100%", color: "#ececec", fontSize: "14px" }}>
+            {[...(crews.data ?? [])].sort((a, b) => {
+              const pinRank = (name: string) => {
+                const normalized = String(name).trim().toLowerCase();
+                if (normalized === "midcon all" || normalized === "midcon (all)") return 0;
+                if (normalized === "admin") return 1;
+                return 2;
+              };
+              const rankDiff = pinRank(a.name) - pinRank(b.name);
+              if (rankDiff !== 0) return rankDiff;
+              return managedGroupDisplayName(a.name).localeCompare(managedGroupDisplayName(b.name));
+            }).map((item) => {
+              const groupName = managedGroupDisplayName(item.name);
+              return (
+                <div key={item.id} className="staffing-summary-row" role="row" style={{ display: "flex", alignItems: "center", width: "100%", minHeight: "32px", padding: "2px 0", borderBottom: "1px solid #3a3a3a" }}>
+                  <span className="staffing-summary-name" role="cell">
+                    <button
+                      type="button"
+                      aria-label={`Edit ${groupName}`}
+                      style={{ color: "inherit", textAlign: "left", background: "transparent", border: 0, padding: 0, cursor: "pointer", minHeight: "26px", font: "inherit" }}
+                      onClick={() => {
+                        setCrew(item.id);
+                        setCrewEditor({ ...item, name: groupName });
+                        setCrewName(groupName);
+                      }}
+                    >
+                      {groupName}
+                    </button>
+                  </span>
+                </div>
+              );
+            })}
             {!crews.isLoading && !crews.data?.length && (
-              <p data-communications-notice className="text-sm text-muted-foreground">No groups have been created yet.</p>
+              <p data-communications-notice className="staffing-summary-empty">No groups have been created yet.</p>
             )}
           </div>
           <HubError error={crews.error ?? mutation.error} />
@@ -559,25 +890,60 @@ export function CollaborationWorkspace({ chat = false, groupsEmbedded = false, c
         <Dialog
           open={Boolean(crewEditor)}
           onOpenChange={(open) => {
-            if (!open) setCrewEditor(null);
+            if (!open) {
+              setCrewEditor(null);
+              setMemberDraft(null);
+            }
           }}
         >
           {crewEditor && (
             <MiniCardDialogContent
-              icon={Users}
-              label={`Edit ${crewEditor.name}`}
+              icon={EditStaffTitleIcon}
+              label={`Edit ${managedGroupDisplayName(crewEditor.name)}`}
               definition="Rename this group, manage member roles, archive it, or delete it."
               iconColor="var(--brand-primary)"
               className="hub-groups-dialog hub-form-dialog max-h-[86vh] sm:max-w-2xl"
+              showCloseButton={false}
+              footerContent={<div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", width: "100%" }}>
+                <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
+                {isWorkHubAdmin(user) && <>
+                  <ProfileActionButton disabled={mutation.isPending} onClick={() => mutation.mutateAsync({ path: `/crews/${crewEditor.id}/archive`, data: {} }).then(() => { setCrewEditor(null); setCrew(""); setMemberDraft(null); }).catch(() => undefined)}>Archive group</ProfileActionButton>
+                  <ProfileActionButton className="hub-group-destructive" disabled={mutation.isPending} onClick={() => { if (window.confirm("Delete this group? It will be removed from active group lists. Its audit history will be retained.")) mutation.mutateAsync({ path: `/crews/${crewEditor.id}`, method: "DELETE", data: {} }).then(() => { setCrewEditor(null); setCrew(""); setMemberDraft(null); }).catch(() => undefined); }}>Delete group</ProfileActionButton>
+                </>}
+                </div>
+                <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
+                <ProfileActionButton disabled={mutation.isPending} onClick={() => {
+                  const original = crewMembers.data ?? [];
+                  const draft = memberDraft ?? original;
+                  void (async () => {
+                    if (crewName.trim() && crewName !== crewEditor.name)
+                      await mutation.mutateAsync({ path: `/crews/${crewEditor.id}`, method: "PATCH", data: { name: crewName } });
+                    for (const member of draft) {
+                      if (!original.some((row) => Number(row.userId) === Number(member.userId)))
+                        await mutation.mutateAsync({ path: `/crews/${crewEditor.id}/members`, data: { userId: Number(member.userId), mode: member.mode || "member" } });
+                    }
+                    for (const member of original) {
+                      if (!draft.some((row) => Number(row.userId) === Number(member.userId)))
+                        await mutation.mutateAsync({ path: `/crews/${crewEditor.id}/members/${member.userId}`, method: "DELETE", data: {} });
+                    }
+                    setCrewEditor(null);
+                    setMemberDraft(null);
+                  })().catch(() => undefined);
+                }}>Save</ProfileActionButton>
+                <DialogClose asChild><ModalDismissButton label="Cancel" /></DialogClose>
+                </div>
+              </div>}
             >
               <section className="grid gap-3 rounded-xl border-2 border-[color:var(--brand-primary)] bg-white p-4">
-                <label className="text-sm font-semibold" htmlFor="group-name">Group name</label>
+                <div style={{ display: "grid", gap: "5px", width: "100%" }}>
+                <CardHeading as="h3" className="font-semibold" style={{ marginBottom: 0 }}>Group name</CardHeading>
                 <BrandedInput
                   id="group-name"
                   aria-label="Group name"
                   value={crewName}
                   onChange={(event) => setCrewName(event.target.value)}
                 />
+                </div>
                 <ProfileActionButton
                   disabled={!crewName.trim() || mutation.isPending}
                   onClick={() =>
@@ -595,88 +961,45 @@ export function CollaborationWorkspace({ chat = false, groupsEmbedded = false, c
                 </ProfileActionButton>
               </section>
               <section data-card-layout className="grid gap-3 rounded-xl border-2 border-[color:var(--brand-primary)] bg-white p-4">
-                <CardHeading as="h3" className="font-semibold">Members and owners</CardHeading>
-                {crewMembers.data?.map((member) => (
-                  <div key={member.userId} className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_150px_150px] sm:items-center">
+                <div style={{ display: "grid", gap: '8px', width: "100%" }}>
+                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", width: "100%" }}>
+                  <CardHeading as="h3" className="font-semibold">Members</CardHeading>
+                  <SiteComMiniButton
+                    className="hub-group-add"
+                    active={true}
+                    icon={<Plus aria-hidden="true" />}
+                    aria-label="Add or update member"
+                    onClick={() => {
+                      const userId = Number(person);
+                      if (!userId) return;
+                      const rows = memberDraft ?? crewMembers.data ?? [];
+                      const label = document.querySelector<HTMLElement>('.hub-groups-dialog [aria-label="Person"]')?.textContent?.split(" · ")[0] || "Member";
+                      if (rows.some((row) => Number(row.userId) === userId))
+                        setMemberDraft(rows.map((row) => Number(row.userId) === userId ? { ...row, mode: memberRole } : row));
+                      else
+                        setMemberDraft([...rows, { userId, displayName: label, mode: memberRole }]);
+                      setPerson("");
+                    }}
+                  />
+                </div>
+                <div style={{ display: "grid", gap: "5px", width: "100%" }}>
+                {(crewEditor && managedGroupRosterKind(crewEditor.name) ? (rosterMembersForGroup(crewEditor.name, managedGroupRosterKind(crewEditor.name) === "all" ? midconAllRoster.data : managedGroupRosterKind(crewEditor.name) === "sitecom" ? sitecomRoster.data : midconRoster.data, adminRoster.data) ?? []) : (memberDraft ?? crewMembers.data))?.map((member) => (
+                  <div key={String(member.userId ?? member.displayName)} className="grid grid-cols-[1fr_auto] gap-2 items-center" style={{ height: "28px", display: "grid", gridTemplateColumns: "minmax(0, 1fr) auto", alignItems: "center", width: "100%" }}>
                     <span className="text-sm">{member.displayName}</span>
-                    <BrandedSelect
-                      aria-label={`Role for ${member.displayName}`}
-                      value={member.mode}
-                      onChange={(event) =>
-                        mutation.mutate({
-                          path: `/crews/${crewEditor.id}/members`,
-                          data: { userId: Number(member.userId), mode: event.target.value },
-                        })
-                      }
-                    >
-                      <option value="member">Member</option>
-                      <option value="owner">Owner</option>
-                    </BrandedSelect>
-                    <ProfileActionButton
-                      className="hub-group-destructive"
+                    <SiteComMiniButton
+                      className="hub-group-remove"
+                      active={false}
+                      icon={<Trash2 aria-hidden="true" />}
                       aria-label={`Remove ${member.displayName}`}
                       disabled={mutation.isPending}
-                      onClick={() =>
-                        mutation.mutate({
-                          path: `/crews/${crewEditor.id}/members/${member.userId}`,
-                          method: "DELETE",
-                          data: {},
-                        })
-                      }
-                    >
-                      Remove member
-                    </ProfileActionButton>
+                      onClick={() => setMemberDraft((rows) => (rows ?? crewMembers.data ?? []).filter((row) => Number(row.userId) !== Number(member.userId)))}
+                    />
                   </div>
                 ))}
-                <PeoplePicker value={person} onChange={setPerson} />
-                <BrandedSelect
-                  aria-label="New member role"
-                  value={memberRole}
-                  onChange={(event) => setMemberRole(event.target.value)}
-                >
-                  <option value="member">Member</option>
-                  <option value="owner">Owner</option>
-                </BrandedSelect>
-                <ProfileActionButton
-                  disabled={!person || mutation.isPending}
-                  onClick={() =>
-                    mutation.mutate({
-                      path: `/crews/${crewEditor.id}/members`,
-                      data: { userId: Number(person), mode: memberRole },
-                    })
-                  }
-                >
-                  Add or update member
-                </ProfileActionButton>
-              </section>
-              {isWorkHubAdmin(user) && (
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <ProfileActionButton
-                    disabled={mutation.isPending}
-                    onClick={() =>
-                      mutation
-                        .mutateAsync({ path: `/crews/${crewEditor.id}/archive`, data: {} })
-                        .then(() => { setCrewEditor(null); setCrew(""); })
-                        .catch(() => undefined)
-                    }
-                  >
-                    Archive group
-                  </ProfileActionButton>
-                  <ProfileActionButton
-                    className="hub-group-destructive"
-                    disabled={mutation.isPending}
-                    onClick={() => {
-                      if (window.confirm("Delete this group? It will be removed from active group lists. Its audit history will be retained."))
-                        mutation
-                          .mutateAsync({ path: `/crews/${crewEditor.id}`, method: "DELETE", data: {} })
-                          .then(() => { setCrewEditor(null); setCrew(""); })
-                          .catch(() => undefined);
-                    }}
-                  >
-                    Delete group
-                  </ProfileActionButton>
                 </div>
-              )}
+                </div>
+                <PeoplePicker dropUp value={person} onChange={setPerson} />
+              </section>
               <HubError error={mutation.error} />
             </MiniCardDialogContent>
           )}
@@ -685,7 +1008,7 @@ export function CollaborationWorkspace({ chat = false, groupsEmbedded = false, c
     );
   }
   return (
-    <section aria-label={dashboard ? "Communications" : undefined} className={`hub-chat-page hub-communications-page${conversationEmbedded ? " hub-native-conversation" : ""}`} data-iphone={nativePhone} data-phone-conversation={nativePhone && !filesActive && !connectedActive && !chooserOpen && !meetingsActive && !pollsActive && !notificationsActive && !selectedPollId && !callsActive && !createOpen ? phoneConversationOpen ? "detail" : "list" : undefined} data-testid={chat ? "work-hub-chat" : "work-hub-channels"}>
+    <section aria-label={dashboard ? "Communications" : undefined} className={`hub-chat-page hub-communications-page${conversationEmbedded ? " hub-native-conversation" : ""}`} data-iphone={nativePhone} data-phone-conversation={nativePhone && !connectedActive && !chooserOpen && !meetingsActive && !pollsActive && !notificationsActive && !selectedPollId && !callsActive && !createOpen ? phoneConversationOpen ? "detail" : "list" : undefined} data-testid={chat ? "work-hub-chat" : "work-hub-channels"}>
       {!dashboard && <WorkHubPageHeading module="chat" title="Communications" compact actions={<span className="hub-new-message-total" aria-live="polite"><MessageSquare aria-hidden="true" /><strong>{unreadCounts.total} New Messages</strong></span>} />}
       {abovePanel}
       <div className="hub-conversation-layout" data-controls-collapsed={!controlsExpanded}>
@@ -708,10 +1031,9 @@ export function CollaborationWorkspace({ chat = false, groupsEmbedded = false, c
           {(
             <div
               role="toolbar"
-
+              
               aria-label="Comms menu"
-              onClickCapture={event=>{const button=(event.target as Element).closest("button");if(button){setProfileOpen(false);if(button.getAttribute("aria-label")!=="File Library")setFilesActive(false);}}}
-              data-active-panel={filesActive ? "File Library" : connectedActive ? "Email" : callsActive ? "Calls & Voicemail" : meetingsActive ? "Meetings" : notificationsActive ? "Notifications" : chooserOpen ? "Workspace" : workspaceCategory}
+              data-active-panel={connectedActive ? "Email" : callsActive ? "Calls & Voicemail" : meetingsActive ? "Meetings" : notificationsActive ? "Notifications" : chooserOpen ? "Workspace" : workspaceCategory}
               aria-orientation="horizontal"
               className="hub-conversation-drawer hub-comms-menu"
             >
@@ -747,7 +1069,6 @@ export function CollaborationWorkspace({ chat = false, groupsEmbedded = false, c
                   </Fragment>
                 ))}
                 <button type="button" className="hub-conversation-tool hub-category-tool" aria-label="Email" title="Email" onClick={() => selectConnected(nativePhone && connectedSelection?.kind === "email" ? connectedSelection : null)}><Mail className="hub-icon-medium" /></button>
-                {fileLibraryPanel&&<button type="button" className="hub-conversation-tool hub-category-tool" aria-label="File Library" title="File Library" aria-pressed={filesActive} onClick={()=>{setFilesActive(true);setConnectedActive(false);setCallsActive(false);setMeetingsActive(false);setNotificationsActive(false);setPollsActive(false);setChooserOpen(false);setSelectedPollId("");setSelected("");setCreateOpen(false);}}><Files className="hub-icon-medium" aria-hidden="true"/></button>}
 {active && (
                   <button
                     type="button"
@@ -827,9 +1148,6 @@ export function CollaborationWorkspace({ chat = false, groupsEmbedded = false, c
             aria-expanded={overviewSearchOpen} aria-controls="comms-overview-search"
             onClick={() => setOverviewSearchOpen(open => !open)}>
             <SphereBackButton size={32} backStyle overlay={<Search className="hub-icon-medium" />} />
-          </button>}
-          {profilePanel && <button type="button" className="hub-conversation-tool hub-conversation-profile group" aria-label="Profile & Settings" title="Profile & Settings" aria-expanded={profileOpen} aria-controls="comms-profile-panel" onClick={() => { setProfileOpen(open => !open); setCreateOpen(false); }}>
-            <SphereBackButton size={32} backStyle overlay={<UserRoundCog className="hub-icon-medium" aria-hidden="true" />} />
           </button>}
           <button type="button" className="hub-conversation-tool hub-conversation-fullscreen group" aria-label={commsExpanded ? "Exit full screen" : "Expand Communications to full screen"} title={commsExpanded ? "Exit full screen" : "Expand Communications to full screen"} aria-pressed={commsExpanded} onClick={() => setCommsExpanded(value => !value)}>
             <SphereBackButton size={32} backStyle overlay={commsExpanded ? <Minimize2 className="hub-icon-medium" /> : <Maximize2 className="hub-icon-medium" />} />
@@ -937,7 +1255,7 @@ export function CollaborationWorkspace({ chat = false, groupsEmbedded = false, c
                       <option value="private">Private</option>
                       <option value="shared">Shared</option>
                     </BrandedSelect>
-                    <ProfileActionButton color="blue" disabled={!channelName.trim() || mutation.isPending} onClick={() => mutation.mutateAsync({ path: `/crews/${crewEditor.id}/channels`, data: { name: channelName, visibility } }).then(() => setChannelName("")).catch(() => undefined)}>Add channel</ProfileActionButton>
+                    <SiteComMiniButton icon={<Plus aria-hidden="true" />} aria-label="Add channel" title="Add channel" disabled={!channelName.trim() || mutation.isPending} onClick={() => mutation.mutateAsync({ path: `/crews/${crewEditor.id}/channels`, data: { name: channelName, visibility } }).then(() => setChannelName("")).catch(() => undefined)} />
                       </>
                     )}
                   </section>
@@ -966,7 +1284,7 @@ export function CollaborationWorkspace({ chat = false, groupsEmbedded = false, c
                       <option value="member">Member</option>
                       <option value="owner">Owner</option>
                     </BrandedSelect>
-                    <ProfileActionButton color="blue" disabled={!person || mutation.isPending} onClick={() => mutation.mutate({ path: `/crews/${crewEditor.id}/members`, data: { userId: Number(person), mode: memberRole } })}>Add or update member</ProfileActionButton>
+                    <SiteComMiniButton icon={<Plus aria-hidden="true" />} aria-label="Add or update member" title="Add or update member" disabled={!person || mutation.isPending} onClick={() => mutation.mutate({ path: `/crews/${crewEditor.id}/members`, data: { userId: Number(person), mode: memberRole } })} />
                   </section>
 
                   {isWorkHubAdmin(user) && (
@@ -1063,13 +1381,10 @@ export function CollaborationWorkspace({ chat = false, groupsEmbedded = false, c
       <main
         aria-label="Selected conversation workspace"
         className="hub-selected-workspace"
-        data-profile-open={profileOpen || undefined}
-        data-chat-split={!profileOpen && !nativePhone && !filesActive && !connectedActive && !chooserOpen && !meetingsActive && !pollsActive && !notificationsActive && !selectedPollId && !callsActive && sidebarVisible[workspaceCategory]}
+        data-chat-split={!nativePhone && !connectedActive && !chooserOpen && !meetingsActive && !pollsActive && !notificationsActive && !selectedPollId && !callsActive && sidebarVisible[workspaceCategory]}
         style={{ visibility: createOpen ? "hidden" : undefined }}
       >
-        {profileOpen && <section id="comms-profile-panel" className="hub-profile-panel" aria-label="Profile & Settings panel">{profilePanel}</section>}
-        {filesActive&&<section aria-label="File Library panel" className="hub-file-library-pane" style={{minWidth:0,width:"100%",gridColumn:"1 / -1",overflow:"auto"}}>{fileLibraryPanel}</section>}
-        {!filesActive && !connectedActive && !chooserOpen && !meetingsActive && !pollsActive && !notificationsActive && !selectedPollId && !callsActive && (nativePhone || sidebarVisible[workspaceCategory]) && <nav aria-label={workspaceCategory === "Channels" ? "Channel list" : "Chat list"} className="hub-chat-sidebar">
+        {!connectedActive && !chooserOpen && !meetingsActive && !pollsActive && !notificationsActive && !selectedPollId && !callsActive && (nativePhone || sidebarVisible[workspaceCategory]) && <nav aria-label={workspaceCategory === "Channels" ? "Channel list" : "Chat list"} className="hub-chat-sidebar">
           {(
             <div className="hub-email-header hub-chats-header relative flex min-w-0 flex-wrap items-center gap-2">
               <h2 className="hub-comms-section-title" aria-label={`${workspaceCategory} panel summary`}>
@@ -1126,7 +1441,7 @@ export function CollaborationWorkspace({ chat = false, groupsEmbedded = false, c
           ))}
           {!visible?.some(c => conversationCategory(c) === workspaceCategory) && <p data-communications-notice className="hub-chat-list-empty">No {workspaceCategory.toLowerCase()} in this view.</p>}
         </nav>}
-        <div className="hub-conversation-active" style={{ display: filesActive || callsActive || meetingsActive ? "none" : undefined }}>
+        <div className="hub-conversation-active" style={{ display: callsActive || meetingsActive ? "none" : undefined }}>
         {connectedActive ? <ConnectedWorkspace compact={!commsExpanded} selection={connectedSelection} onSelect={selectConnected} onBack={() => { setConnectedActive(false); if(nativePhone && connectedSelection && connectedSelection.kind !== "email") {setChooserOpen(false);setPhoneConversationOpen(false);setWorkspaceCategory(connectedSelection.kind === "channels" ? "Channels" : "Chats");}else setChooserOpen(true); }} /> : notificationsActive && !chooserOpen ? (
           <section aria-label="Notifications panel" className="hub-notifications-pane">
             <NotificationTree standalone initialSelectedId={attentionNotification} onUnreadChange={setNotificationUnread} />
@@ -1383,8 +1698,10 @@ export function CollaborationWorkspace({ chat = false, groupsEmbedded = false, c
                               value={memberEmail}
                               onChange={(e) => setMemberEmail(e.target.value)}
                             />
-                            <ProfileActionButton
-                              color="blue"
+                            <SiteComMiniButton
+                              icon={<Plus aria-hidden="true" />}
+                              aria-label="Add channel participant"
+                              title="Add channel participant"
                               disabled={!memberEmail || mutation.isPending}
                               onClick={() =>
                                 mutation.mutate({
@@ -1392,9 +1709,7 @@ export function CollaborationWorkspace({ chat = false, groupsEmbedded = false, c
                                   data: { email: memberEmail },
                                 })
                               }
-                            >
-                              Add channel participant
-                            </ProfileActionButton>
+                            />
                           </>
                         )}
                         <p className="text-xs text-muted-foreground">
@@ -1422,11 +1737,11 @@ export function CollaborationWorkspace({ chat = false, groupsEmbedded = false, c
           </section>
         )}
         </div>
-        {!filesActive && meetingsActive && <section aria-label="Meetings panel" className="hub-meetings-pane">{meetingsPanel}</section>}
+        {meetingsActive && <section aria-label="Meetings panel" className="hub-meetings-pane">{meetingsPanel}</section>}
         {chat && !conversationEmbedded && <div className="hub-calls-active current-theme-page current-theme-legacy" style={{ display: callsActive ? undefined : "none" }}>
           <WorkHubCalls embedded deferData={pollsOnly && !callsActive} onUnreadChange={setCallUnread} toolbarTargetId="conversation-calls-toolbar" onActivate={() => { setConnectedActive(false); setMeetingsActive(false); setPollsActive(false); setCallsActive(true); setCreateOpen(false); }} />
         </div>}
-                {!conversationEmbedded && !nativePhone && !filesActive && !connectedActive && !chooserOpen && !meetingsActive && !pollsActive && !notificationsActive && !selectedPollId && !callsActive && !createOpen && (
+                {!conversationEmbedded && !nativePhone && !connectedActive && !chooserOpen && !meetingsActive && !pollsActive && !notificationsActive && !selectedPollId && !callsActive && !createOpen && (
                   <button type="button" className="hub-text-link hub-list-visibility"
                     aria-label={`${sidebarVisible[workspaceCategory] ? "Hide" : "Show"} ${workspaceCategory === "Channels" ? "channel" : "chat"} list`}
                     title={`${sidebarVisible[workspaceCategory] ? "Hide" : "Show"} ${workspaceCategory.toLowerCase()} list`}

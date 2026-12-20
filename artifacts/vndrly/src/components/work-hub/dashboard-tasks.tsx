@@ -6,18 +6,28 @@ import { Bell, CheckCircle2, CheckSquare2, ChevronRight, CirclePause, ClockAlert
 import { useAuth } from "@/hooks/use-auth";
 import CalendarTaskFlyout from "./calendar-task-flyout";
 import { isWorkHubAdmin, ownerForUser, workHubRequest } from "@/lib/work-hub-client";
-import { dashboardTaskGroup, dashboardTasksForGroup, isStaleDashboardTask, isUnassignedDashboardTask, readDashboardTaskSummary, readDashboardTasks, taskElapsed, type DashboardTaskGroup } from "@/lib/dashboard-tasks";
+import { assignedTicketGroup, assignedTicketsForGroup, dashboardTaskGroup, dashboardTasksForGroup, isStaleDashboardTask, isUnassignedDashboardTask, readAssignedTickets, readDashboardTaskSummary, readDashboardTasks, taskElapsed, ticketAssignedTo, type DashboardTaskGroup } from "@/lib/dashboard-tasks";
 import DashboardTaskAssignment from "./dashboard-task-assignment";
 import DashboardTaskCompletion from "./dashboard-task-completion";
 import { DashboardTaskTicketLink } from "./dashboard-task-ticket-link";
 import { WorkspacePanel, WorkspaceRow } from "./workspace-panel";
 
+export function DashboardTaskCreateAction({ requireAssignment = false, createLabel, iconOnly = false }: { requireAssignment?: boolean; createLabel?: string; iconOnly?: boolean }) {
+  const { user } = useAuth(), { i18n } = useTranslation();
+  const es = (i18n?.language ?? "en").startsWith("es");
+  const owner = ownerForUser(user);
+  if (!owner) return null;
+  return <CalendarTaskFlyout requireAssignment={requireAssignment} owner={owner} canAssign={isWorkHubAdmin(user) || user?.vendorRole === "office" || user?.vendorRole === "both"} iconOnly={iconOnly} triggerLabel={createLabel ?? (es ? "Crear tarea" : "Create task")} />;
+}
+
 /** The server returns personal tasks or the authorized company's complete task list. */
-export default function DashboardTasks({ title, createLabel, requireAssignment = false, liveScope, taskPath = "/work-hub/tasks", startupRead = workHubRequest, ticketAttribution = false, actions }: {
+export default function DashboardTasks({ title, createLabel, requireAssignment = false, embedded = false, liveScope, taskPath = "/work-hub/tasks", startupRead = workHubRequest, ticketAttribution = false, actions, trailingAction }: {
   title?: string;
   createLabel?: string;
   requireAssignment?: boolean;
+  embedded?: boolean;
   actions?: ReactNode;
+  trailingAction?: ReactNode;
   liveScope?: string;
   taskPath?: "/work-hub/tasks" | "/work-hub/managed-crews" | "/admin/tasks-crews";
   startupRead?: typeof workHubRequest;
@@ -36,11 +46,14 @@ export default function DashboardTasks({ title, createLabel, requireAssignment =
     queryFn: ({ signal }) => readDashboardTaskSummary(path => startupRead(path, { signal, cache: "no-store" })), enabled: Boolean(user), retry: false, refetchInterval: refreshInterval });
   const tasks = useQuery({ queryKey: ["work-hub", "dashboard-tasks", user?.userId, user?.activeMembershipId, user?.vendorId, user?.partnerId, user?.role, user?.vendorRole],
     queryFn: ({ signal }) => readDashboardTasks(path => workHubRequest(path, { signal, cache: "no-store" })),
-    enabled: Boolean(user && (selectedTaskId || taskPanel || summary.data === null)), retry: false, refetchInterval: selectedTaskId || taskPanel || summary.data === null ? refreshInterval : false });
-  const company = summary.data?.scope === "company" || summary.data === null && tasks.data?.scope === "company";
+    enabled: Boolean(user && !requireAssignment && (selectedTaskId || taskPanel || summary.data === null)), retry: false, refetchInterval: selectedTaskId || taskPanel || summary.data === null ? refreshInterval : false });
+  const tickets = useQuery({ queryKey: ["tickets", "assignment-builder", user?.userId, user?.activeMembershipId, user?.vendorId, user?.partnerId, user?.role],
+    queryFn: () => readAssignedTickets(), enabled: Boolean(user && requireAssignment), retry: false, refetchInterval: refreshInterval });
+  const company = requireAssignment ? user?.role !== "field_employee" : summary.data?.scope === "company" || summary.data === null && tasks.data?.scope === "company";
   useEffect(() => setPanel(null), [user?.userId, user?.activeMembershipId, user?.vendorId, user?.partnerId, user?.role, user?.vendorRole]);
   useEffect(() => { const timer = setInterval(() => setNow(Date.now()), 30000); return () => clearInterval(timer); }, []);
   const allTasks = tasks.data?.tasks ?? [];
+  const allTickets = tickets.data ?? [];
   const selectedTask = selectedTaskId ? allTasks.find(task => task.id === selectedTaskId) : undefined;
   const selectedGroup = selectedTask && dashboardTaskGroup(selectedTask, company, now);
   const keepUnassigned = panel === "unassigned" && selectedTask && isUnassignedDashboardTask(selectedTask);
@@ -51,12 +64,13 @@ export default function DashboardTasks({ title, createLabel, requireAssignment =
     taskDetail.current?.scrollIntoView?.({ block: "nearest" });
     taskDetail.current?.focus({ preventScroll: true });
   }, [openedTaskId, activePanel]);
+  const assigned = (en: string, spanish: string) => requireAssignment ? c(`${en} (tickets I'm assigned)`, `${spanish} (tickets asignados)`) : c(en, spanish);
   const rows = [
-    { key: "new" as const, icon: Bell, label: c("New", "Nuevas") },
-    { key: "unstarted" as const, icon: CirclePause, label: c("Unstarted", "Sin iniciar") },
-    { key: "progress" as const, icon: PlayCircle, label: c("In Progress", "En curso") },
-    { key: "stale" as const, icon: ClockAlert, label: c("Stale", "Estancadas") },
-    { key: "completed" as const, icon: CheckCircle2, label: c("Completed", "Completadas") },
+    { key: "new" as const, icon: Bell, label: assigned("New", "Nuevas") },
+    { key: "unstarted" as const, icon: CirclePause, label: assigned("Unstarted", "Sin iniciar") },
+    { key: "progress" as const, icon: PlayCircle, label: assigned("In Progress", "En curso") },
+    { key: "stale" as const, icon: ClockAlert, label: assigned("Stale", "Estancadas") },
+    { key: "completed" as const, icon: CheckCircle2, label: assigned("Completed", "Completadas") },
   ];
   const taskHref = (id?: string) => {
     const params = new URLSearchParams(search);
@@ -68,17 +82,18 @@ export default function DashboardTasks({ title, createLabel, requireAssignment =
     if (selectedTaskId) navigate(taskHref(), { replace: true });
     setPanel(activePanel === next ? null : next);
   };
-  return <WorkspacePanel title={title ?? c("Tasks", "Tareas")} subtitle={c("Work assignments, standalone or linked to an existing ticket", "Asignaciones de trabajo, independientes o vinculadas a un ticket existente")} icon={CheckSquare2} className="hub-task-overview" actions={actions ?? (ownerForUser(user) ? <CalendarTaskFlyout requireAssignment={requireAssignment} owner={ownerForUser(user)!} canAssign={isWorkHubAdmin(user) || user?.vendorRole === "office" || user?.vendorRole === "both"} iconOnly={createLabel === "Add Ticket Assignment"} triggerLabel={createLabel ?? c("Create task", "Crear tarea")} /> : undefined)}>
+  const body = <>
     {rows.map(row => {
-      const failed = summary.isError || summary.data === null && tasks.isError;
-      const group = tasks.data ? dashboardTasksForGroup(allTasks, row.key, Boolean(company), now) : undefined;
-      const legacyMine = group?.filter(task => (task.gateHopper?.completedById ?? task.assigneeUserId) === user?.userId).length ?? 0;
+      const failed = requireAssignment ? tickets.isError : summary.isError || summary.data === null && tasks.isError;
+      const ticketGroup = requireAssignment && tickets.data ? assignedTicketsForGroup(company ? allTickets : allTickets.filter(ticket => ticketAssignedTo(ticket, user?.userId, user?.vendorPeopleId)), row.key, now) : undefined;
+      const group = !requireAssignment && tasks.data ? dashboardTasksForGroup(allTasks, row.key, Boolean(company), now) : undefined;
+      const legacyMine = requireAssignment ? ticketGroup?.filter(ticket => ticketAssignedTo(ticket, user?.userId, user?.vendorPeopleId)).length ?? 0 : group?.filter(task => (task.gateHopper?.completedById ?? task.assigneeUserId) === user?.userId).length ?? 0;
       const legacyUnassigned = group?.filter(isUnassignedDashboardTask).length ?? 0;
-      const saved = summary.data?.groups[row.key];
-      const total = saved ? saved.total : group?.length;
+      const saved = requireAssignment ? undefined : summary.data?.groups[row.key];
+      const total = saved ? saved.total : requireAssignment ? ticketGroup?.length : group?.length;
       const mine = saved ? saved.mine : legacyMine;
       const unassigned = saved ? saved.unassigned : legacyUnassigned;
-      const loading = !saved && !group;
+      const loading = requireAssignment ? !tickets.data && !tickets.isError : !saved && !group;
       const value = failed ? ((typeof window !== "undefined" && /^\/gate(?:\/(?:change-over|map|history|shift-notes))?\/?$/.test(window.location.pathname)) ? "" : ((typeof window !== "undefined" && /^\/work-hub\/?$/.test(window.location.pathname)) ? "" : c("Unavailable", "No disponible"))) : loading || total === undefined ? ((typeof window !== "undefined" && /^\/gate(?:\/(?:change-over|map|history|shift-notes))?\/?$/.test(window.location.pathname)) ? "" : ((typeof window !== "undefined" && /^\/work-hub\/?$/.test(window.location.pathname)) ? "" : c("Loading…", "Cargando…"))) : <>
         {company && <><span className="hub-task-mine">{mine} {c("mine", "mías")}</span> | </>}{total}{company || row.key === "stale" ? ` ${c("total", "total")}` : ""}
 </>;
@@ -86,8 +101,22 @@ export default function DashboardTasks({ title, createLabel, requireAssignment =
         <WorkspaceRow icon={row.icon} label={row.label} value={value} onClick={() => toggle(row.key)} expanded={activePanel === row.key}
           pulseKey={liveScope ? `${liveScope}:task:${row.key}` : undefined}
           pulseValue={!failed && !loading && total !== undefined ? JSON.stringify([total, company ? mine : null, row.key === "stale" ? unassigned : null]) : undefined} />
-        {activePanel === row.key && <div className="hub-inline-panel hub-task-list" role="region" aria-label={c("Assigned task details", "Detalles de tareas asignadas")}>
-          {group?.map(task => {
+        {activePanel === row.key && <div className="hub-inline-panel hub-task-list" role="region" aria-label={requireAssignment ? c("Assigned ticket details", "Detalles de tickets asignados") : c("Assigned task details", "Detalles de tareas asignadas")}>
+          {requireAssignment && ticketGroup?.map(ticket => {
+            const own = ticketAssignedTo(ticket, user?.userId, user?.vendorPeopleId);
+            const stale = assignedTicketGroup(ticket, now) === "stale";
+            return <div className={`hub-task-record${own ? " hub-task-mine" : ""}${stale ? " hub-task-stale" : ""}`} key={ticket.id}>
+              <Link className={`hub-mini-record${own ? " hub-task-mine" : ""}${stale ? " hub-task-stale" : ""}`} href={`/tickets/${ticket.id}`}>
+                <div>
+                  <strong>#{ticket.id}</strong>
+                  <div className="hub-task-meta"><small>{ticket.fieldEmployeeName ?? c("Unassigned", "Sin asignar")} · {ticket.status.replaceAll("_", " ")}</small></div>
+                  {ticket.siteName && <small>{ticket.siteName}</small>}
+                </div>
+                <ChevronRight aria-hidden="true" />
+              </Link>
+            </div>;
+          })}
+          {!requireAssignment && group?.map(task => {
             const elapsed = taskElapsed(task, now), own = company && (task.gateHopper?.completedById ?? task.assigneeUserId) === user?.userId;
             const staleUnassigned = isUnassignedDashboardTask(task) && isStaleDashboardTask(task, now);
             const href = `${taskPath}?task=${encodeURIComponent(task.id)}`;
@@ -138,11 +167,13 @@ export default function DashboardTasks({ title, createLabel, requireAssignment =
               <DashboardTaskCompletion task={task} />
             </div></div>;
           })}
-          {failed ? <>{!(typeof window !== "undefined" && /^\/gate(?:\/(?:change-over|map|history|shift-notes))?\/?$/.test(window.location.pathname)) && <>{!(typeof window !== "undefined" && /^\/work-hub\/?$/.test(window.location.pathname)) && <p role="status">{c("Task records are unavailable.", "Los registros de tareas no están disponibles.")}</p>}</>}</>
-            : tasks.isPending ? <>{!(typeof window !== "undefined" && /^\/gate(?:\/(?:change-over|map|history|shift-notes))?\/?$/.test(window.location.pathname)) && <>{!(typeof window !== "undefined" && /^\/work-hub\/?$/.test(window.location.pathname)) && <p role="status">{c("Loading task records…", "Cargando registros de tareas…")}</p>}</>}</>
-            : group?.length === 0 && <>{!(typeof window !== "undefined" && /^\/work-hub\/?$/.test(window.location.pathname)) && <p>{c("No tasks in this status.", "No hay tareas con este estado.")}</p>}</>}
+          {failed ? <>{!(typeof window !== "undefined" && /^\/gate(?:\/(?:change-over|map|history|shift-notes))?\/?$/.test(window.location.pathname)) && <>{!(typeof window !== "undefined" && /^\/work-hub\/?$/.test(window.location.pathname)) && <p role="status">{requireAssignment ? c("Ticket records are unavailable.", "Los registros de tickets no están disponibles.") : c("Task records are unavailable.", "Los registros de tareas no están disponibles.")}</p>}</>}</>
+            : (requireAssignment ? tickets.isPending : tasks.isPending) ? <>{!(typeof window !== "undefined" && /^\/gate(?:\/(?:change-over|map|history|shift-notes))?\/?$/.test(window.location.pathname)) && <>{!(typeof window !== "undefined" && /^\/work-hub\/?$/.test(window.location.pathname)) && <p role="status">{requireAssignment ? c("Loading ticket records…", "Cargando registros de tickets…") : c("Loading task records…", "Cargando registros de tareas…")}</p>}</>}</>
+            : (requireAssignment ? ticketGroup?.length === 0 : group?.length === 0) && <>{!(typeof window !== "undefined" && /^\/work-hub\/?$/.test(window.location.pathname)) && <p>{requireAssignment ? c("No tickets in this status.", "No hay tickets con este estado.") : c("No tasks in this status.", "No hay tareas con este estado.")}</p>}</>}
         </div>}
       </div>;
     })}
-  </WorkspacePanel>;
+  </>;
+  if (embedded) return <div className="hub-task-overview" role="region" aria-label={title ?? c("Tasks", "Tareas")} data-required-assignment={requireAssignment ? "true" : undefined}><div className="ticket-assignment-builder-actions">{createLabel === "Add Ticket Assignment" && <span className="ticket-assignment-builder-label">Add ticket assignment/Manage crews</span>}{actions ?? <DashboardTaskCreateAction requireAssignment={requireAssignment} createLabel={createLabel} iconOnly={createLabel === "Add Ticket Assignment"} />}{trailingAction}</div>{body}</div>;
+  return <WorkspacePanel title={title ?? c("Tasks", "Tareas")} subtitle={c("Work assignments, standalone or linked to an existing ticket", "Asignaciones de trabajo, independientes o vinculadas a un ticket existente")} icon={CheckSquare2} className="hub-task-overview" actions={actions ?? <DashboardTaskCreateAction requireAssignment={requireAssignment} createLabel={createLabel} iconOnly={createLabel === "Add Ticket Assignment"} />}>{body}</WorkspacePanel>;
 }

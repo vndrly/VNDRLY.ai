@@ -4,12 +4,13 @@ import type { WorkHubOwner } from "@workspace/api-zod";
 import type { SessionPayload } from "../lib/session";
 import { validateAssistantSession } from "../assistant/chatgpt-grant-store";
 import { WorkHubAccessError } from "./context-access";
+import { withStaffPositionAccess } from "../lib/staff-position-access";
 
 export function canManageTaskAssignments(session: SessionPayload) {
-  return !session.managedSubcontractor && (session.role === "admin" || session.membershipRole === "admin" || ["office", "both"].includes(session.vendorRole ?? ""));
+  return !session.managedSubcontractor && (session.role === "admin" || session.membershipRole === "admin" || ["office", "both"].includes(session.vendorRole ?? "") || session.staffPositionCapabilities?.includes("task.assign") === true);
 }
 export async function currentTaskAssignmentSession(session: SessionPayload) {
-  try { return await validateAssistantSession(session); }
+  try { return await withStaffPositionAccess(await validateAssistantSession(session)); }
   catch { throw new WorkHubAccessError("forbidden"); }
 }
 /** Current company members of every role, including admins without an employee row. */

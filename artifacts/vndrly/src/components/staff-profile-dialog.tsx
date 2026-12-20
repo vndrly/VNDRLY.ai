@@ -36,6 +36,12 @@ export type StaffProfilePerson = {
 type Access = { isAdmin: boolean; operationalRoles: EmployeeOperationalRole[]; siteLocationIds: number[] };
 export type SavedStaffProfile = { id: number; vendorId: number; firstName: string; lastName: string; userId?: number | null; access: Access };
 type Form = { firstName: string; lastName: string; email: string; phone: string; jobTitle: string; photoUrl: string | null; roles: string[]; vendorRole: string; staffType: StaffType; duties: string[] };
+function readEmployeeCache<T>(key: string): T | undefined {
+  try {
+    const raw = sessionStorage.getItem(`vndrly:employees:${key}`);
+    return raw ? JSON.parse(raw) as T : undefined;
+  } catch { return undefined; }
+}
 const jsonRequest = async (url: string, method = "GET", body?: unknown) => {
   const response = await fetch(url, { method, credentials: "include", headers: { "Content-Type": "application/json" }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
   const data = await response.json().catch(() => null);
@@ -72,7 +78,7 @@ export default function StaffProfileDialog({ open, onOpenChange, vendorId, perso
   const payBaseline = useRef("");
   const [profileSavedForGuide, setProfileSavedForGuide] = useState(false);
   const [savedLinkedUserId, setSavedLinkedUserId] = useState<number | null>(null);
-  const saveButton = useRef<HTMLButtonElement>(null), formElement = useRef<HTMLFormElement>(null), saveLock = useRef(false);
+  const saveButton = useRef<HTMLButtonElement>(null), formElement = useRef<HTMLFormElement>(null), saveLock = useRef(false), profileSession = useRef("");
   const saveContext = JSON.stringify({open,actorKey,vendorId,personId:person?.id,account:person?.accountUserId,form,access,catalog});
   const currentSaveContext = useRef(saveContext);
   currentSaveContext.current = saveContext;
@@ -85,9 +91,26 @@ export default function StaffProfileDialog({ open, onOpenChange, vendorId, perso
   const close = (value: boolean) => { if (!value && busy) return false; if (!value && dirty && !window.confirm("Discard unsaved employee profile changes?")) return false; onOpenChange(value); return true; };
 
   useEffect(() => {
-    if (!open) return;
+    if (!open) { profileSession.current = ""; setForm(null); setAccess(null); setError(""); return; }
     let live = true;
-    setForm(null); setAccess(null); setCanonical(null); setError(""); setEmployeeId(person?.id || null); setPayBasis("hourly"); setPayRate(""); setWithholding(""); setDocuments([]); setDepositHolder(""); setDepositRouting(""); setDepositAccount(""); setDepositType("checking"); setDepositLast4(""); setPayHistory([]); setProfileSavedForGuide(false); setSavedLinkedUserId(person?.userId ?? person?.accountUserId ?? null);
+    const sessionKey = `${vendorId}:${person?.id ?? "new"}:${defaultType}:${defaultRole ?? ""}`;
+    const fresh = profileSession.current !== sessionKey;
+    profileSession.current = sessionKey;
+    const cachedCatalog = readEmployeeCache<CompanyStaffRoleCatalog>(`staff-roles:${vendorId}`);
+    const cachedAccess = readEmployeeCache<{ eligibleSites?: Array<{ id: number; name: string; partnerName?: string | null }> }>(`people-access:${vendorId}`);
+    const seededRoles = companyRoleOptions(operations, cachedCatalog);
+    const requestedRole = currentRoleLabel(defaultRole ?? (defaultType === "Field Employee" ? "Field Worker" : defaultType), cachedCatalog);
+    const initialRole = person?.jobTitle ? currentRoleLabel(jobTitleFor(person.jobTitle), cachedCatalog) : seededRoles.some(role => role.label === requestedRole) ? requestedRole : defaultType === "Office Staff" ? "Office Staff" : seededRoles.find(role => role.area !== "office")?.label ?? "Office Staff";
+    const type = person ? staffTypeFor(person) : seededRoles.find(role => role.label === initialRole)?.type ?? defaultType;
+    const seedForm: Form = { firstName: person?.firstName ?? "", lastName: person?.lastName ?? "", email: person?.email ?? "", phone: person?.phone ?? "", jobTitle: initialRole, photoUrl: person?.photoUrl ?? null, roles: person?.roles ?? (defaultRole === "Team Member" ? ["Administrative Team"] : []), vendorRole: person?.vendorRole ?? (type === "Office Staff" ? "office" : type === "Gatekeeper" ? "gatekeeper" : "field"), staffType: type, duties: [] };
+    const seedAccess: Access = { isAdmin: !!person?.isCompanyAdmin || person?.vendorRole === "admin", operationalRoles: person ? legacyStaffAccess(person.vendorRole) : seededRoles.find(role => role.label === initialRole)?.access ?? defaultStaffAccess(type), siteLocationIds: defaultSiteId ? [defaultSiteId] : [] };
+    const seedFormKey = JSON.stringify(seedForm), seedAccessKey = JSON.stringify(seedAccess);
+    setError(""); setEmployeeId(person?.id || null); setProfileSavedForGuide(false); setSavedLinkedUserId(person?.userId ?? person?.accountUserId ?? null);
+    if (cachedCatalog) setCatalog(cachedCatalog);
+    if (cachedAccess?.eligibleSites) setSites(staffAuthorizationSites(vendorId, cachedAccess.eligibleSites));
+    if (fresh) {
+      setCanonical(null); setForm(seedForm); setAccess(seedAccess); setPayBasis("hourly"); setPayRate(""); setWithholding(""); setDocuments([]); setDepositHolder(""); setDepositRouting(""); setDepositAccount(""); setDepositType("checking"); setDepositLast4(""); setPayHistory([]);
+    }
     void (async () => {
       try {
         if (!actorKey) throw new Error("A current online company session is required");
@@ -122,9 +145,13 @@ export default function StaffProfileDialog({ open, onOpenChange, vendorId, perso
           nextAccess = {...unresolved.body.access,isAdmin:unresolved.isAdmin};
         }
         if (!live) return;
-        setCanonical(snapshot); setCatalog(loadedCatalog); setSites(profileSites); setAccess(nextAccess); originalAccess.current = initialAccess;
-        setForm(nextForm); baseline.current = JSON.stringify({ form: nextForm, access: initialAccess });
-        setPayBasis(nextBasis); setPayRate(nextPay); setWithholding(nextWithholding); setDocuments(nextDocuments); setDepositHolder(nextDeposit.depositHolder); setDepositRouting(nextDeposit.depositRouting); setDepositAccount(""); setDepositType(nextDeposit.depositType); setDepositLast4(nextDeposit.depositLast4); setPayHistory(payroll?.history ?? []); payBaseline.current = JSON.stringify({ payBasis: nextBasis, payRate: nextPay, withholding: nextWithholding, documents: nextDocuments, ...nextDeposit });
+        try { sessionStorage.setItem(`vndrly:employees:staff-roles:${vendorId}`, JSON.stringify(loadedCatalog)); } catch { /* the open form stays usable */ }
+        setCanonical(snapshot); setCatalog(loadedCatalog); setSites(profileSites); originalAccess.current = initialAccess;
+        setAccess(current => !current || JSON.stringify(current) === seedAccessKey ? nextAccess : current);
+        setForm(current => !current || JSON.stringify(current) === seedFormKey ? nextForm : current);
+        baseline.current = JSON.stringify({ form: nextForm, access: initialAccess });
+        setPayBasis(current => current === "hourly" ? nextBasis : current); setPayRate(current => current.trim() ? current : nextPay); setWithholding(current => current.trim() ? current : nextWithholding); setDocuments(current => current.length ? current : nextDocuments);
+        setDepositHolder(current => current.trim() ? current : nextDeposit.depositHolder); setDepositRouting(current => current.trim() ? current : nextDeposit.depositRouting); setDepositAccount(""); setDepositType(nextDeposit.depositType); setDepositLast4(current => current || nextDeposit.depositLast4); setPayHistory(payroll?.history ?? []); payBaseline.current = JSON.stringify({ payBasis: nextBasis, payRate: nextPay, withholding: nextWithholding, documents: nextDocuments, ...nextDeposit });
       } catch (cause) { if (live) setError(cause instanceof Error ? cause.message : "Unable to load employee profile"); }
     })();
     return () => { live = false; };
@@ -263,26 +290,29 @@ export default function StaffProfileDialog({ open, onOpenChange, vendorId, perso
   const guidanceId = profileSavedForGuide && !savedLinkedUserId ? "testid:staff-login-portal-enabled" : !form?.firstName.trim() ? "first-name" : !form.lastName.trim() ? "last-name" : !form.email.trim() ? "email" : !access?.operationalRoles.some(role => role === "gatekeeper" || role === "gate_supervisor") ? employeeId ? "additional-role" : "assigned-role" : defaultSiteId && !access.siteLocationIds.includes(defaultSiteId) ? "site-access" : "save";
   const guidancePrompts: Record<string, string> = { "testid:staff-login-portal-enabled": "The employee and site access were saved. Use these existing portal login controls to configure their Gate access, or the existing enrollment control if needed. No invitation is sent automatically.", "first-name": "Enter this employee’s first name.", "last-name": "Enter this employee’s last name.", email: "Enter this employee’s actual email address.", "assigned-role": "Choose Site Security as the assigned role.", "additional-role": "Add Site Security capability while keeping this employee’s existing assigned roles.", "site-access": `Review site access and select ${nextSteps?.siteName ?? "the authorized gate site"}.`, save: "Review the employee and site access, then save using this button. Nothing is saved automatically." };
   useGuidedTarget({ scopeId: guidanceScope, targetId: guidanceId, prompt: guidancePrompts[guidanceId] }, !!nextSteps && open && !!form && !!access && !busy, 100);
-  const additionalRoles = form ? [...new Set([...form.duties, ...form.roles.filter(role => ![...STAFF_TYPES, "Field Worker", "Visitor Notifications", "Administrative Team", "office", "field", "field_employee", "foreman", "gatekeeper", "gate_supervisor", "driver", "dispatch", ...catalogLabels].includes(role))])].filter(role => role !== form.jobTitle) : [];
+  const seedRole = defaultRole ?? (defaultType === "Field Employee" ? "Field Worker" : defaultType);
+  const activeForm: Form = form ?? { firstName: person?.firstName ?? "", lastName: person?.lastName ?? "", email: person?.email ?? "", phone: person?.phone ?? "", jobTitle: person?.jobTitle || seedRole, photoUrl: person?.photoUrl ?? null, roles: person?.roles ?? (defaultRole === "Team Member" ? ["Administrative Team"] : []), vendorRole: person?.vendorRole ?? (defaultType === "Office Staff" ? "office" : defaultType === "Gatekeeper" ? "gatekeeper" : "field"), staffType: person ? staffTypeFor(person) : defaultType, duties: [] };
+  const activeAccess: Access = access ?? { isAdmin: !!person?.isCompanyAdmin || person?.vendorRole === "admin", operationalRoles: person ? legacyStaffAccess(person.vendorRole) : defaultStaffAccess(activeForm.staffType), siteLocationIds: defaultSiteId ? [defaultSiteId] : [] };
+  const additionalRoles = [...new Set([...activeForm.duties, ...activeForm.roles.filter(role => ![...STAFF_TYPES, "Field Worker", "Visitor Notifications", "Administrative Team", "office", "field", "field_employee", "foreman", "gatekeeper", "gate_supervisor", "driver", "dispatch", ...catalogLabels].includes(role))])].filter(role => role !== activeForm.jobTitle);
   return <Dialog open={open} onOpenChange={close}>
-    <VendorEditFlyout className="staff-profile-editor" protectDraft={false} dismissDisabled={busy} title={person || employeeId ? "Employee Profile" : `Add ${form?.jobTitle ?? defaultRole ?? defaultType}`} logoSrc={vendor?.logoSquareUrl || vendor?.logoUrl || undefined} logoAlt={`${vendor?.name ?? "Company"} logo`} onClose={() => close(false)}>
+    <VendorEditFlyout className="staff-profile-editor" showCloseButton={false} protectDraft={false} dismissDisabled={busy} title={person || employeeId ? "Employee Profile" : `Add ${activeForm.jobTitle || defaultRole || defaultType}`} logoSrc={vendor?.logoSquareUrl || vendor?.logoUrl || undefined} logoAlt={`${vendor?.name ?? "Company"} logo`} onClose={() => close(false)}>
 
       {error && <p role="alert" className="text-red-300 mb-3">{error}</p>}
-      {!form || !access ? <p data-loading-copy="">Loading employee profile…</p> : <form ref={formElement} data-guidance-scope={guidanceScope} onSubmit={save} className="space-y-3" data-testid="shared-staff-profile">
-        {(person || employeeId) && <div><Label>Employee photo</Label><PhotoUploadField miniCard value={form.photoUrl} onChange={photoUrl => setForm({ ...form, photoUrl })} testIdPrefix="staff-photo" /></div>}
-        <div><Label htmlFor="staff-assigned-role">Assigned role</Label><BrandedSelect data-guidance-id="assigned-role" id="staff-assigned-role" value={form.jobTitle} onChange={e => changeRole(e.target.value)} className="staff-type-select">
-          {![...companyRoles].some(role => role.label === form.jobTitle) && <option value={form.jobTitle}>{siteSecurityRoleLabel(form.jobTitle)}</option>}
+      <form ref={formElement} data-guidance-scope={guidanceScope} onSubmit={save} className="space-y-3" data-testid="shared-staff-profile">
+        {(person || employeeId) && <div><Label>Employee photo</Label><PhotoUploadField miniCard value={activeForm.photoUrl} onChange={photoUrl => setForm({ ...activeForm, photoUrl })} testIdPrefix="staff-photo" /></div>}
+        <div><Label htmlFor="staff-assigned-role">Assigned role</Label><BrandedSelect data-guidance-id="assigned-role" id="staff-assigned-role" value={activeForm.jobTitle} onChange={e => changeRole(e.target.value)} className="staff-type-select">
+          {![...companyRoles].some(role => role.label === activeForm.jobTitle) && <option value={activeForm.jobTitle}>{siteSecurityRoleLabel(activeForm.jobTitle)}</option>}
           <RoleOptions roles={companyRoles.filter(role => person || employeeId || role.area === (defaultType === "Gatekeeper" ? "gate" : defaultType === "Driver" ? "fleet" : defaultType === "Field Employee" ? "field" : "office"))} />
         </BrandedSelect></div>
-        {access.isAdmin && <p className="text-sm text-muted-foreground">Company administrator. Existing administrative access is retained.</p>}
-        {(person || employeeId) && <section className="staff-additional-roles" aria-label="Additional assigned roles"><div className="staff-additional-roles-header"><Label htmlFor="staff-add-role">Additional assigned roles</Label><BrandedSelect data-guidance-id="additional-role" id="staff-add-role" aria-label="Add assigned role" className="staff-type-select" value="" onChange={event => { if (event.target.value) toggleDuty(event.target.value); }}><option value="">+ Add role…</option><RoleOptions roles={companyRoles.filter(role => role.label !== form.jobTitle && role.label !== "Team Member" && !additionalRoles.includes(role.label))} /></BrandedSelect></div>
-          {additionalRoles.length > 0 && <div className="staff-assigned-role-list">{additionalRoles.map(role => <span key={role} className="staff-assigned-role">{siteSecurityRoleLabel(role)}<button id={`staff-remove-role-${additionalRoles.indexOf(role)}`} type="button" aria-label={`Remove role ${role}`} onClick={() => form.duties.includes(role) ? toggleDuty(role) : setForm({ ...form, roles: form.roles.filter(value => value !== role) })}><span aria-hidden="true">×</span></button></span>)}</div>}
+        {activeAccess.isAdmin && <p className="text-sm text-muted-foreground">Company administrator. Existing administrative access is retained.</p>}
+        {(person || employeeId) && <section className="staff-additional-roles" aria-label="Additional assigned roles"><div className="staff-additional-roles-header"><Label htmlFor="staff-add-role">Additional assigned roles</Label><BrandedSelect data-guidance-id="additional-role" id="staff-add-role" aria-label="Add assigned role" className="staff-type-select" value="" onChange={event => { if (event.target.value) toggleDuty(event.target.value); }}><option value="">+ Add role…</option><RoleOptions roles={companyRoles.filter(role => role.label !== activeForm.jobTitle && role.label !== "Team Member" && !additionalRoles.includes(role.label))} /></BrandedSelect></div>
+          {additionalRoles.length > 0 && <div className="staff-assigned-role-list">{additionalRoles.map(role => <span key={role} className="staff-assigned-role">{siteSecurityRoleLabel(role)}<button id={`staff-remove-role-${additionalRoles.indexOf(role)}`} type="button" aria-label={`Remove role ${role}`} onClick={() => activeForm.duties.includes(role) ? toggleDuty(role) : setForm({ ...activeForm, roles: activeForm.roles.filter(value => value !== role) })}><span aria-hidden="true">×</span></button></span>)}</div>}
         </section>}
-        {(person || employeeId || defaultSiteId) && <div data-guidance-id="site-access"><EmployeeAccessEditor showOperationalRoles={false} isAdmin={access.isAdmin} operationalRoles={access.operationalRoles} siteLocationIds={access.siteLocationIds} eligibleSites={sites} onChange={value => setAccess({ ...access, ...value })} /></div>}
-        <div className="grid grid-cols-2 gap-3"><div><Label htmlFor="staff-first">First name</Label><Input data-guidance-id="first-name" id="staff-first" data-askv-draft="true" required value={form.firstName} onChange={e => setForm({ ...form, firstName: e.target.value })} /></div><div><Label htmlFor="staff-last">Last name</Label><Input data-guidance-id="last-name" id="staff-last" data-askv-draft="true" required value={form.lastName} onChange={e => setForm({ ...form, lastName: e.target.value })} /></div></div>
-        <div><Label htmlFor="staff-email">Email</Label><Input data-guidance-id="email" id="staff-email" data-askv-draft="true" type="email" required value={form.email} onChange={e => setForm({ ...form, email: e.target.value })} /></div>
-        <div><Label htmlFor="staff-phone">Phone</Label><Input id="staff-phone" data-askv-draft="true" value={form.phone} onChange={e => setForm({ ...form, phone: handlePhoneInput(e.target.value) })} /></div>
-        <div><Label htmlFor="staff-pay-basis">Pay rate</Label><BrandedSelect id="staff-pay-basis" value={payBasis} onChange={e => setPayBasis(e.target.value as typeof payBasis)}><option value="hourly">Hourly</option><option value="daily">Day</option><option value="monthly">Monthly</option><option value="yearly">Yearly</option></BrandedSelect><p className="pay-rate-note">Hourly pays for hours in the pay period. Day rate pays each day with recorded time. Monthly pays that amount once each time payroll is run. Yearly pays one twelfth of that amount each time payroll is run.</p></div>
+        {(person || employeeId || defaultSiteId) && <div data-guidance-id="site-access"><EmployeeAccessEditor showOperationalRoles={false} isAdmin={activeAccess.isAdmin} operationalRoles={activeAccess.operationalRoles} siteLocationIds={activeAccess.siteLocationIds} eligibleSites={sites} onChange={value => setAccess({ ...activeAccess, ...value })} /></div>}
+        <div className="grid grid-cols-2 gap-3"><div><Label htmlFor="staff-first">First name</Label><Input data-guidance-id="first-name" id="staff-first" data-askv-draft="true" required value={activeForm.firstName} onChange={e => setForm({ ...activeForm, firstName: e.target.value })} /></div><div><Label htmlFor="staff-last">Last name</Label><Input data-guidance-id="last-name" id="staff-last" data-askv-draft="true" required value={activeForm.lastName} onChange={e => setForm({ ...activeForm, lastName: e.target.value })} /></div></div>
+        <div><Label htmlFor="staff-email">Email</Label><Input data-guidance-id="email" id="staff-email" data-askv-draft="true" type="email" required value={activeForm.email} onChange={e => setForm({ ...activeForm, email: e.target.value })} /></div>
+        <div><Label htmlFor="staff-phone">Phone</Label><Input id="staff-phone" data-askv-draft="true" value={activeForm.phone} onChange={e => setForm({ ...activeForm, phone: handlePhoneInput(e.target.value) })} /></div>
+        <div><Label htmlFor="staff-pay-basis">Pay rate</Label><BrandedSelect id="staff-pay-basis" value={payBasis} onChange={e => setPayBasis(e.target.value as typeof payBasis)}><option value="hourly">Hourly</option><option value="daily">Day</option><option value="monthly">Monthly</option><option value="yearly">Yearly</option></BrandedSelect></div>
         <div className="grid grid-cols-2 gap-3"><div><Label htmlFor="staff-pay-rate">Amount</Label><Input id="staff-pay-rate" inputMode="decimal" value={payRate} onChange={e => setPayRate(e.target.value)} /></div><div><Label htmlFor="staff-withholding">Withholding and other deductions</Label><Input id="staff-withholding" inputMode="decimal" value={withholding} onChange={e => setWithholding(e.target.value)} /></div></div>
         <section className="employment-file" aria-label="Direct deposit">
           <h3>Direct deposit</h3>
@@ -297,13 +327,12 @@ export default function StaffProfileDialog({ open, onOpenChange, vendorId, perso
         </section>
         <EmploymentFile vendorId={vendorId} employeeId={employeeId} documents={documents} onChange={setDocuments} />
         {!!payHistory.length && <div><strong>Payroll history</strong><table className="payroll-history"><thead><tr><th>Period</th><th>Gross</th><th>Withholding</th><th>Net</th></tr></thead><tbody>{payHistory.map((row) => <tr key={`${row.periodStart}:${row.periodEnd}`}><td>{row.periodStart} – {row.periodEnd}</td><td>{row.gross}</td><td>{row.withholding}</td><td>{row.net}</td></tr>)}</tbody></table></div>}
-        {(person || employeeId) && <><label className="flex gap-2 items-center"><BrandedCheckbox id="staff-visitor-notifications" checked={form.roles.includes("Visitor Notifications")} onCheckedChange={checked => setForm({ ...form, roles: checked ? [...form.roles, "Visitor Notifications"] : form.roles.filter(role => role !== "Visitor Notifications") })} />Receive site visitor notifications</label>
+        {(person || employeeId) && <><label className="flex gap-2 items-center"><BrandedCheckbox id="staff-visitor-notifications" checked={activeForm.roles.includes("Visitor Notifications")} onCheckedChange={checked => setForm({ ...activeForm, roles: checked ? [...activeForm.roles, "Visitor Notifications"] : activeForm.roles.filter(role => role !== "Visitor Notifications") })} />Receive site visitor notifications</label>
         </>}
         {employeeId && <CertificationsSection employeeId={employeeId} variant="inline" showVendorVerify={canVerify} testIdPrefix="staff-certifications" />}
         <div className="staff-profile-editor-actions"><button ref={saveButton} id="staff-profile-save" data-askv-saves="true" data-guidance-id="save" className="vendor-mini-card-button" type="submit" disabled={busy}>{busy ? "Saving…" : employeeId ? "Save Changes" : "Create Staff Profile"}</button><button id="staff-profile-cancel" className="vendor-mini-card-button" type="button" disabled={busy} onClick={() => close(false)}>Cancel</button></div>
-      </form>}
-      {form && employeeId && <div data-guidance-scope={guidanceScope} className="mt-4"><div className="flex items-center justify-between mb-3"><strong>Enrollment</strong><StaffEnrollmentControl vendorId={vendorId} personKey={`person:${employeeId}`} name={`${form.firstName} ${form.lastName}`} email={form.email} /></div><EmployeePortalLoginFields employeeId={employeeId} defaultEmail={form.email} vendorRole={form.vendorRole} variant="inline" showDisableLogin testIdPrefix="staff-login" onSaved={invalidate} /></div>}
-      {form && !employeeId && <p className="mt-3 text-xs text-muted-foreground">Add the employee now. Complete their photo, qualifications, enrollment, and additional roles in the employee profile.</p>}
+      </form>
+      {employeeId && <div data-guidance-scope={guidanceScope} className="mt-4"><div className="flex items-center justify-between mb-3"><strong>Enrollment</strong><StaffEnrollmentControl vendorId={vendorId} personKey={`person:${employeeId}`} name={`${activeForm.firstName} ${activeForm.lastName}`} email={activeForm.email} /></div><EmployeePortalLoginFields employeeId={employeeId} defaultEmail={activeForm.email} vendorRole={activeForm.vendorRole} variant="inline" showDisableLogin testIdPrefix="staff-login" onSaved={invalidate} /></div>}
     </VendorEditFlyout>
   </Dialog>;
 }

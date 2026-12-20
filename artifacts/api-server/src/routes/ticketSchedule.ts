@@ -23,6 +23,7 @@ import {
   FOREMAN_NOT_IN_CREW,
 } from "@workspace/crew-validation-codes";
 import { logger } from "../lib/logger";
+import { readStaffPositionAccess } from "../lib/staff-position-access";
 import { SESSION_SECRET } from "../lib/session";
 import { notifyUsers, fanOutPushToUser } from "./notifications";
 import { notifyRemovedCrewMember } from "./crew";
@@ -151,7 +152,7 @@ export async function resolveSchedulerAuth(
       return true;
     }
   }
-  return false;
+  return session.vendorId === ticketVendorId && (await readStaffPositionAccess(session)).ticketScheduling;
 }
 
 async function ensureSchedulerAuth(req: any, res: any, ticketId: number): Promise<{ session: Session; vendorId: number } | null> {

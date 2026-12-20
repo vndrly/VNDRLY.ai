@@ -4,6 +4,7 @@ import { pool } from "@workspace/db";
 import { AssetHoldReleaseInputSchema } from "@workspace/api-zod";
 import type { SessionPayload } from "../lib/session";
 import { AssetServiceError } from "./assets";
+import { positionFunctions } from "../lib/staff-position-access";
 type Asset = {
   id: string;
   responsible_org_type: string;
@@ -46,6 +47,9 @@ export async function authorizeAssetHoldRelease(
     if (members.rows[0].vendor_people_id) {
       const people = await client.query("SELECT id FROM vendor_people WHERE id=$1 AND user_id=$2 AND vendor_id=$3 AND vendor_role='asset_manager' AND is_active=true AND deleted_at IS NULL FOR SHARE", [members.rows[0].vendor_people_id, session.userId, owner.id]);
       if (people.rows.length) return;
+      const assigned = await client.query("SELECT vp.job_title,vp.roles,v.staff_role_catalog FROM vendor_people vp JOIN vendors v ON v.id=vp.vendor_id WHERE vp.id=$1 AND vp.user_id=$2 AND vp.vendor_id=$3 AND vp.is_active=true AND vp.deleted_at IS NULL FOR SHARE OF vp,v", [members.rows[0].vendor_people_id, session.userId, owner.id]);
+      const person = assigned.rows[0];
+      if (person && positionFunctions([person.job_title, ...(person.roles ?? [])].filter((value): value is string => typeof value === "string"), person.staff_role_catalog).capabilities.includes("asset.manage")) return;
     }
     const grants = await client.query(
       "SELECT g.id FROM managed_subcontractor_role_grants g JOIN managed_subcontractor_worker_sponsorships s ON s.id=g.sponsorship_id WHERE s.worker_user_id=$1 AND s.sponsor_vendor_id=$2 AND s.status='active' AND g.status='active' AND g.role='asset_manager' FOR SHARE OF g,s",

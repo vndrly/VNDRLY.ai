@@ -9,9 +9,9 @@ import {
   createWorkHubOperationId,
   workHubRequest,
 } from "@/lib/work-hub-client";
-import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Receipt, ShieldCheck } from "lucide-react";
+import { Receipt, Save, ShieldCheck } from "lucide-react";
+import { SiteComMiniButton } from "@/components/sitecom-mini-button";
 import { BrandedSelect, WorkHubCardTitle, WorkHubPageHeading } from "./chrome";
 import "./finance-administration.css";
 import "./compact-forms.css";
@@ -206,43 +206,46 @@ export function FinanceRoleAssignments({ alphabetizeRoles = false }: { alphabeti
     <Card>
       <CardHeader>
         <CardTitle><WorkHubCardTitle icon={ShieldCheck}>Finance role assignments</WorkHubCardTitle></CardTitle>
-        <Button
-          className="finance-role-save"
-          disabled={!userId || mutation.isPending}
-          onClick={() =>
-            mutation.mutate({
-              action: "grant",
-              payload: { userId: Number(userId), roles },
-            })
-          }
-        >
-          Save finance roles
-        </Button>
       </CardHeader>
       <CardContent className="finance-role-fields">
 
         {mutation.error && <p role="alert">{mutation.error.message}</p>}
-        <label className="finance-member-field">
+        <div className="finance-member-field">
           Company member
-          <BrandedSelect
-            value={userId}
-            onChange={(e) => {
-              setUserId(e.target.value);
-              setRoles(
-                query.data!.grants.find(
-                  (g) => g.data.userId === Number(e.target.value),
-                )?.data.roles ?? [],
-              );
-            }}
-          >
-            <option value="">Select member</option>
-            {query.data.members.map((m) => (
-              <option key={m.userId} value={m.userId}>
-                {m.displayName} ({m.role})
-              </option>
-            ))}
-          </BrandedSelect>
-        </label>
+          <span style={{ display: "flex", alignItems: "center", gap: 8 }}>
+            <span style={{ flex: 1, minWidth: 0 }}>
+              <BrandedSelect
+                value={userId}
+                onChange={(e) => {
+                  setUserId(e.target.value);
+                  setRoles(
+                    query.data!.grants.find(
+                      (g) => g.data.userId === Number(e.target.value),
+                    )?.data.roles ?? [],
+                  );
+                }}
+              >
+                <option value="">Select member</option>
+                {query.data.members.map((m) => (
+                  <option key={m.userId} value={m.userId}>
+                    {m.displayName} ({m.role})
+                  </option>
+                ))}
+              </BrandedSelect>
+            </span>
+            <SiteComMiniButton
+              icon={<Save aria-hidden="true" />}
+              aria-label="Save finance roles"
+              title="Save finance roles"
+              onClick={() =>
+                mutation.mutate({
+                  action: "grant",
+                  payload: { userId: Number(userId), roles },
+                })
+              }
+            />
+          </span>
+        </div>
         <p>
           Assign explicit payroll permissions independently of company
           administration. Saving replaces this person's finance assignments.

@@ -6,7 +6,8 @@
 [data-testid=gatekeeper-page] .site-security-card-header-controls > .gate-entry-actions > [data-testid=askv-status-toggle] { margin-inline-start:16px !important; }
 .sitecom-mini-button { display:inline-flex;align-items:center;justify-content:center;flex:0 0 33px;width:33px !important;height:33px !important;min-width:33px !important;min-height:33px !important;padding:0 !important;border:0 !important;border-radius:50%;background:transparent !important;box-shadow:none !important; }
 .sitecom-mini-button > * { flex:none; }
-.sitecom-mini-button svg { width:16.5px;height:16.5px; }
+.sitecom-mini-button svg { width:16.5px;height:16.5px;color:#ffffff !important;stroke:#ffffff !important; }
+.define-staff-roles .sitecom-mini-button svg { color:#ffffff !important;stroke:#ffffff !important; }
 .sitecom-mini-button[data-active=false] { --brand-primary:#70747c; }
 .sitecom-mini-button:disabled { opacity:.45;cursor:default; }
 .sitecom-mini-button:focus-visible { outline:2px solid var(--brand-primary);outline-offset:3px; }

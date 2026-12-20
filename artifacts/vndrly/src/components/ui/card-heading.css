@@ -2,7 +2,7 @@
 .app-card-heading,
 [data-slot="card-title"] {
   display:flex;
-  align-items:flex-start !important;
+  align-items:center !important;
   justify-content:flex-start;
   gap:8px;
   min-width:0;
@@ -10,7 +10,7 @@
   text-align:left !important;
   color:var(--app-card-heading-color,inherit) !important;
   line-height:1.25 !important;
-  align-self:flex-start;
+  align-self:center;
 }
 .app-card-heading > svg,
 [data-slot="card-title"] > svg,
@@ -19,7 +19,7 @@
   width:20px !important;
   height:20px !important;
   flex-shrink:0;
-  align-self:flex-start;
+  align-self:center;
   color:var(--brand-primary) !important;
   background:none !important;
   border:0 !important;
@@ -34,13 +34,13 @@
 }
 [data-slot="card-header"] {
   padding:16px !important;
-  align-items:flex-start !important;
+  align-items:center !important;
   text-align:left;
   justify-content:flex-start;
 }
 [data-slot="card-header"] > [data-slot="card-title"] { flex:1; }
 [data-slot="card-header"] > [data-slot="card-description"] { width:100%; }
-[data-slot="card-header"] > :is(button,[data-card-actions]) { align-self:flex-start; }
+[data-slot="card-header"] > :is(button,[data-card-actions]) { align-self:center; }
 [data-card-header-row] { align-items:flex-start !important; text-align:left; }
 [data-card-header-row] > :is(button,select,[data-card-actions]) { align-self:flex-start; }
 [data-card-layout] { padding:16px !important; }

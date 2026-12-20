@@ -1,5 +1,5 @@
 import {QueryClient,QueryClientProvider} from "@tanstack/react-query";
-import {cleanup,fireEvent,render,screen,waitFor,within} from "@testing-library/react";
+import {cleanup,render,screen} from "@testing-library/react";
 import {afterEach,expect,it,vi} from "vitest";
 import {AdminTasksCrewsPage} from "./work-hub";
 
@@ -35,72 +35,12 @@ it("shows only the administrator's own tasks on Tasks & Crews",async()=>{
  expect(screen.queryByText("Campaign management")).toBeNull();
 
 });
-it("keeps company task-management controls without the duplicate hopper on Managed Crews",async()=>{
+it("keeps checklist editing off Tasks & Crews",async()=>{
  mount("/admin/tasks-crews");
  expect(screen.queryByText("Another employee task")).toBeNull();
- expect(screen.queryByText("Unassigned office task")).toBeNull();
  expect(screen.getByRole("region",{name:"Tasks"})).toBeTruthy();
- expect(screen.queryByRole("region",{name:"Unassigned Task Hopper"})).toBeNull();
- expect(screen.queryByRole("textbox",{name:"Unassigned task"})).toBeNull();
- expect(screen.queryByRole("button",{name:"Add task"})).toBeNull();
- expect(screen.queryByText("Assign task")).toBeNull();
- fireEvent.click(screen.getByRole("button",{name:"Modify"}));
- expect(await screen.findByRole("button",{name:"Create checklist"})).toBeTruthy();
- expect(screen.queryByText("Campaign management")).toBeNull();
- expect(screen.queryByText("My training assignments")).toBeNull();
- expect(env.request.mock.calls.some(([url])=>url==="/required-actions")).toBe(true);
-});
-it("shows saved checklists above the creator card",async()=>{
- mount("/admin/tasks-crews",()=>({checklists:[{id:"saved-checklist",name:"Equipment inspection",currentVersion:1,workTypeId:22,workTypeName:"Equipment service",definition:[{id:"inspect",label:"Inspect equipment"}]}],forms:[],workTypes:[{id:22,name:"Equipment service"}]}));
- fireEvent.click(screen.getByRole("button",{name:"Modify"}));
- const list=await screen.findByRole("region",{name:"Created checklists"});
- expect(await within(list).findByText("Equipment inspection")).toBeTruthy();
- expect(within(list).getByText("Work type: Equipment service")).toBeTruthy();
- expect(within(list).queryByText("No created checklists yet.")).toBeNull();
- expect(within(list).getByRole("button",{name:"Create checklist"})).toBeTruthy();
-});
-it("refreshes the created checklist list after creation without reloading the page",async()=>{
- let saved:any[]=[];
- mount("/admin/tasks-crews",()=>({checklists:saved,forms:[],workTypes:[{id:22,name:"Equipment service"}]}));
- fireEvent.click(screen.getByRole("button",{name:"Modify"}));
- expect(await screen.findByText("No created checklists yet.")).toBeTruthy();
- fireEvent.click(screen.getByRole("button",{name:"Create checklist"}));
- const readRequest=env.request.getMockImplementation()!;
- env.request.mockImplementation(async(url:string,options:any)=>{
-  if(url==="/admin/checklists" && options?.method === "POST"){
-   const {payload}=JSON.parse(options.body);
-   expect(payload.workTypeId).toBe(22);
-   saved=[{id:"new-checklist",name:payload.name,definition:payload.definition,workTypeId:payload.workTypeId,workTypeName:"Equipment service",currentVersion:1}];
-   return saved[0];
-  }
-  return readRequest(url,options);
- });
- fireEvent.change(screen.getByRole("textbox",{name:"Name"}),{target:{value:"Pre-trip inspection"}});
- fireEvent.change(screen.getByRole("combobox",{name:/^Work type/}),{target:{value:"22"}});
- fireEvent.click(screen.getByRole("button",{name:"Create checklist"}));
- const list=await screen.findByRole("region",{name:"Created checklists"});
- expect(await within(list).findByText("Pre-trip inspection")).toBeTruthy();
- expect(within(list).queryByText("No created checklists yet.")).toBeNull();
-});
-it("shows a service once across partners and saves Other without a work type",async()=>{
- mount("/admin/tasks-crews",()=>({checklists:[],forms:[],workTypes:[{id:210,name:"Gatekeeping",partnerName:"Flywheel Energy"},{id:967676,name:"Gatekeeping",partnerName:"Warwick Energy Group"}]}));
- fireEvent.click(screen.getByRole("button",{name:"Modify"}));
- fireEvent.click(await screen.findByRole("button",{name:"Create checklist"}));
- expect(await screen.findByRole("option",{name:"Gatekeeping"})).toBeTruthy();
- expect(screen.getAllByRole("option",{name:"Gatekeeping"})).toHaveLength(1);
- expect(screen.queryByRole("option",{name:/Flywheel|Warwick/})).toBeNull();
- const readRequest=env.request.getMockImplementation()!;
- let createdPayload:any;
- env.request.mockImplementation(async(url:string,options:any)=>{
-  if(url==="/admin/checklists" && options?.method === "POST"){
-   createdPayload=JSON.parse(options.body).payload;
-   return {id:"other-checklist"};
-  }
-  return readRequest(url,options);
- });
- fireEvent.change(screen.getByRole("textbox",{name:"Name"}),{target:{value:"End of shift"}});
- fireEvent.change(screen.getByRole("combobox",{name:/^Work type/}),{target:{value:"other"}});
- fireEvent.click(screen.getByRole("button",{name:"Create checklist"}));
-
- await waitFor(()=>expect(createdPayload).toMatchObject({name:"End of shift",workTypeId:null}));
+ expect(screen.queryByRole("region",{name:"Current work crews"})).toBeNull();
+ expect(screen.queryByRole("button",{name:"Modify"})).toBeNull();
+ expect(screen.queryByText("My Checklists")).toBeNull();
+ expect(env.request.mock.calls.some(([url])=>url==="/required-actions")).toBe(false);
 });

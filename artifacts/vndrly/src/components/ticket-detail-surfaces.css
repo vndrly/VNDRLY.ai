@@ -234,3 +234,73 @@
   .ticket-detail-surfaces [data-slot="card-header"] { padding: 10px 12px 8px; }
   .ticket-detail-surfaces [data-slot="card-content"] { padding: 0 12px 10px; }
 }
+
+html main .current-theme-legacy .ticket-detail-surfaces,
+html body .ticket-detail-surfaces {
+  font-family: Inter, sans-serif !important;
+}
+html main .current-theme-legacy .ticket-detail-surfaces [data-slot="card"],
+html body .ticket-detail-surfaces [data-slot="card"] {
+  border: 2px solid var(--brand-primary) !important;
+  border-radius: 14px !important;
+}
+html body .ticket-detail-surfaces :is([data-slot="card-title"], .app-card-heading) {
+  font: 700 17px/22px Inter, sans-serif !important;
+}
+html body .ticket-detail-surfaces :is([data-slot="card-title"], .app-card-heading) > svg {
+  width: 20px !important;
+  height: 20px !important;
+}
+html body .ticket-detail-surfaces [data-testid="ticket-status-stepper"] .ticket-step-label,
+html body .ticket-detail-surfaces [data-testid="ticket-status-stepper"] > p {
+  font: 400 12px/16px Inter, sans-serif !important;
+}
+html body .ticket-detail-surfaces :is(p, label, li, td, th, .text-sm, .text-xs) {
+  font-family: Inter, sans-serif !important;
+  font-size: 14px !important;
+  font-weight: 400 !important;
+  line-height: 20px !important;
+}
+html body .ticket-detail-surfaces :is(input:not([type=checkbox]):not([type=radio]):not([type=file]), select, [role="combobox"]) {
+  height: 36px !important;
+  min-height: 36px !important;
+  border: 2px solid var(--brand-primary) !important;
+  border-radius: 999px !important;
+  background: #303236 !important;
+  font: 400 14px/20px Inter, sans-serif !important;
+}
+html body .ticket-detail-surfaces textarea {
+  min-height: 88px !important;
+  border: 2px solid var(--brand-primary) !important;
+  border-radius: 14px !important;
+  background: #303236 !important;
+  font: 400 14px/20px Inter, sans-serif !important;
+}
+html body .ticket-detail-surfaces :is(.ticket-mini-card-button, .vendor-mini-card-button) {
+  height: 32px !important;
+  min-height: 32px !important;
+  max-height: 32px !important;
+  font: 400 12px/16px Inter, sans-serif !important;
+}
+html body:has(.ticket-detail-surfaces) :is(.ticket-detail-dialog, .ticket-schedule-dialog, [role="dialog"]:not([data-testid="modal-notifications"])) {
+  border: 2px solid var(--brand-primary) !important;
+  border-radius: 14px !important;
+  font-family: Inter, sans-serif !important;
+}
+html body:has(.ticket-detail-surfaces) :is(.ticket-detail-dialog, .ticket-schedule-dialog, [role="dialog"]:not([data-testid="modal-notifications"])) :is(h2, [data-slot="dialog-title"]) {
+  font: 700 17px/22px Inter, sans-serif !important;
+}
+html body:has(.ticket-detail-surfaces) :is(.ticket-detail-dialog, .ticket-schedule-dialog, [role="dialog"]:not([data-testid="modal-notifications"])) :is(p, label) {
+  font: 400 14px/20px Inter, sans-serif !important;
+}
+html body:has(.ticket-detail-surfaces) :is(.ticket-detail-dialog, .ticket-schedule-dialog) :is(input:not([type=checkbox]):not([type=radio]), [role="combobox"]) {
+  height: 36px !important;
+  border: 2px solid var(--brand-primary) !important;
+  border-radius: 999px !important;
+  font: 400 14px/20px Inter, sans-serif !important;
+}
+html body:has(.ticket-detail-surfaces) :is(.ticket-detail-dialog, .ticket-schedule-dialog) :is(.ticket-mini-card-button, button) {
+  height: 32px !important;
+  min-height: 32px !important;
+  font: 400 12px/16px Inter, sans-serif !important;
+}

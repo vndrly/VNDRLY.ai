@@ -27,6 +27,7 @@ import {
   userOrgMembershipsTable,
 } from "@workspace/db";
 import { getSessionFromRequest } from "../lib/session";
+import { readStaffPositionAccess } from "../lib/staff-position-access";
 import { databaseAssetRepository } from "../services/asset-database-repository";
 import { isAssetHolderInScope } from "../services/asset-holder-scope";
 import {
@@ -112,6 +113,8 @@ async function actor(req: Request): Promise<{
       );
     roles.push(...grants.map((grant) => grant.role));
   }
+  const positionAccess = !isAdmin && owner?.type === "vendor" ? await readStaffPositionAccess(session) : null;
+  if (positionAccess?.capabilities.includes("asset.manage")) roles.push("asset_manager");
   const isAssetManager = isAdmin || roles.includes("asset_manager");
   const isGateSupervisor = roles.includes("gate_supervisor");
   const isGatekeeper = roles.includes("gatekeeper");

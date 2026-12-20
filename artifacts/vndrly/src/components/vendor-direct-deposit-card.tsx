@@ -13,7 +13,7 @@ async function request(path: string, method = "GET", body?: unknown) {
   return data;
 }
 
-export default function VendorDirectDepositCard({ vendorId }: { vendorId: number }) {
+export default function VendorDirectDepositCard({ vendorId, embedded = false }: { vendorId: number; embedded?: boolean }) {
   const [company, setCompany] = useState<Company>(empty);
   const [accountNumber, setAccountNumber] = useState("");
   const [message, setMessage] = useState("");
@@ -43,11 +43,7 @@ export default function VendorDirectDepositCard({ vendorId }: { vendorId: number
     } catch (cause) { setError(cause instanceof Error ? cause.message : "The test file could not be created"); }
     finally { setBusy(false); }
   }
-  return <Card>
-    <CardHeader className="vendor-profile-info-header">
-      <CardTitle><Landmark className="w-5 h-5" style={{ color: "var(--brand-primary)" }} />Direct deposit</CardTitle>
-    </CardHeader>
-    <CardContent className="vendor-direct-deposit hub-form-inline">
+  const fields = <>
       <p>This is the company bank account that funds payroll. The test file is a zero-amount prenote for this account and for every employee who has direct deposit saved. Give that file to the bank. VNDRLY does not submit it or move money.</p>
       <div className="vendor-direct-deposit-grid">
         <label>Company name on the bank file<BrandedInput maxLength={16} value={company.companyName} onChange={(event) => setCompany({ ...company, companyName: event.target.value })} /></label>
@@ -64,6 +60,12 @@ export default function VendorDirectDepositCard({ vendorId }: { vendorId: number
         <button type="button" className="vendor-mini-card-button" disabled={busy} onClick={() => void save()}>{busy ? "Saving…" : "Save company setup"}</button>
         <button type="button" className="vendor-mini-card-button" disabled={busy} onClick={() => void testFile()}>Create test file</button>
       </div>
-    </CardContent>
+    </>;
+  if (embedded) return fields;
+  return <Card>
+    <CardHeader className="vendor-profile-info-header">
+      <CardTitle><Landmark className="w-5 h-5" style={{ color: "var(--brand-primary)" }} />Direct deposit</CardTitle>
+    </CardHeader>
+    <CardContent className="vendor-direct-deposit hub-form-inline">{fields}</CardContent>
   </Card>;
 }

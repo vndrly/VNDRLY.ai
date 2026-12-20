@@ -1,4 +1,5 @@
 vi.mock("@/components/work-hub/dashboard-tasks", () => ({ default: () => null }));
+vi.mock("@/components/work-hub/work-crews", () => ({ WorkCrews: () => null }));
 vi.mock("@/components/flagged-tickets-card", () => ({ default: () => null }));
 import { useListTickets } from "@workspace/api-client-react";
 vi.mock("@/components/dashboard-ticket-panels", () => ({ useDashboardTicketPanels: () => ({ data: undefined }), DashboardTicketPanels: () => null, DashboardTicketLocationCount: () => null }));
@@ -7,7 +8,7 @@ vi.mock("@/hooks/use-eligible-vendor-field-employees", async (importOriginal) =>
   const api = await import("@workspace/api-client-react");
   return { ...actual, useServiceEmployees: () => api.useListFieldEmployees() };
 });
-vi.mock("@/components/dashboard-ticket-journeys", () => ({ DashboardTicketJourneys: () => null }));
+vi.mock("@/components/dashboard-ticket-journeys", () => ({ DashboardTicketJourneys: ({ headerAction, openTicketsAction, replacement }: { headerAction?: React.ReactNode; openTicketsAction?: React.ReactNode; replacement?: React.ReactNode }) => <section aria-label="Ticket Status">{headerAction}{openTicketsAction}{replacement}</section> }));
 import * as React from "react";
 import { describe, expect, it, vi, beforeEach } from "vitest";
 
@@ -196,6 +197,7 @@ function findLiveLocationsEventSource(): FakeEventSource {
 }
 
 beforeEach(() => {
+  window.history.replaceState(null, "", "/tickets");
   vi.mocked(useListTickets).mockImplementation((() => ({data:SEED_TICKETS,isLoading:false})) as any);
   invalidateMock.mockReset();
   fetchQueryMock.mockReset();
@@ -448,6 +450,7 @@ describe("tickets list — live lifecycle SSE (Task #663)", () => {
       seen.push(params); return { data:{items:[],total:0},isLoading:false };
     }) as any);
     render(<Tickets />);
+    fireEvent.click(screen.getByRole("button", {name:"Open All Tickets History"}));
     fireEvent.click(screen.getByTestId("select-lifecycle-filter"));
     expect(screen.queryByRole("option", {name:"En Route"})).toBeNull();
     fireEvent.click(screen.getByRole("option", {name:"Cactus 152"}));
@@ -464,6 +467,7 @@ describe("tickets list — live lifecycle SSE (Task #663)", () => {
       return {data:{items:[{...SEED_TICKETS[0],id:1000+params.offset}],total:60},isLoading:false};
     }) as any);
     render(<Tickets />);
+    fireEvent.click(screen.getByRole("button", {name:"Open All Tickets History"}));
     expect(seen.at(-1)).toMatchObject({limit:25,offset:0,allHistory:true});
     fireEvent.click(screen.getByRole("button",{name:"Older"}));
     await waitFor(()=>expect(seen.at(-1).offset).toBe(25));

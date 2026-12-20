@@ -98,6 +98,7 @@ import { ObjectStorageService } from "../lib/objectStorage";
 import { absoluteUploadUrl } from "../lib/uploadUrl";
 import { executeWorkHubCommand } from "../work-hub/commands";
 import { resolveWorkHubCapabilities } from "../work-hub/capabilities";
+import { withStaffPositionAccess } from "../lib/staff-position-access";
 import {
   createWorkHubAccess,
   requireWorkHubCapability,
@@ -266,7 +267,7 @@ async function ownAccess(
     if (!assignment) throw new WorkHubAccessError("not_found");
   }
   const access = createWorkHubAccess({
-    session,
+    session: await withStaffPositionAccess(session),
     owner,
     context,
     participant: true,
@@ -589,7 +590,7 @@ router.get("/work-hub/home", async (req, res) => {
   const ownerId = session.vendorId ?? session.partnerId;
   return res.json({
     generatedAt: now.toISOString(),
-    capabilities: ownerId ? resolveWorkHubCapabilities(session, ownerId) : null,
+    capabilities: ownerId ? resolveWorkHubCapabilities(await withStaffPositionAccess(session), ownerId) : null,
     tasks,
     announcements,
     shifts,

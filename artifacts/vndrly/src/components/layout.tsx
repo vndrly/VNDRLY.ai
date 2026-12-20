@@ -114,7 +114,7 @@ function useNavItems(user: {
     { href: "/", label: t(canUseOfficeNavigation(user) ? "dashboard.adminTitle" : "nav.dashboard"), icon: LayoutDashboard, key: "dashboard" },
     { href: "/partners", label: t("nav.partners"), icon: Handshake, key: "partners" },
     { href: "/vendors", label: t("nav.vendors"), icon: Users, key: "vendors" },
-    { href: "/field-employees", label: t("nav.employees"), icon: UserCheck, key: "employees" },
+    { href: "/employees", label: t("nav.employees"), icon: UserCheck, key: "employees" },
     { href: "/mapping", label: t("nav.mapping"), icon: MapIcon, key: "gate-locations" },
     { href: "/tickets", label: t("nav.tracking"), icon: FileText, key: "tracking" },
     ...(canUseOfficeNavigation(user) ? [{ href: "/admin/tasks-crews", label: "Tasks & Crews", icon: Users, key: "tasks-crews" }] : []),

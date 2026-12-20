@@ -1,6 +1,7 @@
 import {executeAskVSurfaceControl} from "@/lib/askv-surface-controls";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { WORKFLOW_PRODUCT_CATEGORIES } from "@/lib/workflow-directory";
 import WorkflowsPage from "./workflows";
 import { recordWorkflowUse } from "@/lib/workflow-usage";
 const state=vi.hoisted(()=>({operations:[] as any[],next:{scope:"user-1-company-1",canRunWorkflows:true,canManageStaff:true,workflows:[],isPending:false,isError:false,selected:null,startHelper:vi.fn(()=>true),showCardGuide:vi.fn(()=>true),show:vi.fn(),select:vi.fn(),refresh:vi.fn()}}));
@@ -38,7 +39,7 @@ it("filters admin workflows and promotes frequently used workflows",()=>{
   recordWorkflowUse(state.next.scope,"gate-vehicle-check-out");
   render(<WorkflowsPage/>);
   expect(screen.getAllByRole("listitem")[0].textContent).toContain("Check out a vehicle");
-  fireEvent.change(screen.getByRole("combobox",{name:"Filter workflows"}),{target:{value:"admin"}});
+  fireEvent.change(screen.getByRole("combobox",{name:"Filter workflows"}),{target:{value:"admin-office"}});
   expect(screen.getByRole("button",{name:/Manage a gate station/})).toBeTruthy();
   expect(screen.queryByRole("button",{name:/Check out a vehicle/})).toBeNull();
 });
@@ -46,6 +47,7 @@ it("does not list admin workflows for users without admin permissions",()=>{
   state.next.canManageStaff=false;
   render(<WorkflowsPage/>);
   expect(screen.queryByRole("button",{name:/Manage a gate station/})).toBeNull();
+  expect(screen.getByRole("option",{name:"Admin Only"})).toBeTruthy();
   expect(screen.queryByRole("option",{name:"Admin workflows"})).toBeNull();
 });
 it("does not expose the helper catalog without workflow access",()=>{
@@ -59,6 +61,33 @@ it("does not show a permanent loading state when the saved queue is disabled",()
   render(<WorkflowsPage/>);
   expect(screen.queryByText("Loading saved workflows…")).toBeNull();
   expect(screen.getByText("No workflows are available for your current account.")).toBeTruthy();
+});
+it("groups the visible workflows under alphabetical category headings",()=>{
+ state.operations=[
+  {id:"operation:fleet",title:"Dispatch a run",description:"Send a truck.",keywords:[],category:"Fleet",access:"office",toolName:"dispatch_run",packs:["fleet"],requiredFields:[],confirmation:true,mutating:true},
+  {id:"operation:admin",title:"Invite a person",description:"Invite someone to the company.",keywords:[],category:"Admin",access:"admin",toolName:"invite_person",packs:["accounts"],requiredFields:[],confirmation:true,mutating:true},
+ ];
+ render(<WorkflowsPage/>);
+ const headings=screen.getAllByRole("heading",{level:3}).map(heading=>heading.textContent);
+ expect(headings).not.toContain("Fleet");
+ expect(screen.queryByRole("button",{name:/Dispatch a run/})).toBeNull();
+ expect(headings.indexOf("Admin")).toBeLessThan(headings.indexOf("SiteCom"));
+});
+it("lists a field ticket under Field and keeps an overlapping workflow as one row",()=>{
+ state.operations=[
+  {id:"operation:query_tickets",title:"View tickets",description:"Read the current tickets.",keywords:["tickets"],category:"Field",categories:["Field"],access:"account",toolName:"query_tickets",packs:["tickets"],requiredFields:[],confirmation:false,mutating:false},
+  {id:"operation:query_fleet_inventory",title:"View fleet inventory",description:"Read fleet equipment.",keywords:[],category:"Fleet",categories:["Fleet","Equipment & Tracking"],access:"office",toolName:"query_fleet_inventory",packs:["fleet"],requiredFields:[],confirmation:false,mutating:false},
+ ];
+ render(<WorkflowsPage/>);
+ expect(screen.getAllByRole("button",{name:/View tickets/})).toHaveLength(1);
+ expect(screen.queryByRole("button",{name:/View fleet inventory/})).toBeNull();
+ expect(WORKFLOW_PRODUCT_CATEGORIES).toContain("Fleet");
+ expect(screen.queryByRole("option",{name:"Fleet"})).toBeNull();
+ fireEvent.change(screen.getByRole("combobox",{name:"Product workflows"}),{target:{value:"Work Hub"}});
+ expect(screen.queryByRole("button",{name:/View tickets/})).toBeNull();
+ fireEvent.change(screen.getByRole("combobox",{name:"Product workflows"}),{target:{value:"Field"}});
+ expect(screen.getAllByRole("heading",{level:3}).map(heading=>heading.textContent)).toEqual(["Field"]);
+ expect(screen.getAllByRole("button",{name:/View tickets/})).toHaveLength(1);
 });
 it("includes non-Gate operations from the canonical catalog and filters by product",()=>{
  state.operations=[{id:"operation:create_task",title:"Create a task",description:"Create work for an employee.",keywords:["add work"],category:"Work Hub",access:"account",toolName:"create_task",packs:["tasks"],requiredFields:["title"],confirmation:true,mutating:true}];
