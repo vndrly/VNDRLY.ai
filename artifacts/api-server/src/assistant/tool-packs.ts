@@ -48,7 +48,7 @@ const GATE_SCREEN_TOOLS = new Set([
   "offer_gate_workflow",
   "query_gate_setup_progress",
   "query_gate_daily_billing", "configure_gate_daily_billing", "invoice_gate_post",
-  "query_gate_stations",
+  "query_gate_stations", "create_sitecom_gate", "query_sitecom_startup_options",
   "query_gate_arrivals",
   "query_gate_change_over",
   "query_shift_notes",

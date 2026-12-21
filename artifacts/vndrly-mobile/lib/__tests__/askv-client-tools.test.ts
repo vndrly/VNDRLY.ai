@@ -132,6 +132,7 @@ describe("AskV native client capabilities", () => {
       "launch_maps",
       "launch_scanner",
       "start_ticket_entry",
+      "create_sitecom_gate",
     ]);
     expect(new Set(ASKV_SERVER_CLIENT_INTENT_NAMES)).toEqual(expected);
     expect(new Set(ASKV_NATIVE_CLIENT_INTENT_NAMES)).toEqual(expected);

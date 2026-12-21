@@ -380,7 +380,6 @@ export function useAskVRealtime(options?: Options) {
   };
   /** True when the turn was a Gate crossing; "watch" while the operator's watch is still being read for it. */
   const collectCheckIn = (live: Live, text: string, interrupted = false, watchRead = false, voiceItem?: string): boolean | "watch" => {
-    if (gateVoiceTrigger(text) && !/^\/(?:gate|site-security|gatekeeper|visitor|change-over|shift-notes)(?:[/?#]|$)/.test(snapshot().path ?? "")) return false;
     if(latest.current?.onHeaderRequest && !latest.current.automaticTurns && !gateVoiceTrigger(text)
       && !gateEntryStarted(readGateVoiceDraft()) && !readGateVoiceDraft()?.checkoutReview && !live.pending && !live.askingGate && !live.checkIn.pending(snapshot()))return false;
     // A separate request must not be mistaken for a visitor's next name/company field.

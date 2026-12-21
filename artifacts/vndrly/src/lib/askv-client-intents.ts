@@ -1,3 +1,4 @@
+import {createSiteComGateFromCheckIn} from "./askv-sitecom-startup";
 import {executeAskVSurfaceControl} from "./askv-surface-controls";
 export type AskVClientIntent = {
   name: string;
@@ -11,6 +12,7 @@ import { V_WIN_SESSION_CHANGE } from "./v-win";
 
 /** Must stay equal to the server-emitted intent catalog. */
 export const ASKV_WEB_CLIENT_INTENT_NAMES = Object.freeze([
+  "create_sitecom_gate",
   "open_screen",
   "focus_control",
   "prefill_draft",
@@ -41,6 +43,7 @@ export function clearAskVClientDrafts() { safetyDraft = null; }
 
 /** Gate Map acknowledgement requires its rendered page, not just pushState. */
 export async function applyAskVClientIntentVerified(intent: AskVClientIntent): Promise<{ok:boolean;message:string;verified?:boolean;completedAction?:"visitor_checked_in";verification?:"canonical_readback"}> {
+  if(intent.name === "create_sitecom_gate")return createSiteComGateFromCheckIn(intent.arguments??{});
   if (intent.name === "focus_control") {
     const result=await executeAskVSurfaceControl(intent.arguments?.controlId,intent.arguments?.value);
     if(result)return result;

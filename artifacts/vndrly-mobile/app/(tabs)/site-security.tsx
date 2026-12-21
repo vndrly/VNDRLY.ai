@@ -517,6 +517,7 @@ function GatekeeperWorkspace() {
     setResolvedPrefillSiteId(null);
   }, [assignedSites, resolvedPrefillSiteId]);
   const appliedRememberedGate = useRef<string | null>(null);
+  const refreshedRememberedGate = useRef<string | null>(null);
   useEffect(() => {
     const saved = rememberedGate.selection;
     if (!saved) return;
@@ -528,7 +529,10 @@ function GatekeeperWorkspace() {
     ].join(":");
     if (appliedRememberedGate.current === key) return;
     const site = assignedSites.find((site) => site.id === saved.siteId);
-    if (!site) return;
+    if (!site) {
+      if(refreshedRememberedGate.current!==key){refreshedRememberedGate.current=key;void assigned.refetch();void operatingContext.refetch();}
+      return;
+    }
     appliedRememberedGate.current = key;
     appliedDefault.current = true;
     setSiteCode(site.siteCode);
@@ -2413,7 +2417,7 @@ function GatekeeperWorkspace() {
           {!handoffOpen && siteLogOpen ? <GateLogScreen embedded masterSelection={{ siteId: selectedSiteId ?? 0, stationId: selectedGate?.id ?? "" }} minHeight={panelFullscreen ? panelHeight : entryCardHeight} switcher={cardSwap(visibleCard)} fullscreen={panelFullscreen} onToggleFullscreen={togglePanelFullscreen} onClose={() => setSiteLogOpen(false)} /> : null}
           {!panelFullscreen && !handoffOpen && !siteLogOpen && shiftHistoryOpen ? <View style={[styles.card, { borderColor: colors.primary, backgroundColor: colors.card }]}><View style={styles.entryHeader}>{cardSwap(visibleCard)}<Text style={[gateDashboardCardTitle, { color: colors.foreground, marginTop: 11 }]}>{c("Shift history", "Historial de turno")}</Text></View><GateShiftNotesScreen embedded /></View> : null}
           </View>
-          {!panelFullscreen && <GateLiveMap embedded showActivityPanel={false} onFullscreenChange={setEmbeddedMapFullscreen} />}
+          <View style={panelFullscreen ? {display:"none"} : undefined}><GateLiveMap embedded showActivityPanel={false} onFullscreenChange={setEmbeddedMapFullscreen} /></View>
           {!panelFullscreen && !mapFullscreen && <GateStationStatus key={`status:${selectedGate?.id ?? ""}`} stationId={selectedGate?.id} />}
 
         </ScrollView>

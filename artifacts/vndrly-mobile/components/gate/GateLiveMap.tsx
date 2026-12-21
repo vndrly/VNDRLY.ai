@@ -666,7 +666,7 @@ export default function GateLiveMap({ embedded = false, showActivityPanel = true
       )}
       {<View style={{display: !expanded && (!embedded || adminOpen) ? "flex" : "none"}}>
         <AskVScrollTarget id="administration" title="Administrative functions">
-          <GateMapAdministrationCard es={es} onReveal={()=>{setAdminOpen(true);if(expanded)toggleExpanded(false);}} />
+          <GateMapAdministrationCard es={es} stayOnPage={embedded} onReveal={()=>{setAdminOpen(true);if(expanded)toggleExpanded(false);}} />
         </AskVScrollTarget>
       </View>}
       </ScrollView>

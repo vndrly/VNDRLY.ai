@@ -1008,6 +1008,15 @@ function GatekeeperWorkspace() {
     user?.userId,
     user?.vendorId,
   ]);
+  useEffect(()=>{
+    const saved=(event:Event)=>{const detail=(event as CustomEvent).detail;const actor=detail?.expectedActor;
+      if(!actor||actor.userId!==user?.userId||actor.vendorId!==user?.vendorId||(actor.activeMembershipId??null)!==(user?.activeMembershipId??null)||!detail.site?.siteCode||typeof detail.stationId!=="string")return;
+      const nextSite=detail.site;setSiteCode(nextSite.siteCode);setConfirmedCode(nextSite.siteCode);setResolvedPrefillSiteId(nextSite.id);setGateLocationId(detail.stationId);setVisibleCard("entry");saveGateSelection(user,nextSite.id,detail.stationId);
+      void Promise.all(["gatekeeper-assigned-sites","gatekeeper-site-context","gate-site-gate-options","gate-locations","gate-coverage-map","gate-operating-context"].map(key=>queryClient.invalidateQueries({queryKey:[key]})));
+      queueMicrotask(()=>window.dispatchEvent(new CustomEvent("askv:sitecom-startup-selected",{detail:{requestId:detail.requestId,ok:true}})));
+    };
+    window.addEventListener("askv:sitecom-startup-saved",saved);return()=>window.removeEventListener("askv:sitecom-startup-saved",saved);
+  },[user?.userId,user?.vendorId,user?.activeMembershipId,queryClient]);
   const assignedSites = assigned.data?.sites ?? [];
   useEffect(() => {
     if (!iosGate) return;

@@ -105,6 +105,8 @@ const TOOL_METADATA: Record<string, Partial<ToolMetadata>> = {
     confirmation: metadata.mutating ? "required" : "none",
     risk: metadata.mutating ? "high" : "read", execution: "server", pack: "screen", auditTarget: "hotlist",
   }])),
+  query_sitecom_startup_options: { roles: ["vendor"], pack: "screen", auditTarget: "site" },
+  create_sitecom_gate: { roles: ["vendor"], execution: "client", pack: "screen", auditTarget: "site", confirmation: "none" },
   query_gate_stations: { roles: GATE_ROLES, pack: "screen", auditTarget: "site" },
   query_gate_arrivals: { roles: ["vendor","field_employee"], pack: "screen", auditTarget: "site" },
   query_gate_change_over: { roles: GATE_ROLES, pack: "screen", auditTarget: "site" },

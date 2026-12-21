@@ -1858,3 +1858,15 @@ export async function requireGateOperatingContext(session: SessionPayload, siteI
   if (gate.siteId!==siteId || (stationId && gate.stationId!==stationId)) fail(403,"viewing_gate_read_only","This is a viewing gate. Return to your operating gate to record activity.");
   return gate;
 }
+
+/** Explicit create-and-start on a brand new post records the creator's own duty only.
+ * No paid shift, signature, handover or physical attendance is manufactured. */
+export async function startCreatedSiteComDuty(c: import("pg").PoolClient, session: SessionPayload, stationId: string, siteId: number, operationId: string) {
+  await requireGateStationManagementAccess(c,session,siteId);
+  await c.query("SELECT id FROM users WHERE id=$1 FOR UPDATE",[session.userId]);
+  const other=await c.query("SELECT station_id FROM gate_shifts WHERE operator_id=$1 AND ended_at IS NULL AND station_id<>$2 UNION SELECT station_id FROM gate_duty_sessions WHERE user_id=$1 AND ended_at IS NULL AND station_id<>$2 LIMIT 1",[session.userId,stationId]);
+  if(other.rowCount) return fail(409,"operator_on_watch","End your existing watch before starting check-ins at a new gate.");
+  await assertRequiredWorkClear(c,session.userId!,{type:"vendor",id:session.vendorId!});
+  await c.query("INSERT INTO gate_duty_sessions(station_id,user_id,started_at,source,idempotency_key,post_coverage) VALUES($1,$2,now(),'web',$3,$4::jsonb)",[stationId,session.userId,operationId,JSON.stringify({vendorId:session.vendorId,assigneeAcknowledged:true,physicalAttendanceVerified:false,source:"sitecom_create_and_start"})]);
+  return requireGateOperatingContext(session,siteId,stationId,c);
+}

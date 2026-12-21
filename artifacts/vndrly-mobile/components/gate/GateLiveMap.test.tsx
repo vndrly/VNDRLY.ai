@@ -57,7 +57,7 @@ it("creates a site and gate from current real partner options and selects check-
  fireEvent.change(screen.getByLabelText("Latitude"),{target:{value:"35"}});fireEvent.change(screen.getByLabelText("Longitude"),{target:{value:"-98"}});
  fireEvent.click(screen.getByRole("button",{name:"Create Site + Gate and start check-ins"}));
  await waitFor(()=>expect(changeOverRequest).toHaveBeenCalledWith("/site-startups",expect.objectContaining({partnerId:12,name:"New Site",gateName:"New Gate",latitude:35,longitude:-98})));
- await waitFor(()=>expect(m.selectionSave).toHaveBeenCalledWith(90,"newgate"));expect(m.push).toHaveBeenCalledWith("/gate");
+ await waitFor(()=>expect(m.selectionSave).toHaveBeenCalledWith(90,"newgate"));expect(m.push).not.toHaveBeenCalled();
 });
 it("keeps existing administration available for company membership admins before sites load",async()=>{
  m.auth={user:{id:2,role:"vendor",vendorId:1054,availableMemberships:[{id:7,role:"admin"}]},activeMembershipId:7};

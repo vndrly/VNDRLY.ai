@@ -104,7 +104,7 @@ describe("AskV client intents", () => {
   });
   it("wires every structured client intent the server may emit", () => {
     expect(new Set(ASKV_WEB_CLIENT_INTENT_NAMES)).toEqual(new Set([
-      "open_screen", "focus_control", "prefill_draft", "prefill_gate_visit",
+      "create_sitecom_gate", "open_screen", "focus_control", "prefill_draft", "prefill_gate_visit",
       "launch_camera", "launch_maps", "launch_scanner", "start_ticket_entry",
     ]));
   });

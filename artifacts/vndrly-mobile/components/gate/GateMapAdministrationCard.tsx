@@ -56,7 +56,7 @@ async function devicePosition() {
 }
 
 /** The website Gate Map's "Administrative functions" card (gate-create-card.tsx) as native controls. */
-export default function GateMapAdministrationCard({ es,initialSiteId,initialGateId,onReveal }: { es: boolean;initialSiteId?:number;initialGateId?:string;onReveal?:()=>void }) {
+export default function GateMapAdministrationCard({ es,initialSiteId,initialGateId,onReveal,stayOnPage=false }: { es: boolean;initialSiteId?:number;initialGateId?:string;onReveal?:()=>void;stayOnPage?:boolean }) {
   const { user, activeMembershipId } = useAuth();
   const gateSelection=useGateSelection(user,activeMembershipId);
   const [newSite,setNewSite]=useState(false),[siteName,setSiteName]=useState(""),[partnerId,setPartnerId]=useState("");
@@ -334,7 +334,7 @@ export default function GateMapAdministrationCard({ es,initialSiteId,initialGate
       if(!isAuthScopeCurrent(scope))return "Account changed. Reload the current workspace.";
       gateSelection.save(result.siteId,result.stationId);setStartupTicketId(result.ticketId);startupOperation.current=null;
       await Promise.all(["gate-live-map","gate-station-management-sites","gatekeeper-site"].map(key=>cache.invalidateQueries({queryKey:[key]})));
-      router.push("/gate");return {ok:true,saved:true,message:"Site and gate created. Check-ins are ready at the selected gate."};
+      if(!stayOnPage)router.push("/gate");return {ok:true,saved:true,message:"Site and gate created. Check-ins are ready at the selected gate."};
     }catch(failure){const message=failure instanceof Error?failure.message:"Site and gate could not be created.";setError(message);return message;}
     finally{saveLock.current=false;setBusy(false);}
   }

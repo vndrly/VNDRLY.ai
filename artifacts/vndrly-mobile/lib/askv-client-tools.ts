@@ -4,7 +4,8 @@ import { nativeAskVContextPath } from "./askv-context-path";
 import { router } from "expo-router";
 import { Linking } from "react-native";
 import { getApiBase, apiFetch } from "@/lib/api";
-import { captureAuthScope, isAuthScopeCurrent } from "@/lib/auth";
+import { captureAuthScope, isAuthScopeCurrent, getUser } from "@/lib/auth";
+import { nativeGateSelectionKey, saveNativeGateSelection } from "./gate-selection";
 import { resolveAssistantLink } from "./assistant-deep-links";
 import { workHubItemDestination } from "@workspace/api-client-react/work-hub-destinations";
 
@@ -22,6 +23,7 @@ export interface AskVClientResult {
 }
 /** Must stay equal to the server-emitted intent catalog. */
 export const ASKV_NATIVE_CLIENT_INTENT_NAMES = Object.freeze([
+  "create_sitecom_gate",
   "open_screen",
   "focus_control",
   "prefill_draft",
@@ -53,7 +55,7 @@ function runControl(path: string, id: string, value?: string): AskVControlOutcom
 }
 let recentControlDestination: { path: string; scope: ReturnType<typeof captureAuthScope>; expires: number } | null = null;
 function controlPath(path: string): string {
-  const route = (path.split(/[?#]/, 1)[0] || "/").replace(/^\/\(tabs\)/, "") || "/";
+  const route = (path.split(/[?#]/, 1)[0] || "/").replace(/^\/mobile(?=\/)/, "").replace(/^\/\(tabs\)/, "") || "/";
   return /^\/work-hub\/(?:tasks|tasks-forms|managed-crews)$/.test(route) ? "/admin/tasks-crews" : route;
 }
 function noteControlDestination(path: string): void {
@@ -304,6 +306,24 @@ export async function executeAskVClientIntent(
   if (intent.name === "start_ticket_entry")
     return fail("Field tickets are available in the VNDRLY web app.");
   try {
+    if(intent.name === "create_sitecom_gate"){
+      const Location=await import("expo-location");
+      if(!/^\/(?:mobile\/)?(?:\(tabs\)\/)?(?:gate|site-security|work-hub\/site-security)(?:[/?#]|$)/.test(path))return fail("Open check-in / check-out first.");
+      const scope=captureAuthScope(),user=await getUser();
+      const actor=args.expectedActor as {userId?:number;vendorId?:number;activeMembershipId?:number|null}|undefined;
+      if(!user || !actor || actor.userId!==user.id || actor.vendorId!==user.vendorId || actor.activeMembershipId!==(user.activeMembershipId??null) || !isAuthScopeCurrent(scope))return fail("Your active company changed. Nothing was saved.");
+      if((await Location.requestForegroundPermissionsAsync()).status!=="granted")return fail("Allow location access to use your current position. Nothing was saved.");
+      const position=await Location.getCurrentPositionAsync({accuracy:Location.Accuracy.High});
+      if(!isAuthScopeCurrent(scope))return fail("Your active company changed. Nothing was saved.");
+      const result=await apiFetch<{siteId:number;stationId:string;ticketId:number;operatingGate?:{siteId:number;stationId:string}|null}>("/api/gate-change-over/site-startups",{method:"POST",body:JSON.stringify({operationId:args.operationId,partnerId:args.partnerId,name:args.siteName,gateName:args.gateName,address:args.address??"",latitude:position.coords.latitude,longitude:position.coords.longitude,expectedActor:actor,beginCheckIns:true})},scope);
+      if(!isAuthScopeCurrent(scope))return fail("Your active company changed. Reload the current workspace.");
+      if(!Number.isSafeInteger(result.siteId)||!result.stationId||!Number.isSafeInteger(result.ticketId))return fail("The startup response could not be verified.");
+      const canonical=await apiFetch<{stations:{id:string}[]}>(`/api/gate-change-over/station-management/stations?siteId=${result.siteId}`,{},scope);
+      if(!isAuthScopeCurrent(scope)||!canonical.stations.some(station=>station.id===result.stationId))return fail("The created gate could not be verified. Reload the current workspace.");
+      saveNativeGateSelection(nativeGateSelectionKey(user,user.activeMembershipId),{siteId:result.siteId,stationId:result.stationId});
+      if(result.operatingGate?.siteId!==result.siteId||result.operatingGate?.stationId!==result.stationId)return {ok:false,saved:true,message:`Site and gate created, but check-ins are not ready. Startup ticket #${result.ticketId}.`};
+      return {ok:true,saved:true,message:`Site and gate created. Check-ins are ready. Startup ticket #${result.ticketId}.`};
+    }
     if (intent.name === "prefill_gate_visit") {
       const prefill = readGatePrefill(args);
       const scope = captureAuthScope();
@@ -495,8 +515,9 @@ export async function executeAskVClientIntent(
         if (fields.longitude !== undefined && (typeof fields.longitude !== "number" || !Number.isFinite(fields.longitude) || Math.abs(fields.longitude) > 180)) return fail("Gate longitude is invalid.");
         if (!fields.createSite && fields.address !== undefined && (fields.latitude !== undefined || fields.longitude !== undefined)) return fail("Use coordinates or an address.");
         const scope = captureAuthScope();
-        // The create form is the native Gate Map's Administrative functions card.
-        if (!/\/(?:\(tabs\)\/)?gate-map(?:[/?#]|$)/.test(path) || !gateCreateDraftListeners.size) {
+        // SiteCom already owns this form, including the check-in/out card's PTT.
+        const sameCard=/^\/(?:mobile\/)?(?:\(tabs\)\/)?(?:gate|site-security|work-hub\/site-security)(?:[/?#]|$)/.test(path);
+        if ((!sameCard && !/\/(?:\(tabs\)\/)?gate-map(?:[/?#]|$)/.test(path)) || !gateCreateDraftListeners.size) {
           noteControlDestination("/(tabs)/gate-map");
           router.push("/(tabs)/gate-map" as never);
         }

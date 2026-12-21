@@ -15,6 +15,7 @@ const CLIENT_TOOLS = new Set([
 export const ASKV_SERVER_CLIENT_INTENT_NAMES = Object.freeze([
   ...CLIENT_TOOLS,
   "prefill_gate_visit",
+  "create_sitecom_gate",
 ]);
 export function isClientTool(name: string): boolean {
   return CLIENT_TOOLS.has(name);

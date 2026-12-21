@@ -1,4 +1,4 @@
-const LOCATION_TOOLS = new Set(['prepare_visitor_check_in', 'confirm_visitor_check_in', 'prepare_visitor_check_out', 'confirm_visitor_check_out', 'set_ticket_lifecycle', 'close_ticket_for_review']);
+const LOCATION_TOOLS = new Set(['create_sitecom_gate', 'prepare_visitor_check_in', 'confirm_visitor_check_in', 'prepare_visitor_check_out', 'confirm_visitor_check_out', 'set_ticket_lifecycle', 'close_ticket_for_review']);
 const OPTIONAL_GATE_LOCATION = new Set(['prepare_visitor_check_in', 'confirm_visitor_check_in', 'prepare_visitor_check_out', 'confirm_visitor_check_out']);
 const LOCATION_QUERIES = new Set(['lookup_map_origin', 'query_ticket_route_eta', 'query_ticket_mileage_audit', 'estimate_driving_route']);
 

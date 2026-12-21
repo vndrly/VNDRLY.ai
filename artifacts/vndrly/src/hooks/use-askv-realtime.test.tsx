@@ -487,7 +487,7 @@ it("replies to normal voice once after a completed transcript", async () => {
   act(() => { env.handlers.transport_event(event); env.handlers.transport_event(event); });
   expect(env.sessions[0].options.transport.sent).toHaveBeenCalledExactlyOnceWith({ type: "response.create" });
 });
-it("checks a visitor in and out from another SiteCom page for whoever holds the watch, and shows why a save was refused", async () => {
+it("checks a visitor in and out from another page for whoever holds the watch, and shows why a save was refused", async () => {
   let refuse = true;
   const posts: [string, unknown][] = [];
   vi.stubGlobal("fetch", vi.fn(async (url: string, init?: RequestInit) => {
@@ -501,7 +501,7 @@ it("checks a visitor in and out from another SiteCom page for whoever holds the 
       : new Response(JSON.stringify({ id: 90, conflictReason: "Tag already on site with an open visit for Pat First" }));
   }));
   const { result } = renderHook(useAskVRealtime);
-  await act(async () => result.current.startConversation(undefined, "/gate/history"));
+  await act(async () => result.current.startConversation(undefined, "/work-hub"));
   const settle = () => act(async () => { await new Promise(resolve => setTimeout(resolve, 0)); });
   const hear = async (item_id: string, transcript: string) => { act(() => completedSpeech({ type: "conversation.item.input_audio_transcription.completed", item_id, transcript })); await settle(); };
   await hear("all", "Check in Alan Webb, Webb's Towing, Oklahoma tag ABC 123.");
@@ -542,7 +542,7 @@ it("shows a refused check-out as not saved, says the plain reason, and stays ope
     return new Response(JSON.stringify(config));
   }));
   const { result } = renderHook(useAskVRealtime);
-  await act(async () => result.current.startConversation(undefined, "/gate/history"));
+  await act(async () => result.current.startConversation(undefined, "/work-hub"));
   const settle = () => act(async () => { await new Promise(resolve => setTimeout(resolve, 0)); });
   const hear = async (item_id: string, transcript: string) => { act(() => completedSpeech({ type: "conversation.item.input_audio_transcription.completed", item_id, transcript })); await settle(); };
   await hear("out", "Check out Alan Webb.");
@@ -559,7 +559,7 @@ it("shows a refused check-out as not saved, says the plain reason, and stays ope
 it("hands a check-in request to the assistant when the speaker holds no watch", async () => {
   vi.stubGlobal("fetch", vi.fn(async (url: string) => new Response(JSON.stringify(String(url).includes("/operating-context") ? { operatingGate: null, reason: "no_watch" } : config))));
   const { result } = renderHook(useAskVRealtime);
-  await act(async () => result.current.startConversation(undefined, "/gate/history"));
+  await act(async () => result.current.startConversation(undefined, "/work-hub"));
   act(() => completedSpeech({ type: "conversation.item.input_audio_transcription.completed", item_id: "ask", transcript: "Check in Bob Smith." }));
   await act(async () => { await new Promise(resolve => setTimeout(resolve, 0)); });
   expect(readGateVoiceDraft()).toBeUndefined();
@@ -832,18 +832,5 @@ it("correlates manual Gate finish to its current audio item and commit error",as
   act(()=>env.handlers.transport_event({type:"error",error:{code:"input_audio_buffer_commit_empty",event_id:request.event_id}}));
   expect(await pending).toBe(false);expect(result.current.state).toBe("listening");
   expect(env.sessions[0].close).not.toHaveBeenCalled();
- }finally{unmount();}
-});
-
-it("keeps employee check-in and checkout in their current page instead of opening an operator watch",async()=>{
- const request=vi.fn(async()=>undefined);
- const {result,unmount}=renderHook(()=>useAskVRealtime({automaticTurns:true,onModalRequest:request}));
- try{
-  await act(async()=>result.current.startConversation(undefined,"/work-hub/check-ins"));
-  act(()=>result.current.sendText("Check in for my assigned work"));
-  act(()=>result.current.sendText("Check out of my assigned work"));
-  expect(request).toHaveBeenCalledWith("Check in for my assigned work");
-  expect(request).toHaveBeenCalledWith("Check out of my assigned work");
-  expect(env.intent).not.toHaveBeenCalled();
  }finally{unmount();}
 });

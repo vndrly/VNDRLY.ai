@@ -12,7 +12,7 @@ vi.mock("@workspace/gate-booth", async () => ({ ...await vi.importActual("@works
 vi.mock("@/hooks/use-auth", () => ({ useAuth: () => ({ user: { id: 7, vendorId: state.company }, activeMembershipId: 1 }) }));
 vi.mock("@/hooks/useColors", () => ({ useColors: () => ({ primary: "blue" }) }));
 vi.mock("@tanstack/react-query", () => ({ useQueryClient: () => ({ invalidateQueries: async () => {} }), useQuery: ({queryKey}: any) => ({ data: queryKey[0]==="gate-site-startup-options" ? {partners:[{id:12,name:"Real Partner"}]} : queryKey[0].endsWith("sites") ? { sites: [{ id: 42, name: "Synthetic Site" }] } : { stations: [] } }) }));
-vi.mock("@/lib/auth", () => ({ captureAuthScope: () => ({}), isAuthScopeCurrent: () => true }));
+vi.mock("@/lib/auth", () => ({ getUser:async()=>({id:7,vendorId:state.company,activeMembershipId:1}), captureAuthScope: () => ({}), isAuthScopeCurrent: () => true }));
 vi.mock("expo-location", () => ({ Accuracy: { High: 1 }, requestForegroundPermissionsAsync: async () => ({status:"granted"}), getCurrentPositionAsync: () => state.gps() }));
 vi.mock("expo-crypto", () => ({ randomUUID: () => "11111111-1111-4111-8111-111111111111" }));
 vi.mock("expo-secure-store", () => ({ getItemAsync: async () => null, setItemAsync: async () => {}, deleteItemAsync: async () => {} }));
@@ -23,6 +23,30 @@ vi.mock("@/components/TogglePillButton", () => ({ default: () => null }));
 vi.mock("@/components/ModalDraft", () => ({ ModalPressable: ({children}:any) => <div>{children}</div>, ModalTextInput: () => null }));
 vi.mock("@/lib/change-over-api", () => ({ changeOverRequest: (...args:any[]) => state.api(...args) }));
 const gate = { id: "synthetic-gate", name: "Synthetic Gate", latitude: 35, longitude: -98 };
+it("does not claim check-ins ready when startup returns no matching operating duty",async()=>{
+ const {apiFetch}=await import("@/lib/api");vi.mocked(apiFetch).mockReset();
+ vi.mocked(apiFetch).mockResolvedValueOnce({siteId:90,stationId:"newgate",ticketId:91,operatingGate:null}).mockResolvedValueOnce({stations:[{id:"newgate"}]});
+ const result=await executeAskVClientIntent({name:"create_sitecom_gate",arguments:{operationId:"11111111-1111-4111-8111-111111111111",partnerId:12,siteName:"PTT Site",gateName:"PTT Gate",expectedActor:{userId:7,vendorId:5,activeMembershipId:1}}},"/mobile/gate");
+ expect(result).toMatchObject({ok:false,saved:true,message:expect.stringContaining("check-ins are not ready")});
+ expect(JSON.parse(vi.mocked(apiFetch).mock.calls[0][1]!.body as string)).toMatchObject({beginCheckIns:true});
+});
+it("runs direct same-card PTT startup with actual device position and rejects changed actor",async()=>{
+ const {apiFetch}=await import("@/lib/api"),{router}=await import("expo-router");vi.mocked(router.push).mockClear();
+ vi.mocked(apiFetch).mockResolvedValueOnce({siteId:90,stationId:"newgate",ticketId:91,operatingGate:{siteId:90,stationId:"newgate"}}).mockResolvedValueOnce({stations:[{id:"newgate"}]});
+ const intent={name:"create_sitecom_gate",arguments:{operationId:"11111111-1111-4111-8111-111111111111",partnerId:12,siteName:"PTT Site",gateName:"PTT Gate",expectedActor:{userId:7,vendorId:5,activeMembershipId:1}}};
+ const result=await executeAskVClientIntent(intent,"/mobile/gate");expect(result).toMatchObject({ok:true,saved:true});
+ expect(apiFetch).toHaveBeenCalledWith("/api/gate-change-over/site-startups",expect.objectContaining({method:"POST",body:expect.stringContaining('"latitude":35')}),expect.anything());expect(router.push).not.toHaveBeenCalled();
+ vi.mocked(apiFetch).mockClear();state.company=6;expect(await executeAskVClientIntent(intent,"/mobile/gate")).toMatchObject({ok:false});expect(apiFetch).not.toHaveBeenCalled();
+});
+it("creates from check-in/out PTT without navigating away from the same card",async()=>{
+ const {router}=await import("expo-router");vi.mocked(router.push).mockClear();
+ render(<AskVSurfaceProvider path="/gate" controlPaths={["/gate","/site-security"]} title="Check-in / Check-out"><Card es={false} stayOnPage/></AskVSurfaceProvider>);
+ let filled:any;await act(async()=>{filled=await executeAskVClientIntent({name:"prefill_draft",arguments:{form:"gate-create",values:{createSite:true,partnerId:12,siteName:"PTT Site",name:"PTT Gate",latitude:35,longitude:-98}}},"/mobile/gate");});
+ expect(filled.ok).toBe(true);expect(router.push).not.toHaveBeenCalled();
+ state.api.mockResolvedValue({siteId:90,stationId:"newgate",ticketId:91});
+ let saved:any;await act(async()=>{saved=await executeAskVClientIntent({name:"focus_control",arguments:{controlId:"create-site-and-start-checkins",value:"create-and-start-checkins"}},"/mobile/gate");});
+ expect(saved.message).toBe("Site and gate created. Check-ins are ready at the selected gate.");expect(saved).toMatchObject({ok:true,saved:true});expect(state.api).toHaveBeenCalledWith("/site-startups",expect.objectContaining({name:"PTT Site",gateName:"PTT Gate",partnerId:12}));expect(router.push).not.toHaveBeenCalled();
+});
 it("executes explicit create-and-start-checkins through the actual registered voice control",async()=>{
  mount();await run("startup-site-name","New Site");await draft();
  state.api.mockResolvedValue({siteId:90,stationId:"newgate",ticketId:91});

@@ -964,6 +964,14 @@ export async function runTool(
       : { operationId: args.operationId, owner: args.owner, context: args.context, expectedVersion: args.expectedVersion ?? null, payloadVersion: 1, payload: args.payload ?? {} };
     return JSON.stringify(await callNaturalVoiceDomainApi(path, action === "update_task" ? "PATCH" : "POST", envelope as Record<string, unknown>, session));
   }
+  if (name === "query_sitecom_startup_options") {
+    const {siteComStartupOptions}=await import("../services/sitecom-startup");
+    return JSON.stringify(await siteComStartupOptions(session));
+  }
+  if (name === "create_sitecom_gate") {
+    const {siteComCreateIntent}=await import("../assistant/sitecom-create-tool");
+    return JSON.stringify(siteComCreateIntent(input,session,conversationId));
+  }
   if (isWriteTool(name)) {
     return runWriteTool(name, input, session);
   }
