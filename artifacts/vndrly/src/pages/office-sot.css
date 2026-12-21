@@ -1,0 +1,84 @@
+/* Check-ins typography and compact controls, limited to the office pages. */
+html body main .office-sot-page :is([data-slot="card-title"], [data-card-heading-title]) {
+  font:700 17px/22px Inter,sans-serif !important;
+}
+html body main .office-sot-page :is([data-slot="card-title"], [data-card-heading-title]) > svg {
+  width:20px !important; height:20px !important; flex-shrink:0;
+}
+html body main .office-sot-page :is([data-slot="card"], [data-card-layout]) {
+  border-width:2px; border-color:var(--brand-primary); border-radius:14px;
+}
+html body main .office-sot-page [data-slot="card"] { padding:0 !important; }
+html body main .office-sot-page [data-card-layout] { padding:8px !important; }
+html body main .office-sot-page [data-slot="card-header"] { padding:8px !important; }
+html body main .office-sot-page [data-slot="card-content"] { padding:0 8px 8px !important; }
+html body main .office-sot-page [data-slot="card-content"]:first-child { padding-top:8px !important; }
+html body main .office-sot-page :is(.vendor-mini-card-button,button[data-modal-pill-action]),
+html body:has(main .office-sot-page) :is([role="dialog"], [role="alertdialog"]) :is(.vendor-mini-card-button,button[data-modal-pill-action]) {
+  box-sizing:border-box; height:32px !important; min-height:32px !important; max-height:32px !important;
+  padding-block:0 !important; font:400 12px/16px Inter,sans-serif !important;
+}
+html body main .office-sot-page :is(.vendor-mini-card-button,button[data-modal-pill-action]) :is(span,label),
+html body:has(main .office-sot-page) :is([role="dialog"], [role="alertdialog"]) :is(.vendor-mini-card-button,button[data-modal-pill-action]) :is(span,label) {
+  font:400 12px/16px Inter,sans-serif !important;
+}
+html body:has(main .office-sot-page) :is([role="dialog"], [role="alertdialog"]) :is([data-slot="dialog-title"], [data-card-heading-title]) {
+  font:700 17px/22px Inter,sans-serif !important;
+}
+.office-sot-page.import-export-page .hub-settings-cards { gap:12px; }
+.office-sot-page.import-export-page [data-testid="work-hub-settings"] { padding:0; }
+.office-sot-page.import-export-page .hub-page-heading { margin-bottom:12px; }
+.office-sot-page.import-export-page input[type="file"]::file-selector-button {
+  box-sizing:border-box; height:32px; padding:0 10px; font:400 12px/16px Inter,sans-serif;
+}
+html body main .office-sot-page .office-export-dataset,
+html body .office-export-dataset-menu {
+  background:#303034 !important; color:#ececec !important; border:1px solid var(--brand-primary) !important;
+  font:400 12px/16px Inter,sans-serif !important;
+}
+html body main .office-sot-page .office-export-dataset { height:32px !important; }
+html body .office-export-dataset-menu { width:var(--radix-select-trigger-width); min-width:0 !important; }
+html body main .office-sot-page [data-testid="card-accounting-export-hub"] [data-slot="card-title"] { justify-content:flex-start !important; text-align:left !important; }
+html body main .office-sot-page .office-export-dataset { width:100% !important; min-width:0 !important; min-height:32px !important; white-space:nowrap; }
+html body .office-export-dataset-menu [role="option"] { white-space:nowrap; }
+html body main .office-sot-page [data-testid="card-accounting-export-hub"] > [data-slot="card-header"] { display:flex !important; flex-direction:column !important; align-items:flex-start !important; text-align:left !important; }
+html body main .office-sot-page [data-testid="card-accounting-export-hub"] [data-slot="card-title"] { width:100% !important; margin-inline:0 !important; align-self:flex-start !important; }
+html body:has(main .office-sot-page) .gate-dropdown-menu [role="option"] { box-sizing:border-box; min-height:32px !important; padding:6px 10px !important; font:400 12px/20px Inter,sans-serif !important; white-space:nowrap; }
+html body main .office-sot-page .gate-dropdown-trigger { width:100%; min-height:32px !important; height:32px !important; font:400 12px/16px Inter,sans-serif !important; }
+html body:has(main .office-sot-page) .app-select-menu { width:var(--radix-select-trigger-width) !important; min-width:0 !important; background:#303034 !important; color:#ececec !important; border:1px solid var(--brand-primary) !important; }
+html body:has(main .office-sot-page) .app-select-menu [role="option"] { box-sizing:border-box; min-height:32px !important; padding:6px 10px !important; font:400 12px/20px Inter,sans-serif !important; }
+html body main .office-sot-page .app-select-trigger { min-height:32px !important; height:32px !important; font:400 12px/16px Inter,sans-serif !important; }
+/* Financial Reports: apply the Check-ins card structure throughout the role sections. */
+html body main .financial-reports-page { font:400 14px/20px Inter,sans-serif; gap:12px; }
+html body main .financial-reports-page > div:not(.office-page-heading) { gap:12px; }
+html body main .financial-reports-page [data-slot="card"] { background:#242424 !important; border:2px solid var(--brand-primary) !important; border-radius:14px !important; overflow:hidden; }
+html body main .financial-reports-page [data-slot="card-header"] { display:block !important; text-align:left !important; padding:8px !important; }
+html body main .financial-reports-page [data-slot="card-header"] > .flex { display:flex; justify-content:space-between; align-items:flex-start; gap:8px; }
+html body main .financial-reports-page [data-slot="card-header"] > .flex > .flex:last-child { margin-left:auto; justify-content:flex-end; }
+html body main .financial-reports-page [data-slot="card-title"] { width:100%; margin:0; justify-content:flex-start !important; text-align:left !important; font:700 17px/22px Inter,sans-serif !important; }
+html body main .financial-reports-page [data-slot="card-title"] > svg { filter:none !important; box-shadow:none !important; }
+html body main .financial-reports-page [data-slot="card-description"],
+html body main .financial-reports-page [data-slot="card-header"] p { margin:4px 0 0; font:400 14px/20px Inter,sans-serif; text-align:left; }
+html body main .financial-reports-page [data-slot="card-content"] { padding:0 8px 8px !important; font:400 14px/20px Inter,sans-serif; }
+html body main .financial-reports-page :is(input:not([type="checkbox"],[type="radio"]),textarea) { box-sizing:border-box; min-width:0; border:1px solid var(--brand-primary); border-radius:8px; background:#303034 !important; color:#ececec !important; font:400 14px/20px Inter,sans-serif; }
+html body main .financial-reports-page :is(input:not([type="checkbox"],[type="radio"],[type="file"]),.app-select-trigger) { min-height:32px !important; height:32px; padding:0 10px; }
+html body main .financial-reports-page table { width:100%; font:400 14px/20px Inter,sans-serif; }
+html body main .financial-reports-page :is(th,td) { padding:8px; border-bottom:1px solid #52545a; }
+html body main .financial-reports-page th { font-weight:700; background:#303034; }
+html body main .financial-reports-page .office-report-payroll-link { display:inline-flex; height:32px; align-items:center; padding:0 12px; border:1px solid var(--brand-primary); border-radius:8px; background:#303034; font:400 12px/16px Inter,sans-serif; }
+/* Exact option geometry includes the selected row and its check indicator. */
+html body:has(main .office-sot-page) .app-select-menu [role="option"] { position:relative !important; display:flex !important; align-items:center !important; box-sizing:border-box !important; height:32px !important; min-height:32px !important; max-height:32px !important; padding:6px 30px 6px 10px !important; }
+html body:has(main .office-sot-page) .app-select-menu [role="option"] > span:first-child { position:absolute !important; right:8px !important; top:50% !important; transform:translateY(-50%); height:16px !important; width:16px !important; display:flex !important; align-items:center; justify-content:center; }
+html body main .office-sot-page { font-family:Inter,sans-serif; font-size:14px; line-height:20px; }
+html body main .office-sot-page :is([data-slot="card-title"],[data-card-heading-title]) { justify-content:flex-start; text-align:left; }
+html body main .office-sot-page :is([data-slot="card-title"],[data-card-heading-title]) > svg { filter:none !important; }
+html body main .office-sot-page :is([data-slot="card-description"],[data-slot="card-content"], [data-card-layout] p) { font-family:Inter,sans-serif; font-size:14px; line-height:20px; }
+html body main .office-sot-page :is(input:not([type="checkbox"],[type="radio"],[type="file"]),textarea) { box-sizing:border-box; min-width:0; border:1px solid var(--brand-primary); border-radius:8px; background:#303034 !important; color:#ececec !important; font:400 14px/20px Inter,sans-serif; }
+html body main .office-sot-page input:not([type="checkbox"],[type="radio"],[type="file"]) { height:32px !important; min-height:32px !important; padding:0 10px; }
+html body main .office-sot-page :is([data-slot="card-header"],[data-slot="card-content"]) { text-align:left; }
+html body main .office-sot-page.import-export-page :is(.hub-settings-cards,[data-testid="work-hub-settings"]) { gap:12px; }
+html body main .office-sot-page.import-export-page [data-card-layout] { background:#242424; border:2px solid var(--brand-primary); }
+html body main .office-sot-page .payroll-run { display:flex; flex-direction:column; gap:12px; font:400 14px/20px Inter,sans-serif; }
+html body main .office-sot-page .payroll-run > section { margin:0; padding:8px; border:2px solid var(--brand-primary); border-radius:14px; background:#242424; }
+html body main .office-sot-page .payroll-run > section > * + * { margin-top:8px; }
+html body main .office-sot-page.billing-payroll-page { gap:12px; }
