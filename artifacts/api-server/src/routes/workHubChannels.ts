@@ -1,4 +1,9 @@
-import { assertCollaborationInvite } from "../work-hub/collaboration-access";
+import { addChannelMember, readChannelMemberAccess, readChannelMembers } from "../work-hub/channel-members";
+import { messageReactionPayload, reactionActive, assertReactionReceipt, type ReactionIntent } from "../work-hub/message-reaction";
+import { resolveMessageThread } from "../work-hub/message-thread";
+import { assertMessageMutationReceipt, assertMessageMutationTarget, type MessageMutationIntent } from "../work-hub/message-mutation";
+import { validateAssistantSession } from "../assistant/chatgpt-grant-store";
+import { applyAwayRepliesForIncoming } from "../services/work-hub-away-responder-repository";
 import { Router, type IRouter, type Request, type Response } from "express";
 import { and, desc, eq, gt, lt, ne, sql, inArray } from "drizzle-orm";
 import { z } from "zod/v4";
@@ -9,6 +14,7 @@ import {
   workHubChannelMembersTable,
   workHubChannelsTable,
   workHubMessagesTable,
+  workHubClientOperationsTable,
   workHubMessageVersionsTable,
   workHubMentionsTable,
   workHubReactionsTable,
@@ -319,6 +325,13 @@ router.delete("/work-hub/channels/:channelId", async (req, res) => {
   }
 });
 
+router.get("/work-hub/channels/:channelId/member-access", async (req, res) => {
+  const actor = session(req);
+  if (!actor) return sendApiError(res, 401, "auth.unauthenticated", "Authentication required");
+  try { return res.json(await readChannelMemberAccess(actor, uuid.parse(req.params.channelId))); }
+  catch (error) { return fail(res, error); }
+});
+
 router.get("/work-hub/channels/:channelId/members", async (req, res) => {
   const actor = session(req);
   if (!actor)
@@ -329,22 +342,7 @@ router.get("/work-hub/channels/:channelId/members", async (req, res) => {
       "Authentication required",
     );
   try {
-    await resolveChannelAccess(actor, req.params.channelId, "channel.read");
-    const rows = await db
-      .select({
-        id: workHubChannelMembersTable.id,
-        userId: usersTable.id,
-        displayName: usersTable.displayName,
-        email: usersTable.email,
-        mode: workHubChannelMembersTable.mode,
-      })
-      .from(workHubChannelMembersTable)
-      .innerJoin(
-        usersTable,
-        eq(usersTable.id, workHubChannelMembersTable.userId),
-      )
-      .where(eq(workHubChannelMembersTable.channelId, req.params.channelId));
-    return res.json(rows);
+    return res.json(await readChannelMembers(actor, uuid.parse(req.params.channelId)));
   } catch (error) {
     return fail(res, error);
   }
@@ -360,15 +358,8 @@ router.post("/work-hub/channels/:channelId/members", async (req, res) => {
       "Authentication required",
     );
   try {
-    const { channel } = await resolveChannelAccess(actor, req.params.channelId, "channel.manage");
-    const email = z.string().trim().email().parse(req.body?.email).toLowerCase();
-    const [invitee] = await db.select({ id: usersTable.id }).from(usersTable)
-      .where(sql`lower(coalesce(${usersTable.email}, ${usersTable.username})) = ${email}`).limit(1);
-    if (!invitee) return sendApiError(res, 404, "work_hub.invitee_not_found", "No VNDRLY user was found for that email");
-    await assertCollaborationInvite(channel, invitee.id);
-    const [member] = await db.insert(workHubChannelMembersTable).values({ channelId: channel.id, userId: invitee.id, mode: "member" })
-      .onConflictDoUpdate({ target: [workHubChannelMembersTable.channelId, workHubChannelMembersTable.userId], set: { mode: "member" } }).returning();
-    await appendWorkHubAudit({ actorUserId: actor.userId, owner: { type: channel.ownerOrgType as "vendor" | "partner", id: channel.ownerOrgId }, action: "channel.member_added", subjectType: "channel", subjectId: channel.id, source: source(req), metadata: { invitedUserId: invitee.id } });
+    const member = await addChannelMember(actor, uuid.parse(req.params.channelId), req.body, source(req));
+    if (!member) return sendApiError(res, 404, "work_hub.invitee_not_found", "No VNDRLY user was found for that email");
     return res.status(201).json(member);
   } catch (error) {
     return fail(res, error);
@@ -394,6 +385,18 @@ router.get("/work-hub/channels/:channelId/messages", async (req, res) => {
   } catch (error) { return fail(res, error); }
 });
 
+router.get("/work-hub/channels/:channelId/messages/:messageId", async (req,res) => {
+  const actor=session(req);
+  if(!actor)return sendApiError(res,401,"auth.unauthenticated","Authentication required");
+  try{
+    const channelId=z.string().uuid().parse(req.params.channelId),messageId=z.string().uuid().parse(req.params.messageId);
+    const {channel}=await resolveChannelAccess(actor,channelId,"channel.read");
+    const [message]=await db.select().from(workHubMessagesTable).where(and(eq(workHubMessagesTable.id,messageId),eq(workHubMessagesTable.channelId,channel.id))).limit(1);
+    if(!message)throw new WorkHubAccessError("not_found");
+    return res.json({source:"vndrly",authority:"work_hub_message",channel:{id:channel.id,ownerOrgType:channel.ownerOrgType,ownerOrgId:channel.ownerOrgId},message:{...message,body:message.deletedAt?"":message.body}});
+  }catch(error){return fail(res,error);}
+});
+
 router.post("/work-hub/channels/:channelId/messages", async (req, res) => {
   const actor = session(req);
   if (!actor)
@@ -407,16 +410,31 @@ router.post("/work-hub/channels/:channelId/messages", async (req, res) => {
     const { channel } = await resolveChannelAccess(actor, req.params.channelId, "channel.write");
     const envelope = workHubCommandEnvelopeSchema.parse(req.body); const payload = createMessagePayload.parse(envelope.payload);
     if (envelope.owner.type !== channel.ownerOrgType || envelope.owner.id !== channel.ownerOrgId) throw new WorkHubAccessError("forbidden");
+    let thread = { parentMessageId: null as string | null, rootMessageId: null as string | null };
     const result = await executeWorkHubCommand({ userId: actor.userId, source: source(req) }, "message.create", envelope, async (tx) => {
-      for (const referenceId of [payload.rootMessageId, payload.parentMessageId].filter(Boolean)) {
-        const [reference] = await tx.select().from(workHubMessagesTable).where(and(eq(workHubMessagesTable.id, referenceId!), eq(workHubMessagesTable.channelId, channel.id))).limit(1);
-        if (!reference) throw new WorkHubAccessError("not_found");
-      }
-      const [message] = await tx.insert(workHubMessagesTable).values({ channelId: channel.id, authorUserId: actor.userId, body: payload.body, kind: payload.kind, rootMessageId: payload.rootMessageId ?? null, parentMessageId: payload.parentMessageId ?? null, clientOperationId: envelope.operationId }).returning();
+      const [message] = await tx.insert(workHubMessagesTable).values({ channelId: channel.id, authorUserId: actor.userId, body: payload.body, kind: payload.kind, rootMessageId: thread.rootMessageId, parentMessageId: thread.parentMessageId, clientOperationId: envelope.operationId }).returning();
       if (payload.mentionUserIds.length) await tx.insert(workHubMentionsTable).values([...new Set(payload.mentionUserIds)].map((mentionedUserId) => ({ messageId: message.id, mentionedUserId }))).onConflictDoNothing();
       await appendWorkHubAudit({ actorUserId: actor.userId, owner: envelope.owner, action: "message.created", subjectType: "message", subjectId: message.id, newVersion: 1, source: source(req), operationId: envelope.operationId }, tx);
+      if (message.kind === "text") await applyAwayRepliesForIncoming(tx, actor, message.id, channel.id);
       return message;
+    }, async (tx) => {
+      thread = await resolveMessageThread(channel.id, payload, async (referenceId) => {
+        const [reference] = await tx.select().from(workHubMessagesTable).where(and(eq(workHubMessagesTable.id, referenceId), eq(workHubMessagesTable.channelId, channel.id))).limit(1);
+        return reference;
+      });
+      const [prior] = await tx.select().from(workHubClientOperationsTable).where(and(eq(workHubClientOperationsTable.userId, actor.userId), eq(workHubClientOperationsTable.commandKind, "message.create"), eq(workHubClientOperationsTable.operationId, envelope.operationId))).limit(1);
+      if (prior?.resultJson) {
+        const saved = prior.resultJson;
+        if (saved.channelId !== channel.id || saved.authorUserId !== actor.userId || saved.body !== payload.body || saved.kind !== payload.kind || saved.parentMessageId !== thread.parentMessageId || saved.rootMessageId !== thread.rootMessageId) throw new WorkHubAccessError("forbidden");
+        const mentions = await tx.select({ userId: workHubMentionsTable.mentionedUserId }).from(workHubMentionsTable).where(eq(workHubMentionsTable.messageId, String(saved.id)));
+        const actual = mentions.map(row => row.userId).sort((a, b) => a - b);
+        const requested = [...new Set(payload.mentionUserIds)].sort((a, b) => a - b);
+        if (JSON.stringify(actual) !== JSON.stringify(requested)) throw new WorkHubAccessError("forbidden");
+      }
     });
+    if (result.resource.channelId !== channel.id || result.resource.authorUserId !== actor.userId || result.resource.body !== payload.body || result.resource.kind !== payload.kind || result.resource.parentMessageId !== thread.parentMessageId || result.resource.rootMessageId !== thread.rootMessageId) throw new WorkHubAccessError("forbidden");
+    const savedMentions = await db.select({ userId: workHubMentionsTable.mentionedUserId }).from(workHubMentionsTable).where(eq(workHubMentionsTable.messageId, result.resource.id));
+    if (JSON.stringify(savedMentions.map(row => row.userId).sort((a, b) => a - b)) !== JSON.stringify([...new Set(payload.mentionUserIds)].sort((a, b) => a - b))) throw new WorkHubAccessError("forbidden");
     if (!result.replayed) {
       const members = await db.select({ userId: workHubChannelMembersTable.userId }).from(workHubChannelMembersTable)
         .where(eq(workHubChannelMembersTable.channelId, channel.id));
@@ -441,8 +459,10 @@ router.patch("/work-hub/channels/:channelId/messages/:messageId", async (req, re
   try {
     const { channel } = await resolveChannelAccess(actor, req.params.channelId, "channel.write");
     const envelope = workHubCommandEnvelopeSchema.parse(req.body); const payload = updateMessagePayload.parse(envelope.payload);
+    if (envelope.owner.type !== channel.ownerOrgType || envelope.owner.id !== channel.ownerOrgId) throw new WorkHubAccessError("forbidden");
+    const intent: MessageMutationIntent = { action: "update", actorUserId: actor.userId, channelId: channel.id, messageId: req.params.messageId, expectedVersion: envelope.expectedVersion, body: payload.body };
     const result = await executeWorkHubCommand({ userId: actor.userId, source: source(req) }, "message.update", envelope, async (tx) => {
-      const [current] = await tx.select().from(workHubMessagesTable).where(and(eq(workHubMessagesTable.id, req.params.messageId), eq(workHubMessagesTable.channelId, channel.id))).limit(1);
+      const [current] = await tx.select().from(workHubMessagesTable).where(and(eq(workHubMessagesTable.id, req.params.messageId), eq(workHubMessagesTable.channelId, channel.id))).for("update").limit(1);
       if (!current) throw new WorkHubAccessError("not_found");
       if (current.authorUserId !== actor.userId) throw new WorkHubAccessError("forbidden");
       if (current.deletedAt) throw new WorkHubAccessError("forbidden");
@@ -451,7 +471,20 @@ router.patch("/work-hub/channels/:channelId/messages/:messageId", async (req, re
       const [updated] = await tx.update(workHubMessagesTable).set({ body: payload.body, version: current.version + 1, editedAt: new Date() }).where(eq(workHubMessagesTable.id, current.id)).returning();
       await appendWorkHubAudit({ actorUserId: actor.userId, owner: envelope.owner, action: "message.updated", subjectType: "message", subjectId: current.id, priorVersion: current.version, newVersion: updated.version, source: source(req), operationId: envelope.operationId }, tx);
       return updated;
+    }, async tx => {
+      await tx.select({ id: usersTable.id }).from(usersTable).where(eq(usersTable.id, actor.userId)).for("share");
+      if (actor.activeMembershipId) await tx.select({ id: userOrgMembershipsTable.id }).from(userOrgMembershipsTable).where(eq(userOrgMembershipsTable.id, actor.activeMembershipId)).for("share");
+      await tx.select({ id: workHubChannelsTable.id }).from(workHubChannelsTable).where(eq(workHubChannelsTable.id, channel.id)).for("share");
+      await tx.select({ userId: workHubChannelMembersTable.userId }).from(workHubChannelMembersTable).where(and(eq(workHubChannelMembersTable.channelId, channel.id), eq(workHubChannelMembersTable.userId, actor.userId))).for("share");
+      try { await validateAssistantSession(actor, tx); } catch { throw new WorkHubAccessError("forbidden"); }
+      const liveAccess = await resolveChannelAccess(actor, channel.id, "channel.write", tx);
+      if (envelope.owner.type !== liveAccess.channel.ownerOrgType || envelope.owner.id !== liveAccess.channel.ownerOrgId) throw new WorkHubAccessError("forbidden");
+      const [current] = await tx.select().from(workHubMessagesTable).where(and(eq(workHubMessagesTable.id, intent.messageId), eq(workHubMessagesTable.channelId, channel.id))).for("update").limit(1);
+      assertMessageMutationTarget(intent, current);
+      const [prior] = await tx.select().from(workHubClientOperationsTable).where(and(eq(workHubClientOperationsTable.userId, actor.userId), eq(workHubClientOperationsTable.commandKind, "message.update"), eq(workHubClientOperationsTable.operationId, envelope.operationId))).limit(1);
+      if (prior?.resultJson) assertMessageMutationReceipt(intent, prior.resultJson);
     });
+    assertMessageMutationReceipt(intent, result.resource);
     return res.json(result);
   } catch (error) { return fail(res, error); }
 });
@@ -461,35 +494,71 @@ router.delete("/work-hub/channels/:channelId/messages/:messageId", async (req, r
   try {
     const { channel } = await resolveChannelAccess(actor, req.params.channelId, "channel.write");
     const envelope = workHubCommandEnvelopeSchema.parse(req.body);
+    z.object({}).strict().parse(envelope.payload);
     if (envelope.owner.type !== channel.ownerOrgType || envelope.owner.id !== channel.ownerOrgId) throw new WorkHubAccessError("forbidden");
+    const intent: MessageMutationIntent = { action: "delete", actorUserId: actor.userId, channelId: channel.id, messageId: req.params.messageId, expectedVersion: envelope.expectedVersion };
     const result = await executeWorkHubCommand({ userId: actor.userId, source: source(req) }, "message.delete", envelope, async tx => {
       const [current] = await tx.select().from(workHubMessagesTable).where(and(eq(workHubMessagesTable.id, req.params.messageId), eq(workHubMessagesTable.channelId, channel.id))).for("update").limit(1);
       if (!current) throw new WorkHubAccessError("not_found");
       if (current.authorUserId !== actor.userId) throw new WorkHubAccessError("forbidden");
-      if (current.deletedAt) return { ...current, body: "" };
+      if (current.deletedAt) throw new WorkHubAccessError("forbidden");
       if (envelope.expectedVersion !== current.version) throw new Error("work_hub.version_conflict");
       await tx.insert(workHubMessageVersionsTable).values({ messageId: current.id, version: current.version, body: current.body, editorUserId: actor.userId });
       const [updated] = await tx.update(workHubMessagesTable).set({ body: "", deletedAt: new Date(), deletedById: actor.userId, version: current.version + 1 }).where(eq(workHubMessagesTable.id, current.id)).returning();
       await appendWorkHubAudit({ actorUserId: actor.userId, owner: envelope.owner, action: "message.deleted", subjectType: "message", subjectId: current.id, source: source(req), operationId: envelope.operationId }, tx);
       return updated;
+    }, async tx => {
+      await tx.select({ id: usersTable.id }).from(usersTable).where(eq(usersTable.id, actor.userId)).for("share");
+      if (actor.activeMembershipId) await tx.select({ id: userOrgMembershipsTable.id }).from(userOrgMembershipsTable).where(eq(userOrgMembershipsTable.id, actor.activeMembershipId)).for("share");
+      await tx.select({ id: workHubChannelsTable.id }).from(workHubChannelsTable).where(eq(workHubChannelsTable.id, channel.id)).for("share");
+      await tx.select({ userId: workHubChannelMembersTable.userId }).from(workHubChannelMembersTable).where(and(eq(workHubChannelMembersTable.channelId, channel.id), eq(workHubChannelMembersTable.userId, actor.userId))).for("share");
+      try { await validateAssistantSession(actor, tx); } catch { throw new WorkHubAccessError("forbidden"); }
+      const liveAccess = await resolveChannelAccess(actor, channel.id, "channel.write", tx);
+      if (envelope.owner.type !== liveAccess.channel.ownerOrgType || envelope.owner.id !== liveAccess.channel.ownerOrgId) throw new WorkHubAccessError("forbidden");
+      const [current] = await tx.select().from(workHubMessagesTable).where(and(eq(workHubMessagesTable.id, intent.messageId), eq(workHubMessagesTable.channelId, channel.id))).for("update").limit(1);
+      assertMessageMutationTarget(intent, current);
+      const [prior] = await tx.select().from(workHubClientOperationsTable).where(and(eq(workHubClientOperationsTable.userId, actor.userId), eq(workHubClientOperationsTable.commandKind, "message.delete"), eq(workHubClientOperationsTable.operationId, envelope.operationId))).limit(1);
+      if (prior?.resultJson) assertMessageMutationReceipt(intent, prior.resultJson);
     });
+    assertMessageMutationReceipt(intent, result.resource);
     return res.json(result);
   } catch (error) { return fail(res, error); }
 });
 router.post("/work-hub/channels/:channelId/messages/:messageId/reactions", async (req, res) => {
   const actor = session(req); if (!actor) return sendApiError(res, 401, "auth.unauthenticated", "Authentication required");
   try {
-    const { channel } = await resolveChannelAccess(actor, req.params.channelId, "channel.write");
-    const envelope = workHubCommandEnvelopeSchema.parse(req.body); const payload = z.object({ emoji: z.string().trim().min(1).max(16) }).parse(envelope.payload);
-    const result = await executeWorkHubCommand({ userId: actor.userId, source: source(req) }, "reaction.toggle", envelope, async (tx) => {
-      const [message] = await tx.select().from(workHubMessagesTable).where(and(eq(workHubMessagesTable.id, req.params.messageId), eq(workHubMessagesTable.channelId, channel.id))).limit(1);
+    const { channel } = await resolveChannelAccess(actor, uuid.parse(req.params.channelId), "channel.write");
+    const messageId = uuid.parse(req.params.messageId);
+    const envelope = workHubCommandEnvelopeSchema.parse(req.body);
+    const payload = messageReactionPayload.parse(envelope.payload);
+    if (envelope.owner.type !== channel.ownerOrgType || envelope.owner.id !== channel.ownerOrgId) throw new WorkHubAccessError("forbidden");
+    const intent: ReactionIntent = { actorUserId: actor.userId, channelId: channel.id, messageId,
+      emoji: payload.emoji, action: payload.action ?? "toggle", expectedVersion: envelope.expectedVersion };
+    const result = await executeWorkHubCommand({ userId: actor.userId, source: source(req) }, "reaction.toggle", envelope, async tx => {
+      const [message] = await tx.select().from(workHubMessagesTable).where(and(eq(workHubMessagesTable.id, messageId), eq(workHubMessagesTable.channelId, channel.id))).for("update").limit(1);
       if (!message || message.deletedAt) throw new WorkHubAccessError("not_found");
-      const where = and(eq(workHubReactionsTable.messageId, req.params.messageId), eq(workHubReactionsTable.userId, actor.userId), eq(workHubReactionsTable.emoji, payload.emoji));
+      if (intent.expectedVersion !== null && intent.expectedVersion !== message.version) throw new Error("work_hub.version_conflict");
+      const where = and(eq(workHubReactionsTable.messageId, messageId), eq(workHubReactionsTable.userId, actor.userId), eq(workHubReactionsTable.emoji, payload.emoji));
       const [existing] = await tx.select().from(workHubReactionsTable).where(where).limit(1);
-      if (existing) { await tx.delete(workHubReactionsTable).where(eq(workHubReactionsTable.id, existing.id)); return { active: false, emoji: payload.emoji }; }
-      await tx.insert(workHubReactionsTable).values({ messageId: req.params.messageId, userId: actor.userId, emoji: payload.emoji });
-      return { active: true, emoji: payload.emoji, channelId: channel.id };
+      const active = reactionActive(intent.action, !!existing);
+      if (!active && existing) await tx.delete(workHubReactionsTable).where(eq(workHubReactionsTable.id, existing.id));
+      if (active && !existing) await tx.insert(workHubReactionsTable).values({ messageId, userId: actor.userId, emoji: payload.emoji });
+      await appendWorkHubAudit({ actorUserId: actor.userId, owner: envelope.owner, action: "message.reaction_changed", subjectType: "message", subjectId: messageId, source: source(req), operationId: envelope.operationId }, tx);
+      return { ...intent, active };
+    }, async tx => {
+      await tx.select({ id: usersTable.id }).from(usersTable).where(eq(usersTable.id, actor.userId)).for("share");
+      if (actor.activeMembershipId) await tx.select({ id: userOrgMembershipsTable.id }).from(userOrgMembershipsTable).where(eq(userOrgMembershipsTable.id, actor.activeMembershipId)).for("share");
+      await tx.select({ id: workHubChannelsTable.id }).from(workHubChannelsTable).where(eq(workHubChannelsTable.id, channel.id)).for("share");
+      await tx.select({ userId: workHubChannelMembersTable.userId }).from(workHubChannelMembersTable).where(and(eq(workHubChannelMembersTable.channelId, channel.id), eq(workHubChannelMembersTable.userId, actor.userId))).for("share");
+      try { await validateAssistantSession(actor, tx); } catch { throw new WorkHubAccessError("forbidden"); }
+      const current = await resolveChannelAccess(actor, channel.id, "channel.write", tx);
+      if (envelope.owner.type !== current.channel.ownerOrgType || envelope.owner.id !== current.channel.ownerOrgId) throw new WorkHubAccessError("forbidden");
+      const [message] = await tx.select().from(workHubMessagesTable).where(and(eq(workHubMessagesTable.id, messageId), eq(workHubMessagesTable.channelId, channel.id))).for("update").limit(1);
+      if (!message) throw new WorkHubAccessError("not_found");
+      const [prior] = await tx.select().from(workHubClientOperationsTable).where(and(eq(workHubClientOperationsTable.userId, actor.userId), eq(workHubClientOperationsTable.commandKind, "reaction.toggle"), eq(workHubClientOperationsTable.operationId, envelope.operationId))).limit(1);
+      if (prior?.resultJson) assertReactionReceipt(intent, prior.resultJson);
     });
+    assertReactionReceipt(intent, result.resource);
     return res.json(result);
   } catch (error) { return fail(res, error); }
 });

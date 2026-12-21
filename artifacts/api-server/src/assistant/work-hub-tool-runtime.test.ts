@@ -8,6 +8,7 @@ import {
 } from "./work-hub-tool-runtime";
 import { WORK_HUB_TOOL_NAMES } from "./work-hub-tools";
 import { IMPLEMENTATION_A_CAPABILITY_TOOLS } from "./tool-registry";
+import { sanitizeChatGptActionInput, validateChatGptActionInput } from "./chatgpt-write-capabilities";
 
 const command = {
   operationId: "00000000-0000-4000-8000-000000000001",
@@ -15,8 +16,40 @@ const command = {
   context: { kind: "organization" as const, id: 42 },
   expectedVersion: null,
 };
+it("keeps authenticated exact read arguments separate from injected envelope authority", () => {
+  const session={userId:9,role:"partner",partnerId:609,membershipRole:"admin"};
+  const occurrenceId="00000000-0000-4000-8000-000000000002";
+  for(const [name,args,path] of [
+    ["query_work_hub_away_responder",{},"/work-hub/away-responder"],
+    ["query_work_hub_away_channels",{},"/work-hub/away-responder/channels"],
+    ["query_work_hub_meeting_responses",{occurrenceId},`/work-hub/calendar-response/${occurrenceId}/snapshot`],
+    ["query_calendar_reschedule_snapshot",{occurrenceId},`/work-hub/calendar-reschedule/${occurrenceId}/snapshot`],
+  ] as const){
+    const bound=bindWorkHubToolScope(args,session,name);
+    expect(resolveExecutableWorkHubToolRequest(name,bound,false,session)).toMatchObject({method:"GET",path});
+    for(const extra of [{owner:{type:"vendor",id:999}},{context:{kind:"organization",id:999}},{companyId:999}])expect(resolveExecutableWorkHubToolRequest(name,bindWorkHubToolScope({...args,...extra},session,name),false,session)).toHaveProperty("error");
+  }
+  const vendor={userId:9,role:"vendor",vendorId:1107,membershipRole:"admin"};
+  expect(resolveExecutableWorkHubToolRequest("query_ticket_invoice_candidates",bindWorkHubToolScope({},vendor,"query_ticket_invoice_candidates"),false,vendor)).toMatchObject({method:"GET",path:expect.stringContaining("/invoices/ticket-preparation/candidates")});
+  expect(bindWorkHubToolScope({},session,"send_work_hub_message")).toMatchObject({owner:{type:"partner",id:609},context:{kind:"organization",id:609}});
+});
 
 describe("resolveWorkHubToolRequest", () => {
+  it("reads transfer choices only for an exact asset through the canonical authority endpoint", () => {
+    const assetId = "11111111-1111-4111-8111-111111111111";
+    expect(resolveExecutableWorkHubToolRequest("query_asset_transfer_recipients", { assetId }, false)).toEqual({ method: "GET", path: `/implementation-a/assets/${assetId}/transfer-recipients`, body: {} });
+    for (const input of [{}, { assetId: "../other" }, { resourceId: assetId }]) expect(resolveExecutableWorkHubToolRequest("query_asset_transfer_recipients", input, false)).toHaveProperty("error");
+  });
+  it("requires an exact trip for the ETA read adapter", () => {
+    const resourceId = "00000000-0000-4000-8000-000000000009";
+    expect(resolveExecutableWorkHubToolRequest("query_field_trip_eta", { resourceId }, false)).toMatchObject({ method: "GET", path: `/implementation-a/trips/${resourceId}/eta` });
+    expect(resolveExecutableWorkHubToolRequest("query_field_trip_eta", {}, false)).toHaveProperty("error");
+  });
+  it("reads channel participants through the existing authorized endpoint without a mutation", () => {
+    const channelId = "00000000-0000-4000-8000-000000000002";
+    expect(resolveExecutableWorkHubToolRequest("list_work_hub_channel_members", { channelId }, false)).toMatchObject({ method: "GET", path: `/work-hub/channels/${channelId}/members` });
+    expect(resolveWorkHubToolRequest("list_work_hub_channel_members", {})).toHaveProperty("error");
+  });
   it("reads selection candidates without arbitrary scope or private-contact fields", () => {
     expect(resolveExecutableWorkHubToolRequest("query_ticket_assignment_candidates", { vendorId: 12, name: "Bob", limit: 10, includePrivate: true }, false)).toMatchObject({ method: "GET", path: "/implementation-a/workforce/ticket-assignment-candidates?vendorId=12&name=Bob&limit=10" });
   });
@@ -391,6 +424,13 @@ describe("resolveWorkHubToolRequest", () => {
     })).toMatchObject({ body: { accept: true } });
   });
 
+  it("sends the canonical meeting cancellation action rather than an ignored status", () => {
+    const occurrenceId = "7be22c7d-4638-4144-bb18-0d2a66996a43";
+    expect(resolveWorkHubToolRequest("manage_work_hub_meeting", {
+      ...command, action: "cancel", occurrenceId, payload: {},
+    })).toMatchObject({ method: "PATCH", path: `/work-hub/meetings/${occurrenceId}`, body: { payload: { action: "cancel" } } });
+  });
+
   it("preserves task update fields while translating complete and cancel statuses", () => {
     const taskId = "7be22c7d-4638-4144-bb18-0d2a66996a43";
     const description = JSON.stringify({ version: 4, steps: [{ id: "gate_coverage", state: "waiting" }] });
@@ -404,6 +444,35 @@ describe("resolveWorkHubToolRequest", () => {
     expect(resolveWorkHubToolRequest("manage_work_hub_task", {
       ...command, action: "cancel", taskId, payload: {},
     })).toMatchObject({ body: { payload: { status: "cancelled" } } });
+  });
+
+  it("preserves status-free task changes through prepared action validation and trusted execution", () => {
+    const taskId = "7be22c7d-4638-4144-bb18-0d2a66996a43";
+    for (const payload of [
+      { title: "Review the saved report", description: "Recorded work only" },
+      { dueAt: "2026-10-10T15:00:00.000Z", assigneeUserId: 17, priority: "high" },
+    ]) {
+      const prepared = sanitizeChatGptActionInput("manage_work_hub_task", {
+        action: "update", taskId, expectedVersion: 4, payload,
+      });
+      validateChatGptActionInput("manage_work_hub_task", prepared);
+      const bound = { ...prepared, ...command, expectedVersion: 4 };
+      expect(resolveExecutableWorkHubToolRequest("manage_work_hub_task", bound, false))
+        .toMatchObject({ requiresConfirmation: true });
+      expect(resolveExecutableWorkHubToolRequest("manage_work_hub_task", bound, true))
+        .toEqual({ method: "PATCH", path: `/work-hub/tasks/${taskId}`, body: {
+          ...command, payloadVersion: 1, expectedVersion: 4, payload,
+        } });
+    }
+    expect(resolveExecutableWorkHubToolRequest("manage_work_hub_task", {
+      ...command, action: "update", taskId, payload: { status: "invented" },
+    }, true)).toHaveProperty("error");
+    for (const [action, status] of [["complete", "completed"], ["cancel", "cancelled"]]) {
+      expect(resolveExecutableWorkHubToolRequest("manage_work_hub_task", {
+        ...command, action, taskId, expectedVersion: 4,
+        payload: { status: "open", title: "Ignored override" },
+      }, true)).toMatchObject({ body: { expectedVersion: 4, payload: { status } } });
+    }
   });
 
   it("uses a server-issued watch token when saving replay progress", () => {
@@ -470,8 +539,8 @@ describe("resolveWorkHubToolRequest", () => {
       action: "release_host_mute", occurrenceId: "meeting-1", targetUserId: 42,
     })).toMatchObject({ method: "DELETE", path: "/work-hub/meetings/meeting-1/participants/42/host-mute" });
     expect(resolveWorkHubToolRequest("moderate_work_hub_meeting", {
-      action: "request_to_speak", occurrenceId: "meeting-1",
-    })).toMatchObject({ method: "POST", path: "/work-hub/meetings/meeting-1/request-to-speak" });
+      action: "request_to_speak", occurrenceId: "11111111-1111-4111-8111-111111111111", operationId: "22222222-2222-4222-8222-222222222222",
+    })).toMatchObject({ method: "POST", path: "/work-hub/meetings/11111111-1111-4111-8111-111111111111/request-to-speak", body: { operationId: "22222222-2222-4222-8222-222222222222" } });
     expect(resolveWorkHubToolRequest("moderate_work_hub_meeting", {
       action: "check_in", occurrenceId: "meeting-1", targetUserId: 42,
     })).toMatchObject({ method: "POST", path: "/work-hub/meetings/meeting-1/participants/42/check-in" });
@@ -593,4 +662,109 @@ it("forwards ACH payment evidence only through confirmed payment records", () =>
  const input = { ticketId: 12, paymentMethod: "ach", paymentReference: "SYNTHETIC-ACH", paymentReceiptUrl: "private/authorized-receipt.png", note: "Already paid" };
  expect(resolveExecutableWorkHubToolRequest("record_ticket_payment", input, false)).toMatchObject({ requiresConfirmation: true });
  expect(resolveExecutableWorkHubToolRequest("record_ticket_payment", input, true)).toMatchObject({ method: "POST", path: "/tickets/12/disperse-funds", body: { paymentMethod: input.paymentMethod, paymentReference: input.paymentReference, note: input.note, paymentReceiptUrl: input.paymentReceiptUrl } });
+});
+
+it('maps exact Inventory hold release to the separate scoped endpoint without custody or physical-repair fields',()=>{const input={owner:{type:'vendor',id:7},assetId:'11111111-1111-4111-8111-111111111111',action:'release_hold',operationId:'22222222-2222-4222-8222-222222222222',expectedVersion:4,payload:{holdId:'33333333-3333-4333-8333-333333333333',reason:'Administrative release'}};expect(resolveExecutableWorkHubToolRequest('confirm_asset_custody_action',input,true)).toEqual({method:'POST',path:'/implementation-a/assets/'+input.assetId+'/holds/'+input.payload.holdId+'/release',body:{operationId:input.operationId,expectedVersion:4,reason:'Administrative release'}});expect(resolveExecutableWorkHubToolRequest('confirm_asset_custody_action',{...input,payload:{reason:'Missing exact hold'}},true)).toHaveProperty('error');});
+
+it("reads current scheduling slots/windows/version through exact scoped canonical GET without write authority", () => {
+  const meetingTypeId = "11111111-1111-4111-8111-111111111111";
+  expect(
+    resolveExecutableWorkHubToolRequest(
+      "get_work_hub_scheduling_availability",
+      { meetingTypeId, owner: { type: "vendor", id: 999 } },
+      false,
+    ),
+  ).toEqual({
+    method: "GET",
+    path: "/work-hub/scheduling/types/" + meetingTypeId + "/availability",
+    body: {},
+  });
+  for (const bad of [undefined, "../foreign", 123])
+    expect(
+      resolveWorkHubToolRequest("get_work_hub_scheduling_availability", {
+        meetingTypeId: bad,
+      }),
+    ).toHaveProperty("error");
+  const projection = {
+    windows: [],
+    slots: ["2026-10-08T12:00:00Z"],
+    version: 7,
+  };
+  expect(
+    describeWorkHubToolResult(
+      "get_work_hub_scheduling_availability",
+      { meetingTypeId },
+      projection,
+    ),
+  ).toEqual(projection);
+  expect(
+    describeWorkHubToolResult(
+      "get_work_hub_scheduling_availability",
+      { meetingTypeId },
+      { ok: false, error: "Forbidden" },
+    ),
+  ).toEqual({ ok: false, error: "Forbidden" });
+});
+it("meeting search validates query before HTTP and respects denial rather than returning raw catchup", () => {
+  const occurrenceId = "11111111-1111-4111-8111-111111111111";
+  expect(
+    resolveExecutableWorkHubToolRequest(
+      "search_work_hub_meeting",
+      { occurrenceId, query: "pump" },
+      false,
+    ),
+  ).toMatchObject({
+    method: "GET",
+    path: "/work-hub/meetings/" + occurrenceId + "/catch-up",
+  });
+  for (const query of [undefined, "", " ", "x".repeat(501)])
+    expect(
+      resolveWorkHubToolRequest("search_work_hub_meeting", {
+        occurrenceId,
+        query,
+      }),
+    ).toHaveProperty("error");
+  expect(
+    describeWorkHubToolResult(
+      "search_work_hub_meeting",
+      { occurrenceId, query: "pump" },
+      { ok: false, error: "Current participant denied" },
+    ),
+  ).toEqual({ ok: false, error: "Current participant denied" });
+  expect(
+    describeWorkHubToolResult(
+      "search_work_hub_meeting",
+      { occurrenceId, query: "pump" },
+      {
+        occurrence: { id: occurrenceId },
+        chat: [],
+        transcript: [],
+        recap: "unrelated private summary",
+      },
+    ),
+  ).toMatchObject({ ok: true, matches: [], matchCount: 0 });
+});
+it("routes requester continuation only through trusted authorization and the saved claim revision", () => {
+ const assetId="11111111-1111-4111-8111-111111111111",claimId="22222222-2222-4222-8222-222222222222";
+ for(const [action,endpoint] of [["respond_identifier_claim","respond"],["withdraw_identifier_claim","withdraw"]]) {
+  const input={...command,assetId,action,expectedVersion:4,payload:{claimId,reason:"Actual user explanation"}};
+  expect(resolveExecutableWorkHubToolRequest("confirm_asset_custody_action",input,false)).toHaveProperty("error");
+  expect(resolveExecutableWorkHubToolRequest("confirm_asset_custody_action",input,true)).toEqual({method:"POST",path:`/implementation-a/assets/${assetId}/identifier-claims/${claimId}/${endpoint}`,body:{operationId:command.operationId,expectedVersion:4,reason:"Actual user explanation",confirmed:true}});
+  expect(resolveExecutableWorkHubToolRequest("prepare_asset_custody_action",input,false)).toMatchObject({method:"GET",path:`/implementation-a/assets/${assetId}/identifier-claims`});
+  expect(resolveExecutableWorkHubToolRequest("confirm_asset_custody_action",{...input,payload:{...input.payload,photos:["invented"]}},true)).toHaveProperty("error");
+ }
+});
+
+it("lets canonical saved parent ancestry determine the reply root", () => {
+  const result = resolveWorkHubToolRequest("send_work_hub_message", { ...command, channelId: "channel", body: "Nested reply", replyToId: "reply-B" });
+  expect(result).toMatchObject({ method: "POST", path: "/work-hub/channels/channel/messages", body: { payload: { parentMessageId: "reply-B" } } });
+  if (!result || !("body" in result)) throw new Error("Expected canonical message request");
+  expect(result.body).toHaveProperty("payload.parentMessageId", "reply-B");
+  expect(result.body).not.toHaveProperty("payload.rootMessageId");
+});
+
+it("routes only exact reviewed existing shift claim-window updates", () => {
+  const input = { ...command, action: "update", shiftId: "22222222-2222-4222-8222-222222222222", expectedVersion: 2, payload: { open: true } };
+  expect(resolveExecutableWorkHubToolRequest("manage_work_hub_shift", input, true)).toMatchObject({ method: "PATCH", path: `/work-hub/shifts/${input.shiftId}`, body: { operationId: command.operationId, expectedVersion: 2, payload: { action: "update", open: true } } });
+  for (const change of [{action:"cancel"}, {action:"reschedule"}, {expectedVersion:null}, {payload:{open:"true"}}, {payload:{open:true,title:"unreviewed"}}]) expect(resolveExecutableWorkHubToolRequest("manage_work_hub_shift", {...input,...change}, true)).toHaveProperty("error");
 });

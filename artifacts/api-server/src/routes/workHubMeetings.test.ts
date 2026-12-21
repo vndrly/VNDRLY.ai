@@ -11,6 +11,7 @@ const mocks = vi.hoisted(() => ({
   executed: [] as SQL[],
   mutations: [] as Array<{ type: string; value?: unknown }>,
   audit: vi.fn(),
+  validate: vi.fn(),
   getObject: vi.fn(),
   nativeAvailable: vi.fn(),
   nativeTranscribe: vi.fn(),
@@ -22,6 +23,7 @@ const mocks = vi.hoisted(() => ({
   failCommit: false,
   authorizationAccepted: true,
 }));
+vi.mock("../assistant/chatgpt-grant-store", () => ({ validateAssistantSession: (...args: unknown[]) => mocks.validate(...args) }));
 vi.mock("../lib/session", () => ({ getSessionFromRequest: () => mocks.session }));
 vi.mock("../work-hub/audit", () => ({ appendWorkHubAudit: mocks.audit }));
 vi.mock("../lib/objectStore", () => ({ getObjectStore: () => ({ getObject: mocks.getObject }) }));
@@ -78,6 +80,7 @@ function app(legacy = false) {
   return app;
 }
 beforeEach(() => {
+  mocks.validate.mockReset().mockImplementation(async (session) => session);
   mocks.session = { userId: 1, vendorId: 22, partnerId: null, role: "vendor" };
   mocks.results = []; mocks.predicates = []; mocks.executed = []; mocks.mutations = []; mocks.failCommit = false; mocks.authorizationAccepted = true;
   mocks.audit.mockReset(); mocks.getObject.mockReset();
@@ -382,6 +385,7 @@ describe("cross-device meeting moderation routes", () => {
 
   it("routes a muted attendee request to the present host and co-host", async () => {
     mocks.session = { userId: 2, vendorId: 22, partnerId: null, role: "vendor" };
+    Object.assign(mocks.session!, { sv: 1, activeMembershipId: 10 });
     const now = Date.now();
     mocks.results.push(
       [{ id: meetingId, meetingId, status: "live", recordingState: "active", askvInvitedAt: null, runtime: { presence: { 1: { seenAt: now, joinedAt: now, speaking: false }, 2: { seenAt: now, joinedAt: now, speaking: false }, 3: { seenAt: now, joinedAt: now, speaking: false } } } }],
@@ -389,10 +393,11 @@ describe("cross-device meeting moderation routes", () => {
       [{ ...host }, { ...guest, hostMutedAt: new Date(), hostMutedById: 1, hostMuteGeneration: 1 }, { ...guest, id: "cohost", userId: 3, role: "co_host" }],
       [],
     );
-    mocks.returnInserted = true;
-    const response = await request(app()).post(`/meetings/${meetingId}/request-to-speak`).send({});
+    mocks.results.push([], [], [{ id: messageId, requestedAt: new Date("2026-10-07T10:00:00Z") }], []);
+    const response = await request(app()).post(`/meetings/${meetingId}/request-to-speak`).send({ operationId: messageId });
     expect(response.status).toBe(200);
-    expect(response.body).toMatchObject({ authorityUserIds: [1, 3], fallbackAdminUserIds: [] });
+    expect(response.body).toMatchObject({ operationId: messageId, occurrenceId: meetingId, actorUserId: 2, requestId: messageId, microphoneOpened: false, consentAccepted: false });
+    expect(mocks.audit).toHaveBeenCalledWith(expect.objectContaining({ action: "meeting.speak_requested", metadata: { authorityUserIds: [1, 3], fallbackAdminUserIds: [] } }), expect.anything());
   });
 });
 
@@ -583,4 +588,22 @@ describe("meeting lifecycle HTTP boundaries", () => {
     expect(visibility?.sql).toContain('"recipient_user_id" is null');
     expect(visibility?.params).toEqual([meetingId, 1, 1]);
   });
+});
+
+it("rechecks current session before meeting-message first write and exact readback", async () => {
+ mocks.validate.mockRejectedValue(Error("revoked"));
+ seed();
+ expect((await request(app()).post(`/meetings/${meetingId}/chat`).send({id:messageId,body:"synthetic"})).status).toBe(403);
+ expect(mocks.mutations).toEqual([]);
+ seed();
+ expect((await request(app()).get(`/meetings/${meetingId}/chat/operations/${messageId}`)).status).toBe(403);
+ expect(mocks.mutations).toEqual([]);
+});
+it("exact readback returns only own typed saved message and rejects removed recipients", async () => {
+ seed();mocks.results.push([{id:messageId,occurrenceId:meetingId,userId:1,body:"synthetic",recipientUserId:2,createdAt:new Date("2026-10-07T10:00:00Z"),messageType:"typed"}]);
+ const reply=await request(app()).get(`/meetings/${meetingId}/chat/operations/${messageId}`);
+ expect(reply.status).toBe(200);expect(reply.body).toEqual({receipt:{id:messageId,occurrenceId:meetingId,userId:1,body:"synthetic",recipientUserId:2,createdAt:"2026-10-07T10:00:00.000Z",messageType:"typed",status:"saved",consentAccepted:false,deviceCaptureStarted:false}});
+ expect(mocks.mutations).toEqual([]);
+ seed({guestRemoved:true});mocks.results.push([{id:messageId,occurrenceId:meetingId,userId:1,body:"synthetic",recipientUserId:2,createdAt:new Date(),messageType:"typed"}]);
+ expect((await request(app()).get(`/meetings/${meetingId}/chat/operations/${messageId}`)).status).toBe(403);
 });

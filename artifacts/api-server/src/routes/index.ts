@@ -1,3 +1,10 @@
+import workHubAvailabilityRouter from "./workHubAvailability";
+import fleetRouter from "./fleet";
+import { organizationSubscriptionRouter } from "./organizationSubscription";
+import ticketInvoicePreparationRouter from "./ticketInvoicePreparation";
+import calendarRescheduleRouter from "./calendarReschedule";
+import calendarResponseRouter from "./calendarResponse";
+import operationsDisplayViewRouter from "./operationsDisplayView";
 import { Router, type IRouter } from "express";
 import healthRouter from "./health";
 import marketTickerRouter from './marketTicker';
@@ -82,6 +89,7 @@ import implementationAHealthRouter from "./implementationAHealth";
 import camerasRouter from "./cameras";
 
 const router: IRouter = Router();
+router.use("/organization-subscription", organizationSubscriptionRouter);
 
 router.use(authRouter);
 router.use(marketTickerRouter);
@@ -157,6 +165,7 @@ router.use(workHubFileLibraryRouter);
 router.use(workHubFinanceRouter);
 router.use(workHubCallsRouter);
 router.use(workHubSchedulingRouter);
+router.use(workHubAvailabilityRouter);
 router.use(workHubTransfersRouter);
 router.use(workHubCollaborationRouter);
 router.use(workHubChannelsRouter);
@@ -173,9 +182,14 @@ router.use(implementationAInvitationsRouter);
 router.use(implementationAWorkforceRouter);
 router.use(implementationAAssetsRouter);
 router.use(implementationATripsRouter);
+router.use(fleetRouter);
+router.use(ticketInvoicePreparationRouter);
+router.use(calendarRescheduleRouter);
+router.use(calendarResponseRouter);
 router.use(implementationASafetyRouter);
 router.use(implementationASubscriptionsRouter);
 router.use(implementationADisplaysRouter);
+router.use(operationsDisplayViewRouter);
 router.use(implementationAHealthRouter);
 router.use(camerasRouter);
 

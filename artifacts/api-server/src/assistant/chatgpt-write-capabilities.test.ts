@@ -69,7 +69,8 @@ describe("ChatGPT onboarding changes", () => {
     const ticketTools = chatGptActionTools(worker, ["tickets:write"]).map(tool => tool.name);
     expect(ticketTools).toContain("set_ticket_lifecycle");
     expect(ticketTools).toContain("post_ticket_comment");
-    expect(ticketTools).not.toContain("schedule_ticket_crew");
+    expect(ticketTools).toContain("schedule_ticket_crew");
+    expect(chatGptActionTools(worker, ["tickets:write"]).find(tool => tool.name === "schedule_ticket_crew")?.description).toContain("exact ticket's foreman or acting foreman");
     expect(ticketTools).not.toContain("mark_notifications_read");
     expect(chatGptActionTools(worker, ["operations:write"]).map(tool => tool.name)).toEqual(["mark_notifications_read"]);
     expect(chatGptActionTools(worker, ["tickets:read", "operations:read"])).toEqual([]);
@@ -132,4 +133,12 @@ describe("initial safety report preparation", () => {
     expect(sanitizeChatGptActionInput(name, input).payload).toEqual({ title: "Synthetic observation", eventType: "observation", siteLocationId: 1 });
     expect(chatGptActionResult(name, { success: true, data: { id: 4, status: "submitted", description: "private", reportedByUserId: 8 } })).toEqual({ ok: true, id: 4, status: "submitted" });
   });
+});
+it("validates exact text-only requester claim continuation before preparation",()=>{
+ for(const action of ["respond_identifier_claim","withdraw_identifier_claim"]){
+  const input={action,assetId:"11111111-1111-4111-8111-111111111111",expectedVersion:2,payload:{claimId:"22222222-2222-4222-8222-222222222222",reason:"Actual explanation"}};
+  expect(()=>validateChatGptActionInput("confirm_asset_custody_action",input)).not.toThrow();
+  for(const payload of [{...input.payload,photos:["invented"]},{reason:"Actual explanation"},{...input.payload,reason:" "},{...input.payload,holderUserId:99}])expect(()=>validateChatGptActionInput("confirm_asset_custody_action",{...input,payload})).toThrow();
+  expect(()=>validateChatGptActionInput("confirm_asset_custody_action",{...input,expectedVersion:undefined})).toThrow();
+ }
 });

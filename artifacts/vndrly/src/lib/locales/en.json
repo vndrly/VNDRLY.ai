@@ -70,25 +70,75 @@
   "workHubExports": {
     "title": "Export your authorized records",
     "description": "Create a complete private export from your current company context. Choose when access to the finished download expires.",
-    "dataset": "Export dataset", "format": "Export format", "expiry": "Export expiry",
-    "tasks": "Tasks", "calendar": "Calendar", "channels": "Channel directory",
-    "create": "Create export", "download": "Download export", "accessChanged": "Your access changed. Create a new export after access is restored.",
+    "dataset": "Export dataset",
+    "format": "Export format",
+    "expiry": "Export expiry",
+    "tasks": "Tasks",
+    "calendar": "Calendar",
+    "channels": "Channel directory",
+    "create": "Create export",
+    "download": "Download export",
+    "accessChanged": "Your access changed. Create a new export after access is restored.",
     "failedHelp": "The export could not be completed. Create a new export or narrow its scope.",
     "expiredHelp": "This export is no longer available. Create a new export if you still need it.",
-    "status": { "pending": "Queued", "running": "Preparing", "completed": "Ready", "failed": "Failed", "expired": "Expired" }
+    "status": {
+      "pending": "Queued",
+      "running": "Preparing",
+      "completed": "Ready",
+      "failed": "Failed",
+      "expired": "Expired"
+    }
   },
   "gateReport": {
     "title": "Gate Log Report",
-    "from": "From", "to": "Through", "partner": "Partner", "site": "Site", "company": "Company", "purpose": "Purpose", "category": "Activity category",
-    "allAccessiblePartners": "All accessible partners", "allSites": "All accessible sites", "all": "All",
-    "routine_vendor_work": "Routine vendor work", "unclassified": "Visitor role unrecorded", "visitor": "Visitor", "partner_admin": "Partner admin (recorded only)", "vendor_admin": "Vendor admin (recorded only)",
-    "run": "Run report", "print": "Print complete report", "loading": "Preparing complete report...", "error": "Report could not be loaded", "rangeError": "Choose a date range of at most 31 days",
-    "snapshot": "Snapshot", "open": "No checkout recorded", "entries": "Entries", "visitorEntries": "Visitor entries", "employeeCheckins": "Employee check-ins", "currentOnsiteEntries": "On-site entries at snapshot",
-    "uniqueRecordedIdentities": "Unique recorded identities", "unidentifiedEntries": "Unidentified entries", "incompleteEntries": "Incomplete entries", "pendingAdmissionEntries": "Awaiting admission",
+    "from": "From",
+    "to": "Through",
+    "partner": "Partner",
+    "site": "Site",
+    "company": "Company",
+    "purpose": "Purpose",
+    "category": "Activity category",
+    "allAccessiblePartners": "All accessible partners",
+    "allSites": "All accessible sites",
+    "all": "All",
+    "routine_vendor_work": "Routine vendor work",
+    "unclassified": "Visitor role unrecorded",
+    "visitor": "Visitor",
+    "partner_admin": "Partner admin (recorded only)",
+    "vendor_admin": "Vendor admin (recorded only)",
+    "run": "Run report",
+    "print": "Print complete report",
+    "loading": "Preparing complete report...",
+    "error": "Report could not be loaded",
+    "rangeError": "Choose a date range of at most 31 days",
+    "snapshot": "Snapshot",
+    "open": "No checkout recorded",
+    "entries": "Entries",
+    "visitorEntries": "Visitor entries",
+    "employeeCheckins": "Employee check-ins",
+    "currentOnsiteEntries": "On-site entries at snapshot",
+    "uniqueRecordedIdentities": "Unique recorded identities",
+    "unidentifiedEntries": "Unidentified entries",
+    "incompleteEntries": "Incomplete entries",
+    "pendingAdmissionEntries": "Awaiting admission",
     "coverage": "Totals cover every matching entry overlapping the selected dates. On-site counts are entries, not people. Identities use employee IDs and guest sessions; one person may have multiple sessions. Categories reflect explicit staff entries only; historical unclassified visits remain separate. Security screening is not recorded. Roles are never inferred from purpose text.",
     "saveCategory": "Save activity category",
-    "record": "Record", "name": "Name", "entered": "Entered", "exited": "Exited", "quality": "Record quality", "employee_checkin": "Employee check-in", "unknown": "Unrecorded", "complete": "Complete", "empty": "No matching recorded entries", "previous": "Previous page", "next": "Next page",
-    "identity_unrecorded": "Identity unrecorded", "name_unrecorded": "Name unrecorded", "category_unrecorded": "Role unrecorded", "purpose_unrecorded": "Purpose unrecorded", "invalid_time_order": "Invalid time order"
+    "record": "Record",
+    "name": "Name",
+    "entered": "Entered",
+    "exited": "Exited",
+    "quality": "Record quality",
+    "employee_checkin": "Employee check-in",
+    "unknown": "Unrecorded",
+    "complete": "Complete",
+    "empty": "No matching recorded entries",
+    "previous": "Previous page",
+    "next": "Next page",
+    "identity_unrecorded": "Identity unrecorded",
+    "name_unrecorded": "Name unrecorded",
+    "category_unrecorded": "Role unrecorded",
+    "purpose_unrecorded": "Purpose unrecorded",
+    "invalid_time_order": "Invalid time order"
   },
   "payrollDraft": {
     "title": "Payroll",
@@ -272,6 +322,7 @@
     "goToDashboard": "Go to VNDRLY.ai now"
   },
   "onboardingProgress": {
+    "legalConsent": "Privacy & Messaging",
     "bannerTitle": "Finish setting up your account",
     "bannerHint": "Explore the platform while you gather info — click any step below or Resume to continue onboarding anytime.",
     "onboardingLabel": "onboarding",
@@ -1674,6 +1725,7 @@
       "workflow_nudge": "Workflow nudge",
       "ticket_flagged": "Ticket flagged",
       "crew_added": "Added to crew",
+      "fleet_run_event": "Fleet run update",
       "schedule_changed": "Schedule changed",
       "crew_removed": "Removed from crew",
       "crew_punch_in": "Crew punch in",
@@ -4024,8 +4076,7 @@
       "already_member": "That user is already on the Majik team."
     },
     "safety": {
-      "site_inactive": "This site is inactive due to a safety stop-work event."
-,
+      "site_inactive": "This site is inactive due to a safety stop-work event.",
       "unauthenticated": "Sign in to use safety response.",
       "invalid_request": "The safety request is invalid.",
       "response_not_found": "The safety response was not found.",
@@ -4684,15 +4735,29 @@
       "compliance_incomplete": "Compliance information is incomplete. Finish the required fields.",
       "empty_catalog": "Add at least one work type before publishing your catalog.",
       "publish_failed": "We couldn't publish your catalog. Please try again."
-    }
-,
+    },
+    "fleet": {
+      "evidence_required": "Required Fleet evidence is missing. Review the run packet and attach the actual records.",
+      "invalid_request": "The Fleet request is invalid. Review the fields and try again.",
+      "internal_error": "The Fleet request could not be completed. Please try again."
+    },
     "asset": {
       "invalid_request": "The asset request is invalid.",
       "internal_error": "The asset request could not be completed."
     },
+    "display_view": {
+      "unavailable": "This display view is unavailable. Check your current account, assigned site, and display connection."
+    },
+    "billing": {
+      "current_account_required": "Sign in as your current company administrator to manage the subscription.",
+      "invalid_arguments": "Review the subscription request details and try again.",
+      "outcome_unverified": "The subscription result could not be verified. Retain and retry the same request."
+    },
     "operations_display": {
       "invalid_request": "The operations display request is invalid.",
-      "trusted_companion_required": "A trusted companion device is required."
+      "trusted_companion_required": "A trusted companion device is required.",
+      "current_account_required": "Sign in to your current company account to use this display.",
+      "operation_not_found": "The saved display operation was not found."
     },
     "operations_health": {
       "unauthenticated": "Sign in to view operations health.",
@@ -5078,75 +5143,98 @@
     "addFile": "Add File",
     "takePhoto": "Take photo",
     "send": "Send",
-    "meetingTools": "Meeting Tools"
-    ,"presentCount": "{{count}} present"
-    ,"live": "Live"
-    ,"transcribingMic": "Transcribing your microphone"
-    ,"transcriptionPaused": "Transcription paused"
-    ,"host": "Host"
-    ,"privateMessage": "Private Message"
-    ,"elapsed": "Elapsed"
-    ,"target": "Target"
-    ,"overtime": "Overtime"
-    ,"choosePrivate": "Choose someone to message privately"
-    ,"close": "Close"
-    ,"speakingState": "Speaking"
-    ,"present": "Present"
-    ,"notConnected": "Not connected"
-    ,"latestAnswer": "V's latest answer"
-    ,"privateWith": "Private with {{name}}"
-    ,"savedTranscript": "Saved in the transcript"
-    ,"attendee": "attendee"
-    ,"liveTranscript": "Live transcript"
-    ,"scrollFullMeeting": "Scroll for full meeting"
-    ,"jumpLatest": "Jump to latest"
-    ,"noMatches": "No matching entries."
-    ,"emptyPrivate": "Your private conversation starts here."
-    ,"emptyTimeline": "Spoken words, typed messages, and shared files appear here."
-    ,"sendHint": "Enter to send · Shift+Enter for a new line"
-    ,"tryAgain": "Please try again."
-    ,"sendFailed": "Message was not sent. Your draft is still here."
-    ,"fileAddFailed": "File could not be added. Please try again."
-    ,"fileAddUnable": "Unable to add file."
-    ,"fileRemoved": "File removed by host"
-    ,"captureUnavailable": "Transcription is unavailable. Your microphone is not being transcribed."
-    ,"retryTranscription": "Retry transcription"
-    ,"playAudio": "Play meeting audio"
-    ,"privateLabel": "Private · {{name}}"
-    ,"typed": "Typed"
-    ,"privatePrefix": "Private · "
-    ,"anAttendee": "An attendee"
-    ,"typing": "is typing a message…"
-    ,"addingFile": "is adding a file…"
-    ,"privateTo": "Private message to {{name}}"
-    ,"backMeeting": "Back to meeting"
-    ,"messageMeeting": "Message the meeting"
-    ,"privatePlaceholder": "Private message to {{name}}…"
-    ,"messagePlaceholder": "Message the meeting…"
-    ,"summaryEmpty": "The saved meeting summary will appear here when available."
-    ,"agendaEmpty": "No agenda was added."
-    ,"itemsEmpty": "No items have been published yet."
-    ,"searchMeeting": "Search meeting"
-    ,"searchPlaceholder": "Search text, names, or filenames"
-    ,"filterSpeaker": "Filter by speaker"
-    ,"everyone": "Everyone"
-    ,"clearSearch": "Clear search"
-    ,"searchPrivacy": "Results appear in the timeline. Private results are visible only to their two participants."
-    ,"removedByHost": "Removed by host"
-    ,"left": "Left"
-    ,"neverJoined": "Never joined"
-    ,"connected": "Connected"
-    ,"removeConfirm": "Remove {{name}} from this meeting? Their contributions remain in the record."
-    ,"removeMeeting": "Remove from meeting"
-    ,"mutedByHost": "Muted by host"
-    ,"hostMute": "Mute attendee"
-    ,"releaseHostMute": "Allow to speak"
-    ,"requestToSpeak": "Request to speak"
-    ,"speakRequested": "Request sent"
-    ,"endConfirm": "End this meeting for everyone? Saved transcript entries will remain available."
-    ,"endEveryone": "End meeting for everyone"
-    ,"tools": {"summary":"Summary"}
-    ,"webAudio": {"region":"Meeting audio controls","description":"VNDRLY internal audio · invited participants only","active":"Recording and transcription are active.","off":"Recording and transcription are off.","joining":"Joining…","join":"Join audio","unmute":"Unmute","mute":"Mute","lowerHand":"Lower hand","raiseHand":"Raise hand","resume":"Resume audio","withdraw":"Withdraw recording consent","consent":"Consent to recording","stop":"Stop recording","start":"Start recording","leave":"Leave","operationFailed":"Audio operation failed. Please retry.","playbackBlocked":"Audio playback was blocked. Use Resume audio.","connectionFailed":"Audio connection failed. Rejoin the call; restrictive networks require the VNDRLY relay.","browserRequired":"Use a current browser over HTTPS for internal audio."}
+    "meetingTools": "Meeting Tools",
+    "presentCount": "{{count}} present",
+    "live": "Live",
+    "transcribingMic": "Transcribing your microphone",
+    "transcriptionPaused": "Transcription paused",
+    "host": "Host",
+    "privateMessage": "Private Message",
+    "elapsed": "Elapsed",
+    "target": "Target",
+    "overtime": "Overtime",
+    "choosePrivate": "Choose someone to message privately",
+    "close": "Close",
+    "speakingState": "Speaking",
+    "present": "Present",
+    "notConnected": "Not connected",
+    "latestAnswer": "V's latest answer",
+    "privateWith": "Private with {{name}}",
+    "savedTranscript": "Saved in the transcript",
+    "attendee": "attendee",
+    "liveTranscript": "Live transcript",
+    "scrollFullMeeting": "Scroll for full meeting",
+    "jumpLatest": "Jump to latest",
+    "noMatches": "No matching entries.",
+    "emptyPrivate": "Your private conversation starts here.",
+    "emptyTimeline": "Spoken words, typed messages, and shared files appear here.",
+    "sendHint": "Enter to send · Shift+Enter for a new line",
+    "tryAgain": "Please try again.",
+    "sendFailed": "Message was not sent. Your draft is still here.",
+    "fileAddFailed": "File could not be added. Please try again.",
+    "fileAddUnable": "Unable to add file.",
+    "fileRemoved": "File removed by host",
+    "captureUnavailable": "Transcription is unavailable. Your microphone is not being transcribed.",
+    "retryTranscription": "Retry transcription",
+    "playAudio": "Play meeting audio",
+    "privateLabel": "Private · {{name}}",
+    "typed": "Typed",
+    "privatePrefix": "Private · ",
+    "anAttendee": "An attendee",
+    "typing": "is typing a message…",
+    "addingFile": "is adding a file…",
+    "privateTo": "Private message to {{name}}",
+    "backMeeting": "Back to meeting",
+    "messageMeeting": "Message the meeting",
+    "privatePlaceholder": "Private message to {{name}}…",
+    "messagePlaceholder": "Message the meeting…",
+    "summaryEmpty": "The saved meeting summary will appear here when available.",
+    "agendaEmpty": "No agenda was added.",
+    "itemsEmpty": "No items have been published yet.",
+    "searchMeeting": "Search meeting",
+    "searchPlaceholder": "Search text, names, or filenames",
+    "filterSpeaker": "Filter by speaker",
+    "everyone": "Everyone",
+    "clearSearch": "Clear search",
+    "searchPrivacy": "Results appear in the timeline. Private results are visible only to their two participants.",
+    "removedByHost": "Removed by host",
+    "left": "Left",
+    "neverJoined": "Never joined",
+    "connected": "Connected",
+    "removeConfirm": "Remove {{name}} from this meeting? Their contributions remain in the record.",
+    "removeMeeting": "Remove from meeting",
+    "mutedByHost": "Muted by host",
+    "hostMute": "Mute attendee",
+    "releaseHostMute": "Allow to speak",
+    "requestToSpeak": "Request to speak",
+    "speakRequested": "Request sent",
+    "endConfirm": "End this meeting for everyone? Saved transcript entries will remain available.",
+    "endEveryone": "End meeting for everyone",
+    "tools": {
+      "summary": "Summary"
+    },
+    "webAudio": {
+      "region": "Meeting audio controls",
+      "description": "VNDRLY internal audio · invited participants only",
+      "active": "Recording and transcription are active.",
+      "off": "Recording and transcription are off.",
+      "joining": "Joining…",
+      "join": "Join audio",
+      "unmute": "Unmute",
+      "mute": "Mute",
+      "lowerHand": "Lower hand",
+      "raiseHand": "Raise hand",
+      "resume": "Resume audio",
+      "withdraw": "Withdraw recording consent",
+      "consent": "Consent to recording",
+      "stop": "Stop recording",
+      "start": "Start recording",
+      "leave": "Leave",
+      "operationFailed": "Audio operation failed. Please retry.",
+      "playbackBlocked": "Audio playback was blocked. Use Resume audio.",
+      "connectionFailed": "Audio connection failed. Rejoin the call; restrictive networks require the VNDRLY relay.",
+      "browserRequired": "Use a current browser over HTTPS for internal audio."
+    }
   },
   "meetingReplay": {
     "unavailable": "Meeting replay is unavailable.",
@@ -5351,6 +5439,8 @@
     "offline": "Connection unavailable. Previously loaded records may be outdated. Refresh after reconnecting; shift transfers cannot be queued offline.",
     "loading": "Loading…",
     "failed": "Unable to complete Change Over.",
+    "readTimeout": "The Gate read timed out. Refresh to retrieve the saved state.",
+    "writeUnconfirmed": "The Gate result is unconfirmed. Check the saved station state before retrying; the change may have completed.",
     "noSites": "No assigned Gate sites are available.",
     "search": "Search Shift Notes",
     "range": "History range",
@@ -5411,5 +5501,131 @@
       "online": "Online",
       "offline": "Offline"
     }
+  },
+  "meetingParticipants": {
+    "reviewHint": "Review the exact meeting schedule and selected company participants before saving. Delivery and acceptance are not verified.",
+    "save": "Save reviewed meeting",
+    "unavailable": "Participant choices unavailable. Refresh to review.",
+    "unknown": "Outcome unverified. Check saved meetings before preparing another request.",
+    "loading": "Loading participants…",
+    "review": "Review meeting",
+    "hint": "You are the host. Select names; delivery and acceptance are not confirmed.",
+    "hostOnly": "Host only",
+    "company": "Company participants"
+  },
+  "inventoryRegistration": {
+    "register": "Register an asset",
+    "addAlias": "Add an identifier",
+    "hint": "Record an asset or identifier in your current organization. A saved matching record does not verify possession, condition or legal ownership.",
+    "name": "Asset name",
+    "category": "Category",
+    "legalOwner": "Recorded legal owner",
+    "kind": "Identifier type",
+    "identifier": "Identifier",
+    "jurisdiction": "Jurisdiction (optional)",
+    "kinds": {
+      "serial": "Serial number",
+      "asset_tag": "Asset tag",
+      "vin": "VIN",
+      "plate": "License plate",
+      "model": "Model",
+      "other": "Other"
+    },
+    "review": "Review exact details",
+    "confirm": "Save reviewed details",
+    "check": "Check matching saved record",
+    "unknown": "Outcome is unverified. Keep these exact details; check saved records without sending again.",
+    "matching": "A matching asset record is saved.",
+    "savedRefresh": "A matching record is saved; current Inventory could not be refreshed.",
+    "required": "Complete the required details and identifier.",
+    "refused": "The request was refused. Refresh and review current details.",
+    "forbidden": "Current asset manager access is required."
+  },
+  "inventoryCustody": {
+    "checkout": "Check out asset",
+    "return": "Return asset",
+    "verify-issued": "Verify issued asset",
+    "condition": "Reported condition",
+    "date": "Expected return (local time)",
+    "photo": "Add actual evidence photo",
+    "photoCount": "{{count}} uploaded photos",
+    "hint": "This saves reported custody and condition. It does not verify physical possession or handoff.",
+    "review": "Review exact custody record",
+    "confirm": "Save reviewed custody record",
+    "retry": "Recover exact reviewed request",
+    "unknown": "Outcome is unverified. The original details remain locked for exact recovery.",
+    "conflict": "The original operation is absent and the asset changed. Refresh and review again.",
+    "saved": "Custody record saved.",
+    "savedRefresh": "Custody record saved; current Inventory could not be refreshed.",
+    "failed": "Request failed.",
+    "photoRequired": "This asset requires an actual uploaded photo.",
+    "dateRequired": "This asset requires an expected return date.",
+    "imageRequired": "Select a JPEG, PNG or WebP image.",
+    "reviewed": "Reviewed condition: {{condition}}. Expected return: {{date}}.",
+    "noDate": "Not supplied",
+    "conditions": {
+      "new": "New",
+      "good": "Good",
+      "fair": "Fair",
+      "damaged": "Damaged",
+      "missing": "Missing",
+      "stolen": "Stolen"
+    }
+  },
+  "inventoryManagement": {
+    "title": "Inventory management",
+    "policy": "Category policy",
+    "merge": "Merge duplicate records",
+    "duplicate": "Duplicate record to link",
+    "choose": "Choose a recorded asset",
+    "reason": "Reason for merging these records",
+    "review": "Review changes",
+    "save": "Save reviewed changes",
+    "retry": "Check and retry this exact request",
+    "unknown": "The result is unverified. Keep this exact request and check its saved receipt before retrying.",
+    "failed": "Could not prepare these changes. Refresh the records and review again.",
+    "conflict": "This request is absent and the records changed. Refresh and review a new request.",
+    "saved": "The reviewed changes are recorded.",
+    "savedRefresh": "The reviewed changes are recorded. Refresh to see the latest records.",
+    "version": "Recorded version {{version}}",
+    "boundary": "This changes saved Inventory records. It does not verify physical possession or legal ownership. Original source history is retained.",
+    "identifierRequired": "Require an identifier",
+    "photosRequiredOnCheckout": "Require checkout photos",
+    "photosRequiredOnReturn": "Require return photos",
+    "supervisorApprovalRequired": "Require manager approval",
+    "expectedReturnRequired": "Require an expected return time",
+    "enabled": "Required",
+    "disabled": "Not required"
+  },
+  "fleetAvailability": {
+    "read": "Read current availability",
+    "boundary": "Recorded planning evidence only. Scheduled dispatch requires a covering available interval without recorded conflicts. Unplanned runs have no verified availability window.",
+    "unavailable": "Current availability could not be read. Refresh in the current account.",
+    "saved": "Availability record saved. Read current records before another review.",
+    "unknown": "Save result unverified. Check this exact original request before trying another.",
+    "conflict": "The original operation is absent and the saved availability changed. Review current records.",
+    "invalidTime": "Choose valid start and end dates and times. Repeated or skipped daylight-saving times cannot be selected.",
+    "available": "Recorded available",
+    "unavailableRecord": "Recorded unavailable",
+    "recurring": "Recurring evidence is unsupported",
+    "edit": "Edit this recorded interval",
+    "noRecords": "No availability interval is recorded. A manager or dispatcher must record one before scheduled dispatch.",
+    "new": "New interval",
+    "start": "Start",
+    "end": "End",
+    "timezone": "Device timezone",
+    "review": "Review availability",
+    "confirm": "Confirm reviewed availability",
+    "check": "Check original availability save",
+    "reviewCurrent": "Review current records",
+    "notSelected": "Not selected",
+    "date": "Date",
+    "time": "Time",
+    "not_requested": "No planned window; availability unverified",
+    "recorded_available": "Available for this recorded window",
+    "recorded_unavailable": "Recorded unavailable in this window",
+    "recorded_conflict": "Recorded scheduling conflict",
+    "unknown_no_window": "Insufficient evidence: no covering available interval",
+    "unknown_recurrence": "Insufficient evidence: recurring availability is unsupported"
   }
 }

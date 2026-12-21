@@ -1,5 +1,13 @@
+import { createInventoryManagementService } from "../services/inventory-management";
+import { createAssetHoldReleaseService, readAssetHolds, authorizeAssetHoldRelease } from "../services/asset-hold-release";
+import { createAssetLossReportService } from "../services/asset-loss-report";
+import { createAssetIdentifierClaimService } from "../services/asset-identifier-claims";
+import { notifyUsers } from "./notifications";
+import { pool } from "@workspace/db";
 import { assetHolderDisplayName } from "../services/asset-holder-name";
 import { custodyAge } from "../services/asset-custody-age";
+import { validateAssistantSession } from "../assistant/chatgpt-grant-store";
+import { canTransferAsset, readTransferRecipients, assetTransferReceipt } from "../services/asset-transfer-access";
 import { Router, type Request, type Response } from "express";
 import { and, eq } from "drizzle-orm";
 import { z } from "zod/v4";
@@ -8,6 +16,7 @@ import {
   AssetConditionSchema,
   AssetCustodyCommandSchema,
   CreateAssetSchema,
+  AssetTransferInputSchema, AssetTransferRecipientsSchema, AssetTransferReadbackSchema,
 } from "@workspace/api-zod";
 import {
   assetCategoryPoliciesTable,
@@ -29,6 +38,24 @@ import {
   type AssetRecord,
 } from "../services/assets";
 
+async function projectedHolds(req: Request, asset: AssetRecord) {
+  const holds = await readAssetHolds(pool, asset.id);
+  if (!holds.length) return [];
+  const session = getSessionFromRequest(req);
+  if (!session) return holds.map(hold => ({...hold, canRelease: false}));
+  const client = await pool.connect(); let canRelease = false;
+  try {
+    await client.query("BEGIN");
+    await authorizeAssetHoldRelease(client, session, {id: asset.id, responsible_org_type: asset.responsibleOwner.type, responsible_org_id: asset.responsibleOwner.id, version: asset.version, status: asset.status, current_holder_user_id: asset.holderUserId});
+    canRelease = true; await client.query("COMMIT");
+  } catch { await client.query("ROLLBACK"); } finally { client.release(); }
+  return holds.map(hold => ({...hold, canRelease: canRelease && hold.source === "inventory" && !["merged", "retired"].includes(asset.status)}));
+}
+async function requireFreshTransferSession(req: Request) {
+  const session = getSessionFromRequest(req);
+  if (!session) throw new AssetServiceError("asset.unauthenticated", 401);
+  try { await validateAssistantSession(session); } catch { throw new AssetServiceError("asset.transfer_forbidden", 403); }
+}
 const router = Router();
 const service = createAssetService(databaseAssetRepository);
 const IdSchema = z.string().uuid();
@@ -158,14 +185,16 @@ async function holderName(owner: AssetOwner, userId: number | null) {
     return rows[0]?.displayName ?? null;
   });
 }
-async function assetDetails(asset: AssetRecord) {
+async function assetDetails(asset: AssetRecord, req?: Request) {
   const names = new Map<number, Promise<string | null>>();
   const name = (id: number | null | undefined) => {
     if (id == null) return Promise.resolve(null);
     if (!names.has(id)) names.set(id, holderName(asset.responsibleOwner, id));
     return names.get(id)!;
   };
-  return { ...asset, ...custodyAge(asset, new Date()), currentHolderDisplayName: await name(asset.holderUserId),
+  const last = [...asset.history].reverse().find(event => ["checkout", "return", "transfer", "verify-issued"].includes(event.type) && (event.toHolderUserId != null || event.fromHolderUserId != null));
+  const lastHolder = last?.toHolderUserId ?? last?.fromHolderUserId ?? null;
+  return { ...asset, lastCustody: last ? { holderUserId: lastHolder, holderDisplayName: await name(lastHolder), recordedAt: last.occurredAt, eventType: last.type, source: "recorded_custody", physicalPossessionVerified: false } : null, gpsTag: { status: "not_connected", location: null, liveTrackingAvailable: false }, holds: req ? await projectedHolds(req, asset) : [], ...custodyAge(asset, new Date()), currentHolderDisplayName: await name(asset.holderUserId),
     history: await Promise.all(asset.history.map(async event => ({ ...event,
       fromHolderDisplayName: await name(event.fromHolderUserId), toHolderDisplayName: await name(event.toHolderUserId) }))) };
 }
@@ -277,6 +306,7 @@ router.get("/implementation-a/assets", async (req, res) => {
         ...custodyAge(asset, evaluatedAt),
         currentHolderDisplayName: await holderName(asset.responsibleOwner, asset.holderUserId),
         currentLocation: asset.currentLocationType === "user" ? null : asset.currentLocation ?? null,
+        holds: await projectedHolds(req, asset),
         hold: asset.hold ?? null, expectedReturnAt: asset.expectedReturnAt ?? null,
         policy: {
           photosRequiredOnCheckout: currentPolicy.photosRequiredOnCheckout,
@@ -288,6 +318,7 @@ router.get("/implementation-a/assets", async (req, res) => {
           canCheckOut: context.canCheckOutAsset && policyAllows && asset.status === "available" && asset.holderUserId === null,
           canReturn: context.canCheckOutAsset && policyAllows && asset.holderUserId !== null && (canOversee || asset.holderUserId === context.userId),
           canVerifyIssued: canVerifyCurrentHolder(context, asset),
+          canTransfer: canTransferAsset(context, asset),
         },
       };
     }));
@@ -314,7 +345,7 @@ router.get("/implementation-a/assets/find", async (req, res) => {
     const asset = await service.findAsset(alias);
     if (!asset) throw new AssetServiceError("asset.not_found", 404);
     await assertCurrentAssetAccess(context, asset.responsibleOwner);
-    return res.json(await assetDetails(asset));
+    return res.json(await assetDetails(asset, req));
   } catch (error) {
     return sendError(res, error);
   }
@@ -486,7 +517,7 @@ router.get("/implementation-a/assets/:assetId", async (req, res) => {
     const asset = await databaseAssetRepository.get(assetId);
     if (!asset) throw new AssetServiceError("asset.not_found", 404);
     await assertCurrentAssetAccess(context, asset.responsibleOwner);
-    return res.json(await assetDetails(asset));
+    return res.json(await assetDetails(asset, req));
   } catch (error) {
     return sendError(res, error);
   }
@@ -510,8 +541,44 @@ router.post("/implementation-a/assets/:assetId/verify-issued", async (req, res) 
   }
 });
 
+router.get("/implementation-a/assets/:assetId/transfer-recipients", async (req, res) => {
+  try {
+    await requireFreshTransferSession(req);
+    const context = await actor(req), assetId = IdSchema.parse(req.params.assetId);
+    const asset = await databaseAssetRepository.get(assetId);
+    if (!asset) throw new AssetServiceError("asset.not_found", 404);
+    await assertCurrentAssetAccess(context, asset.responsibleOwner);
+    if (!canTransferAsset(context, asset)) throw new AssetServiceError("asset.transfer_forbidden", 403);
+    const choices = await readTransferRecipients(pool, asset);
+    const current = await databaseAssetRepository.get(assetId);
+    if (!current || current.version !== asset.version) throw new AssetServiceError("asset.version_conflict", 409);
+    await requireFreshTransferSession(req);
+    const freshContext = await actor(req);
+    assertOwner(current.responsibleOwner, freshContext.owner, freshContext.isPlatformAdmin);
+    if (!canTransferAsset(freshContext, current)) throw new AssetServiceError("asset.transfer_forbidden", 403);
+    return res.json(AssetTransferRecipientsSchema.parse({ assetId, version: asset.version, holderUserId: asset.holderUserId, actorUserId: context.userId, canTransfer: true, ...choices }));
+  } catch (error) { return sendError(res, error); }
+});
+router.get("/implementation-a/assets/:assetId/transfers/:operationId", async (req, res) => {
+  try {
+    await requireFreshTransferSession(req);
+    const context = await actor(req), assetId = IdSchema.parse(req.params.assetId), operationId = IdSchema.parse(req.params.operationId);
+    const asset = await databaseAssetRepository.get(assetId);
+    if (!asset) throw new AssetServiceError("asset.not_found", 404);
+    await assertCurrentAssetAccess(context, asset.responsibleOwner);
+    if (!context.canCheckOutAsset) throw new AssetServiceError("asset.transfer_forbidden", 403);
+    const receipt = assetTransferReceipt(asset, operationId, context.userId);
+    if (!receipt && !canTransferAsset(context, asset)) throw new AssetServiceError("asset.transfer_forbidden", 403);
+    await requireFreshTransferSession(req);
+    const freshContext = await actor(req);
+    assertOwner(asset.responsibleOwner, freshContext.owner, freshContext.isPlatformAdmin);
+    if (!freshContext.canCheckOutAsset || (!receipt && !canTransferAsset(freshContext, asset))) throw new AssetServiceError("asset.transfer_forbidden", 403);
+    return res.json(AssetTransferReadbackSchema.parse({ receipt, currentVersion: asset.version }));
+  } catch (error) { return sendError(res, error); }
+});
 router.post("/implementation-a/assets/:assetId/transfer", async (req, res) => {
   try {
+    await requireFreshTransferSession(req);
     const context = await actor(req);
     if (!context.canCheckOutAsset) throw new AssetServiceError("asset.transfer_forbidden", 403);
     const assetId = IdSchema.parse(req.params.assetId);
@@ -522,15 +589,21 @@ router.post("/implementation-a/assets/:assetId/transfer", async (req, res) => {
       context.owner,
       context.isPlatformAdmin,
     );
-    const input = AssetCustodyCommandSchema.extend({
-      toHolderUserId: z.number().int().positive(),
-    }).parse(req.body);
+    const input = AssetTransferInputSchema.parse(req.body);
     const replay = asset.history.find((event) => event.id === input.operationId && event.type === "transfer" && event.actorUserId === context.userId);
     if (!context.isAssetManager && !context.isGateSupervisor && asset.holderUserId !== context.userId && !replay)
       throw new AssetServiceError("asset.holder_mismatch", 403);
     if (!asset.holderUserId)
       if (!replay) throw new AssetServiceError("asset.not_checked_out");
-    if (!replay) await assertTransferRecipient(asset.responsibleOwner, input.toHolderUserId);
+    if (!replay) {
+      await assertTransferRecipient(asset.responsibleOwner, input.toHolderUserId);
+      const active = await pool.query("SELECT id FROM users WHERE id=$1 AND suspended_at IS NULL", [input.toHolderUserId]);
+      if (!active.rows.length) throw new AssetServiceError("asset.transfer_recipient_not_found", 404);
+    }
+    await requireFreshTransferSession(req);
+    const freshContext = await actor(req);
+    assertOwner(asset.responsibleOwner, freshContext.owner, freshContext.isPlatformAdmin);
+    if (!freshContext.canCheckOutAsset || (!replay && !canTransferAsset(freshContext, asset))) throw new AssetServiceError("asset.transfer_forbidden", 403);
     return res.json(
       await service.transferAsset({
         assetId,
@@ -579,6 +652,45 @@ router.post("/implementation-a/assets/:assetId/condition", async (req, res) => {
   }
 });
 
+router.post("/implementation-a/assets/:assetId/loss-report", async (req, res) => {
+  try {
+    const session = getSessionFromRequest(req);
+    if (!session?.userId) throw new AssetServiceError("asset.unauthenticated", 401);
+    return res.json(await createAssetLossReportService(pool).report(session, IdSchema.parse(req.params.assetId), req.body));
+  } catch (error) { return sendError(res, error); }
+});
+
+router.get("/implementation-a/assets/:assetId/identifier-claims", async (req, res) => {
+  try { const session = getSessionFromRequest(req); if (!session?.userId) throw new AssetServiceError("asset.unauthenticated", 401); return res.json(await createAssetIdentifierClaimService(pool).list(session, IdSchema.parse(req.params.assetId))); }
+  catch (error) { return sendError(res, error); }
+});
+router.post("/implementation-a/assets/:assetId/identifier-claims", async (req, res) => {
+  try {
+    const session = getSessionFromRequest(req); if (!session?.userId) throw new AssetServiceError("asset.unauthenticated", 401);
+    const result = await createAssetIdentifierClaimService(pool).submit(session, IdSchema.parse(req.params.assetId), req.body);
+    if (result.notice?.userIds.length) {
+      // A generic owner notice exposes neither the requesting company nor custody.
+      try { await notifyUsers(result.notice.userIds, { type: "asset_identifier_claim", category: "system", title: "Inventory identifier requires review", body: "A registration collision was recorded. An authorized platform mediator must review it; custody and ownership are unchanged.", link: "/work-hub/files", dedupeKey: `asset-claim:${result.notice.operationId}` }); }
+      catch (error) { console.error("Inventory claim notice could not be created", error); }
+    }
+    return res.json(result.claim);
+  } catch (error) { return sendError(res, error); }
+});
+for (const action of ["respond", "withdraw"] as const) {
+  router.post(`/implementation-a/assets/:assetId/identifier-claims/:claimId/${action}`, async (req, res) => {
+    try { const session = getSessionFromRequest(req); if (!session?.userId) throw new AssetServiceError("asset.unauthenticated", 401); return res.json(await createAssetIdentifierClaimService(pool).continueClaim(session, IdSchema.parse(req.params.assetId), IdSchema.parse(req.params.claimId), action, req.body)); }
+    catch (error) { return sendError(res, error); }
+  });
+}
+router.post("/implementation-a/assets/:assetId/identifier-claims/:claimId/resolve", async (req, res) => {
+  try { const session = getSessionFromRequest(req); if (!session?.userId) throw new AssetServiceError("asset.unauthenticated", 401); return res.json(await createAssetIdentifierClaimService(pool).resolve(session, IdSchema.parse(req.params.assetId), IdSchema.parse(req.params.claimId), req.body)); }
+  catch (error) { return sendError(res, error); }
+});
+router.get("/implementation-a/asset-identifier-claims", async (req, res) => {
+  try { const session = getSessionFromRequest(req); if (!session?.userId) throw new AssetServiceError("asset.unauthenticated", 401); return res.json(await createAssetIdentifierClaimService(pool).reviewQueue(session)); }
+  catch (error) { return sendError(res, error); }
+});
+
 router.post("/implementation-a/assets/:assetId/hold", async (req, res) => {
   try {
     const context = await actor(req);
@@ -598,99 +710,40 @@ router.post("/implementation-a/assets/:assetId/hold", async (req, res) => {
         expectedVersion: z.number().int().positive(),
       })
       .parse(req.body);
-    return res.json(await service.placeAssetHold({ assetId, ...input }));
+    return res.json(await service.placeAssetHold({ assetId, ...input, actorUserId: context.userId }));
   } catch (error) {
     return sendError(res, error);
   }
 });
 
-router.post("/implementation-a/assets/:assetId/merge", async (req, res) => {
+const management = createInventoryManagementService(pool);
+const CategorySchema = z.string().trim().min(1).max(80);
+async function managementSession(req: Request) {
+  const session = getSessionFromRequest(req);
+  if (!session) throw new AssetServiceError("asset.unauthenticated", 401);
+  await validateAssistantSession(session);
+  return session;
+}
+router.get("/implementation-a/assets/policies/:category", async (req, res) => {
+  try { return res.json(await management.readPolicy(await managementSession(req), CategorySchema.parse(req.params.category))); } catch(error) { return sendError(res,error); }
+});
+router.get("/implementation-a/assets/management/operations/:operationId", async (req,res) => {
+  try { return res.json(await management.readReceipt(await managementSession(req), IdSchema.parse(req.params.operationId))); } catch(error) { return sendError(res,error); }
+});
+router.post("/implementation-a/assets/:assetId/merge", async (req,res) => {
+  try { return res.json(await management.merge(await managementSession(req),IdSchema.parse(req.params.assetId),req.body)); } catch(error) { return sendError(res,error); }
+});
+router.put("/implementation-a/assets/policies/:category", async (req,res) => {
+  try { return res.json(await management.configurePolicy(await managementSession(req),CategorySchema.parse(req.params.category),req.body)); } catch(error) { return sendError(res,error); }
+});
+router.post("/implementation-a/assets/:assetId/holds/:holdId/release", async (req, res) => {
   try {
-    const context = await actor(req);
-    if (!context.isAssetManager)
-      throw new AssetServiceError("asset.asset_manager_required", 403);
-    const survivingAssetId = IdSchema.parse(req.params.assetId);
-    const input = z
-      .object({
-        mergedAssetId: z.string().uuid(),
-        reason: z.string().trim().min(1).max(2_000),
-      })
-      .parse(req.body);
-    const [surviving, merged] = await Promise.all([
-      databaseAssetRepository.get(survivingAssetId),
-      databaseAssetRepository.get(input.mergedAssetId),
-    ]);
-    if (!surviving || !merged)
-      throw new AssetServiceError("asset.not_found", 404);
-    assertOwner(
-      surviving.responsibleOwner,
-      context.owner,
-      context.isPlatformAdmin,
-    );
-    assertOwner(
-      merged.responsibleOwner,
-      context.owner,
-      context.isPlatformAdmin,
-    );
-    if (
-      surviving.responsibleOwner.type !== merged.responsibleOwner.type ||
-      surviving.responsibleOwner.id !== merged.responsibleOwner.id
-    )
-      throw new AssetServiceError("asset.cross_owner_merge_forbidden", 403);
-    return res.json(
-      await service.mergeAssets({
-        survivingAssetId,
-        mergedAssetId: input.mergedAssetId,
-        actorRoles: context.roles.concat("asset_manager"),
-        reason: input.reason,
-      }),
-    );
-  } catch (error) {
-    return sendError(res, error);
-  }
+    const session = getSessionFromRequest(req);
+    if (!session) throw new AssetServiceError("asset.unauthenticated", 401);
+    const assetId = IdSchema.parse(req.params.assetId), holdId = IdSchema.parse(req.params.holdId);
+    res.json(await createAssetHoldReleaseService().release(session, assetId, holdId, req.body));
+  } catch (error) { sendError(res, error); }
 });
-
-router.put("/implementation-a/assets/policies/:category", async (req, res) => {
-  try {
-    const context = await actor(req);
-    if (!context.owner || !context.isAssetManager)
-      throw new AssetServiceError("asset.asset_manager_required", 403);
-    const category = z
-      .string()
-      .trim()
-      .min(1)
-      .max(80)
-      .parse(req.params.category);
-    const input = z
-      .object({
-        identifierRequired: z.boolean().default(false),
-        photosRequiredOnCheckout: z.boolean().default(false),
-        photosRequiredOnReturn: z.boolean().default(false),
-        supervisorApprovalRequired: z.boolean().default(false),
-        expectedReturnRequired: z.boolean().default(false),
-      })
-      .parse(req.body);
-    const [saved] = await db
-      .insert(assetCategoryPoliciesTable)
-      .values({
-        ownerOrgType: context.owner.type,
-        ownerOrgId: context.owner.id,
-        category,
-        ...input,
-      })
-      .onConflictDoUpdate({
-        target: [
-          assetCategoryPoliciesTable.ownerOrgType,
-          assetCategoryPoliciesTable.ownerOrgId,
-          assetCategoryPoliciesTable.category,
-        ],
-        set: { ...input, updatedAt: new Date() },
-      })
-      .returning();
-    return res.json(saved);
-  } catch (error) {
-    return sendError(res, error);
-  }
-});
-
 export default router;
+
+

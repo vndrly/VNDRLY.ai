@@ -1,3 +1,4 @@
+import { FLEET_TOOLS } from "./fleet-tools";
 import type { Anthropic } from "@workspace/integrations-anthropic-ai/sdk";
 import type { AuthorityCapability } from "../../../../lib/api-zod/src/implementation-a/authority";
 import { DEEP_LINK_SCREENS, TOOLS } from "./tools";
@@ -108,8 +109,8 @@ const TOOL_METADATA: Record<string, Partial<ToolMetadata>> = {
         auditTarget: name.includes("gate_location") ? "station" : name.includes("profile") ? "profile" : name.includes("file") ? "file" : name.includes("channel") ? "channel" : name.includes("task") ? "task" : name.includes("meeting") || name.includes("replay") ? "occurrence" : name.includes("export") ? "export" : "work_hub",
         workHubFamily: metadata.family,
         companyAdminOnly: metadata.companyAdminOnly,
-        authorityCapability: authorityCapabilityForWorkHubTool(metadata),
-        ...(name === "confirm_work_hub_profile" ? { roles: ["field_employee"] } : name === "prepare_work_hub_profile" ? { roles: ["vendor", "field_employee"] } : name.includes("gate_location") ? { roles: ["vendor"], companyAdminOnly: true } : {}),
+        authorityCapability: ["query_work_hub_availability","manage_work_hub_availability"].includes(name) ? "events.subscribe" : authorityCapabilityForWorkHubTool(metadata),
+        ...(["query_work_hub_availability","manage_work_hub_availability"].includes(name) ? {roles:["field_employee"]} : name === "confirm_work_hub_profile" ? { roles: ["field_employee"] } : name === "prepare_work_hub_profile" ? { roles: ["vendor", "field_employee", "partner", "admin"] } : name.includes("gate_location") ? { roles: ["vendor"], companyAdminOnly: true } : {}),
       },
     ]),
   ),
@@ -233,6 +234,7 @@ export const IMPLEMENTATION_A_CAPABILITY_TOOLS = [
 ];
 
 export const ASK_V_TOOL_REGISTRY: AskVToolDefinition[] = [
+  ...FLEET_TOOLS,
   ...TICKET_WORKFLOW_TOOLS,
   ...GATE_WORKFLOW_TOOLS,
   ...TOOLS.map((tool) => {
@@ -364,3 +366,4 @@ export function toolsForRole(role: AskVRole | string | null | undefined): AskVTo
 export function findAskVTool(name: string): AskVToolDefinition | null {
   return ASK_V_TOOL_REGISTRY.find((tool) => tool.name === name) ?? null;
 }
+

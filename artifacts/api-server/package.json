@@ -4,7 +4,9 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "migrate:stripe-billing": "tsx scripts/migrate-stripe-billing.ts",
     "migrate:assistant-connection": "tsx scripts/migrate-assistant-connection.ts",
+    "migrate:assistant-plan-execution": "tsx scripts/migrate-assistant-plan-execution.ts",
     "migrate:gate-locations": "tsx scripts/migrate-gate-locations.ts",
     "migrate:gate-alert-channels": "tsx scripts/migrate-gate-alert-channels.ts",
     "migrate:push-token-retirement": "tsx scripts/migrate-push-token-retirement.ts",
@@ -71,7 +73,8 @@
     "migrate:gate-notification-preferences": "tsx scripts/migrate-gate-notification-preferences.ts",
     "migrate:gate-contractor": "tsx scripts/migrate-gate-contractor.ts",
     "migrate:asset-custody-fingerprint": "tsx scripts/migrate-asset-custody-fingerprint.ts",
-    "migrate:vendor-person-access": "tsx scripts/migrate-vendor-person-access.ts"
+    "migrate:vendor-person-access": "tsx scripts/migrate-vendor-person-access.ts",
+    "migrate:fleet-ops": "tsx scripts/migrate-fleet-ops.ts"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.49.1",

@@ -1,3 +1,6 @@
+import taskEditingRouter from "./workHubTaskEditing";
+import { authorizeTaskEditCommand } from "../services/work-hub-task-editing";
+import { setWorkHubShiftOpening, readWorkHubShiftOpening } from "../services/work-hub-shift-opening";
 import { managedWorkerSiteRole } from "../lib/managed-worker-access";
 import { Router, type IRouter, type Request, type Response } from "express";
 import { randomUUID, createHash } from "node:crypto";
@@ -101,6 +104,8 @@ import {
 } from "../work-hub/internal-audio";
 import { getObjectStore } from "../lib/objectStore";
 import workHubMeetingsRouter from "./workHubMeetings";
+import gateShiftAssignmentsRouter from "./gateShiftAssignments";
+import { lockShiftSchedulingRows, authorizeGateSchedulingSite, executeGateShiftClaim, gateAssignmentTransactionClient, guardGateShiftAssignments, GateShiftAssignmentError } from "../services/gate-shift-assignment";
 import workHubMeetingReplayRouter from "./workHubMeetingReplay";
 import { assertOwnerMatchesChannel, assertOwnerUsers } from "../work-hub/owner-users";
 import {
@@ -111,6 +116,13 @@ import {
 } from "../services/gate-attendance";
 import { ChangeOverError } from "../services/gate-change-over";
 import { gateStationSchedulingFilter } from "../services/gate-location-policy";
+import { SESSION_SECRET } from "../lib/session";
+import { validateAssistantSession } from "../assistant/chatgpt-grant-store";
+import { ASSISTANT_SCOPES } from "../assistant/chatgpt-oauth";
+import { chatGptActionTools, chatGptReadableTools } from "../assistant/chatgpt-tool-access";
+import { planOperationTools } from "../assistant/chatgpt-operation-tools";
+import { resumedWorkPlan } from "../assistant/chatgpt-coordinated-plan";
+import { verifiedPlanCompletionIds } from "../assistant/plan-completion-proof";
 
 const router: IRouter = Router();
 const storage = new ObjectStorageService();
@@ -241,6 +253,8 @@ class MeetingAvailabilityConflictError extends Error {
   }
 }
 function failure(res: Response, error: unknown): void {
+  if (error instanceof GateShiftAssignmentError) { sendApiError(res, error.status, error.code, "Review current Gate assignment eligibility"); return; }
+  if (error instanceof Error && /^(gate_assignment|gate_candidates)\./.test(error.message)) { sendApiError(res, 409, "work_hub.invalid_operation", error.message); return; }
   if (error instanceof MeetingAvailabilityConflictError) {
     sendApiError(res, error.status, error.code, error.message, error.details);
     return;
@@ -275,11 +289,14 @@ function failure(res: Response, error: unknown): void {
   throw error;
 }
 
-async function claimOpenShift(shiftId: string, userId: number) {
+async function claimOpenShift(shiftId: string, userId: number, session: SessionPayload) {
   return db.transaction(async (tx) => {
+    await lockShiftSchedulingRows(gateAssignmentTransactionClient(tx), userId, shiftId, [userId]);
+    const [current] = await tx.select().from(workHubShiftsTable).where(eq(workHubShiftsTable.id, shiftId)).limit(1).for("update");
+    if (current?.gateStationId) throw new GateShiftAssignmentError("work_hub.version_conflict");
     const [claimedShift] = await tx
       .update(workHubShiftsTable)
-      .set({ open: false, updatedAt: new Date() })
+      .set({ open: false, ...(current?.gateStationId ? { version: current.version + 1 } : {}), updatedAt: new Date() })
       .where(
         and(
           eq(workHubShiftsTable.id, shiftId),
@@ -364,6 +381,7 @@ router.use("/work-hub", async (_req, res, next) => {
 
 router.use("/work-hub/meetings", workHubMeetingReplayRouter);
 router.use("/work-hub/meetings", workHubMeetingsRouter);
+router.use(gateShiftAssignmentsRouter);
 
 router.get("/work-hub/audit", async (req, res) => {
   const session = actor(req);
@@ -532,6 +550,22 @@ router.get("/work-hub/home", async (req, res) => {
   });
 });
 
+router.get("/work-hub/tasks/:id/plan", async (req, res) => {
+  try {
+    const savedSession = actor(req);
+    if (!savedSession) return sendApiError(res, 401, "auth.unauthenticated", "Authentication required");
+    const session = await validateAssistantSession(savedSession);
+    const taskId = z.string().uuid().parse(req.params.id);
+    const [task] = await db.select().from(workHubTasksTable).where(and(eq(workHubTasksTable.id, taskId), ownerFilter(session as Actor))).limit(1);
+    if (!task || !session.userId) return sendApiError(res, 404, "work_hub.not_found", "Plan unavailable");
+    const tools = [...chatGptReadableTools(session, [...ASSISTANT_SCOPES]), ...planOperationTools(chatGptActionTools(session, [...ASSISTANT_SCOPES]))];
+    // Native/web session authority, not an OAuth scope grant or promise that ChatGPT exposes these tools.
+    const projection = resumedWorkPlan([task], taskId, { userId: session.userId, organizationKey: `${task.ownerOrgType}:${task.ownerOrgId}` }, new Set(tools.map(tool => tool.name)), Date.now(), (id, plan) => verifiedPlanCompletionIds(SESSION_SECRET, id, plan));
+    return res.json({ ...projection, title: task.title, permissionSource: "current_platform_session", backgroundExecutionAvailable: false });
+  } catch {
+    return sendApiError(res, 403, "work_hub.forbidden", "Plan unavailable or account access changed");
+  }
+});
 router.get("/work-hub/tasks", async (req, res) => {
   const session = actor(req);
   if (!session)
@@ -1370,6 +1404,8 @@ router.post("/work-hub/tasks", async (req, res) => {
     return failure(res, error);
   }
 });
+router.use(taskEditingRouter);
+
 router.patch("/work-hub/tasks/:id", async (req, res) => {
   const session = actor(req);
   if (!session)
@@ -1442,6 +1478,7 @@ router.patch("/work-hub/tasks/:id", async (req, res) => {
         });
         return updated;
       },
+      async (tx) => { await authorizeTaskEditCommand(session, String(req.params.id), envelope, tx); },
     );
     return res.json(result);
   } catch (error) {
@@ -1745,7 +1782,8 @@ router.get("/work-hub/calendar/items/:kind/:id", async (req, res) => {
       if (!item || !sessionCanSeeOwner(session, item.ownerOrgType, item.ownerOrgId)) throw new WorkHubAccessError("not_found");
       const assigned = await db.select({ id: workHubShiftAssignmentsTable.id }).from(workHubShiftAssignmentsTable).where(and(eq(workHubShiftAssignmentsTable.shiftId, item.id), eq(workHubShiftAssignmentsTable.userId, session.userId))).limit(1);
       if (session.managedSubcontractor && item.createdById !== session.userId && !assigned.length && !(item.sharedWithUserIds ?? []).includes(session.userId)) throw new WorkHubAccessError("not_found");
-      return res.json({ source: "vndrly", authority: "work_hub_shift", item });
+      const assignees = await db.select({ userId: workHubShiftAssignmentsTable.userId }).from(workHubShiftAssignmentsTable).where(and(eq(workHubShiftAssignmentsTable.shiftId, item.id), sql`${workHubShiftAssignmentsTable.status} not in ('cancelled','declined')`));
+      return res.json({ source: "vndrly", authority: "work_hub_shift", item: { ...item, assigneeUserIds: [...new Set(assignees.map(row => row.userId))].sort((a, b) => a - b) } });
     }
     if (kind === "task") {
       const [item] = await db.select().from(workHubTasksTable).where(eq(workHubTasksTable.id, itemId)).limit(1);
@@ -1912,6 +1950,7 @@ router.post("/work-hub/shifts", async (req, res) => {
             createdById: session.userId,
           })
           .returning();
+        if (isGateShift) await guardGateShiftAssignments(gateAssignmentTransactionClient(tx), session, shift.id, payload.assigneeUserIds);
         if (payload.assigneeUserIds.length)
           await tx
             .insert(workHubShiftAssignmentsTable)
@@ -1923,7 +1962,11 @@ router.post("/work-hub/shifts", async (req, res) => {
               })),
             )
             .onConflictDoNothing();
-        return shift;
+        return { ...shift, assigneeUserIds: [...new Set(payload.assigneeUserIds)].sort((a, b) => a - b) };
+      },
+      async (tx) => {
+        await lockShiftSchedulingRows(gateAssignmentTransactionClient(tx),session.userId,null,payload.assigneeUserIds);
+        if (isGateShift) await authorizeGateSchedulingSite(gateAssignmentTransactionClient(tx), session, payload.siteLocationId!, payload.gateStationId!);
       },
     );
     if (!result.replayed)
@@ -1979,12 +2022,20 @@ router.post("/work-hub/gate/attendance/:id/resolve", async (req, res) => {
     return res.json(await resolveAttendanceException(session, z.string().uuid().parse(req.params.id), payload));
   } catch (error) { return failure(res, error); }
 });
+router.get("/work-hub/shifts/:id/open/operations/:operationId", async (req, res) => {
+  res.setHeader("Cache-Control", "no-store");
+  const session = actor(req);
+  if (!session) return sendApiError(res, 401, "auth.unauthenticated", "Authentication required");
+  try { return res.json({ receipt: await readWorkHubShiftOpening(session, z.uuid().parse(req.params.id), z.uuid().parse(req.params.operationId)) }); }
+  catch (error) { return failure(res, error); }
+});
 router.patch("/work-hub/shifts/:id", async (req, res) => {
   const session = actor(req);
   if (!session) return sendApiError(res, 401, "auth.unauthenticated", "Authentication required");
   try {
     const envelope = workHubCommandEnvelopeSchema.parse(req.body);
     await ownAccess(session, envelope.owner, "shift.manage", envelope.context);
+    if (envelope.payload && typeof envelope.payload === "object" && Object.prototype.hasOwnProperty.call(envelope.payload, "open")) return res.json(await setWorkHubShiftOpening(session, z.uuid().parse(req.params.id), envelope, clientSource(req)));
     const payload = z.object({
       action: z.enum(["update", "reschedule", "cancel"]).optional(),
       title: z.string().trim().min(1).max(200).optional(),
@@ -2002,7 +2053,7 @@ router.patch("/work-hub/shifts/:id", async (req, res) => {
     if (payload.startsAt && payload.endsAt && new Date(payload.startsAt) >= new Date(payload.endsAt)) throw new z.ZodError([]);
     if (payload.assigneeUserIds) await assertOwnerUsers(envelope.owner, payload.assigneeUserIds);
     const result = await executeWorkHubCommand({ userId: session.userId, source: clientSource(req) }, "shift.update", envelope, async (tx) => {
-      const [current] = await tx.select().from(workHubShiftsTable).where(eq(workHubShiftsTable.id, req.params.id)).limit(1);
+      const [current] = await tx.select().from(workHubShiftsTable).where(eq(workHubShiftsTable.id, req.params.id)).limit(1).for("update");
       if (!current || current.ownerOrgType !== envelope.owner.type || current.ownerOrgId !== envelope.owner.id || !sessionCanSeeOwner(session, current.ownerOrgType, current.ownerOrgId)) throw new WorkHubAccessError("not_found");
       if (current.version !== envelope.expectedVersion) throw new Error("work_hub.version_conflict");
       const nextGate = {
@@ -2031,11 +2082,19 @@ router.patch("/work-hub/shifts/:id", async (req, res) => {
         ...(payload.action === "cancel" ? { milestoneStatus: "cancelled", open: false } : {}),
         version: current.version + 1, updatedAt: new Date(),
       }).where(eq(workHubShiftsTable.id, current.id)).returning();
+      if (nextGate.gateStationId && payload.action !== "cancel") {
+        const assignees = payload.assigneeUserIds ?? (await tx.select({ userId: workHubShiftAssignmentsTable.userId }).from(workHubShiftAssignmentsTable).where(eq(workHubShiftAssignmentsTable.shiftId, current.id))).map(item => item.userId);
+        await guardGateShiftAssignments(gateAssignmentTransactionClient(tx), session, current.id, assignees);
+      }
       if (payload.assigneeUserIds) {
         await tx.delete(workHubShiftAssignmentsTable).where(eq(workHubShiftAssignmentsTable.shiftId, current.id));
         if (payload.assigneeUserIds.length) await tx.insert(workHubShiftAssignmentsTable).values([...new Set(payload.assigneeUserIds)].map((userId) => ({ shiftId: current.id, userId, assignedById: session.userId })));
       }
       return updated;
+    }, async (tx) => {
+      await lockShiftSchedulingRows(gateAssignmentTransactionClient(tx),session.userId,String(req.params.id),payload.assigneeUserIds??[]);
+      const [current] = await tx.select().from(workHubShiftsTable).where(eq(workHubShiftsTable.id, req.params.id)).limit(1).for("update");
+      if (current?.gateStationId && current.siteLocationId) await authorizeGateSchedulingSite(gateAssignmentTransactionClient(tx), session, current.siteLocationId, current.gateStationId, true, payload.action === "cancel");
     });
     return res.json(result);
   } catch (error) { return failure(res, error); }
@@ -2058,6 +2117,10 @@ router.post("/work-hub/shifts/:id/claim", async (req, res) => {
     return sendApiError(res, 404, "work_hub.not_found", "Not found");
   if (session.managedSubcontractor && !(shift.sharedWithUserIds ?? []).includes(session.userId))
     return sendApiError(res, 404, "work_hub.not_found", "Not found");
+  if (shift.gateStationId) {
+    try { return res.json(await executeGateShiftClaim(session, shift.id, req.body)); }
+    catch (error) { return failure(res, error); }
+  }
   if (!shift.open)
     return sendApiError(
       res,
@@ -2065,7 +2128,9 @@ router.post("/work-hub/shifts/:id/claim", async (req, res) => {
       "work_hub.invalid_operation",
       "Shift is not open",
     );
-  const assignment = await claimOpenShift(shift.id, session.userId);
+  let assignment;
+  try { assignment = await claimOpenShift(shift.id, session.userId, session); }
+  catch (error) { return failure(res, error); }
   if (!assignment)
     return sendApiError(
       res,
@@ -3510,7 +3575,7 @@ router.get("/work-hub/search/items/:type/:id", async (req, res) => {
   if (kind.data === "task") {
     const [row] = await db.select().from(workHubTasksTable).where(eq(workHubTasksTable.id, id.data)).limit(1);
     if (!row || !await liveOwner(row.ownerOrgType, row.ownerOrgId) || session.managedSubcontractor && row.assigneeUserId !== session.userId && row.createdById !== session.userId) return notFound();
-    return res.json({ id: row.id, subjectType: "task", title: row.title, body: row.description, status: row.status, updatedAt: row.updatedAt });
+    return res.json({ id: row.id, subjectType: "task", title: row.title, body: row.description, description: row.description, ownerOrgType: row.ownerOrgType, ownerOrgId: row.ownerOrgId, version: row.version, assigneeUserId: row.assigneeUserId, status: row.status, updatedAt: row.updatedAt });
   }
   if (kind.data === "meeting") {
     const [row] = await db.select({ occurrence: workHubMeetingOccurrencesTable, meeting: workHubMeetingsTable })

@@ -1,9 +1,41 @@
-import { describe, expect, it } from "vitest";
-import { chatGptReadableTools, requireChatGptReadableTool, chatGptReadToolOutput, chatGptReadToolDescription, chatGptReadToolAnnotations } from "./chatgpt-tool-access";
+import { describe, expect, it, vi } from "vitest";
+import { chatGptActionTools, chatGptReadableTools, requireChatGptReadableTool, chatGptReadToolOutput, chatGptReadToolDescription, chatGptReadToolAnnotations } from "./chatgpt-tool-access";
 import { CHATGPT_READ_CAPABILITIES } from "./chatgpt-read-capabilities";
 import { findAskVTool } from "./tool-registry";
 
 describe("ChatGPT assistant tool access", () => {
+  it("offers exact-asset transfer choices under the existing read scope without inferring custody authority", () => {
+    const keeper = { userId: 11, role: "field_employee", vendorId: 7, vendorRole: "gatekeeper" };
+    expect(requireChatGptReadableTool(keeper, ["operations:read"], "query_asset_transfer_recipients").name).toBe("query_asset_transfer_recipients");
+    expect(() => requireChatGptReadableTool(keeper, [], "query_asset_transfer_recipients")).toThrow();
+    expect(requireChatGptReadableTool({ ...keeper, vendorRole: "field" }, ["operations:read"], "query_asset_transfer_recipients").description).toContain("canonical endpoint");
+    expect(findAskVTool("query_asset_transfer_recipients")?.mutating).toBe(false);
+  });
+  it("discovers ticket scheduling for assigned or acting foremen without granting ordinary workers scheduler authority", async () => {
+    const worker = { userId: 9, role: "field_employee", vendorId: 12, vendorRole: "field" };
+    expect(chatGptActionTools(worker, ["tickets:write"]).some(tool => tool.name === "schedule_ticket_crew")).toBe(true);
+    expect(chatGptActionTools(worker, ["tickets:read"]).some(tool => tool.name === "schedule_ticket_crew")).toBe(false);
+    expect(() => requireChatGptReadableTool(worker, ["workforce:read"], "query_ticket_assignment_candidates")).toThrow();
+    const { db, ticketsTable } = await import("@workspace/db");
+    const { resolveSchedulerAuth } = await import("../routes/ticketSchedule");
+    const originalSelect = db.select.bind(db);
+    const select = vi.spyOn(db, "select");
+    try {
+      for (const ticket of [
+        { foremanUserId: 9, actingForemanUserId: null },
+        { foremanUserId: 14, actingForemanUserId: 9 },
+        { foremanUserId: 14, actingForemanUserId: 15 },
+      ]) {
+        const builder = originalSelect({ foremanUserId: ticketsTable.foremanUserId, actingForemanUserId: ticketsTable.actingForemanUserId });
+        const query = builder.from(ticketsTable);
+        vi.spyOn(query, "execute").mockResolvedValue([ticket]);
+        vi.spyOn(builder, "from").mockReturnValue(query);
+        select.mockReturnValue(builder);
+        expect(await resolveSchedulerAuth({ ...worker, partnerId: null }, 77, 12)).toBe(ticket.foremanUserId === 9 || ticket.actingForemanUserId === 9);
+      }
+      expect(select).toHaveBeenCalledTimes(3);
+    } finally { select.mockRestore(); }
+  });
   it("requires workforce consent and foreman scope for field-worker roster discovery", () => {
     const name = "query_ticket_assignment_candidates";
     const foreman = { userId: 9, role: "field_employee", vendorId: 12, vendorRole: "foreman" };
@@ -59,6 +91,12 @@ describe("ChatGPT assistant tool access", () => {
     expect(gate.some((tool) => tool.workHubFamily)).toBe(false);
     expect(hub.every((tool) => Boolean(tool.workHubFamily))).toBe(true);
   });
+  it("exposes channel participants only under the connected Work Hub read grant", () => {
+    const name = "list_work_hub_channel_members";
+    expect(requireChatGptReadableTool(session, ["work_hub:read"], name)).toMatchObject({ name, mutating: false });
+    for (const scopes of [[], ["gate:read"], ["work_hub:write"]])
+      expect(() => requireChatGptReadableTool(session, scopes, name)).toThrow();
+  });
   it("excludes writes and client operations even for an administrator", () => {
     const tools = chatGptReadableTools({ userId: 1, role: "admin", membershipRole: "admin" }, ["gate:read", "work_hub:read"]);
     expect(tools.every((tool) => !tool.mutating && tool.confirmation === "none" && tool.execution !== "client")).toBe(true);
@@ -77,7 +115,7 @@ describe("ChatGPT assistant tool access", () => {
   it("returns draft data without a client execution claim or form instruction", () => {
     const raw = { ok: true, draft: { firstName: "Sam" }, missing: ["latitude"], execution: "client", intent: { name: "prefill_gate_visit" } };
     const projected = chatGptReadToolOutput("prepare_visitor_check_in", raw);
-    expect(projected).toMatchObject({ draft: raw.draft, missing: raw.missing, execution: "draft_only", submitted: false, formPopulated: false });
+    expect(projected).toMatchObject({ draft: raw.draft, missing: [], deviceRequiredFields: ["latitude", "longitude"], execution: "draft_only", submitted: false, formPopulated: false });
     expect(projected).not.toHaveProperty("intent");
     expect(raw).toHaveProperty("intent");
     expect(chatGptReadToolOutput("query_gate_stations", raw)).toBe(raw);
@@ -116,3 +154,68 @@ describe("ChatGPT assistant tool access", () => {
     expect(chatGptReadToolDescription(tool)).toContain('No safety record');
   });
 });
+
+it("separates approval-device GPS from missing visitor fields without minting an action or trusting model coordinates", () => {
+  const draft = {
+    firstName: "Synthetic",
+    lastName: "Visitor",
+    siteLocationId: 392,
+    hostType: "vendor",
+    hostVendorId: 1107,
+    vehiclePlate: "SYNTHETIC",
+    plateState: "OK",
+    latitude: 35,
+    longitude: -97,
+    confirmed: true,
+  };
+  const ready = chatGptReadToolOutput("prepare_visitor_check_in", {
+    ok: false,
+    draft,
+    missing: ["latitude", "longitude"],
+    recovery: { promptField: "latitude" },
+  }) as Record<string, unknown>;
+  expect(ready).toMatchObject({
+    ok: true,
+    visitorDraftComplete: true,
+    missing: [],
+    deviceRequiredFields: ["latitude", "longitude"],
+    submitted: false,
+    formPopulated: false,
+    siteAccessVerified: false,
+    continuation: {
+      toolName: "confirm_visitor_check_in",
+      requiredScope: "gate:write",
+      preparationRequired: true,
+      deviceLocationRequired: true,
+    },
+  });
+  expect(ready.draft).not.toHaveProperty("latitude");
+  expect(ready.draft).not.toHaveProperty("longitude");
+  expect(ready.draft).not.toHaveProperty("confirmed");
+  expect(ready).not.toHaveProperty("recovery");
+  const incomplete = chatGptReadToolOutput("prepare_visitor_check_in", {
+    draft,
+    missing: ["vehiclePlate", "latitude", "longitude"],
+  }) as Record<string, unknown>;
+  expect(incomplete).toMatchObject({
+    ok: false,
+    missing: ["vehiclePlate"],
+    visitorDraftComplete: false,
+  });
+  expect(incomplete).not.toHaveProperty("continuation");
+});
+
+it("offers requester continuations only with write consent and keeps platform mediation separate",()=>{
+ const actions=(session:Record<string,unknown>,scopes:string[])=>{
+  const tool=chatGptActionTools(session,scopes).find(t=>t.name==="confirm_asset_custody_action");
+  return (tool?.inputSchema as {properties:{action:{enum:string[]}}}|undefined)?.properties.action.enum??[];
+ };
+ const requester={userId:1,role:"vendor",vendorId:7,membershipRole:"admin"};
+ expect(actions(requester,["assets:write"])).toEqual(expect.arrayContaining(["respond_identifier_claim","withdraw_identifier_claim"]));
+ expect(actions(requester,["assets:read"])).toEqual([]);
+ expect(actions({userId:1,role:"admin"},["assets:write"])).not.toContain("respond_identifier_claim");
+ expect(actions(requester,["assets:write"])).not.toContain("resolve_identifier_claim");
+});
+
+import { plannedReadOperationTools } from './plan-operation-tools';
+it('describes context preparation reads without bound actions',()=>{const session={userId:17,role:'vendor',vendorId:4,membershipRole:'admin'};for(const [scope,name,word] of [['crew:read','prepare_field_trips_action','recorded field trips'],['operations:read','prepare_operations_displays_action','saved routing']]){const t=requireChatGptReadableTool(session,[scope],name);expect(chatGptReadToolDescription(t)).toContain(word);expect(chatGptReadToolDescription(t)).toContain('No bound action');expect(plannedReadOperationTools([t])[0].description).toContain(word);}});

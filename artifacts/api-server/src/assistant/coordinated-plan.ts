@@ -1,7 +1,15 @@
 import { z } from "zod/v4";
 import { randomUUID } from "node:crypto";
 export type PlanIdentity = { userId: number; organizationKey: string };
-export type PlanStepInput = { id: string; specialist: string; toolNames: string[]; dependsOn: string[]; deadlineAt?: string };
+export const planCompletionIntentSchema = z.discriminatedUnion("kind", [
+ z.object({kind:z.literal("canonical_gate_visit_action_saved"),action:z.enum(["check_in","check_out"]),siteLocationId:z.number().int().positive(),firstName:z.string().trim().min(1).max(200).optional(),lastName:z.string().trim().min(1).max(200).optional(),hostType:z.enum(["vendor","partner"]).optional(),hostId:z.number().int().positive().optional(),visitId:z.number().int().positive().optional()}).strict().refine(v=>v.action==="check_in"?v.firstName!==undefined&&v.lastName!==undefined&&v.hostType!==undefined&&v.hostId!==undefined&&v.visitId===undefined:v.visitId!==undefined&&v.firstName===undefined&&v.lastName===undefined&&v.hostType===undefined&&v.hostId===undefined,"Supply exact Gate check-in identity/site/host or checkout visit/site"),
+ z.object({kind:z.literal('canonical_work_hub_message_saved'),channelId:z.string().uuid(),body:z.string().min(1).max(4000),replyToId:z.string().uuid().optional()}).strict(),
+ z.object({kind:z.literal("canonical_work_hub_meeting_action_saved"),action:z.enum(["create","cancel"]),title:z.string().trim().min(1).max(200).optional(),startsAt:z.string().datetime().optional(),endsAt:z.string().datetime().optional(),timezone:z.string().min(3).max(80).optional(),occurrenceId:z.string().uuid().optional()}).strict().refine(v=>v.action==='create'?v.title!==undefined&&v.startsAt!==undefined&&v.endsAt!==undefined&&v.timezone!==undefined&&v.occurrenceId===undefined:v.occurrenceId!==undefined&&v.title===undefined&&v.startsAt===undefined&&v.endsAt===undefined&&v.timezone===undefined,"Supply exact planned meeting schedule or cancellation occurrence"),
+ z.object({ kind: z.literal("planned_read_observed") }).strict(),
+ z.object({ kind: z.literal("canonical_ticket_action_saved"), action: z.enum(["submit", "approve", "cancel"]), ticketId: z.number().int().positive() }).strict(),
+ z.object({ kind: z.literal("canonical_work_hub_task_action_saved"), action: z.enum(["create", "complete", "cancel"]), title: z.string().trim().min(1).max(200).optional(), assigneeUserId: z.number().int().positive().nullable().optional(), taskId: z.string().uuid().optional() }).strict().refine(value => value.action === "create" ? value.title !== undefined && value.taskId === undefined : value.taskId !== undefined && value.title === undefined && value.assigneeUserId === undefined, "Supply exact task creation fields or existing task identity"),
+]);
+export type PlanStepInput = { id: string; specialist: string; toolNames: string[]; dependsOn: string[]; deadlineAt?: string; completion?: z.infer<typeof planCompletionIntentSchema> };
 export type PlanStep = PlanStepInput & { state: "pending" | "completed" | "failed" | "waiting" | "cancelled"; resultReferences: string[]; detail?: string };
 export type CoordinatedPlan = { schemaVersion: 1; id: string; version: number; identity: PlanIdentity; steps: PlanStep[] };
 function validateGraph(steps: PlanStepInput[]) {
@@ -9,6 +17,7 @@ function validateGraph(steps: PlanStepInput[]) {
  const ids = new Set(steps.map(s=>s.id));
  if (ids.size !== steps.length || steps.some(s=>!s.id.trim() || !s.specialist.trim() || !s.toolNames.length || s.toolNames.some(n=>!n.trim()))) throw Error("Invalid plan step");
  for (const step of steps) if (step.deadlineAt !== undefined) z.string().datetime().parse(step.deadlineAt);
+ for (const step of steps) if (step.completion !== undefined) planCompletionIntentSchema.parse(step.completion);
  const completed = new Set<string>(); const active = new Set<string>();
  const byId = new Map(steps.map(s=>[s.id,s]));
  function visit(id: string) {
@@ -59,6 +68,7 @@ const persistedStep = z.object({
  toolNames:z.array(z.string().trim().min(1).max(150)).min(1).max(50),
  dependsOn:z.array(z.string().trim().min(1).max(100)).max(100),
  deadlineAt:z.string().datetime().optional(),
+ completion:planCompletionIntentSchema.optional(),
  state:z.enum(["pending","completed","failed","waiting","cancelled"]),
  resultReferences:z.array(z.string().trim().min(1).max(500)).max(100),detail:z.string().max(2000).optional(),
 }).strict();

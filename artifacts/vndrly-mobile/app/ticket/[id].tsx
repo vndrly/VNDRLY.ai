@@ -41,6 +41,9 @@ import TicketNudgePanel from "@/components/TicketNudgePanel";
 import TicketFlagPanel from "@/components/TicketFlagPanel";
 import NudgeFlashOverlay from "@/components/NudgeFlashOverlay";
 import CommentsPanel from "@/components/CommentsPanel";
+import TicketRecovery from "@/components/TicketRecovery";
+import TicketUnlock from "@/components/TicketUnlock";
+import TicketLaborFinalization from "@/components/TicketLaborFinalization";
 import TicketStatusStepper from "@/components/TicketStatusStepper";
 import { useColors } from "@/hooks/useColors";
 import { useTicketsRateLimitGate } from "@/hooks/use-tickets-rate-limit-gate";
@@ -55,7 +58,8 @@ import {
   isTicketsRateLimited,
   noteTicketsRateLimit,
 } from "@/lib/ticketsRateLimitGate";
-import { getUser, type StoredUser } from "@/lib/auth";
+import { captureAuthScope, isAuthScopeCurrent, getUser, type StoredUser } from "@/lib/auth";
+import { createTicketPhotoClient, readTicketPhotoAttempt, ticketPhotoAccount } from "@/lib/ticket-photo-association";
 import { askVActionsForTicket, askVPromptRoute } from "@/lib/assistant-ticket-actions";
 import { nudgeLiveLocationReporter } from "@/lib/liveLocationReporter";
 import { MAP_TILE_SIZE, getOsmTile, openInMaps } from "@/lib/maps";
@@ -67,6 +71,8 @@ import { PILL_CHIP_LAYOUT, PILL_TEXT, PILL_HEIGHT_PX } from "@/lib/pill-doctrine
 
 type Ticket = {
   id: number;
+  updatedAt: string;
+  viewerCanFinalizeLabor?: boolean;
   status: string;
   description: string | null;
   siteName?: string | null;
@@ -288,6 +294,17 @@ export default function TicketDetailScreen() {
   const { t } = useTranslation();
   const { id, askvEntry, askvEntryId } = useLocalSearchParams<{ id: string; askvEntry?: string; askvEntryId?: string }>();
   const ticketId = Number(id);
+  const photoBusy = useRef(false);
+  const photoContext = useRef("");
+  photoContext.current = `${currentUser ? ticketPhotoAccount(currentUser) : ""}:${ticketId}`;
+  const [photoInFlight, setPhotoInFlight] = useState(false);
+  const [photoPending, setPhotoPending] = useState(false);
+  useEffect(() => {
+    let live = true;
+    setPhotoPending(false);
+    if (currentUser && Number.isInteger(ticketId) && ticketId > 0) void readTicketPhotoAttempt(currentUser, ticketId).then(pending => { if (live) setPhotoPending(!!pending); }).catch(() => {});
+    return () => { live = false; };
+  }, [currentUser, ticketId]);
   const { nudgeFlashingTicketIds, handlePushData } = useTicketNudgeFlash({
     enabled: Number.isFinite(ticketId) && ticketId > 0,
     ticketId: Number.isFinite(ticketId) ? ticketId : undefined,
@@ -936,16 +953,30 @@ export default function TicketDetailScreen() {
   };
 
   const addPhotoNote = async () => {
+    if (!currentUser || photoBusy.current) return;
+    photoBusy.current = true;
+    setPhotoInFlight(true);
+    const photoScope = captureAuthScope();
+    const context = photoContext.current;
+    const currentPhotoContext = () => isAuthScopeCurrent(photoScope) && photoContext.current === context;
+    const client = createTicketPhotoClient(currentUser, ticketId);
     try {
-      const result = await captureAndUploadImage();
-      if (!result) return;
-      await apiFetch(`/api/tickets/${ticketId}/note-logs`, {
-        method: "POST",
-        body: JSON.stringify({ content: `[photo] ${result.objectPath}` }),
-      });
+      const actualUser = await getUser();
+      if (!isAuthScopeCurrent(photoScope) || !actualUser || ticketPhotoAccount(actualUser) !== ticketPhotoAccount(currentUser)) throw Object.assign(new Error("Request authorization changed"), { name: "AbortError" });
+      const receipt = await client.associate();
+      if (!receipt || !currentPhotoContext()) return;
+      setPhotoPending(false);
       load();
     } catch (e: unknown) {
-      Alert.alert(t("common.error"), translateApiError(e, t, t("tickets.errorAttachPhoto")));
+      if ((e as { name?: string }).name !== "AbortError" && currentPhotoContext()) {
+        const pending = await client.pending().catch(() => null);
+        if (!currentPhotoContext()) return;
+        setPhotoPending(!!pending);
+        Alert.alert(t("common.error"), translateApiError(e, t, t("tickets.errorAttachPhoto")));
+      }
+    } finally {
+      photoBusy.current = false;
+      setPhotoInFlight(false);
     }
   };
 
@@ -1346,37 +1377,6 @@ export default function TicketDetailScreen() {
     setMileagePromptFor(null);
     if (which === "en_route") void runEnRoute(null);
     else void runCheckOut(null);
-  };
-
-  // Foreman / vendor-admin / org-admin freezes the per-employee running
-  // [auto] labor totals. Server runs a final regenerateAutoLaborLines,
-  // stamps closedAt + closedById, and short-circuits future regen calls
-  // so accounting can edit the rows by hand without late check-out
-  // events overwriting them.
-  const closeTicketFinal = async () => {
-    Alert.alert(
-      t("tickets.closeTicketTitle"),
-      t("tickets.closeTicketBody"),
-      [
-        { text: t("common.cancel"), style: "cancel" },
-        {
-          text: t("tickets.closeTicket"),
-          style: "destructive",
-          onPress: async () => {
-            setActionInFlight("close_ticket");
-            setFieldError(null);
-            try {
-              await apiFetch(`/api/tickets/${ticketId}/close`, { method: "POST" });
-              await load();
-            } catch (e: unknown) {
-              await handleActionError(e, "close", t("tickets.errorCloseTicket"));
-            } finally {
-              setActionInFlight(null);
-            }
-          },
-        },
-      ],
-    );
   };
 
   const submitForReview = async () => {
@@ -2093,6 +2093,8 @@ export default function TicketDetailScreen() {
             testID="ticket-detail-live-location-pill"
           />
         ) : null}
+        <TicketRecovery user={currentUser} ticketId={ticketId} status={ticket.status} onRefresh={() => load()} />
+        <TicketUnlock user={currentUser} ticketId={ticketId} status={ticket.status} onRefresh={() => load()} />
         {ticket.unlockedAt ? (
           <TouchableOpacity
             onPress={() =>
@@ -2523,16 +2525,7 @@ export default function TicketDetailScreen() {
         // CLOSE_TICKET_REFUSE_STATUSES guard is the source of truth.
         const isVendorAdminOrOffice =
           currentUser?.role === "vendor" || currentUser?.role === "admin";
-        const canCloseTicket =
-          isVendorAdminOrOffice &&
-          !ticket?.closedAt &&
-          status !== "awaiting_acceptance" &&
-          status !== "denied" &&
-          status !== "submitted" &&
-          status !== "approved" &&
-          status !== "cancelled" &&
-          status !== "completed" &&
-          status !== "funds_dispersed";
+
         const canEnRoute =
           !blockedByAssignment &&
           (lifecycle === "pending_arrival" || lifecycle === "en_route");
@@ -2678,22 +2671,7 @@ export default function TicketDetailScreen() {
                 stray late check-out events overwriting them. Hidden once
                 the ticket is closed (closedAt set) so the button never
                 shows up "already done" on a frozen ticket. */}
-            {canCloseTicket ? (
-              <LayeredPillButton
-                onPress={closeTicketFinal}
-                disabled={actionInFlight !== null}
-                loading={actionInFlight === "close_ticket"}
-                inactive={actionInFlight !== null && actionInFlight !== "close_ticket"}
-                height={40}
-                style={styles.actionBtnFull}
-                testID="button-close-ticket"
-              >
-                <Feather name="lock" size={16} color="#ffffff" style={styles.actionBtnIconShadow} />
-                <Text style={[styles.directionsBtnText, styles.actionBtnTextShadow, { color: "#ffffff" }]}>
-                  {t("tickets.closeTicket")}
-                </Text>
-              </LayeredPillButton>
-            ) : null}
+            <TicketLaborFinalization ticketId={ticketId} updatedAt={String(ticket.updatedAt)} canFinalize={(ticket as typeof ticket & { viewerCanFinalizeLabor?: boolean }).viewerCanFinalizeLabor === true} user={currentUser} onRefresh={load} disabled={actionInFlight !== null} />
             {/* ── Task #575: Mark Awaiting Payment ──
                 Active state uses the orange "$" pill image; inactive
                 (another action in flight) falls back to the light-grey
@@ -4212,6 +4190,10 @@ export default function TicketDetailScreen() {
       </View>
       ) : null}
 
+      {(isEditable || photoPending) && currentUser ? <LayeredPillButton onPress={addPhotoNote} disabled={photoInFlight} height={40} testID="button-ticket-photo-association">
+        <Text style={{ color: "#ffffff" }}>{t(photoPending ? "ticketPhoto.retry" : "ticketPhoto.capture")}</Text>
+      </LayeredPillButton> : null}
+      {photoPending ? <Text style={{ color: colors.mutedForeground }}>{t("ticketPhoto.pending")}</Text> : null}
       <CommentsPanel source="ticket" parentId={Number(ticketId)} />
 
       <View

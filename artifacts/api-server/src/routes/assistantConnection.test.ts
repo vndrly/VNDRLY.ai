@@ -5,7 +5,8 @@ import request from "supertest";
 import { createHmac } from "node:crypto";
 import { ASSISTANT_RESOURCE, CHATGPT_CLIENT_ID, assistantPkceChallenge, type AssistantOAuthGrant } from "../assistant/chatgpt-oauth";
 
-const mocks = vi.hoisted(() => ({ validate: vi.fn(), store: vi.fn(), run: vi.fn(), audit: vi.fn(), bound: vi.fn(), pending: vi.fn(), durableResult: vi.fn() }));
+const mocks = vi.hoisted(() => ({ validate: vi.fn(), store: vi.fn(), run: vi.fn(), taskRead: vi.fn(), audit: vi.fn(), bound: vi.fn(), pending: vi.fn(), durableResult: vi.fn() }));
+vi.mock("../assistant/natural-voice-write-tools", async importOriginal => ({ ...await importOriginal<typeof import('../assistant/natural-voice-write-tools')>(), callNaturalVoiceDomainApi: (...args: unknown[]) => mocks.taskRead(...args) }));
 vi.mock("../assistant/chatgpt-grant-store", () => ({ validateAssistantSession: mocks.validate, withAssistantGrants: mocks.store }));
 vi.mock("./assistant", () => ({ runTool: mocks.run }));
 vi.mock("../assistant/action-audit", () => ({ writeAskVActionAudit: mocks.audit }));
@@ -14,6 +15,115 @@ vi.mock("../assistant/askv-pending-confirmation", () => ({ organizationKeyFromSe
 vi.mock("../assistant/askv-idempotency", async (importOriginal) => ({ ...await importOriginal<typeof import("../assistant/askv-idempotency")>(), readPersistentAskVMutationResult: mocks.durableResult }));
 import router from "./assistantConnection";
 import { resolveExecutableWorkHubToolRequest } from "../assistant/work-hub-tool-runtime";
+
+it("recovers exact Fleet availability after an interrupted approved write without resending", async () => {
+  const credentials = await tokens("fleet:dispatch");
+  const actor = { ...session, activeMembershipId: 8, membershipRole: "admin" };
+  grants[0].session = actor;
+  const fields = { driverUserId: 18, recordId: null, expectedFingerprint: "a".repeat(64), window: { plannedStartAt: "2026-10-09T10:00:00.000Z", plannedEndAt: "2026-10-09T12:00:00.000Z", timezone: "UTC" }, available: true };
+  const call = (name: string, args: unknown) => request(app).post(`${base}/mcp`).set("Authorization", `Bearer ${credentials.access_token}`).send({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name, arguments: args } });
+  const prepared = JSON.parse((await call("record_fleet_driver_availability", fields)).body.result.content[0].text);
+  expect(prepared.status).toBe("pending");
+  const actionPath = new URL(prepared.approvalUrl).pathname;
+  const approval = await request(app).get(actionPath).set("Cookie", cookie(actor));
+  const nonce = /name="nonce" value="([^"]+)"/.exec(approval.text)![1];
+  const approvalCookie = approval.headers["set-cookie"][0].split(";")[0];
+  mocks.bound.mockRejectedValueOnce(Error("Interrupted after availability saved"));
+  expect((await request(app).post(actionPath).set("Cookie", `${cookie(actor)}; ${approvalCookie}`).set("Origin", "https://vndrly.ai").type("form").send({ nonce })).status).toBe(503);
+  const hex = grants[0].actions![0].tokenHash.slice(0, 32);
+  const operationId = `${hex.slice(0,8)}-${hex.slice(8,12)}-4${hex.slice(13,16)}-8${hex.slice(17,20)}-${hex.slice(20,32)}`;
+  const { createHash } = await import("node:crypto");
+  const { fleetAvailabilityFingerprintValues } = await import("@workspace/api-zod");
+  const receipt = { operationId, actorUserId: 17, companyId: 4, driverUserId: 18, commandFingerprint: createHash("sha256").update(JSON.stringify(fleetAvailabilityFingerprintValues(17, 4, { operationId, ...fields }))).digest("hex"), previousFingerprint: fields.expectedFingerprint, resultingFingerprint: "b".repeat(64), record: { id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", startsAt: fields.window.plannedStartAt, endsAt: fields.window.plannedEndAt, available: true, recurring: false }, recordedAt: "2026-10-07T15:00:00.000Z", physicalReadinessVerified: false };
+  mocks.taskRead.mockResolvedValueOnce({ receipt: { ...receipt, driverUserId: 19 } });
+  expect(JSON.parse((await call("v_action_status", { reference: prepared.reference })).body.result.content[0].text)).toMatchObject({ state: "outcome_unknown" });
+  mocks.taskRead.mockResolvedValueOnce({ receipt });
+  expect(JSON.parse((await call("v_action_status", { reference: prepared.reference })).body.result.content[0].text)).toMatchObject({ state: "completed", result: { receipt: { operationId, physicalReadinessVerified: false } } });
+  expect(mocks.taskRead).toHaveBeenLastCalledWith(`/fleet/drivers/18/availability/operations/${operationId}`, "GET", {}, expect.objectContaining({ userId: 17, vendorId: 4 }));
+  expect(mocks.bound).toHaveBeenCalledTimes(1);
+});
+
+it("recovers own Work Hub availability after an interrupted approved write without resending", async () => {
+  const credentials = await tokens("work_hub:write");
+  const actor = { ...session, activeMembershipId: 8, membershipRole: "field_employee", role: "field_employee", vendorPeopleId: 969 };
+  grants[0].session = actor;
+  const fields = { recordId: null, expectedFingerprint: "a".repeat(64), window: { plannedStartAt: "2026-10-09T10:00:00.000Z", plannedEndAt: "2026-10-09T12:00:00.000Z", timezone: "UTC" }, available: true };
+  const call = (name: string, args: unknown) => request(app).post(`${base}/mcp`).set("Authorization", `Bearer ${credentials.access_token}`).send({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name, arguments: args } });
+  const prepared = JSON.parse((await call("manage_work_hub_availability", fields)).body.result.content[0].text);
+  expect(prepared.status).toBe("pending");
+  const actionPath = new URL(prepared.approvalUrl).pathname;
+  const approval = await request(app).get(actionPath).set("Cookie", cookie(actor));
+  const nonce = /name="nonce" value="([^"]+)"/.exec(approval.text)![1];
+  const approvalCookie = approval.headers["set-cookie"][0].split(";")[0];
+  mocks.bound.mockRejectedValueOnce(Error("Interrupted after availability saved"));
+  expect((await request(app).post(actionPath).set("Cookie", `${cookie(actor)}; ${approvalCookie}`).set("Origin", "https://vndrly.ai").type("form").send({ nonce })).status).toBe(503);
+  const hex = grants[0].actions![0].tokenHash.slice(0, 32);
+  const operationId = `${hex.slice(0,8)}-${hex.slice(8,12)}-4${hex.slice(13,16)}-8${hex.slice(17,20)}-${hex.slice(20,32)}`;
+  const { createHash } = await import("node:crypto");
+  const { workHubAvailabilityFingerprintValues } = await import("@workspace/api-zod");
+  const receipt = { operationId, actorUserId: 17, companyId: 4, userId: 17, actorMembershipId: 8, actorSessionVersion: actor.sv, commandFingerprint: createHash("sha256").update(JSON.stringify(workHubAvailabilityFingerprintValues(17, 4, { operationId, ...fields }))).digest("hex"), previousFingerprint: fields.expectedFingerprint, resultingFingerprint: "b".repeat(64), record: { id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", startsAt: fields.window.plannedStartAt, endsAt: fields.window.plannedEndAt, available: true, recurring: false }, recordedAt: "2026-10-07T15:00:00.000Z", physicalReadinessVerified: false };
+  mocks.taskRead.mockResolvedValueOnce({ receipt: { ...receipt, userId: 19 } });
+  expect(JSON.parse((await call("v_action_status", { reference: prepared.reference })).body.result.content[0].text)).toMatchObject({ state: "outcome_unknown" });
+  mocks.taskRead.mockResolvedValueOnce({ receipt });
+  expect(JSON.parse((await call("v_action_status", { reference: prepared.reference })).body.result.content[0].text)).toMatchObject({ state: "completed", result: { receipt: { operationId, physicalReadinessVerified: false } } });
+  expect(mocks.taskRead).toHaveBeenLastCalledWith(`/work-hub/availability/operations/${operationId}`, "GET", {}, expect.objectContaining({ userId: 17, vendorId: 4 }));
+  expect(mocks.bound).toHaveBeenCalledTimes(1);
+});
+
+it("checks the immutable shift creation receipt after interruption without creating a second shift", async () => {
+  const credentials = await tokens("work_hub:write");
+  const payload = { title: "Synthetic recovery shift", startsAt: "2026-10-07T10:00:00Z", endsAt: "2026-10-07T11:00:00Z", timezone: "UTC", assigneeUserIds: [18] };
+  const response = await request(app).post(`${base}/mcp`).set("Authorization", `Bearer ${credentials.access_token}`).send({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "manage_work_hub_shift", arguments: { action: "create", owner: { type: "vendor", id: 4 }, payload } } });
+  const prepared = JSON.parse(response.body.result.content[0].text);
+  expect(prepared.status).toBe("pending");
+  const actionPath = new URL(prepared.approvalUrl).pathname;
+  const approval = await request(app).get(actionPath).set("Cookie", cookie());
+  const nonce = /name="nonce" value="([^"]+)"/.exec(approval.text)![1];
+  const actionCookie = approval.headers["set-cookie"][0].split(";")[0];
+  mocks.bound.mockRejectedValueOnce(Error("Interrupted after shift creation"));
+  expect((await request(app).post(actionPath).set("Cookie", `${cookie()}; ${actionCookie}`).set("Origin", "https://vndrly.ai").type("form").send({ nonce })).status).toBe(503);
+  const hex = grants[0].actions![0].tokenHash.slice(0, 32);
+  const operationId = `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-8${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
+  const status = () => request(app).post(`${base}/mcp`).set("Authorization", `Bearer ${credentials.access_token}`).send({ jsonrpc: "2.0", id: 2, method: "tools/call", params: { name: "v_action_status", arguments: { reference: prepared.reference } } });
+  mocks.taskRead.mockResolvedValueOnce({ receipt: null });
+  expect(JSON.parse((await status()).body.result.content[0].text)).toMatchObject({ state: "outcome_unknown" });
+  const resource = { ...Object.fromEntries(["projectName", "instructions", "dependencyTitle", "blockers", "ownerUserId", "afeCode", "ticketNumber", "budgetAmount", "budgetUsedAmount", "invoicedAmount", "invoiceReference", "siteLocationId", "gateStationId", "requiredStaffCount", "workStartPolicy"].map(key => [key, null])), ...payload, id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", ownerOrgType: "vendor", ownerOrgId: 4, createdById: 17, open: false, qualificationCodes: [], recurrence: null, calendarType: "company", milestoneStatus: "upcoming", percentComplete: 0, sharedWithUserIds: [] };
+  const receipt = { operationId, appliedAt: "2026-10-07T09:00:00.000Z", replayed: true, resource };
+  mocks.taskRead.mockResolvedValueOnce({ receipt: { ...receipt, resource: { ...resource, assigneeUserIds: [19] } } });
+  expect(JSON.parse((await status()).body.result.content[0].text)).toMatchObject({ state: "outcome_unknown" });
+  mocks.taskRead.mockResolvedValueOnce({ receipt });
+  expect(JSON.parse((await status()).body.result.content[0].text)).toMatchObject({ state: "completed", result: { operationId, resource: { id: resource.id } } });
+  expect(mocks.taskRead).toHaveBeenLastCalledWith(`/work-hub/shifts/operations/${operationId}`, "GET", {}, expect.objectContaining({ userId: 17 }));
+  expect(mocks.bound).toHaveBeenCalledTimes(1);
+  expect(mocks.run).not.toHaveBeenCalled();
+});
+
+it("recovers an interrupted Gate self-claim from its exact receipt without claiming attendance or resending", async () => {
+  const credentials = await tokens("work_hub:write");
+  const shiftId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+  const response = await request(app).post(`${base}/mcp`).set("Authorization", `Bearer ${credentials.access_token}`).send({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "manage_work_hub_shift", arguments: { action: "claim", shiftId, expectedVersion: 3, payload: {} } } });
+  const prepared = JSON.parse(response.body.result.content[0].text);
+  expect(prepared.status).toBe("pending");
+  const actionPath = new URL(prepared.approvalUrl).pathname;
+  const approval = await request(app).get(actionPath).set("Cookie", cookie());
+  const nonce = /name="nonce" value="([^"]+)"/.exec(approval.text)![1];
+  const actionCookie = approval.headers["set-cookie"][0].split(";")[0];
+  mocks.bound.mockRejectedValueOnce(new Error("Interrupted after Gate claim saved"));
+  expect((await request(app).post(actionPath).set("Cookie", `${cookie()}; ${actionCookie}`).set("Origin", "https://vndrly.ai").type("form").send({ nonce })).status).toBe(503);
+  const hex = grants[0].actions![0].tokenHash.slice(0, 32);
+  const operationId = `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-8${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
+  const { createHash } = await import("node:crypto");
+  const { gateShiftAssignmentFingerprintValues } = await import("@workspace/api-zod");
+  const commandFingerprint = createHash("sha256").update(JSON.stringify({ action: "claim", ...gateShiftAssignmentFingerprintValues(shiftId, 17, 4, { operationId, expectedVersion: 3, assigneeUserIds: [17] }) })).digest("hex");
+  const status = () => request(app).post(`${base}/mcp`).set("Authorization", `Bearer ${credentials.access_token}`).send({ jsonrpc: "2.0", id: 2, method: "tools/call", params: { name: "v_action_status", arguments: { reference: prepared.reference } } });
+  mocks.taskRead.mockResolvedValueOnce({ receipt: null });
+  expect(JSON.parse((await status()).body.result.content[0].text)).toMatchObject({ state: "outcome_unknown" });
+  mocks.taskRead.mockResolvedValueOnce({ receipt: { operationId, actorUserId: 17, shiftId, previousVersion: 3, resultingVersion: 4, assigneeUserIds: [17], commandFingerprint, recordedAt: "2026-10-07T10:01:00.000Z", assignmentRecorded: true, physicalAttendanceVerified: false } });
+  expect(JSON.parse((await status()).body.result.content[0].text)).toMatchObject({ state: "completed", result: { assignmentRecorded: true, physicalAttendanceVerified: false } });
+  expect(mocks.taskRead).toHaveBeenLastCalledWith(`/work-hub/shifts/${shiftId}/claim/operations/${operationId}`, "GET", {}, expect.objectContaining({ userId: 17 }));
+  expect(mocks.bound).toHaveBeenCalledTimes(1);
+  expect(mocks.run).not.toHaveBeenCalled();
+});
 
 const app = express();
 app.use(cookieParser(), express.json(), express.urlencoded({ extended: false }));
@@ -34,6 +144,13 @@ beforeEach(() => {
   mocks.validate.mockReset().mockImplementation(async (value) => ({ ...value, exp: Math.floor(Date.now() / 1000) + 60 }));
   mocks.store.mockReset().mockImplementation(async (_id, operation) => operation(grants));
   mocks.run.mockReset().mockResolvedValue(JSON.stringify({ sites: [{ id: 3 }] }));
+  mocks.taskRead.mockReset().mockImplementation(async (path, _method, _input, actor) => {
+    // Existing fixtures supply task records through this common mock; production uses the exact canonical endpoint.
+    const raw = JSON.parse(await mocks.run('list_work_hub_tasks', {}, actor, ''));
+    const rows = Array.isArray(raw) ? raw : raw.tasks ?? raw.items ?? [];
+    const row = rows.find((item: { id: string }) => path.endsWith('/' + item.id));
+    return row ? { ...row, subjectType: 'task' } : { ok: false, status: 404 };
+  });
   mocks.audit.mockReset().mockResolvedValue(undefined);
   mocks.pending.mockReset();
   mocks.bound.mockReset().mockImplementation(async (args) => args.execute({ ...args.input, confirmed: true, idempotencyKey: "server-approved-test-key" }));
@@ -41,17 +158,72 @@ beforeEach(() => {
   vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: true, json: async () => ({ client_id: CHATGPT_CLIENT_ID, redirect_uris: [redirect], token_endpoint_auth_methods_supported: ["none"] }) }));
 });
 afterEach(() => { delete process.env.ASSISTANT_CONNECTION_ENABLED; vi.unstubAllGlobals(); vi.restoreAllMocks(); });
+it('uses the actual saved WorkHub creation receipt and refuses changed resource revision at checkpoint approval', async () => {
+ const {createCoordinatedPlan,encodePlanDescription}=await import('../assistant/coordinated-plan');
+ const taskId='11111111-1111-4111-8111-111111111111', savedId='33333333-3333-4333-8333-333333333333';
+ const credentials=await tokens('work_hub:read work_hub:write');
+ const call=(name:string,args:unknown)=>request(app).post(base+'/mcp').set('Authorization','Bearer '+credentials.access_token).send({jsonrpc:'2.0',id:1,method:'tools/call',params:{name,arguments:args}});
+ const resource={id:savedId,title:'Follow up',ownerOrgType:'vendor',ownerOrgId:4,version:1,status:'open',assigneeUserId:null};
+ mocks.run.mockImplementation(async (_name,input)=>JSON.stringify({operationId:input.operationId,appliedAt:new Date().toISOString(),replayed:false,resource}));
+ const prepared=(await call('manage_work_hub_task',{action:'create',owner:{type:'vendor',id:4},context:{kind:'organization',id:4},expectedVersion:null,payload:{title:'Follow up'}})).body.result;
+ expect((await call('v_submit_panel_action',prepared._meta.componentApproval)).body.result.structuredContent.ok).toBe(true);
+ const reference=prepared._meta.componentApproval.reference;
+ const plan=createCoordinatedPlan({userId:17,organizationKey:'vendor:4'},[{id:'create',specialist:'V',toolNames:['manage_work_hub_task'],dependsOn:[],completion:{kind:'canonical_work_hub_task_action_saved',action:'create',title:'Follow up'}}]);
+ const row={id:taskId,subjectType:'task',ownerOrgType:'vendor',ownerOrgId:4,version:3,status:'open',description:encodePlanDescription(plan)};
+ mocks.taskRead.mockImplementation(async path=>path.endsWith('/'+taskId)?row:{...resource,subjectType:'task'});
+ const checkpoint=(await call('v_prepare_work_plan_completion',{taskId,expectedTaskVersion:3,stepId:'create',actionReference:reference})).body.result;
+ expect(checkpoint.isError).toBe(false); expect(mocks.bound).toHaveBeenCalledOnce();
+ resource.version=2;
+ expect((await call('v_submit_panel_action',checkpoint._meta.componentApproval)).body.result.isError).toBe(true);
+ expect(mocks.bound).toHaveBeenCalledOnce();
+});
+it('reads an authorized plan beyond the first100 and refuses foreign detail or missing task scope', async () => {
+ const {createCoordinatedPlan,encodePlanDescription}=await import('../assistant/coordinated-plan');
+ const taskId='11111111-1111-4111-8111-111111111111';
+ const plan=createCoordinatedPlan({userId:17,organizationKey:'vendor:4'},[{id:'brief',specialist:'V',toolNames:['get_work_hub_briefing'],dependsOn:[]}]);
+ const row={id:taskId,subjectType:'task',ownerOrgType:'vendor',ownerOrgId:4,version:7,status:'open',description:encodePlanDescription(plan)};
+ const credentials=await tokens('work_hub:read');
+ const call=(token=credentials.access_token)=>request(app).post(base+'/mcp').set('Authorization','Bearer '+token).send({jsonrpc:'2.0',id:1,method:'tools/call',params:{name:'v_resume_work_plan',arguments:{taskId}}});
+ mocks.run.mockResolvedValue(JSON.stringify(Array.from({length:100},(_,id)=>({id:'different-task-'+id}))));
+ mocks.taskRead.mockResolvedValue(row);
+ expect(JSON.parse((await call()).body.result.content[0].text)).toMatchObject({taskId,taskVersion:7,eligibleStepIds:['brief']});
+ expect(mocks.run).not.toHaveBeenCalled();
+ expect(mocks.taskRead).toHaveBeenCalledWith(`/work-hub/search/items/task/${taskId}`,'GET',{},expect.objectContaining({userId:17,vendorId:4}));
+ mocks.taskRead.mockResolvedValue({...row,ownerOrgId:5});
+ expect((await call()).body.result.isError).toBe(true);
+ const limited=await tokens('tickets:read'); mocks.taskRead.mockClear();
+ expect((await call(limited.access_token)).body.result.isError).toBe(true);
+ expect(mocks.taskRead).not.toHaveBeenCalled();
+});
+it.each([false, true])('rechecks observed plan completion at approval (changed task: %s)', async changed => {
+ const {createCoordinatedPlan,encodePlanDescription}=await import('../assistant/coordinated-plan');
+ const taskId='11111111-1111-4111-8111-111111111111';
+ const plan=createCoordinatedPlan({userId:17,organizationKey:'vendor:4'},[{id:'brief',specialist:'V',toolNames:['get_work_hub_briefing'],dependsOn:[],completion:{kind:'planned_read_observed'}}]);
+ const row={id:taskId,ownerOrgType:'vendor',ownerOrgId:4,version:1,status:'open',description:encodePlanDescription(plan)};
+ const credentials=await tokens('work_hub:read work_hub:write');
+ const call=(name:string,args:unknown)=>request(app).post(base+'/mcp').set('Authorization','Bearer '+credentials.access_token).send({jsonrpc:'2.0',id:1,method:'tools/call',params:{name,arguments:args}});
+ mocks.run.mockImplementation(async name => JSON.stringify(name==='list_work_hub_tasks'?[row]:{tasks:[],events:[]}));
+ const receipt=(await call('v_run_work_plan_read',{taskId,stepId:'brief',toolArguments:{get_work_hub_briefing:{}}})).body.result.structuredContent.checkpointReceipt;
+ const prepared=(await call('v_prepare_work_plan_completion',{taskId,expectedTaskVersion:1,stepId:'brief',receipt})).body.result;
+ expect(prepared.isError).toBe(false);
+ expect(grants[0].actions![0].state).toBe('pending');
+ expect(mocks.bound).not.toHaveBeenCalled();
+ if(changed) row.version=2;
+ const response=(await call('v_submit_panel_action',prepared._meta.componentApproval)).body.result;
+ if(changed) { expect(response.isError).toBe(true); expect(mocks.bound).not.toHaveBeenCalled(); }
+ else { expect(response.structuredContent.status).toBe('completed'); expect(mocks.bound).toHaveBeenCalledOnce(); }
+});
 async function consent(scope = auth.scope) {
   const response = await request(app).get(`${base}/authorize`).query({ ...auth, scope }).set("Cookie", cookie());
   expect(response.status).toBe(200);
   expect(response.headers["content-security-policy"]).toContain("form-action 'self' https://chatgpt.com/connector_platform_oauth_redirect");
   const consentValue = /name="consent" value="([^"]+)"/.exec(response.text)![1];
   const nonceCookie = response.headers["set-cookie"][0].split(";")[0];
-  return { consentValue, cookies: `${cookie()}; ${nonceCookie}` };
+  return { consentValue, selectedScopes: scope.split(" "), cookies: `${cookie()}; ${nonceCookie}` };
 }
 async function tokens(scope = auth.scope) {
   const form = await consent(scope);
-  const authorized = await request(app).post(`${base}/authorize`).set("Origin", "https://vndrly.ai").set("Cookie", form.cookies).type("form").send({ consent: form.consentValue });
+  const authorized = await request(app).post(`${base}/authorize`).set("Origin", "https://vndrly.ai").set("Cookie", form.cookies).type("form").send({ consent: form.consentValue, selected_scope: form.selectedScopes });
   expect(authorized.status).toBe(303);
   const callback = new URL(authorized.headers.location);
   expect(callback.searchParams.get("state")).toBe(auth.state);
@@ -61,6 +233,285 @@ async function tokens(scope = auth.scope) {
   return response.body;
 }
 describe("ChatGPT account connection boundary", () => {
+  it.each([
+    { name: "manage_work_hub_task", input: {"action":"update","owner":{"type":"vendor","id":4},"context":{"kind":"organization","id":4},"taskId":"11111111-1111-4111-8111-111111111111","expectedVersion":7,"payload":{"title":"Updated task title"}} },
+    { name: "manage_work_hub_task", input: {"action":"update","owner":{"type":"vendor","id":4},"context":{"kind":"organization","id":4},"taskId":"11111111-1111-4111-8111-111111111111","expectedVersion":7,"payload":{"dueAt":"2026-10-09T14:00:00.000Z"}} },
+    { name: "reschedule_work_hub_meeting", input: { occurrenceId: "11111111-1111-4111-8111-111111111111", expectedFingerprint: "a".repeat(64), startsAt: "2026-10-08T14:00:00.000Z", endsAt: "2026-10-08T15:00:00.000Z", timezone: "America/Chicago" } },
+    { name: "respond_work_hub_meeting_invitation", input: { occurrenceId: "11111111-1111-4111-8111-111111111111", expectedFingerprint: "a".repeat(64), response: "accepted" } },
+    { name: "manage_work_hub_away_responder", input: { action: "configure", expectedVersion: 0, startsAt: "2026-10-08T14:00:00.000Z", endsAt: "2026-10-08T15:00:00.000Z", replyText: "I will reply when I return.", channelIds: ["11111111-1111-4111-8111-111111111111"] } },
+    { name: "prepare_ticket_invoices", input: { basis: "recorded_invoice_activity", tickets: [{ ticketId: 21, expectedUpdatedAt: "2026-10-07T10:00:00.000Z" }] } },
+  ])("submits approved $name with only the trusted operation ID and does not repeat it", async ({ name, input }) => {
+    const credentials = await tokens("work_hub:read work_hub:write finance:read finance:write");
+    const actor = { ...session, activeMembershipId: 8, membershipRole: "admin" };
+    grants[0].session = { ...grants[0].session, ...actor };
+    const response = await request(app).post(base + "/mcp").set("Authorization", "Bearer " + credentials.access_token).send({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "v_prepare_action", arguments: { toolName: name, arguments: { ...input, operationId: "99999999-9999-4999-8999-999999999999", confirmed: true } } } });
+    expect(response.body.result.isError).toBe(false);
+    const prepared = response.body.result.structuredContent;
+    expect(grants[0].actions![0].arguments).not.toHaveProperty("operationId");
+    expect(mocks.run).not.toHaveBeenCalled();
+    const path = new URL(prepared.approvalUrl).pathname;
+    const approval = await request(app).get(path).set("Cookie", cookie(actor));
+    const nonce = /name="nonce" value="([^"]+)"/.exec(approval.text)![1];
+    const proof = approval.headers["set-cookie"][0].split(";")[0];
+    mocks.run.mockResolvedValue(JSON.stringify({ ok: true, saved: name }));
+    const submit = () => request(app).post(path).set("Cookie", `${cookie(actor)}; ${proof}`).set("Origin", "https://vndrly.ai").type("form").send({ nonce });
+    expect((await submit()).status).toBe(200);
+    expect((await submit()).status).toBe(200);
+    expect(mocks.bound).toHaveBeenCalledOnce();
+    expect(mocks.bound.mock.calls[0][0].input.operationId).toMatch(/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-8[a-f0-9]{3}-[a-f0-9]{12}$/);
+    expect(mocks.bound.mock.calls[0][0].input.operationId).not.toBe("99999999-9999-4999-8999-999999999999");
+    if (name === "manage_work_hub_task") {
+      const approvedInput = mocks.bound.mock.calls[0][0].input;
+      expect(approvedInput).toMatchObject(input);
+      expect(approvedInput.payload).not.toHaveProperty("status");
+      const resolved = resolveExecutableWorkHubToolRequest(name, approvedInput, true, actor);
+      expect(resolved).toMatchObject({ method: "PATCH", path: `/work-hub/tasks/${input.taskId}`, body: { expectedVersion: 7, payload: input.payload } });
+      if (!resolved || "error" in resolved) throw new Error("Expected authorized task update request");
+      expect(resolved.body?.payload).not.toHaveProperty("status");
+    }
+  });
+  it("advertises calendar snapshot reads and approved rescheduling with their separate current permissions", async () => {
+    const credentials = await tokens("work_hub:read work_hub:write");
+    grants[0].session = { ...grants[0].session, activeMembershipId: 8, membershipRole: "admin" };
+    const invoke = () => request(app).post(base + "/mcp").set("Authorization", "Bearer " + credentials.access_token).send({ jsonrpc: "2.0", id: 1, method: "tools/list" });
+    const tools = (await invoke()).body.result.tools;
+    expect(tools.find((tool: { name: string }) => tool.name === "query_calendar_reschedule_snapshot")).toMatchObject({ outputSchema: { additionalProperties: false }, securitySchemes: [{ type: "oauth2", scopes: ["work_hub:read"] }] });
+    expect(tools.find((tool: { name: string }) => tool.name === "query_work_hub_meeting_responses")).toMatchObject({ outputSchema: { additionalProperties: false }, securitySchemes: [{ type: "oauth2", scopes: ["work_hub:read"] }] });
+    const responseWrite = tools.find((tool: { name: string }) => tool.name === "respond_work_hub_meeting_invitation");
+    expect(responseWrite.securitySchemes).toEqual([{ type: "oauth2", scopes: ["work_hub:write"] }]);
+    expect(responseWrite._meta.securitySchemes).toEqual(responseWrite.securitySchemes);
+    const write = tools.find((tool: { name: string }) => tool.name === "reschedule_work_hub_meeting");
+    expect(write.securitySchemes).toEqual([{ type: "oauth2", scopes: ["work_hub:write"] }]);
+    expect(write._meta.securitySchemes).toEqual(write.securitySchemes);
+    grants[0].scopes = ["work_hub:read"];
+    expect((await invoke()).body.result.tools.some((tool: { name: string }) => tool.name === write.name)).toBe(false);
+    expect((await invoke()).body.result.tools.some((tool: { name: string }) => tool.name === responseWrite.name)).toBe(false);
+    expect(mocks.run).not.toHaveBeenCalled();
+  });
+  it("advertises both required finance permissions for invoice preparation without changing other finance metadata", async () => {
+    const credentials = await tokens("work_hub:read work_hub:write finance:read finance:write");
+    grants[0].session = { ...grants[0].session, activeMembershipId: 8, membershipRole: "admin" };
+    const tools = (await request(app).post(base + "/mcp").set("Authorization", "Bearer " + credentials.access_token).send({ jsonrpc: "2.0", id: 1, method: "tools/list" })).body.result.tools;
+    const preparation = tools.find((tool: { name: string }) => tool.name === "prepare_ticket_invoices");
+    const expected = [{ type: "oauth2", scopes: ["finance:read", "finance:write"] }];
+    expect(preparation.securitySchemes).toEqual(expected);
+    expect(preparation._meta.securitySchemes).toEqual(expected);
+  });
+  it("reads exact invoice candidates through the canonical endpoint and refuses consent removal before another lookup", async () => {
+    const credentials = await tokens("work_hub:read finance:read");
+    grants[0].session = { ...grants[0].session, activeMembershipId: 8, membershipRole: "admin" };
+    const output = { company: { type: "vendor", id: 4 }, observedAt: new Date().toISOString(), source: "canonical_approved_uninvoiced_tickets", tickets: [{ ticketId: 21, siteLocationId: 3, status: "approved", expectedUpdatedAt: new Date().toISOString() }], page: { limit: 1, nextAfterTicketId: null, truncated: false }, automaticApprovalCreated: false, invoicesPrepared: false };
+    mocks.taskRead.mockResolvedValue(output);
+    const invoke = (method: string, params?: unknown) => request(app).post(base + "/mcp").set("Authorization", "Bearer " + credentials.access_token).send({ jsonrpc: "2.0", id: 1, method, params });
+    const descriptor = (await invoke("tools/list")).body.result.tools.find((tool: { name: string }) => tool.name === "query_ticket_invoice_candidates");
+    expect(descriptor).toMatchObject({ annotations: { readOnlyHint: true }, securitySchemes: [{ type: "oauth2", scopes: ["finance:read"] }], outputSchema: { additionalProperties: false } });
+    expect((await invoke("tools/call", { name: descriptor.name, arguments: { limit: 1, afterTicketId: 20 } })).body.result.structuredContent).toEqual(output);
+    expect(mocks.taskRead).toHaveBeenCalledWith("/invoices/ticket-preparation/candidates?limit=1&afterTicketId=20", "GET", {}, expect.objectContaining({ userId: 17, vendorId: 4 }));
+    grants[0].scopes = grants[0].scopes.filter(scope => scope !== "finance:read");
+    expect((await invoke("tools/list")).body.result.tools.some((tool: { name: string }) => tool.name === descriptor.name)).toBe(false);
+    expect((await invoke("tools/call", { name: descriptor.name, arguments: {} })).body.result.isError).toBe(true);
+    expect(mocks.taskRead).toHaveBeenCalledOnce();
+    expect(mocks.pending).not.toHaveBeenCalled();
+  });
+  it("prepares a saved invoice-activity plan through the supported tool and refuses it after finance consent removal", async () => {
+    const credentials = await tokens("work_hub:read work_hub:write finance:read");
+    grants[0].session = { ...grants[0].session, activeMembershipId: 8, membershipRole: "admin" };
+    const input = { planId: "11111111-1111-4111-8111-111111111111", title: "Synthetic invoice history", steps: [{ id: "invoice", specialist: "Finn", toolNames: ["query_invoice_activity"], dependsOn: [] }] };
+    const call = () => request(app).post(base + "/mcp").set("Authorization", "Bearer " + credentials.access_token).send({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "v_prepare_work_plan", arguments: input } });
+    const prepared = (await call()).body.result;
+    expect(prepared.isError).not.toBe(true);
+    expect(prepared.structuredContent).toMatchObject({ status: "pending", requiresConfirmation: true });
+    expect(grants[0].actions?.[0].toolName).toBe("manage_work_hub_task");
+    expect(mocks.run).not.toHaveBeenCalled();
+    grants[0].scopes = grants[0].scopes.filter(scope => scope !== "finance:read");
+    expect((await call()).body.result.isError).toBe(true);
+    expect(grants[0].actions).toHaveLength(1);
+  });
+  it("discovers invoice activity only for a current company finance grant and refuses a direct ungranted call", async () => {
+    const credentials = await tokens("gate:read work_hub:read finance:read");
+    grants[0].session = { ...grants[0].session, activeMembershipId: 8, membershipRole: "admin" };
+    const invoke = (method: string, params?: unknown) => request(app).post(base + "/mcp").set("Authorization", "Bearer " + credentials.access_token).send({ jsonrpc: "2.0", id: 1, method, params });
+    const listed = (await invoke("tools/list")).body.result.tools;
+    expect(listed.find((tool: { name: string }) => tool.name === "query_invoice_activity")).toMatchObject({ annotations: { readOnlyHint: true }, securitySchemes: [{ type: "oauth2", scopes: ["finance:read"] }] });
+    grants[0].scopes = grants[0].scopes.filter(scope => scope !== "finance:read");
+    expect((await invoke("tools/list")).body.result.tools.some((tool: { name: string }) => tool.name === "query_invoice_activity")).toBe(false);
+    const rejected = (await invoke("tools/call", { name: "query_invoice_activity", arguments: {} })).body.result;
+    expect(rejected.isError).toBe(true);
+    expect(mocks.run).not.toHaveBeenCalled();
+  });
+  it("challenges missing Fleet consent for the authorized Partner workspace source before reading records", async () => {
+    const credentials = await tokens("gate:read work_hub:read");
+    grants[0].session = { ...grants[0].session, role: "partner", vendorId: null, partnerId: 609, membershipRole: "admin" };
+    mocks.run.mockImplementation(async (name, input) => {
+      if (name === "query_fleet_site_activity" && Object.keys(input).length === 0) return JSON.stringify({ sites: [{siteId:392,name:"Private site name"}] });
+      throw new Error("Record read must require consent");
+    });
+    const invoke = (method: string, params?: unknown) => request(app).post(`${base}/mcp`).set("Authorization", `Bearer ${credentials.access_token}`).send({jsonrpc:"2.0",id:1,method,params});
+    const listed = (await invoke("tools/list")).body.result;
+    expect(listed.tools.find((tool: {name:string}) => tool.name === "query_fleet_site_activity").securitySchemes).toEqual([{type:"oauth2",scopes:["fleet:read"]}]);
+    mocks.run.mockClear();
+    const result = (await invoke("tools/call", {name:"v_show_workspace",arguments:{view:"fleet_site",siteId:392}})).body.result;
+    expect(result.isError).toBe(true);
+    expect(result._meta["mcp/www_authenticate"][0]).toContain('error="insufficient_scope"');
+    expect(result._meta["mcp/www_authenticate"][0]).toContain('scope="gate:read work_hub:read fleet:read"');
+    expect(JSON.stringify(result)).not.toContain("Private site name");
+    expect(result.structuredContent).toBeUndefined();
+    expect(mocks.run.mock.calls).toEqual([["query_fleet_site_activity",{},expect.any(Object),""]]);
+    expect(grants[0].scopes).toEqual(["gate:read","work_hub:read"]);
+    expect(grants[0].actions ?? []).toEqual([]);
+    expect(mocks.bound).not.toHaveBeenCalled();
+    mocks.run.mockResolvedValue(JSON.stringify({sites:[]}));
+    const denied = (await invoke("tools/call",{name:"v_show_workspace",arguments:{view:"fleet_site",siteId:392}})).body.result;
+    expect(denied.isError).toBe(true);
+    expect(denied._meta?.["mcp/www_authenticate"]).toBeUndefined();
+    grants[0].scopes.push("fleet:read");
+    mocks.run.mockClear();
+    mocks.run.mockResolvedValue(JSON.stringify({sites:[{siteId:392,name:"Consented site"}]}));
+    const consented = (await invoke("tools/call",{name:"v_show_workspace",arguments:{view:"fleet_site"}})).body.result;
+    expect(consented.isError).toBe(false);
+    expect(consented._meta?.["mcp/www_authenticate"]).toBeUndefined();
+    expect(consented.structuredContent).toMatchObject({view:"fleet_site",sourceTool:"query_fleet_site_activity"});
+  });
+  it("labels cancellation tools as potentially destructive without widening their input operation", async () => {
+    const credentials = await tokens("gate:write fleet:dispatch");
+    const descriptors = await request(app).post(`${base}/mcp`).set("Authorization", `Bearer ${credentials.access_token}`).send({jsonrpc:"2.0",id:1,method:"tools/list"});
+    const tools = descriptors.body.result.tools;
+    for (const name of ["manage_gate_shift_cancel_handoff","cancel_fleet_cargo_transfer","cancel_fleet_equipment_replacement"]) {
+      const tool=tools.find((item:{name:string})=>item.name===name);
+      expect(tool.annotations.destructiveHint).toBe(true);
+      expect(tool.inputSchema.properties).not.toHaveProperty("action");
+    }
+  });
+  it("issues only selected scopes and refuses scope expansion or empty consent", async () => {
+    const form = await consent("gate:read gate:write tickets:read tickets:write finance:write");
+    const sendSelection = (selected_scope: unknown) => request(app).post(`${base}/authorize`)
+      .set("Origin", "https://vndrly.ai").set("Cookie", form.cookies).type("form")
+      .send({ consent: form.consentValue, selected_scope });
+    expect((await sendSelection(["gate:read", "operations:write"])).status).toBe(400);
+    expect((await sendSelection([])).status).toBe(400);
+    expect(grants).toHaveLength(0);
+    const response = await sendSelection(["gate:read", "gate:write", "tickets:read", "tickets:write"]);
+    expect(response.status).toBe(303);
+    expect(grants[0].scopes).toEqual(["gate:read", "gate:write", "tickets:read", "tickets:write"]);
+    const callback = new URL(response.headers.location);
+    const exchanged = await request(app).post(`${base}/token`).type("form").send({
+      grant_type: "authorization_code", client_id: CHATGPT_CLIENT_ID, redirect_uri: redirect,
+      resource: ASSISTANT_RESOURCE, code: callback.searchParams.get("code"), code_verifier: verifier,
+    });
+    expect(exchanged.status).toBe(200);
+    expect(exchanged.body.scope).toBe("gate:read gate:write tickets:read tickets:write");
+    const tools = await request(app).post(`${base}/mcp`).set("Authorization", `Bearer ${exchanged.body.access_token}`)
+      .send({ jsonrpc: "2.0", id: 1, method: "tools/list" });
+    expect(tools.body.result.tools.some((tool: { name: string }) => tool.name === "record_ticket_payment")).toBe(false);
+  });
+  it("requests eligible finance consent before either direct or generic preparation", async () => {
+    const credentials = await tokens("gate:read gate:write");
+    const original = grants[0].session;
+    grants[0].session = { ...original, role: "partner", vendorId: null, partnerId: 8, membershipRole: "admin" };
+    const invoke = (method: string, params?: unknown) => request(app).post(base + "/mcp").set("Authorization", "Bearer " + credentials.access_token).send({ jsonrpc: "2.0", id: 1, method, params });
+    const listed = await invoke("tools/list");
+    const tool = listed.body.result.tools.find((t: { name: string }) => t.name === "record_ticket_payment");
+    expect(tool.securitySchemes).toEqual([{ type: "oauth2", scopes: ["finance:write"] }]);
+    const generic = listed.body.result.tools.find((t: { name: string }) => t.name === "v_prepare_action");
+    expect(generic.inputSchema.properties.toolName.enum).toContain("record_ticket_payment");
+    expect(generic.securitySchemes).toEqual([{ type: "oauth2", scopes: ["gate:read", "gate:write"] }]);
+    expect(generic._meta.securitySchemes).toEqual(generic.securitySchemes);
+    const ordinary = (await invoke("tools/call", { name: "v_prepare_action", arguments: { toolName: "manage_gate_shift", arguments: { action: "prepare_handoff", stationId: "00000000-0000-4000-8000-000000000009" } } })).body.result;
+    expect(ordinary._meta?.["mcp/www_authenticate"]).toBeUndefined();
+    expect(ordinary.isError).toBe(false);
+    grants[0].actions = [];
+    // Tool discovery may inspect trusted Partner site choices; payment preparation must not read or execute anything.
+    expect(mocks.run.mock.calls.map(([tool])=>tool)).toEqual(["query_fleet_site_activity"]);
+    mocks.run.mockClear();
+
+    for (const params of [{ name: "record_ticket_payment", arguments: { ticketId: 1 } }, { name: "v_prepare_action", arguments: { toolName: "record_ticket_payment", arguments: { ticketId: 1 } } }]) {
+      const result = (await invoke("tools/call", params)).body.result;
+      expect(result.isError).toBe(true);
+      expect(result._meta["mcp/www_authenticate"][0]).toContain('error="insufficient_scope"');
+      expect(result._meta["mcp/www_authenticate"][0]).toContain('scope="gate:read gate:write finance:write"');
+    }
+    expect(grants[0].actions ?? []).toEqual([]);
+    expect(mocks.run).not.toHaveBeenCalled();
+    expect(mocks.bound).not.toHaveBeenCalled();
+    grants[0].session = { ...original, role: "field_employee" };
+    const denied = await invoke("tools/list");
+    expect(denied.body.result.tools.some((t: { name: string }) => t.name === "record_ticket_payment")).toBe(false);
+    expect(denied.body.result.tools.find((t: { name: string }) => t.name === "v_prepare_action").inputSchema.properties.toolName.enum).not.toContain("record_ticket_payment");
+    const deniedCall = (await invoke("tools/call", { name: "record_ticket_payment", arguments: {} })).body.result;
+    expect(deniedCall._meta?.["mcp/www_authenticate"]).toBeUndefined();
+    grants[0].session = { ...original, role: "partner", vendorId: null, partnerId: 8, membershipRole: "admin" };
+    grants[0].scopes.push("finance:write");
+    const prepared = (await invoke("tools/call", { name: "record_ticket_payment", arguments: { ticketId: 1, payload: { paymentMethod: "check", paymentReference: "Synthetic check" } } })).body.result;
+    expect(prepared.isError).toBe(false);
+    expect(JSON.parse(prepared.content[0].text)).toMatchObject({ status: "pending", result: null });
+    expect(grants[0].actions).toHaveLength(1);
+    expect(mocks.bound).not.toHaveBeenCalled();
+  });
+
+  it("reads connection context without unrelated Work Hub permissions or credentials", async () => {
+    const credentials = await tokens("gate:read");
+    const response = await request(app).post(base + "/mcp").set("Authorization", "Bearer " + credentials.access_token).send({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "v_connection_context", arguments: {} } });
+    const context = JSON.parse(response.body.result.content[0].text);
+    expect(context).toMatchObject({ userId: 17, vendorId: 4, grantedScopes: ["gate:read"], operationalAccessVerified: false });
+    expect(Object.keys(context)).not.toContain("sv");
+    expect(Object.keys(context)).not.toContain("exp");
+    expect(response.body.result.content[0].text).not.toContain(credentials.access_token);
+    expect(mocks.run).not.toHaveBeenCalled();
+  });
+  it("projects the freshly validated own employee mapping for the current membership", async () => {
+    const credentials = await tokens("gate:read");
+    const read = async () => {
+      const response = await request(app).post(base + "/mcp").set("Authorization", "Bearer " + credentials.access_token).send({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "v_connection_context", arguments: {} } });
+      return JSON.parse(response.body.result.content[0].text);
+    };
+    for (const current of [{role:"field_employee",vendorPeopleId:969,activeMembershipId:795},{role:"field_employee",vendorPeopleId:971,activeMembershipId:796},{role:"partner",vendorId:null,partnerId:8,vendorPeopleId:null,activeMembershipId:797}]) {
+      mocks.validate.mockImplementation(async value => ({ ...value, ...current, exp: Math.floor(Date.now() / 1000) + 60 }));
+      expect(await read()).toMatchObject({userId:17,...current});
+    }
+    expect(mocks.run).not.toHaveBeenCalled();
+    expect(grants[0].scopes).toEqual(["gate:read"]);
+  });
+  it.each(["valid", "revoked", "scope removed", "wrong user", "station denied", "wrong station"])("rechecks Gate device navigation when %s", async condition => {
+    const credentials = await tokens("gate:read");
+    const stationId = "17795fa1-bb5f-4abc-a5f8-7e9b33a0ec05";
+    mocks.run.mockResolvedValue(JSON.stringify({ station: { id: stationId, site_id: 392 } }));
+    const response = await request(app).post(base + "/mcp").set("Authorization", "Bearer " + credentials.access_token).send({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "v_open_gate_handoff", arguments: { stationId } } });
+    expect(response.body.result.isError).toBe(false);
+    const result = JSON.parse(response.body.result.content[0].text);
+    expect(result).toMatchObject({ stationId, handoffTransferred: false });
+    if (condition === "revoked") grants[0].revoked = true;
+    if (condition === "scope removed") grants[0].scopes = [];
+    if (condition === "station denied") mocks.run.mockResolvedValue(JSON.stringify({ error: "Denied" }));
+    if (condition === "wrong station") mocks.run.mockResolvedValue(JSON.stringify({ station: { id: "another" } }));
+    const opened = await request(app).get(new URL(result.deviceUrl).pathname).set("Cookie", cookie(condition === "wrong user" ? { ...session, userId: 18 } : session));
+    expect(opened.status).toBe(condition === "valid" ? 302 : 403);
+    if (condition === "valid") expect(opened.headers.location).toBe("/gate/change-over?stationId=" + stationId + "&siteId=392");
+    expect(mocks.bound).not.toHaveBeenCalled();
+  });
+  it("does not issue Gate links for inaccessible stations or arbitrary destinations", async () => {
+    const credentials = await tokens("gate:read");
+    mocks.run.mockResolvedValue(JSON.stringify({ error: "Denied" }));
+    const response = await request(app).post(base + "/mcp").set("Authorization", "Bearer " + credentials.access_token).send({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "v_open_gate_handoff", arguments: { stationId: "17795fa1-bb5f-4abc-a5f8-7e9b33a0ec05" } } });
+    expect(response.body.result.isError).toBe(true);
+    expect(response.body.result.content[0].text).not.toContain("deviceUrl");
+  });
+  it.each(["valid", "revoked", "scope removed", "wrong user", "run denied", "wrong run"])("rechecks Fleet run handoff when %s", async condition => {
+    const credentials = await tokens("fleet:read");
+    const runId = "17795fa1-bb5f-4abc-a5f8-7e9b33a0ec05";
+    mocks.run.mockResolvedValue(JSON.stringify({ id: runId }));
+    const response = await request(app).post(base + "/mcp").set("Authorization", "Bearer " + credentials.access_token).send({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "v_open_fleet_run", arguments: { runId } } });
+    expect(response.body.result.isError).toBe(false);
+    const result = JSON.parse(response.body.result.content[0].text);
+    expect(result).toMatchObject({ runId, entrySaved: false, deviceCaptureStarted: false, nativeAppOpened: false });
+    if (condition === "revoked") grants[0].revoked = true;
+    if (condition === "scope removed") grants[0].scopes = [];
+    if (condition === "run denied") mocks.run.mockResolvedValue(JSON.stringify({ error: "Denied" }));
+    if (condition === "wrong run") mocks.run.mockResolvedValue(JSON.stringify({ id: "another" }));
+    const opened = await request(app).get(new URL(result.deviceUrl).pathname).set("Cookie", cookie(condition === "wrong user" ? { ...session, userId: 18 } : session));
+    expect(opened.status).toBe(condition === "valid" ? 302 : 403);
+    if (condition === "valid") expect(opened.headers.location).toBe("/fleet/runs/" + runId);
+    expect(mocks.bound).not.toHaveBeenCalled();
+  });
   it.each(["valid", "revoked", "scope removed", "wrong user", "ticket denied", "wrong ticket"])("rechecks ticket entry handoff when %s", async condition => {
     const credentials = await tokens("tickets:read");
     mocks.run.mockResolvedValue(JSON.stringify({ ticketId: 42, status: "in_progress" }));
@@ -86,7 +537,7 @@ describe("ChatGPT account connection boundary", () => {
       expect(response.body.result.content[0].text).not.toContain("deviceUrl");
     }
   });
-  it.each(["valid", "revoked", "scope removed", "wrong user", "meeting denied"])("checks meeting handoff when %s", async (condition) => {
+  it.each(["valid", "revoked", "scope removed", "wrong user", "meeting denied", "stale browser session"])("checks meeting handoff when %s", async (condition) => {
     const credentials = await tokens("work_hub:read");
     const occurrenceId = "17795fa1-bb5f-4abc-a5f8-7e9b33a0ec05";
     mocks.run.mockResolvedValue(JSON.stringify({ ok: true, transcript: [] }));
@@ -97,10 +548,16 @@ describe("ChatGPT account connection boundary", () => {
     if (condition === "revoked") grants[0].revoked = true;
     if (condition === "scope removed") grants[0].scopes = [];
     if (condition === "meeting denied") mocks.run.mockResolvedValue(JSON.stringify({ error: "Denied" }));
+    if (condition === "stale browser session") mocks.validate.mockRejectedValueOnce(new Error("Session expired"));
     const opened = await request(app).get(path).set("Cookie", cookie(condition === "wrong user" ? { ...session, userId: 18 } : session));
     expect(opened.status).toBe(condition === "valid" ? 302 : 403);
     if (condition === "valid") expect(opened.headers.location).toBe("/work-hub/meetings?meeting=" + occurrenceId);
-    else expect(opened.headers.location).toBeUndefined();
+    else {
+      expect(opened.headers.location).toBeUndefined();
+      expect(opened.text).toContain('href="/switch-account"');
+      expect(opened.text).not.toContain('href="/login"');
+      expect(opened.text).toContain("No microphone, camera, or recording was started");
+    }
   });
 
   it.each(["valid", "access expired", "revoked", "scope removed", "wrong user", "tampered", "external destination"])("keeps the file device handoff bound when %s", async (condition) => {
@@ -132,11 +589,13 @@ describe("ChatGPT account connection boundary", () => {
     expect(mocks.run).not.toHaveBeenCalled();
     const descriptors = await request(app).post(`${base}/mcp`).set("Authorization", `Bearer ${credentials.access_token}`).send({ jsonrpc: "2.0", id: 2, method: "tools/list" });
     expect(descriptors.body.result.tools.find((tool: { name: string }) => tool.name === "v_submit_panel_action")._meta.ui.visibility).toEqual(["app"]);
-    for (const name of ["manage_ticket_record", "v_prepare_action", "v_submit_panel_action"]) {
+    for (const name of ["manage_ticket_record_update", "v_prepare_action", "v_submit_panel_action"]) {
       expect(descriptors.body.result.tools.find((tool: { name: string }) => tool.name === name).annotations.destructiveHint).toBe(true);
     }
-    const ticketTool = descriptors.body.result.tools.find((tool: { name: string }) => tool.name === "manage_ticket_record");
-    expect(ticketTool._meta.ui.resourceUri).toBe("ui://vndrly/action/v5.html");
+    const ticketTool = descriptors.body.result.tools.find((tool: { name: string }) => tool.name === "manage_ticket_record_update");
+    expect(ticketTool.inputSchema.properties).not.toHaveProperty("action");
+    expect(descriptors.body.result.tools.some((tool: { name: string }) => tool.name === "manage_ticket_record")).toBe(false);
+    expect(ticketTool._meta.ui.resourceUri).toBe("ui://vndrly/action/v6.html");
     for (const version of [1, 2, 3, 4]) {
       const resource = await request(app).post(`${base}/mcp`).set("Authorization", `Bearer ${credentials.access_token}`).send({ jsonrpc: "2.0", id: 3, method: "resources/read", params: { uri: `ui://vndrly/action/v${version}.html` } });
       expect(resource.body.result.contents[0].mimeType).toContain("text/html");
@@ -297,10 +756,10 @@ describe("ChatGPT account connection boundary", () => {
     for (const origin of ["https://attacker.test", undefined]) {
       const attempt = request(app).post(`${base}/authorize`).set("Cookie", form.cookies).type("form");
       if (origin) attempt.set("Origin", origin);
-      expect((await attempt.send({ consent: form.consentValue })).status).toBe(400);
+      expect((await attempt.send({ consent: form.consentValue, selected_scope: form.selectedScopes })).status).toBe(400);
     }
-    expect((await request(app).post(`${base}/authorize`).set("Origin", "https://vndrly.ai").set("Cookie", cookie()).type("form").send({ consent: form.consentValue })).status).toBe(400);
-    const submit = () => request(app).post(`${base}/authorize`).set("Origin", "https://vndrly.ai").set("Cookie", form.cookies).type("form").send({ consent: form.consentValue });
+    expect((await request(app).post(`${base}/authorize`).set("Origin", "https://vndrly.ai").set("Cookie", cookie()).type("form").send({ consent: form.consentValue, selected_scope: form.selectedScopes })).status).toBe(400);
+    const submit = () => request(app).post(`${base}/authorize`).set("Origin", "https://vndrly.ai").set("Cookie", form.cookies).type("form").send({ consent: form.consentValue, selected_scope: form.selectedScopes });
     expect((await submit()).status).toBe(303);
     expect((await submit()).status).toBe(400);
   });
@@ -473,7 +932,7 @@ it("resumes a coordinated plan only with Work Hub read access and the linked act
  const { createCoordinatedPlan, encodePlanDescription } = await import("../assistant/coordinated-plan");
  const taskId = "11111111-1111-4111-8111-111111111111";
  const plan = createCoordinatedPlan({ userId: 17, organizationKey: "vendor:4" }, [{ id: "brief", specialist: "V", toolNames: ["get_work_hub_briefing"], dependsOn: [] }]);
- mocks.run.mockResolvedValue(JSON.stringify([{ id: taskId, ownerOrgType: "vendor", ownerOrgId: 4, version: 1, description: encodePlanDescription(plan) }]));
+ mocks.run.mockResolvedValue(JSON.stringify([{ id: taskId, ownerOrgType: "vendor", ownerOrgId: 4, version: 1, status: 'open', description: encodePlanDescription(plan) }]));
  const credentials = await tokens("work_hub:read");
  const call = (access: string) => request(app).post(base + "/mcp").set("Authorization", "Bearer " + access).send({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "v_resume_work_plan", arguments: { taskId } } });
  const resumed = await call(credentials.access_token);
@@ -533,7 +992,7 @@ it('executes a saved plan read step without claiming a saved checkpoint',async()
  const taskId='11111111-1111-4111-8111-111111111111';
  const plan=createCoordinatedPlan({userId:17,organizationKey:'vendor:4'},[{id:'brief',specialist:'V',toolNames:['get_work_hub_briefing'],dependsOn:[]}]);
  const credentials=await tokens('work_hub:read');
- mocks.run.mockResolvedValueOnce(JSON.stringify([{id:taskId,ownerOrgType:'vendor',ownerOrgId:4,version:1,description:encodePlanDescription(plan)}])).mockResolvedValueOnce(JSON.stringify({tasks:[],events:[]}));
+ mocks.run.mockResolvedValueOnce(JSON.stringify([{id:taskId,ownerOrgType:'vendor',ownerOrgId:4,version:1,status:'open',description:encodePlanDescription(plan)}])).mockResolvedValueOnce(JSON.stringify({tasks:[],events:[]}));
  const response=await request(app).post(base+'/mcp').set('Authorization','Bearer '+credentials.access_token).send({jsonrpc:'2.0',id:1,method:'tools/call',params:{name:'v_run_work_plan_read',arguments:{taskId,stepId:'brief',toolArguments:{get_work_hub_briefing:{}}}}});
  expect(response.body.result.structuredContent).toMatchObject({stepId:'brief',executionStarted:true,checkpointSaved:false,results:[{toolName:'get_work_hub_briefing',result:{tasks:[],events:[]}}]});
  expect(grants[0].actions??[]).toHaveLength(0);
@@ -543,7 +1002,7 @@ it.each(['exception', 'ok false'])('preserves successful planned reads when anot
  const taskId='11111111-1111-4111-8111-111111111111';
  const plan=createCoordinatedPlan({userId:17,organizationKey:'vendor:4'},[{id:'brief',specialist:'V',toolNames:['get_work_hub_briefing','list_work_hub_tasks'],dependsOn:[]}]);
  const credentials=await tokens('work_hub:read');
- mocks.run.mockResolvedValueOnce(JSON.stringify([{id:taskId,ownerOrgType:'vendor',ownerOrgId:4,version:1,description:encodePlanDescription(plan)}])).mockResolvedValueOnce(JSON.stringify({tasks:[],events:[]}));
+ mocks.run.mockResolvedValueOnce(JSON.stringify([{id:taskId,ownerOrgType:'vendor',ownerOrgId:4,version:1,status:'open',description:encodePlanDescription(plan)}])).mockResolvedValueOnce(JSON.stringify({tasks:[],events:[]}));
  if(failure==='exception') mocks.run.mockRejectedValueOnce(new Error('private-provider-detail'));
  else mocks.run.mockResolvedValueOnce(JSON.stringify({ok:false,message:'Unavailable'}));
  const response=await request(app).post(base+'/mcp').set('Authorization','Bearer '+credentials.access_token).send({jsonrpc:'2.0',id:1,method:'tools/call',params:{name:'v_run_work_plan_read',arguments:{taskId,stepId:'brief',toolArguments:{get_work_hub_briefing:{},list_work_hub_tasks:{}}}}});
@@ -589,4 +1048,293 @@ it('returns safety draft fields through the scoped read boundary without a clien
  const limited=await tokens('operations:read');mocks.run.mockClear();
  expect((await call(limited.access_token)).body.result.isError).toBe(true);
  expect(mocks.run).not.toHaveBeenCalled();
+});
+
+it("Gate checkpoint retrieves own durable receipt and exact scoped visit, then rechecks before approval", async () => {
+  const { createCoordinatedPlan, encodePlanDescription } =
+    await import("../assistant/coordinated-plan");
+  const taskId = "11111111-1111-4111-8111-111111111111";
+  const credentials = await tokens(
+    "work_hub:read work_hub:write gate:read gate:write",
+  );
+  const call = (name: string, args: unknown) =>
+    request(app)
+      .post(base + "/mcp")
+      .set("Authorization", "Bearer " + credentials.access_token)
+      .send({
+        jsonrpc: "2.0",
+        id: 1,
+        method: "tools/call",
+        params: { name, arguments: args },
+      });
+  const prepared = (await call("confirm_visitor_check_out", { visitId: 7 }))
+    .body.result;
+  const reference = JSON.parse(prepared.content[0].text).reference;
+  const stored = grants[0].actions![0];
+  stored.state = "completed";
+  stored.executionFingerprint = "canonical-durable-gate-checkout";
+  stored.result = JSON.stringify({
+    ok: true,
+    action: "visitor_checked_out",
+    visitId: 7,
+  });
+  const plan = createCoordinatedPlan(
+    { userId: 17, organizationKey: "vendor:4" },
+    [
+      {
+        id: "exit",
+        specialist: "Gate",
+        toolNames: ["confirm_visitor_check_out"],
+        dependsOn: [],
+        completion: {
+          kind: "canonical_gate_visit_action_saved",
+          action: "check_out",
+          visitId: 7,
+          siteLocationId: 392,
+        },
+      },
+    ],
+  );
+  const row = {
+    id: taskId,
+    subjectType: "task",
+    ownerOrgType: "vendor",
+    ownerOrgId: 4,
+    version: 3,
+    status: "open",
+    description: encodePlanDescription(plan),
+  };
+  const visit = {
+    id: 7,
+    siteLocationId: 392,
+    firstName: "Synthetic",
+    lastName: "Visitor",
+    hostType: "vendor",
+    hostVendorId: 4,
+    hostPartnerId: null,
+    checkInTime: "2030-01-01T11:00:00Z",
+    checkOutTime: "2030-01-01T12:00:00Z",
+    autoCheckedOut: false,
+  };
+  mocks.taskRead.mockImplementation(async (path) =>
+    path === "/visits/7" ? visit : row,
+  );
+  const checkpoint = (
+    await call("v_prepare_work_plan_completion", {
+      taskId,
+      expectedTaskVersion: 3,
+      stepId: "exit",
+      actionReference: reference,
+    })
+  ).body.result;
+  expect(checkpoint.isError).toBe(false);
+  expect(mocks.taskRead).toHaveBeenCalledWith(
+    "/visits/7",
+    "GET",
+    {},
+    expect.objectContaining({ userId: 17 }),
+  );
+  expect(mocks.bound).not.toHaveBeenCalled();
+  mocks.taskRead.mockImplementation(async (path) =>
+    path === "/visits/7" ? { error: "Current site permission revoked" } : row,
+  );
+  expect(
+    (await call("v_submit_panel_action", checkpoint._meta.componentApproval))
+      .body.result.isError,
+  ).toBe(true);
+  expect(mocks.bound).not.toHaveBeenCalled();
+});
+
+
+it("reconciles an interrupted labor finalization by exact canonical receipt without resubmitting", async () => {
+  const credentials = await tokens("tickets:write");
+  const expectedUpdatedAt = "2026-10-07T10:00:00.000Z";
+  const response = await request(app).post(`${base}/mcp`).set("Authorization", `Bearer ${credentials.access_token}`).send({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "manage_ticket_record", arguments: { action: "finalize_labor", ticketId: 12, payload: { expectedUpdatedAt } } } });
+  const prepared = JSON.parse(response.body.result.content[0].text);
+  expect(prepared.status).toBe("pending");
+  const actionPath = new URL(prepared.approvalUrl).pathname;
+  const approval = await request(app).get(actionPath).set("Cookie", cookie());
+  const nonce = /name="nonce" value="([^"]+)"/.exec(approval.text)![1];
+  const actionCookie = approval.headers["set-cookie"][0].split(";")[0];
+  mocks.bound.mockRejectedValueOnce(new Error("Interrupted after atomic labor freeze"));
+  expect((await request(app).post(actionPath).set("Cookie", `${cookie()}; ${actionCookie}`).set("Origin", "https://vndrly.ai").type("form").send({ nonce })).status).toBe(503);
+  expect(grants[0].actions![0].state).toBe("outcome_unknown");
+  const hex = grants[0].actions![0].tokenHash.slice(0, 32);
+  const operationId = `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-8${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
+  const status = () => request(app).post(`${base}/mcp`).set("Authorization", `Bearer ${credentials.access_token}`).send({ jsonrpc: "2.0", id: 2, method: "tools/call", params: { name: "v_action_status", arguments: { reference: prepared.reference } } });
+  mocks.taskRead.mockResolvedValueOnce({ receipt: null });
+  expect(JSON.parse((await status()).body.result.content[0].text)).toMatchObject({ state: "outcome_unknown" });
+  mocks.taskRead.mockResolvedValueOnce({ receipt: { ticketId: 12, operationId, actorUserId: 17, expectedUpdatedAt, updatedAt: "2026-10-07T10:01:00.000Z", closedAt: "2026-10-07T10:01:00.000Z", closedById: 17, autoLaborLineCount: 2, status: "applied", physicalWorkVerified: false, submitted: false } });
+  expect(JSON.parse((await status()).body.result.content[0].text)).toMatchObject({ state: "completed", result: { ticketId: 12, status: "applied", physicalWorkVerified: false, submitted: false } });
+  expect(mocks.taskRead).toHaveBeenLastCalledWith(`/tickets/12/close/operations/${operationId}`, "GET", {}, expect.objectContaining({ userId: 17 }));
+  expect(mocks.bound).toHaveBeenCalledTimes(1);
+  expect(mocks.run).not.toHaveBeenCalled();
+});
+
+it('publishes fixed away/display operations with current scopes and refuses operation substitution before preparing', async()=>{
+  const credentials=await tokens('work_hub:write operations:write');
+  grants[0].session={...grants[0].session,activeMembershipId:8,membershipRole:'admin'};
+  const call=(method:string,params?:unknown)=>request(app).post(base+'/mcp').set('Authorization','Bearer '+credentials.access_token).send({jsonrpc:'2.0',id:1,method,params});
+  const tools=(await call('tools/list')).body.result.tools;
+  const away=tools.find((tool:{name:string})=>tool.name==='manage_work_hub_away_responder_revoke');
+  expect(away).toMatchObject({annotations:{readOnlyHint:false,destructiveHint:true},securitySchemes:[{type:'oauth2',scopes:['work_hub:write']}]});
+  expect(away._meta.securitySchemes).toEqual(away.securitySchemes);
+  expect(tools.some((tool:{name:string})=>tool.name==='manage_work_hub_away_responder')).toBe(false);
+  expect(tools.find((tool:{name:string})=>tool.name==='confirm_operations_displays_action_revoke')).toMatchObject({annotations:{destructiveHint:true}});
+  const input={expectedVersion:2,ruleId:'11111111-1111-4111-8111-111111111111'};
+  const prepared=(await call('tools/call',{name:away.name,arguments:input})).body.result;
+  expect(prepared.isError).not.toBe(true);
+  expect(grants[0].actions!.at(-1)).toMatchObject({toolName:'manage_work_hub_away_responder',arguments:{...input,action:'revoke'}});
+  const count=grants[0].actions!.length;
+  expect((await call('tools/call',{name:away.name,arguments:{...input,action:'configure'}})).body.result.isError).toBe(true);
+  expect(grants[0].actions).toHaveLength(count);expect(mocks.bound).not.toHaveBeenCalled();expect(mocks.run).not.toHaveBeenCalled();
+  grants[0].session.membershipRole='member';
+  expect((await call('tools/list')).body.result.tools.some((tool:{name:string})=>tool.name.startsWith('confirm_operations_displays_action_'))).toBe(false);
+  expect((await call('tools/call',{name:'confirm_operations_displays_action_revoke',arguments:{}})).body.result.isError).toBe(true);
+});
+it('resolves a workforce read operation to the same current authorized canonical read without preparing a write',async()=>{
+  const credentials=await tokens('workforce:read');
+  const call=(method:string,params?:unknown)=>request(app).post(base+'/mcp').set('Authorization','Bearer '+credentials.access_token).send({jsonrpc:'2.0',id:1,method,params});
+  const tools=(await call('tools/list')).body.result.tools;
+  const read=tools.find((tool:{name:string})=>tool.name==='prepare_workforce_coverage_action_assign');
+  expect(read).toMatchObject({annotations:{readOnlyHint:true,destructiveHint:false}});
+  expect(tools.some((tool:{name:string})=>tool.name==='prepare_workforce_coverage_action')).toBe(false);
+  const input={resourceId:'11111111-1111-4111-8111-111111111111'};
+  expect((await call('tools/call',{name:read.name,arguments:input})).body.result.isError).not.toBe(true);
+  expect(mocks.run).toHaveBeenLastCalledWith('prepare_workforce_coverage_action',expect.objectContaining({...input,action:'assign'}),expect.objectContaining({userId:17,vendorId:4}),expect.any(String));
+  const called=mocks.run.mock.calls.length;
+  expect((await call('tools/call',{name:read.name,arguments:{...input,action:'escalate'}})).body.result.isError).toBe(true);
+  expect(mocks.run).toHaveBeenCalledTimes(called);expect(mocks.bound).not.toHaveBeenCalled();expect(grants[0].actions??[]).toHaveLength(0);
+  grants[0].scopes=[];
+  expect((await call('tools/call',{name:read.name,arguments:input})).body.result.isError).toBe(true);expect(mocks.run).toHaveBeenCalledTimes(called);
+});
+
+it("recovers an interrupted approved V invitation only from the exact saved canonical receipt", async () => {
+  const credentials = await tokens("work_hub:write");
+  const occurrenceId = "11111111-1111-4111-8111-111111111111";
+  const call = (name: string, args: unknown) => request(app).post(`${base}/mcp`).set("Authorization", `Bearer ${credentials.access_token}`).send({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name, arguments: args } });
+  const prepared = JSON.parse((await call("manage_work_hub_meeting", { action: "set_assistant", occurrenceId, payload: { expectedVersion: 0, invited: true } })).body.result.content[0].text);
+  expect(prepared.status).toBe("pending");
+  const actionPath = new URL(prepared.approvalUrl).pathname;
+  const approval = await request(app).get(actionPath).set("Cookie", cookie());
+  const nonce = /name="nonce" value="([^"]+)"/.exec(approval.text)![1];
+  const actionCookie = approval.headers["set-cookie"][0].split(";")[0];
+  mocks.bound.mockRejectedValueOnce(new Error("Interrupted after saved invitation"));
+  expect((await request(app).post(actionPath).set("Cookie", `${cookie()}; ${actionCookie}`).set("Origin", "https://vndrly.ai").type("form").send({ nonce })).status).toBe(503);
+  expect(grants[0].actions![0].state).toBe("outcome_unknown");
+  const hex = grants[0].actions![0].tokenHash.slice(0, 32);
+  const operationId = `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-8${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
+  const command = { operationId, expectedVersion: 0, invited: true };
+  const { meetingInvitationFingerprint } = await import("../work-hub/meeting-assistant-invitation");
+  const receipt = { ...command, occurrenceId, actorUserId: 17, actorMembershipId: null, actorSessionVersion: 1, ownerOrgType: "vendor", ownerOrgId: 4, fingerprint: meetingInvitationFingerprint(occurrenceId, { userId: 17, actorMembershipId: null, actorSessionVersion: 1, ownerOrgType: "vendor", ownerOrgId: 4 }, command), version: 1, status: "applied", changed: true, recordedAt: "2026-10-07T10:00:00Z", consentAccepted: false, deviceCaptureStarted: false };
+  for (const candidate of [null, { ...receipt, invited: false }, { ...receipt, occurrenceId: "22222222-2222-4222-8222-222222222222" }, { ...receipt, actorUserId: 18 }]) {
+    mocks.taskRead.mockResolvedValueOnce({ receipt: candidate });
+    expect(JSON.parse((await call("v_action_status", { reference: prepared.reference })).body.result.content[0].text)).toMatchObject({ state: "outcome_unknown" });
+  }
+  mocks.taskRead.mockResolvedValueOnce({ receipt });
+  expect(JSON.parse((await call("v_action_status", { reference: prepared.reference })).body.result.content[0].text)).toMatchObject({ state: "completed", result: { occurrenceId, invited: true, consentAccepted: false, deviceCaptureStarted: false } });
+  expect(mocks.taskRead).toHaveBeenLastCalledWith(`/work-hub/meetings/${occurrenceId}/askv/operations/${operationId}?expectedVersion=0&invited=true`, "GET", {}, expect.objectContaining({ userId: 17 }));
+  expect(mocks.bound).toHaveBeenCalledTimes(1);
+  expect(mocks.run).not.toHaveBeenCalled();
+});
+it("recovers an interrupted approved room message without resending and refuses substituted content or recipient", async () => {
+ const credentials=await tokens("work_hub:write"),occurrenceId="11111111-1111-4111-8111-111111111111",args={occurrenceId,body:"SYNTHETIC reviewed meeting message",recipientUserId:18};
+ const call=(name:string,arguments_:unknown)=>request(app).post(`${base}/mcp`).set("Authorization",`Bearer ${credentials.access_token}`).send({jsonrpc:"2.0",id:1,method:"tools/call",params:{name,arguments:arguments_}});
+ const prepared=JSON.parse((await call("send_work_hub_meeting_message",args)).body.result.content[0].text);expect(prepared.status).toBe("pending");
+ const path=new URL(prepared.approvalUrl).pathname,approval=await request(app).get(path).set("Cookie",cookie()),nonce=/name="nonce" value="([^"]+)"/.exec(approval.text)![1],actionCookie=approval.headers["set-cookie"][0].split(";")[0];
+ mocks.bound.mockRejectedValueOnce(Error("Interrupted after saved room text"));
+ expect((await request(app).post(path).set("Cookie",`${cookie()}; ${actionCookie}`).set("Origin","https://vndrly.ai").type("form").send({nonce})).status).toBe(503);
+ const h=grants[0].actions![0].tokenHash.slice(0,32),id=`${h.slice(0,8)}-${h.slice(8,12)}-4${h.slice(13,16)}-8${h.slice(17,20)}-${h.slice(20,32)}`,receipt={id,occurrenceId,userId:17,body:args.body,recipientUserId:18,createdAt:"2026-10-07T10:00:00Z",messageType:"typed",status:"saved",consentAccepted:false,deviceCaptureStarted:false};
+ for(const r of [null,{...receipt,body:"different"},{...receipt,recipientUserId:null},{...receipt,occurrenceId:id},{...receipt,userId:18}]){
+  mocks.taskRead.mockResolvedValueOnce({receipt:r});expect(JSON.parse((await call("v_action_status",{reference:prepared.reference})).body.result.content[0].text)).toMatchObject({state:"outcome_unknown"});
+ }
+ mocks.taskRead.mockResolvedValueOnce({receipt});expect(JSON.parse((await call("v_action_status",{reference:prepared.reference})).body.result.content[0].text)).toMatchObject({state:"completed",result:receipt});
+ expect(mocks.taskRead).toHaveBeenLastCalledWith(`/work-hub/meetings/${occurrenceId}/chat/operations/${id}`,"GET",{},expect.objectContaining({userId:17}));expect(mocks.bound).toHaveBeenCalledTimes(1);expect(mocks.run).not.toHaveBeenCalled();
+});
+it("recovers an interrupted speak request only from its exact receipt without another host alert", async () => {
+ const credentials=await tokens("work_hub:write"),occurrenceId="11111111-1111-4111-8111-111111111111";
+ const call=(name:string,args:unknown)=>request(app).post(`${base}/mcp`).set("Authorization",`Bearer ${credentials.access_token}`).send({jsonrpc:"2.0",id:1,method:"tools/call",params:{name,arguments:args}});
+ const prepared=JSON.parse((await call("moderate_work_hub_meeting",{action:"request_to_speak",occurrenceId,payload:{}})).body.result.content[0].text);
+ expect(prepared.status).toBe("pending");
+ const path=new URL(prepared.approvalUrl).pathname,approval=await request(app).get(path).set("Cookie",cookie()),nonce=/name="nonce" value="([^"]+)"/.exec(approval.text)![1],actionCookie=approval.headers["set-cookie"][0].split(";")[0];
+ mocks.bound.mockRejectedValueOnce(Error("Interrupted after saved speak request"));
+ expect((await request(app).post(path).set("Cookie",`${cookie()}; ${actionCookie}`).set("Origin","https://vndrly.ai").type("form").send({nonce})).status).toBe(503);
+ const h=grants[0].actions![0].tokenHash.slice(0,32),operationId=`${h.slice(0,8)}-${h.slice(8,12)}-4${h.slice(13,16)}-8${h.slice(17,20)}-${h.slice(20,32)}`;
+ const receipt={operationId,occurrenceId,actorUserId:17,actorMembershipId:null,actorSessionVersion:1,ownerOrgType:"vendor",ownerOrgId:4,requestId:"33333333-3333-4333-8333-333333333333",requestedAt:"2026-10-07T10:00:00Z",status:"saved",microphoneOpened:false,consentAccepted:false};
+ for(const value of [null,{...receipt,actorUserId:18},{...receipt,actorSessionVersion:2},{...receipt,operationId:receipt.requestId},{...receipt,occurrenceId:receipt.requestId}]){
+  mocks.taskRead.mockResolvedValueOnce({receipt:value});
+  expect(JSON.parse((await call("v_action_status",{reference:prepared.reference})).body.result.content[0].text)).toMatchObject({state:"outcome_unknown"});
+ }
+ mocks.taskRead.mockResolvedValueOnce({receipt});
+ expect(JSON.parse((await call("v_action_status",{reference:prepared.reference})).body.result.content[0].text)).toMatchObject({state:"completed",result:receipt});
+ expect(mocks.taskRead).toHaveBeenLastCalledWith(`/work-hub/meetings/${occurrenceId}/request-to-speak/operations/${operationId}`,"GET",{},expect.objectContaining({userId:17}));
+ expect(mocks.bound).toHaveBeenCalledTimes(1);expect(mocks.run).not.toHaveBeenCalled();
+});
+
+it('advertises typed planned reads and executes only the exact saved operation with current scope', async () => {
+ const {createCoordinatedPlan,encodePlanDescription}=await import('../assistant/coordinated-plan');
+ const taskId='11111111-1111-4111-8111-111111111111';
+ const plan=createCoordinatedPlan({userId:17,organizationKey:'vendor:4'},[{id:'brief',specialist:'V',toolNames:['get_work_hub_briefing','list_work_hub_tasks'],dependsOn:[]}]);
+ const row={id:taskId,ownerOrgType:'vendor',ownerOrgId:4,version:1,status:'open',description:encodePlanDescription(plan)};
+ const credentials=await tokens('work_hub:read work_hub:write');
+ const invoke=(method:string,params?:unknown)=>request(app).post(base+'/mcp').set('Authorization','Bearer '+credentials.access_token).send({jsonrpc:'2.0',id:1,method,params});
+ const tools=(await invoke('tools/list')).body.result.tools;
+ expect(tools.some((tool:{name:string})=>tool.name==='v_run_work_plan_read')).toBe(false);
+ expect(tools.some((tool:{name:string})=>tool.name==='v_plan_read__get_work_hub_briefing')).toBe(true);
+ mocks.run.mockImplementation(async name=>JSON.stringify(name==='list_work_hub_tasks'?[row]:{tasks:[],events:[]}));
+ mocks.taskRead.mockResolvedValue({...row,subjectType:'task'});
+ const params={name:'v_plan_read__get_work_hub_briefing',arguments:{taskId,stepId:'brief',arguments:{}}};
+ const result=(await invoke('tools/call',params)).body.result;
+ expect(result.isError).not.toBe(true);
+ expect(result.structuredContent.checkpointReceipt).toEqual(expect.any(String));
+ expect(mocks.run.mock.calls.filter(([name])=>name==='get_work_hub_briefing')).toHaveLength(1);
+ expect(mocks.bound).not.toHaveBeenCalled();
+ const partial=(await invoke('tools/call',{name:'v_prepare_work_plan_read_checkpoint',arguments:{receipts:[result.structuredContent.checkpointReceipt]}})).body.result;
+ expect(partial.isError).toBe(true);
+ mocks.run.mockClear(); grants[0].scopes=[];
+ expect((await invoke('tools/call',params)).body.result.isError).toBe(true);
+ expect(mocks.run).not.toHaveBeenCalled();
+});
+
+it.each([{savedName:'prepare_workforce_coverage_action_assign',legacy:false},{savedName:'prepare_workforce_coverage_action',legacy:false},{savedName:'prepare_workforce_coverage_action_assign',legacy:true}])('executes and checkpoints workforce reference $savedName (legacy $legacy) without substitution', async ({savedName,legacy}) => {
+ const {createCoordinatedPlan,encodePlanDescription}=await import('../assistant/coordinated-plan');
+ const taskId='11111111-1111-4111-8111-111111111111',alias='prepare_workforce_coverage_action_assign';
+ const plan=createCoordinatedPlan({userId:17,organizationKey:'vendor:4'},[{id:'coverage',specialist:'V',toolNames:[savedName],dependsOn:[]}]);
+ const row={id:taskId,ownerOrgType:'vendor',ownerOrgId:4,version:1,status:'open',description:encodePlanDescription(plan)};
+ const credentials=await tokens('work_hub:read work_hub:write workforce:read');
+ const call=(name:string,args:unknown)=>request(app).post(base+'/mcp').set('Authorization','Bearer '+credentials.access_token).send({jsonrpc:'2.0',id:1,method:'tools/call',params:{name,arguments:args}});
+ mocks.taskRead.mockResolvedValue({...row,subjectType:'task'});mocks.run.mockResolvedValue(JSON.stringify({coverage:[]}));
+ const args={taskId,stepId:'coverage',arguments:{}};
+ const invoke=(business:Record<string,unknown>={})=>legacy?call('v_run_work_plan_read',{taskId,stepId:'coverage',toolArguments:{[savedName]:business}}):call('v_plan_read__'+alias,{...args,arguments:business});
+ const result=(await invoke()).body.result;
+ expect(result.isError).not.toBe(true);
+ expect(result.structuredContent.results[0].toolName).toBe(savedName);
+ expect(mocks.run).toHaveBeenCalledWith('prepare_workforce_coverage_action',{action:'assign'},expect.objectContaining({userId:17,vendorId:4}),"");
+ const checkpoint=(await call('v_prepare_work_plan_read_checkpoint',{receipts:[result.structuredContent.checkpointReceipt]})).body.result;
+ expect(checkpoint.isError).not.toBe(true);expect(mocks.bound).not.toHaveBeenCalled();
+ expect((await invoke({action:'escalate'})).body.result.isError).toBe(true);
+ grants[0].scopes=grants[0].scopes.filter(x=>x!=='workforce:read');mocks.run.mockClear();
+ expect((await invoke()).body.result.isError).toBe(true);expect(mocks.run).not.toHaveBeenCalled();
+});it('prepares a signed fixed background operation through actual MCP without executing or granting approval',async()=>{
+ const {createCoordinatedPlan,encodePlanDescription}=await import('../assistant/coordinated-plan');
+ const previous=process.env.ASSISTANT_PLAN_EXECUTION_ENABLED;process.env.ASSISTANT_PLAN_EXECUTION_ENABLED='1';
+ try{
+ const credentials=await tokens('work_hub:read work_hub:write operations:read');grants[0].session={...session,activeMembershipId:8};
+ const taskId='11111111-1111-4111-8111-111111111111';
+ const plan=createCoordinatedPlan({userId:17,organizationKey:'vendor:4'},[{id:'custody',specialist:'Inventory',toolNames:['query_asset_custody'],dependsOn:[]}]);
+ mocks.taskRead.mockResolvedValue({id:taskId,subjectType:'task',ownerOrgType:'vendor',ownerOrgId:4,version:1,status:'open',description:encodePlanDescription(plan)});
+ const call=(args:unknown)=>request(app).post(base+'/mcp').set('Authorization','Bearer '+credentials.access_token).send({jsonrpc:'2.0',id:1,method:'tools/call',params:{name:'v_plan_step__read_query_asset_custody',arguments:args}});
+ const input={taskId,expectedTaskVersion:1,expectedPlanVersion:1,id:'custody',arguments:{checkedOutLongerThanDays:90}};
+ const output=(await call(input)).body.result;expect(output.isError).not.toBe(true);expect(output.structuredContent).toMatchObject({executionStarted:false,approvalGranted:false,step:{adapter:'authorized_read',toolName:'query_asset_custody'}});expect(output.structuredContent.fragmentReference.split('.')).toHaveLength(2);expect(mocks.bound).not.toHaveBeenCalled();
+ expect((await call({...input,operationId:taskId})).body.result.isError).toBe(true);
+ grants[0].scopes=['work_hub:read','work_hub:write'];expect((await call(input)).body.result.isError).toBe(true);expect(mocks.bound).not.toHaveBeenCalled();
+ }finally{if(previous===undefined)delete process.env.ASSISTANT_PLAN_EXECUTION_ENABLED;else process.env.ASSISTANT_PLAN_EXECUTION_ENABLED=previous;}
+});
+it("recovers interrupted approved claim-window opening without repeating PATCH or accepting substituted owner", async () => {
+ const credentials=await tokens("work_hub:write"),actor={...session,membershipRole:"admin"};grants[0].session=actor;
+ const shiftId="bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
+ const call=(name:string,args:unknown)=>request(app).post(`${base}/mcp`).set("Authorization",`Bearer ${credentials.access_token}`).send({jsonrpc:"2.0",id:1,method:"tools/call",params:{name,arguments:args}});
+ const prepared=JSON.parse((await call("manage_work_hub_shift",{action:"update",shiftId,expectedVersion:2,payload:{open:true}})).body.result.content[0].text);expect(prepared.status).toBe("pending");const actionPath=new URL(prepared.approvalUrl).pathname,approval=await request(app).get(actionPath).set("Cookie",cookie(actor)),nonce=/name="nonce" value="([^"]+)"/.exec(approval.text)![1],actionCookie=approval.headers["set-cookie"][0].split(";")[0];mocks.bound.mockRejectedValueOnce(Error("Lost after opening saved"));expect((await request(app).post(actionPath).set("Cookie",`${cookie(actor)}; ${actionCookie}`).set("Origin","https://vndrly.ai").type("form").send({nonce})).status).toBe(503);
+ const hex=grants[0].actions![0].tokenHash.slice(0,32),operationId=`${hex.slice(0,8)}-${hex.slice(8,12)}-4${hex.slice(13,16)}-8${hex.slice(17,20)}-${hex.slice(20,32)}`,{createHash}=await import("node:crypto"),{workHubShiftOpeningFingerprintValues}=await import("@workspace/api-zod");const receipt={operationId,actorUserId:17,ownerOrgType:"vendor",ownerOrgId:4,shiftId,previousVersion:2,resultingVersion:3,open:true,commandFingerprint:createHash("sha256").update(JSON.stringify(workHubShiftOpeningFingerprintValues(shiftId,17,"vendor",4,{operationId,expectedVersion:2,open:true}))).digest("hex"),recordedAt:"2026-10-07T10:00:00.000Z",physicalAttendanceVerified:false};
+ mocks.taskRead.mockResolvedValueOnce({receipt:null});expect(JSON.parse((await call("v_action_status",{reference:prepared.reference})).body.result.content[0].text)).toMatchObject({state:"outcome_unknown"});mocks.taskRead.mockResolvedValueOnce({receipt:{...receipt,ownerOrgId:5}});expect(JSON.parse((await call("v_action_status",{reference:prepared.reference})).body.result.content[0].text)).toMatchObject({state:"outcome_unknown"});mocks.taskRead.mockResolvedValueOnce({receipt});expect(JSON.parse((await call("v_action_status",{reference:prepared.reference})).body.result.content[0].text)).toMatchObject({state:"completed",result:{open:true,physicalAttendanceVerified:false}});expect(mocks.taskRead).toHaveBeenLastCalledWith(`/work-hub/shifts/${shiftId}/open/operations/${operationId}`,"GET",{},expect.objectContaining({userId:17}));expect(mocks.bound).toHaveBeenCalledTimes(1);expect(mocks.run).not.toHaveBeenCalled();
 });

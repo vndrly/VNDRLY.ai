@@ -13,6 +13,8 @@ import {
 import { useTranslation } from "react-i18next";
 import { meetingClock, meetingTimer } from "@workspace/api-client-react/meeting-workspace";
 import WorkHubAudioRoom from "@/components/WorkHubAudioRoom";
+import MeetingRsvp from "@/components/MeetingRsvp";
+import MeetingAssistantInvitation from "@/components/MeetingAssistantInvitation";
 import MeetingSpeakingBars from "@/components/MeetingSpeakingBars";
 import MeetingTimeline, {
   authorizedThreadEntries,
@@ -161,6 +163,7 @@ export default function MeetingWorkspace({ occurrenceId }: { occurrenceId: strin
       keyboardShouldPersistTaps="handled"
       contentContainerStyle={{ padding: 16, gap: 14 }}
     >
+      <MeetingRsvp occurrenceId={occurrenceId} />
       <View testID="meeting-header-row" style={{ flexDirection: wide ? "row" : "column", flexWrap: "wrap", justifyContent: "space-between", gap: 14 }}>
         <View style={{ flex: 1, gap: 8 }}>
           <Text selectable accessibilityRole="header" style={{ color: "#ffffff", fontSize: 24, fontWeight: "800" }}>
@@ -171,7 +174,7 @@ export default function MeetingWorkspace({ occurrenceId }: { occurrenceId: strin
             {t("meetingWorkspace.presentCount", { defaultValue: "{{count}} present", count: present.length })}
           </Text>
           {["scheduled", "live"].includes(snapshot.occurrence.status) && !workspace.meetingEndedAcknowledged && !companion && !viewOnly && <WorkHubAudioRoom occurrenceId={occurrenceId} hostMuted={Boolean(selfParticipant?.hostMutedAt)} hostMuteGeneration={selfParticipant?.hostMuteGeneration ?? 0} />}
-          {selfParticipant?.hostMutedAt && <TogglePillButton color="brand" disabled={workspace.managementPending || Boolean(snapshot.mySpeakRequest)} accessibilityLabel={snapshot.mySpeakRequest ? t("meetingWorkspace.speakRequested", { defaultValue: "Request sent" }) : t("meetingWorkspace.requestToSpeak", { defaultValue: "Request to speak" })} onPress={() => void workspace.requestToSpeak()}>{snapshot.mySpeakRequest ? t("meetingWorkspace.speakRequested", { defaultValue: "Request sent" }) : t("meetingWorkspace.requestToSpeak", { defaultValue: "Request to speak" })}</TogglePillButton>}
+          {(selfParticipant?.hostMutedAt || workspace.canRetrySpeakRequest) && <TogglePillButton color="brand" disabled={workspace.managementPending || (Boolean(snapshot.mySpeakRequest) && !workspace.canRetrySpeakRequest)} accessibilityLabel={snapshot.mySpeakRequest && !workspace.canRetrySpeakRequest ? t("meetingWorkspace.speakRequested", { defaultValue: "Request sent" }) : t("meetingWorkspace.requestToSpeak", { defaultValue: "Request to speak" })} onPress={() => void workspace.requestToSpeak()}>{snapshot.mySpeakRequest ? t("meetingWorkspace.speakRequested", { defaultValue: "Request sent" }) : t("meetingWorkspace.requestToSpeak", { defaultValue: "Request to speak" })}</TogglePillButton>}
           <Text selectable style={{ color: "#ffffff", fontWeight: "700" }}>
             {t("meetingWorkspace.transcriptionUnavailable", { defaultValue: "Transcription unavailable on this device." })}
           </Text>
@@ -180,6 +183,7 @@ export default function MeetingWorkspace({ occurrenceId }: { occurrenceId: strin
           <Text selectable style={{ color: "#ffffff", fontWeight: "700" }}>
             {host?.displayName ?? t("meetingWorkspace.host", { defaultValue: "Host" })} · {t("meetingWorkspace.host", { defaultValue: "Host" })}
           </Text>
+          <MeetingAssistantInvitation occurrenceId={occurrenceId} version={snapshot.assistantInvitationVersion} canManage={snapshot.canManageAssistantInvitation === true && !ended} invited={Boolean(snapshot.occurrence.askvInvitedAt)} onSaved={workspace.refresh} />
           {snapshot.assistantParticipant?.visible && <Text selectable style={{ color: brand.primary, fontWeight: "800" }}>{snapshot.assistantParticipant.label} · {snapshot.assistantParticipant.state === "paused" ? t("meetingWorkspace.paused", { defaultValue: "Paused" }) : t("meetingWorkspace.silentAssistant", { defaultValue: "Silent unless addressed" })}</Text>}
           <Pressable
             ref={rosterTriggerRef}
@@ -466,3 +470,4 @@ export default function MeetingWorkspace({ occurrenceId }: { occurrenceId: strin
     </ScrollView>
   </KeyboardAvoidingView>;
 }
+

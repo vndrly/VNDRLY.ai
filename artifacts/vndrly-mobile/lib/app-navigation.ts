@@ -18,6 +18,9 @@ export type AppNavigationItem = {
 };
 
 export type AppNavigationLabels = {
+  fleet?: string;
+  fleetSiteActivity?: string;
+  fleetSupport?: string;
   askv: string;
   comms: string;
   crews: string;
@@ -44,18 +47,24 @@ export type AppNavigationBadges = {
 };
 
 type Input = {
+  fleetEnabled?: boolean;
+  fleetSiteActivityEnabled?: boolean;
+  fleetSupportEnabled?: boolean;
   badges: AppNavigationBadges;
   labels: AppNavigationLabels;
   user: StoredUser | null | undefined;
 };
 
 export function buildAppNavigation({
+  fleetEnabled = false,
+  fleetSiteActivityEnabled = false,
+  fleetSupportEnabled = false,
   user,
   labels,
   badges,
 }: Input): AppNavigationItem[] {
   if (isGatekeeperUser(user)) {
-    return [
+    const gateItems = [
       item("change-over", "/(tabs)/change-over", labels.changeOver ?? "Dashboard", "grid"),
       item("work-hub", "/work-hub", labels.workHub, "briefcase"),
       item("gate", "/(tabs)/gate", labels.gate, "truck"),
@@ -64,6 +73,9 @@ export function buildAppNavigation({
       item("shift-notes", "/(tabs)/shift-notes", labels.shiftNotes ?? "Shift Notes", "file-text"),
       item("profile", "/(tabs)/profile", labels.profile, "user"),
     ];
+    if (fleetSiteActivityEnabled) gateItems.splice(2, 0, item("fleet-site-activity", "/(tabs)/fleet-site-activity", labels.fleetSiteActivity ?? "Fleet site activity", "activity"));
+    if (fleetEnabled) gateItems.splice(2, 0, item("fleet", "/(tabs)/fleet", labels.fleet ?? "Fleet Ops", "truck"));
+    return gateItems;
   }
 
   const result: AppNavigationItem[] = [
@@ -79,6 +91,9 @@ export function buildAppNavigation({
       badge: badges.flagged,
     },
   ];
+  if (fleetSupportEnabled) result.splice(2, 0, item("fleet-support", "/(tabs)/fleet-support", labels.fleetSupport ?? "Fleet support", "shield"));
+  if (fleetSiteActivityEnabled) result.splice(2, 0, item("fleet-site-activity", "/(tabs)/fleet-site-activity", labels.fleetSiteActivity ?? "Fleet site activity", "activity"));
+  if (fleetEnabled) result.splice(2, 0, item("fleet", "/(tabs)/fleet", labels.fleet ?? "Fleet Ops", "truck"));
 
   if (
     user?.role === "admin" ||
@@ -118,9 +133,10 @@ export function isGatekeeperRouteAllowed(
     "compliance",
     "notifications",
     "notification-preferences",
+    "onboarding",
   ]);
   return (
-    (root === "(tabs)" && isGatekeeperTabKey(child)) ||
+    (root === "(tabs)" && (isGatekeeperTabKey(child) || child === "fleet" || child === "fleet-run" || child === "fleet-site-activity")) ||
     root === "work-hub" ||
     profileActionRoutes.has(root)
   );

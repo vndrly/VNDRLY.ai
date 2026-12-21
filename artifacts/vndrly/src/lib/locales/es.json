@@ -70,25 +70,75 @@
   "workHubExports": {
     "title": "Exportar sus registros autorizados",
     "description": "Cree una exportación privada completa del contexto actual de su empresa. Elija cuándo vence el acceso a la descarga terminada.",
-    "dataset": "Conjunto de datos de exportación", "format": "Formato de exportación", "expiry": "Vencimiento de la exportación",
-    "tasks": "Tareas", "calendar": "Calendario", "channels": "Directorio de canales",
-    "create": "Crear exportación", "download": "Descargar exportación", "accessChanged": "Su acceso cambió. Cree una nueva exportación después de que se restablezca el acceso.",
+    "dataset": "Conjunto de datos de exportación",
+    "format": "Formato de exportación",
+    "expiry": "Vencimiento de la exportación",
+    "tasks": "Tareas",
+    "calendar": "Calendario",
+    "channels": "Directorio de canales",
+    "create": "Crear exportación",
+    "download": "Descargar exportación",
+    "accessChanged": "Su acceso cambió. Cree una nueva exportación después de que se restablezca el acceso.",
     "failedHelp": "No se pudo completar la exportación. Cree una nueva exportación o reduzca su alcance.",
     "expiredHelp": "Esta exportación ya no está disponible. Cree una nueva exportación si aún la necesita.",
-    "status": { "pending": "En cola", "running": "Preparando", "completed": "Lista", "failed": "Falló", "expired": "Vencida" }
+    "status": {
+      "pending": "En cola",
+      "running": "Preparando",
+      "completed": "Lista",
+      "failed": "Falló",
+      "expired": "Vencida"
+    }
   },
   "gateReport": {
     "title": "Informe del registro de acceso",
-    "from": "Desde", "to": "Hasta", "partner": "Socio", "site": "Sitio", "company": "Empresa", "purpose": "Motivo", "category": "Tipo de actividad",
-    "allAccessiblePartners": "Todos los socios accesibles", "allSites": "Todos los sitios accesibles", "all": "Todos",
-    "routine_vendor_work": "Trabajo habitual del proveedor", "unclassified": "Rol del visitante sin registrar", "visitor": "Visitante", "partner_admin": "Administrador del socio (registrado)", "vendor_admin": "Administrador del proveedor (registrado)",
-    "run": "Generar informe", "print": "Imprimir informe completo", "loading": "Preparando informe completo...", "error": "No se pudo cargar el informe", "rangeError": "Seleccione un periodo de hasta 31 dias",
-    "snapshot": "Instantanea", "open": "Sin salida registrada", "entries": "Entradas", "visitorEntries": "Entradas de visitantes", "employeeCheckins": "Entradas de empleados", "currentOnsiteEntries": "Entradas en sitio al generar",
-    "uniqueRecordedIdentities": "Identidades registradas unicas", "unidentifiedEntries": "Entradas sin identificar", "incompleteEntries": "Entradas incompletas", "pendingAdmissionEntries": "Esperando admision",
+    "from": "Desde",
+    "to": "Hasta",
+    "partner": "Socio",
+    "site": "Sitio",
+    "company": "Empresa",
+    "purpose": "Motivo",
+    "category": "Tipo de actividad",
+    "allAccessiblePartners": "Todos los socios accesibles",
+    "allSites": "Todos los sitios accesibles",
+    "all": "Todos",
+    "routine_vendor_work": "Trabajo habitual del proveedor",
+    "unclassified": "Rol del visitante sin registrar",
+    "visitor": "Visitante",
+    "partner_admin": "Administrador del socio (registrado)",
+    "vendor_admin": "Administrador del proveedor (registrado)",
+    "run": "Generar informe",
+    "print": "Imprimir informe completo",
+    "loading": "Preparando informe completo...",
+    "error": "No se pudo cargar el informe",
+    "rangeError": "Seleccione un periodo de hasta 31 dias",
+    "snapshot": "Instantanea",
+    "open": "Sin salida registrada",
+    "entries": "Entradas",
+    "visitorEntries": "Entradas de visitantes",
+    "employeeCheckins": "Entradas de empleados",
+    "currentOnsiteEntries": "Entradas en sitio al generar",
+    "uniqueRecordedIdentities": "Identidades registradas unicas",
+    "unidentifiedEntries": "Entradas sin identificar",
+    "incompleteEntries": "Entradas incompletas",
+    "pendingAdmissionEntries": "Esperando admision",
     "coverage": "Los totales incluyen cada entrada que coincide con las fechas seleccionadas. Los conteos en sitio son entradas, no personas. Las identidades usan IDs de empleados y sesiones de invitados; una persona puede tener varias sesiones. Las categorias reflejan solo registros explicitos del personal; las visitas historicas sin clasificar permanecen separadas. Los controles de seguridad no se registran. Los roles nunca se deducen del motivo.",
     "saveCategory": "Guardar tipo de actividad",
-    "record": "Registro", "name": "Nombre", "entered": "Entrada", "exited": "Salida", "quality": "Calidad del registro", "employee_checkin": "Entrada de empleado", "unknown": "Sin registrar", "complete": "Completo", "empty": "No hay entradas registradas coincidentes", "previous": "Pagina anterior", "next": "Pagina siguiente",
-    "identity_unrecorded": "Identidad sin registrar", "name_unrecorded": "Nombre sin registrar", "category_unrecorded": "Rol sin registrar", "purpose_unrecorded": "Motivo sin registrar", "invalid_time_order": "Orden de horas invalido"
+    "record": "Registro",
+    "name": "Nombre",
+    "entered": "Entrada",
+    "exited": "Salida",
+    "quality": "Calidad del registro",
+    "employee_checkin": "Entrada de empleado",
+    "unknown": "Sin registrar",
+    "complete": "Completo",
+    "empty": "No hay entradas registradas coincidentes",
+    "previous": "Pagina anterior",
+    "next": "Pagina siguiente",
+    "identity_unrecorded": "Identidad sin registrar",
+    "name_unrecorded": "Nombre sin registrar",
+    "category_unrecorded": "Rol sin registrar",
+    "purpose_unrecorded": "Motivo sin registrar",
+    "invalid_time_order": "Orden de horas invalido"
   },
   "payrollDraft": {
     "title": "Nómina",
@@ -272,6 +322,7 @@
     "goToDashboard": "Ir a VNDRLY.ai ahora"
   },
   "onboardingProgress": {
+    "legalConsent": "Privacidad y mensajería",
     "bannerTitle": "Termine de configurar su cuenta",
     "bannerHint": "Explore la plataforma mientras reúne la información — haga clic en cualquier paso abajo o en Reanudar para continuar cuando quiera.",
     "onboardingLabel": "configuración",
@@ -1674,6 +1725,7 @@
       "workflow_nudge": "Recordatorio de flujo",
       "ticket_flagged": "Ticket marcado",
       "crew_added": "Añadido a la cuadrilla",
+      "fleet_run_event": "Actualización del recorrido de flota",
       "schedule_changed": "Horario actualizado",
       "crew_removed": "Retirado de la cuadrilla",
       "crew_punch_in": "Entrada de cuadrilla",
@@ -4024,8 +4076,7 @@
       "already_member": "Ese usuario ya está en el equipo Majik."
     },
     "safety": {
-      "site_inactive": "Este sitio está inactivo por una orden de alto al trabajo de seguridad."
-,
+      "site_inactive": "Este sitio está inactivo por una orden de alto al trabajo de seguridad.",
       "unauthenticated": "Inicia sesión para usar la respuesta de seguridad.",
       "invalid_request": "La solicitud de seguridad no es válida.",
       "response_not_found": "No se encontró la respuesta de seguridad.",
@@ -4684,15 +4735,29 @@
       "compliance_incomplete": "La información de cumplimiento está incompleta. Termine los campos requeridos.",
       "empty_catalog": "Agregue al menos un tipo de trabajo antes de publicar su catálogo.",
       "publish_failed": "No pudimos publicar su catálogo. Inténtelo de nuevo."
-    }
-,
+    },
+    "fleet": {
+      "evidence_required": "Faltan evidencias requeridas de la flota. Revise el paquete del recorrido y adjunte los registros reales.",
+      "invalid_request": "La solicitud de flota no es válida. Revisa los campos e inténtalo de nuevo.",
+      "internal_error": "No se pudo completar la solicitud de flota. Inténtalo de nuevo."
+    },
     "asset": {
       "invalid_request": "La solicitud del activo no es válida.",
       "internal_error": "No se pudo completar la solicitud del activo."
     },
+    "display_view": {
+      "unavailable": "Esta vista de pantalla no está disponible. Revisa tu cuenta actual, el sitio asignado y la conexión de la pantalla."
+    },
+    "billing": {
+      "current_account_required": "Inicia sesión como administrador de tu empresa actual para administrar la suscripción.",
+      "invalid_arguments": "Revisa los datos de la solicitud de suscripción e inténtalo de nuevo.",
+      "outcome_unverified": "No se pudo verificar el resultado de la suscripción. Conserva y reintenta la misma solicitud."
+    },
     "operations_display": {
       "invalid_request": "La solicitud de la pantalla de operaciones no es válida.",
-      "trusted_companion_required": "Se requiere un dispositivo complementario de confianza."
+      "trusted_companion_required": "Se requiere un dispositivo complementario de confianza.",
+      "current_account_required": "Inicia sesión en tu cuenta de empresa actual para usar esta pantalla.",
+      "operation_not_found": "No se encontró la operación guardada de la pantalla."
     },
     "operations_health": {
       "unauthenticated": "Inicia sesión para ver el estado de las operaciones.",
@@ -5078,75 +5143,98 @@
     "addFile": "Agregar archivo",
     "takePhoto": "Tomar foto",
     "send": "Enviar",
-    "meetingTools": "Herramientas de reunión"
-    ,"presentCount": "{{count}} presentes"
-    ,"live": "En vivo"
-    ,"transcribingMic": "Transcribiendo tu micrófono"
-    ,"transcriptionPaused": "Transcripción pausada"
-    ,"host": "Anfitrión"
-    ,"privateMessage": "Mensaje privado"
-    ,"elapsed": "Transcurrido"
-    ,"target": "Objetivo"
-    ,"overtime": "Tiempo extra"
-    ,"choosePrivate": "Elija a alguien para enviarle un mensaje privado"
-    ,"close": "Cerrar"
-    ,"speakingState": "Hablando"
-    ,"present": "Presente"
-    ,"notConnected": "Sin conexión"
-    ,"latestAnswer": "Última respuesta de V"
-    ,"privateWith": "Privado con {{name}}"
-    ,"savedTranscript": "Guardado en la transcripción"
-    ,"attendee": "asistente"
-    ,"liveTranscript": "Transcripción en vivo"
-    ,"scrollFullMeeting": "Desplácese para ver toda la reunión"
-    ,"jumpLatest": "Ir a lo más reciente"
-    ,"noMatches": "No hay resultados."
-    ,"emptyPrivate": "Su conversación privada comienza aquí."
-    ,"emptyTimeline": "Las palabras habladas, los mensajes escritos y los archivos compartidos aparecerán aquí."
-    ,"sendHint": "Intro para enviar · Mayús+Intro para una línea nueva"
-    ,"tryAgain": "Inténtelo de nuevo."
-    ,"sendFailed": "No se envió el mensaje. Su borrador sigue aquí."
-    ,"fileAddFailed": "No se pudo agregar el archivo. Inténtelo de nuevo."
-    ,"fileAddUnable": "No se puede agregar el archivo."
-    ,"fileRemoved": "Archivo eliminado por el anfitrión"
-    ,"captureUnavailable": "La transcripción no está disponible. Su micrófono no se está transcribiendo."
-    ,"retryTranscription": "Reintentar transcripción"
-    ,"playAudio": "Reproducir audio de la reunión"
-    ,"privateLabel": "Privado · {{name}}"
-    ,"typed": "Escrito"
-    ,"privatePrefix": "Privado · "
-    ,"anAttendee": "Un asistente"
-    ,"typing": "está escribiendo un mensaje…"
-    ,"addingFile": "está agregando un archivo…"
-    ,"privateTo": "Mensaje privado para {{name}}"
-    ,"backMeeting": "Volver a la reunión"
-    ,"messageMeeting": "Mensaje para la reunión"
-    ,"privatePlaceholder": "Mensaje privado para {{name}}…"
-    ,"messagePlaceholder": "Mensaje para la reunión…"
-    ,"summaryEmpty": "El resumen guardado aparecerá aquí cuando esté disponible."
-    ,"agendaEmpty": "No se agregó una agenda."
-    ,"itemsEmpty": "Aún no se han publicado elementos."
-    ,"searchMeeting": "Buscar en la reunión"
-    ,"searchPlaceholder": "Buscar texto, nombres o archivos"
-    ,"filterSpeaker": "Filtrar por participante"
-    ,"everyone": "Todos"
-    ,"clearSearch": "Borrar búsqueda"
-    ,"searchPrivacy": "Los resultados aparecen en la cronología. Los resultados privados solo son visibles para sus dos participantes."
-    ,"removedByHost": "Eliminado por el anfitrión"
-    ,"left": "Salió"
-    ,"neverJoined": "Nunca se unió"
-    ,"connected": "Conectado"
-    ,"removeConfirm": "¿Eliminar a {{name}} de esta reunión? Sus contribuciones permanecerán en el registro."
-    ,"removeMeeting": "Eliminar de la reunión"
-    ,"mutedByHost": "Silenciado por el anfitrión"
-    ,"hostMute": "Silenciar asistente"
-    ,"releaseHostMute": "Permitir hablar"
-    ,"requestToSpeak": "Solicitar hablar"
-    ,"speakRequested": "Solicitud enviada"
-    ,"endConfirm": "¿Finalizar esta reunión para todos? Las entradas guardadas permanecerán disponibles."
-    ,"endEveryone": "Finalizar la reunión para todos"
-    ,"tools": {"summary":"Resumen"}
-    ,"webAudio": {"region":"Controles de audio de la reunión","description":"Audio interno de VNDRLY · solo participantes invitados","active":"La grabación y la transcripción están activas.","off":"La grabación y la transcripción están desactivadas.","joining":"Conectando…","join":"Unirse al audio","unmute":"Activar micrófono","mute":"Silenciar","lowerHand":"Bajar la mano","raiseHand":"Levantar la mano","resume":"Reanudar audio","withdraw":"Retirar consentimiento de grabación","consent":"Consentir la grabación","stop":"Detener grabación","start":"Iniciar grabación","leave":"Salir","operationFailed":"Falló la operación de audio. Inténtelo de nuevo.","playbackBlocked":"La reproducción de audio fue bloqueada. Use Reanudar audio.","connectionFailed":"Falló la conexión de audio. Vuelva a unirse; las redes restrictivas requieren el relé de VNDRLY.","browserRequired":"Use un navegador actual mediante HTTPS para el audio interno."}
+    "meetingTools": "Herramientas de reunión",
+    "presentCount": "{{count}} presentes",
+    "live": "En vivo",
+    "transcribingMic": "Transcribiendo tu micrófono",
+    "transcriptionPaused": "Transcripción pausada",
+    "host": "Anfitrión",
+    "privateMessage": "Mensaje privado",
+    "elapsed": "Transcurrido",
+    "target": "Objetivo",
+    "overtime": "Tiempo extra",
+    "choosePrivate": "Elija a alguien para enviarle un mensaje privado",
+    "close": "Cerrar",
+    "speakingState": "Hablando",
+    "present": "Presente",
+    "notConnected": "Sin conexión",
+    "latestAnswer": "Última respuesta de V",
+    "privateWith": "Privado con {{name}}",
+    "savedTranscript": "Guardado en la transcripción",
+    "attendee": "asistente",
+    "liveTranscript": "Transcripción en vivo",
+    "scrollFullMeeting": "Desplácese para ver toda la reunión",
+    "jumpLatest": "Ir a lo más reciente",
+    "noMatches": "No hay resultados.",
+    "emptyPrivate": "Su conversación privada comienza aquí.",
+    "emptyTimeline": "Las palabras habladas, los mensajes escritos y los archivos compartidos aparecerán aquí.",
+    "sendHint": "Intro para enviar · Mayús+Intro para una línea nueva",
+    "tryAgain": "Inténtelo de nuevo.",
+    "sendFailed": "No se envió el mensaje. Su borrador sigue aquí.",
+    "fileAddFailed": "No se pudo agregar el archivo. Inténtelo de nuevo.",
+    "fileAddUnable": "No se puede agregar el archivo.",
+    "fileRemoved": "Archivo eliminado por el anfitrión",
+    "captureUnavailable": "La transcripción no está disponible. Su micrófono no se está transcribiendo.",
+    "retryTranscription": "Reintentar transcripción",
+    "playAudio": "Reproducir audio de la reunión",
+    "privateLabel": "Privado · {{name}}",
+    "typed": "Escrito",
+    "privatePrefix": "Privado · ",
+    "anAttendee": "Un asistente",
+    "typing": "está escribiendo un mensaje…",
+    "addingFile": "está agregando un archivo…",
+    "privateTo": "Mensaje privado para {{name}}",
+    "backMeeting": "Volver a la reunión",
+    "messageMeeting": "Mensaje para la reunión",
+    "privatePlaceholder": "Mensaje privado para {{name}}…",
+    "messagePlaceholder": "Mensaje para la reunión…",
+    "summaryEmpty": "El resumen guardado aparecerá aquí cuando esté disponible.",
+    "agendaEmpty": "No se agregó una agenda.",
+    "itemsEmpty": "Aún no se han publicado elementos.",
+    "searchMeeting": "Buscar en la reunión",
+    "searchPlaceholder": "Buscar texto, nombres o archivos",
+    "filterSpeaker": "Filtrar por participante",
+    "everyone": "Todos",
+    "clearSearch": "Borrar búsqueda",
+    "searchPrivacy": "Los resultados aparecen en la cronología. Los resultados privados solo son visibles para sus dos participantes.",
+    "removedByHost": "Eliminado por el anfitrión",
+    "left": "Salió",
+    "neverJoined": "Nunca se unió",
+    "connected": "Conectado",
+    "removeConfirm": "¿Eliminar a {{name}} de esta reunión? Sus contribuciones permanecerán en el registro.",
+    "removeMeeting": "Eliminar de la reunión",
+    "mutedByHost": "Silenciado por el anfitrión",
+    "hostMute": "Silenciar asistente",
+    "releaseHostMute": "Permitir hablar",
+    "requestToSpeak": "Solicitar hablar",
+    "speakRequested": "Solicitud enviada",
+    "endConfirm": "¿Finalizar esta reunión para todos? Las entradas guardadas permanecerán disponibles.",
+    "endEveryone": "Finalizar la reunión para todos",
+    "tools": {
+      "summary": "Resumen"
+    },
+    "webAudio": {
+      "region": "Controles de audio de la reunión",
+      "description": "Audio interno de VNDRLY · solo participantes invitados",
+      "active": "La grabación y la transcripción están activas.",
+      "off": "La grabación y la transcripción están desactivadas.",
+      "joining": "Conectando…",
+      "join": "Unirse al audio",
+      "unmute": "Activar micrófono",
+      "mute": "Silenciar",
+      "lowerHand": "Bajar la mano",
+      "raiseHand": "Levantar la mano",
+      "resume": "Reanudar audio",
+      "withdraw": "Retirar consentimiento de grabación",
+      "consent": "Consentir la grabación",
+      "stop": "Detener grabación",
+      "start": "Iniciar grabación",
+      "leave": "Salir",
+      "operationFailed": "Falló la operación de audio. Inténtelo de nuevo.",
+      "playbackBlocked": "La reproducción de audio fue bloqueada. Use Reanudar audio.",
+      "connectionFailed": "Falló la conexión de audio. Vuelva a unirse; las redes restrictivas requieren el relé de VNDRLY.",
+      "browserRequired": "Use un navegador actual mediante HTTPS para el audio interno."
+    }
   },
   "meetingReplay": {
     "unavailable": "La repetición de la reunión no está disponible.",
@@ -5351,6 +5439,8 @@
     "offline": "Sin conexión. Los registros cargados pueden estar desactualizados. Actualice al reconectar; las transferencias no se guardan para enviarlas sin conexión.",
     "loading": "Cargando…",
     "failed": "No se pudo completar el cambio de turno.",
+    "readTimeout": "La consulta de portería agotó el tiempo de espera. Actualice para obtener el estado guardado.",
+    "writeUnconfirmed": "El resultado de portería no está confirmado. Revise el estado guardado antes de volver a intentar; el cambio podría haberse completado.",
     "noSites": "No hay sitios de portería asignados disponibles.",
     "search": "Buscar notas de turno",
     "range": "Período del historial",
@@ -5411,5 +5501,131 @@
       "online": "En línea",
       "offline": "Sin conexión"
     }
+  },
+  "meetingParticipants": {
+    "reviewHint": "Revisa el horario exacto y los participantes seleccionados antes de guardar. No se verifica la entrega ni la aceptación.",
+    "save": "Guardar reunión revisada",
+    "unavailable": "Participantes no disponibles. Actualiza para revisar.",
+    "unknown": "Resultado no verificado. Consulta las reuniones guardadas antes de preparar otra solicitud.",
+    "loading": "Cargando participantes…",
+    "review": "Revisar reunión",
+    "hint": "Eres el anfitrión. Selecciona nombres; no se confirma la entrega ni la aceptación.",
+    "hostOnly": "Solo el anfitrión",
+    "company": "Participantes de tu empresa"
+  },
+  "inventoryRegistration": {
+    "register": "Registrar un activo",
+    "addAlias": "Agregar un identificador",
+    "hint": "Registre un activo o identificador en su organización actual. Un registro coincidente no verifica posesión, condición ni propiedad legal.",
+    "name": "Nombre del activo",
+    "category": "Categoría",
+    "legalOwner": "Propietario legal registrado",
+    "kind": "Tipo de identificador",
+    "identifier": "Identificador",
+    "jurisdiction": "Jurisdicción (opcional)",
+    "kinds": {
+      "serial": "Número de serie",
+      "asset_tag": "Etiqueta del activo",
+      "vin": "VIN",
+      "plate": "Matrícula",
+      "model": "Modelo",
+      "other": "Otro"
+    },
+    "review": "Revisar detalles exactos",
+    "confirm": "Guardar detalles revisados",
+    "check": "Consultar registro coincidente",
+    "unknown": "El resultado no está verificado. Conserve estos detalles exactos; consulte los registros sin volver a enviar.",
+    "matching": "Se guardó un registro de activo coincidente.",
+    "savedRefresh": "El registro coincidente está guardado; no se pudo actualizar el inventario.",
+    "required": "Complete los detalles requeridos y el identificador.",
+    "refused": "La solicitud fue rechazada. Actualice y revise los detalles actuales.",
+    "forbidden": "Se requiere acceso actual de administrador de activos."
+  },
+  "inventoryCustody": {
+    "checkout": "Retirar activo",
+    "return": "Devolver activo",
+    "verify-issued": "Verificar activo entregado",
+    "condition": "Condición informada",
+    "date": "Devolución prevista (hora local)",
+    "photo": "Agregar foto real de evidencia",
+    "photoCount": "{{count}} fotos cargadas",
+    "hint": "Guarda custodia y condición informadas. No verifica posesión física ni entrega.",
+    "review": "Revisar registro exacto de custodia",
+    "confirm": "Guardar custodia revisada",
+    "retry": "Recuperar solicitud exacta revisada",
+    "unknown": "El resultado no está verificado. Los detalles originales permanecen bloqueados para recuperación exacta.",
+    "conflict": "La operación original no existe y el activo cambió. Actualice y revise de nuevo.",
+    "saved": "Registro de custodia guardado.",
+    "savedRefresh": "Custodia guardada; no se pudo actualizar el inventario.",
+    "failed": "La solicitud falló.",
+    "photoRequired": "Este activo requiere una foto real cargada.",
+    "dateRequired": "Este activo requiere fecha de devolución prevista.",
+    "imageRequired": "Seleccione una imagen JPEG, PNG o WebP.",
+    "reviewed": "Condición revisada: {{condition}}. Devolución prevista: {{date}}.",
+    "noDate": "No indicada",
+    "conditions": {
+      "new": "Nuevo",
+      "good": "Bueno",
+      "fair": "Aceptable",
+      "damaged": "Dañado",
+      "missing": "Desaparecido",
+      "stolen": "Robado"
+    }
+  },
+  "inventoryManagement": {
+    "title": "Administración de inventario",
+    "policy": "Política de categoría",
+    "merge": "Vincular registros duplicados",
+    "duplicate": "Registro duplicado para vincular",
+    "choose": "Elegir un activo registrado",
+    "reason": "Motivo para vincular estos registros",
+    "review": "Revisar cambios",
+    "save": "Guardar cambios revisados",
+    "retry": "Comprobar y reintentar esta solicitud exacta",
+    "unknown": "El resultado no está verificado. Conserve esta solicitud exacta y compruebe su recibo guardado antes de reintentar.",
+    "failed": "No se pudieron preparar los cambios. Actualice los registros y revise de nuevo.",
+    "conflict": "Esta solicitud está ausente y los registros cambiaron. Actualice y revise una nueva solicitud.",
+    "saved": "Los cambios revisados están registrados.",
+    "savedRefresh": "Los cambios revisados están registrados. Actualice para ver los registros actuales.",
+    "version": "Versión registrada {{version}}",
+    "boundary": "Esto cambia registros guardados de inventario. No verifica posesión física ni propiedad legal. Se conserva el historial original.",
+    "identifierRequired": "Exigir un identificador",
+    "photosRequiredOnCheckout": "Exigir fotos de entrega",
+    "photosRequiredOnReturn": "Exigir fotos de devolución",
+    "supervisorApprovalRequired": "Exigir aprobación del responsable",
+    "expectedReturnRequired": "Exigir hora prevista de devolución",
+    "enabled": "Obligatorio",
+    "disabled": "No obligatorio"
+  },
+  "fleetAvailability": {
+    "read": "Consultar disponibilidad actual",
+    "boundary": "Solo evidencia de planificación registrada. El despacho programado requiere un intervalo disponible completo sin conflictos registrados. Los recorridos sin horario no tienen disponibilidad verificada.",
+    "unavailable": "No se pudo consultar la disponibilidad. Actualice en la cuenta actual.",
+    "saved": "Disponibilidad guardada. Consulte los registros actuales antes de otra revisión.",
+    "unknown": "Resultado sin verificar. Consulte esta solicitud original antes de intentar otra.",
+    "conflict": "La operación original no existe y la disponibilidad cambió. Revise los registros actuales.",
+    "invalidTime": "Seleccione fechas y horas válidas. No se permiten horas repetidas u omitidas por el horario de verano.",
+    "available": "Disponible según registro",
+    "unavailableRecord": "No disponible según registro",
+    "recurring": "No se admite evidencia recurrente",
+    "edit": "Editar este intervalo registrado",
+    "noRecords": "No hay un intervalo registrado. Un gerente o despachador debe registrarlo antes del despacho programado.",
+    "new": "Nuevo intervalo",
+    "start": "Inicio",
+    "end": "Fin",
+    "timezone": "Zona horaria del dispositivo",
+    "review": "Revisar disponibilidad",
+    "confirm": "Confirmar disponibilidad revisada",
+    "check": "Consultar guardado original",
+    "reviewCurrent": "Revisar registros actuales",
+    "notSelected": "Sin seleccionar",
+    "date": "Fecha",
+    "time": "Hora",
+    "not_requested": "Sin horario planificado; disponibilidad sin verificar",
+    "recorded_available": "Disponible para este intervalo registrado",
+    "recorded_unavailable": "No disponible en este intervalo según registro",
+    "recorded_conflict": "Conflicto de horario registrado",
+    "unknown_no_window": "Evidencia insuficiente: falta un intervalo disponible completo",
+    "unknown_recurrence": "Evidencia insuficiente: disponibilidad recurrente no admitida"
   }
 }

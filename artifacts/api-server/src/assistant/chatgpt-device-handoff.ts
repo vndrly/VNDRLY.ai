@@ -41,6 +41,25 @@ export function requireMatchingMeetingDevice(handoff: MeetingDeviceHandoff, curr
 }
 
 export const TICKET_ENTRY_KINDS = ["photo", "parts", "labor", "mileage"] as const;
+export type GateDeviceHandoff = Omit<FileDeviceHandoff, "kind"> & { kind: "gate-device-handoff"; stationId: string };
+
+export function gateDeviceHandoff(session: SessionPayload, grantConsentHash: string, stationId: unknown): GateDeviceHandoff {
+  if (typeof stationId !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(stationId)) throw new Error("A saved Gate station is required");
+  return { ...fileDeviceHandoff(session, grantConsentHash), kind: "gate-device-handoff", stationId };
+}
+
+export function requireMatchingGateDevice(handoff: GateDeviceHandoff, current: SessionPayload): string {
+  if (handoff.kind !== "gate-device-handoff") throw new Error("A valid Gate handoff is required");
+  gateDeviceHandoff(current, handoff.grantConsentHash, handoff.stationId);
+  requireMatchingFileDevice({ ...handoff, kind: "file-device-handoff" }, current);
+  return "/gate/change-over?stationId=" + encodeURIComponent(handoff.stationId);
+}
+export const GATE_DEVICE_TOOL = {
+  name: "v_open_gate_handoff",
+  description: "Open the account-bound Change Over device screen for an authorized saved Gate station. Incoming-worker authentication and acceptance happen on that screen. This link does not transfer a shift, accept a handoff, or end duty. Read the saved station state afterward before claiming completion.",
+  inputSchema: { type: "object" as const, properties: { stationId: { type: "string", format: "uuid" } }, required: ["stationId"], additionalProperties: false },
+  annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
+};
 type TicketEntryKind = typeof TICKET_ENTRY_KINDS[number];
 export type TicketDeviceHandoff = Omit<FileDeviceHandoff, "kind"> & { kind: "ticket-device-handoff"; ticketId: number; entry: TicketEntryKind };
 
@@ -60,5 +79,23 @@ export const TICKET_DEVICE_TOOL = {
   name: "v_open_ticket_entry",
   description: "Open an account-bound device screen for photo, parts, labor, or mileage entry on a ticket this account can read. The device rechecks editing permissions and lifecycle. This link does not upload, save entries, start tracking, or grant microphone/camera access. Read back the saved ticket afterward before claiming completion.",
   inputSchema: { type: "object" as const, properties: { ticketId: { type: "integer", minimum: 1 }, entry: { type: "string", enum: [...TICKET_ENTRY_KINDS] } }, required: ["ticketId", "entry"], additionalProperties: false },
+  annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
+};
+
+export type FleetDeviceHandoff = Omit<FileDeviceHandoff, "kind"> & { kind: "fleet-device-handoff"; runId: string };
+export function fleetDeviceHandoff(session: SessionPayload, grantConsentHash: string, runId: unknown): FleetDeviceHandoff {
+  if (typeof runId !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(runId)) throw new Error("A saved Fleet run is required");
+  return { ...fileDeviceHandoff(session, grantConsentHash), kind: "fleet-device-handoff", runId };
+}
+export function requireMatchingFleetDevice(handoff: FleetDeviceHandoff, current: SessionPayload): string {
+  if (handoff.kind !== "fleet-device-handoff") throw new Error("A valid Fleet handoff is required");
+  fleetDeviceHandoff(current, handoff.grantConsentHash, handoff.runId);
+  requireMatchingFileDevice({ ...handoff, kind: "file-device-handoff" }, current);
+  return "/fleet/runs/" + encodeURIComponent(handoff.runId);
+}
+export const FLEET_DEVICE_TOOL = {
+  name: "v_open_fleet_run",
+  description: "Open the exact authorized Fleet run on an account-bound web device screen. The screen rechecks current permissions and run state. Opening it does not save an inspection, load, delivery or closeout, start phone tracking, upload evidence or open the native iOS app. Read the saved run afterward before reporting completion.",
+  inputSchema: { type: "object" as const, properties: { runId: { type: "string", format: "uuid" } }, required: ["runId"], additionalProperties: false },
   annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
 };

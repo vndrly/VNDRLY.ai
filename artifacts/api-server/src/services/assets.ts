@@ -24,6 +24,8 @@ export type AssetRecord = {
   version: number;
   history: CustodyEvent[];
   mergedIntoId?: string;
+  /** Source-linked records; never copied into current custody or mutable aliases. */
+  mergedSources?: Record<string, unknown>[];
 };
 /** Canonical GET /implementation-a/assets response; item actions are scoped to the viewer. */
 export type AssetCapabilities = {
@@ -39,6 +41,7 @@ export type AssetSummary = Pick<AssetRecord, "id" | "name" | "category" | "statu
   custodyDays?: number | null;
   condition: AssetCondition | null;
   currentLocation: string | null;
+  holds?: {id:string;reason:string;placedAt:string;source:"inventory"|"fleet_maintenance";canRelease:boolean}[];
   hold: string | null;
   expectedReturnAt: Date | null;
   policy: {
@@ -47,9 +50,9 @@ export type AssetSummary = Pick<AssetRecord, "id" | "name" | "category" | "statu
     expectedReturnRequired: boolean;
     supervisorApprovalRequired: boolean;
   };
-  capabilities: { canCheckOut: boolean; canReturn: boolean; canVerifyIssued: boolean };
+  capabilities: { canCheckOut: boolean; canReturn: boolean; canVerifyIssued: boolean; canTransfer?: boolean };
 };
-export type CustodyEvent = { id: string; type: "checkout" | "return" | "transfer" | "condition" | "hold" | "merge" | "verify-issued"; actorUserId?: number | null; commandFingerprint?: string | null; condition?: AssetCondition; fromHolderUserId?: number | null; toHolderUserId?: number | null; note?: string; photos?: string[]; occurredAt: Date };
+export type CustodyEvent = { id: string; type: "checkout" | "return" | "transfer" | "condition" | "hold" | "hold_release" | "merge" | "verify-issued"; actorUserId?: number | null; commandFingerprint?: string | null; condition?: AssetCondition; fromHolderUserId?: number | null; toHolderUserId?: number | null; note?: string; photos?: string[]; occurredAt: Date };
 
 export class AssetServiceError extends Error {
   constructor(public readonly code: string, public readonly status = 409) { super(code); }
@@ -108,7 +111,7 @@ export function createAssetService(repository: AssetRepository) {
   async function getCurrent(id: string) {
     const asset = await repository.get(id);
     if (!asset) throw new AssetServiceError("asset.not_found", 404);
-    if (asset.status === "merged" && asset.mergedIntoId) return getCurrent(asset.mergedIntoId);
+    if (asset.status === "merged" || asset.status === "retired") throw new AssetServiceError("asset.record_read_only",409);
     return asset;
   }
 
@@ -212,10 +215,10 @@ export function createAssetService(repository: AssetRepository) {
       if (!saved) throw new AssetServiceError("asset.version_conflict");
       return saved;
     },
-    async placeAssetHold(input: { assetId: string; reason: string; expectedVersion: number }) {
+    async placeAssetHold(input: { assetId: string; reason: string; expectedVersion: number; actorUserId: number }) {
       const asset = await getCurrent(input.assetId);
       asset.status = "held";
-      asset.history.push({ id: randomUUID(), type: "hold", note: input.reason, occurredAt: new Date() });
+      asset.history.push({ id: randomUUID(), type: "hold", actorUserId: input.actorUserId, note: input.reason, occurredAt: new Date() });
       const saved = await repository.save(asset, input.expectedVersion);
       if (!saved) throw new AssetServiceError("asset.version_conflict");
       return saved;
@@ -225,7 +228,8 @@ export function createAssetService(repository: AssetRepository) {
       if (input.survivingAssetId === input.mergedAssetId) throw new AssetServiceError("asset.invalid_merge");
       const surviving = await getCurrent(input.survivingAssetId);
       const merged = await getCurrent(input.mergedAssetId);
-      for (const alias of merged.aliases) if (!surviving.aliases.some((item) => aliasKey(item) === aliasKey(alias))) surviving.aliases.push(alias);
+      if (surviving.responsibleOwner.type !== merged.responsibleOwner.type || surviving.responsibleOwner.id !== merged.responsibleOwner.id) throw new AssetServiceError("asset.cross_owner_merge_forbidden", 403);
+      if (!repository.recordMerge) for (const alias of merged.aliases) if (!surviving.aliases.some((item) => aliasKey(item) === aliasKey(alias))) surviving.aliases.push(alias);
       if (!repository.recordMerge) surviving.history.push(...merged.history);
       surviving.history.push({ id: randomUUID(), type: "merge", note: input.reason, occurredAt: new Date() });
       const saved = await repository.save(surviving, surviving.version);

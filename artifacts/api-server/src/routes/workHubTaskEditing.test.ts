@@ -1,0 +1,11 @@
+import express from "express";
+import request from "supertest";
+import { beforeEach, expect, it, vi } from "vitest";
+const m = vi.hoisted(() => ({ session: { userId: 4, role: "vendor", vendorId: 8 }, read: vi.fn() }));
+vi.mock("../lib/session", () => ({ getSessionFromRequest: () => m.session }));
+vi.mock("../services/work-hub-task-editing", () => ({ readEditableTask: m.read }));
+import router from "./workHubTaskEditing";
+const app = express().use("/api", router), id="11111111-1111-4111-8111-111111111111",op="22222222-2222-4222-8222-222222222222";
+beforeEach(()=>{m.read.mockReset().mockResolvedValue({receipt:null});});
+it("binds exact readback only to the authenticated session, ignoring caller authority",async()=>{expect((await request(app).get(`/api/work-hub/tasks/${id}/operations/${op}?userId=99&vendorId=99`)).status).toBe(200);expect(m.read).toHaveBeenCalledWith(m.session,id,op);});
+it("rejects malformed operation before reading and fails closed on revoked authority",async()=>{expect((await request(app).get(`/api/work-hub/tasks/${id}/operations/not-a-uuid`)).status).toBe(400);expect(m.read).not.toHaveBeenCalled();m.read.mockRejectedValue(Error("revoked"));expect((await request(app).get(`/api/work-hub/tasks/${id}/edit`)).status).toBe(403);});

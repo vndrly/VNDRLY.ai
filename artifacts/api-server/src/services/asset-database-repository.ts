@@ -1,4 +1,4 @@
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq, isNull, sql } from "drizzle-orm";
 import {
   assetAliasesTable,
   assetConditionEvidenceTable,
@@ -51,7 +51,8 @@ async function loadAsset(id: string): Promise<AssetRecord | null> {
     db.select().from(assetConditionEvidenceTable).where(eq(assetConditionEvidenceTable.assetId, id)).orderBy(assetConditionEvidenceTable.reportedAt),
     db.select().from(assetHoldsTable).where(and(eq(assetHoldsTable.assetId, id), isNull(assetHoldsTable.releasedAt))).limit(1),
   ]);
-  const latestEvidence = evidence.at(-1);
+  // Note-only events (including holds) do not replace a reported condition.
+  const latestEvidence = [...evidence].reverse().find((item) => item.condition && item.condition !== "not_reported");
   return {
     id: row.id,
     name: row.name,
@@ -73,7 +74,15 @@ async function loadAsset(id: string): Promise<AssetRecord | null> {
     version: row.version,
     history: history.map(mapEvent),
     ...(row.mergedIntoId ? { mergedIntoId: row.mergedIntoId } : {}),
+    // Read-only links preserve the source asset of every historical fact.
+    mergedSources: await mergedSources(id),
   };
+}
+
+async function mergedSources(id: string): Promise<Record<string,unknown>[]> {
+  const direct=await db.select({id:assetMergesTable.id}).from(assetMergesTable).where(eq(assetMergesTable.survivingAssetId,id));
+  if(!direct.length)return [];
+  return (await db.execute(sql`WITH RECURSIVE sources(id) AS (SELECT merged_asset_id FROM asset_merges WHERE surviving_asset_id=${id}::uuid UNION SELECT m.merged_asset_id FROM asset_merges m JOIN sources s ON m.surviving_asset_id=s.id) SELECT a.id AS "assetId", a.name, a.version, m.reason, m.merged_at AS "mergedAt", COALESCE((SELECT jsonb_agg(jsonb_build_object('kind',x.kind,'value',x.display_value,'jurisdiction',x.jurisdiction)) FROM asset_aliases x WHERE x.asset_id=a.id AND x.active=true),'[]'::jsonb) AS aliases, COALESCE((SELECT jsonb_agg(jsonb_build_object('id',e.id,'operationId',e.operation_id,'type',e.event_type,'actorUserId',e.actor_user_id,'occurredAt',e.occurred_at,'fromHolderUserId',e.from_holder_user_id,'toHolderUserId',e.to_holder_user_id)) FROM asset_custody_events e WHERE e.asset_id=a.id),'[]'::jsonb) AS history FROM sources s JOIN assets a ON a.id=s.id JOIN asset_merges m ON m.merged_asset_id=a.id ORDER BY a.id`)).rows;
 }
 
 export const databaseAssetRepository: AssetRepository = {
@@ -100,6 +109,10 @@ export const databaseAssetRepository: AssetRepository = {
         })));
       }
       return created.id;
+    }).catch((error: unknown) => {
+      const failure = (error as { cause?: { code?: string; constraint?: string }; code?: string; constraint?: string }).cause ?? error as { code?: string; constraint?: string };
+      if (failure.code === "23505" && failure.constraint === "asset_alias_lookup_unique") throw new AssetServiceError("asset.identifier_in_use");
+      throw error;
     });
     const created = await loadAsset(id);
     if (!created) throw new Error("asset.create_failed");
@@ -118,7 +131,14 @@ export const databaseAssetRepository: AssetRepository = {
         eq(assetAliasesTable.active, true),
       ))
       .limit(1);
-    return match ? loadAsset(match.assetId) : null;
+    if (!match) return null;
+    let asset = await loadAsset(match.assetId);
+    const seen = new Set<string>();
+    while (asset?.mergedIntoId && !seen.has(asset.id)) {
+      seen.add(asset.id);
+      asset = await loadAsset(asset.mergedIntoId);
+    }
+    return asset;
   },
 
   async save(asset, expectedVersion) {
@@ -142,7 +162,7 @@ export const databaseAssetRepository: AssetRepository = {
       if (!updated) return false;
 
       for (const alias of asset.aliases) {
-        await tx.insert(assetAliasesTable).values({
+        const [writtenAlias] = await tx.insert(assetAliasesTable).values({
           assetId: asset.id,
           kind: alias.kind,
           jurisdiction: normalizeJurisdiction(alias.jurisdiction),
@@ -150,8 +170,10 @@ export const databaseAssetRepository: AssetRepository = {
           displayValue: alias.value.trim(),
         }).onConflictDoUpdate({
           target: [assetAliasesTable.kind, assetAliasesTable.jurisdiction, assetAliasesTable.normalizedValue],
-          set: { assetId: asset.id, displayValue: alias.value.trim(), active: true, retiredAt: null },
-        });
+          set: { displayValue: alias.value.trim(), active: true, retiredAt: null },
+          setWhere: eq(assetAliasesTable.assetId, asset.id),
+        }).returning({ id: assetAliasesTable.id });
+        if (!writtenAlias) throw new AssetServiceError("asset.identifier_in_use");
       }
 
       const existing = await tx.select({ id: assetCustodyEventsTable.id })
@@ -206,6 +228,10 @@ export const databaseAssetRepository: AssetRepository = {
 
   async recordMerge(input) {
     await db.transaction(async (tx) => {
+      const [surviving] = await tx.select().from(assetsTable).where(eq(assetsTable.id, input.survivingAssetId)).for("update");
+      const [merged] = await tx.select().from(assetsTable).where(eq(assetsTable.id, input.mergedAssetId)).for("update");
+      if (!surviving || !merged || surviving.responsibleOrgType !== merged.responsibleOrgType || surviving.responsibleOrgId !== merged.responsibleOrgId || merged.status !== "merged" || merged.mergedIntoId !== surviving.id) throw new AssetServiceError("asset.cross_owner_merge_forbidden", 403);
+      await tx.update(assetAliasesTable).set({ assetId: input.survivingAssetId }).where(eq(assetAliasesTable.assetId, input.mergedAssetId));
       await tx.update(assetCustodyEventsTable)
         .set({ assetId: input.survivingAssetId })
         .where(eq(assetCustodyEventsTable.assetId, input.mergedAssetId));

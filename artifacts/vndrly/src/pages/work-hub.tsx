@@ -1,3 +1,5 @@
+import WorkHubAvailability from "@/components/work-hub/work-availability";
+import ShiftOpening from "@/components/work-hub/shift-opening";
 import { ManagedCrews } from "@/components/implementation-a/managed-crews";
 import { WorkforceCoverage } from "@/components/implementation-a/workforce-coverage";
 import { Assets } from "@/components/implementation-a/assets";
@@ -8,8 +10,12 @@ import { OperationsHealth } from "@/components/implementation-a/operations-healt
 import { ImportExportTools } from "@/components/work-hub/import-export";
 import { FilesAndNotes } from "@/components/work-hub/files-and-notes";
 import { WorkHubExactItem } from "@/components/work-hub/exact-item";
+import { WorkPlanDetail, isWorkPlanDescription } from "@/components/work-hub/plan-detail";
 import { WorkHubCalls } from "@/components/work-hub/calls";
 import { MeetingScheduling } from "@/components/work-hub/meeting-scheduling";
+import { MeetingParticipants } from "@/components/work-hub/meeting-participants";
+import { useTranslation } from "react-i18next";
+import { WorkHubAwaySettings } from "@/components/work-hub/away-settings";
 import { ActivityWorkspace, CollaborationWorkspace } from "@/components/work-hub/collaboration";
 import { CalendarTimeGrid, localDateKey } from "@/components/work-hub/calendar-views";
 import ManagedSubcontractorHoursPanel from "@/components/managed-subcontractor-hours-panel";
@@ -39,6 +45,7 @@ import {
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import BrandPillButton from "@/components/brand-pill-button";
 import MeetingWorkspace from "@/components/meeting-workspace";
+import MeetingInvitationResponse from "@/components/meeting-invitation-response";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -633,8 +640,8 @@ function CalendarModule() {
           kind: "Task",
         })),
         ...(calendar.data?.meetings ?? []).map((x: Row) => ({
-          ...x.occurrence,
-          title: x.meeting.title,
+          ...x.item.occurrence,
+          title: x.item.meeting.title,
           kind: "Meeting",
         })),
       ].sort((a, b) => String(a.startsAt).localeCompare(String(b.startsAt))),
@@ -668,6 +675,8 @@ function CalendarModule() {
   const selectedItems = filteredItems.filter((item) => dateKey(item.startsAt) === selectedDay);
   return (
     <Shell module="calendar">
+      <WorkHubAvailability />
+      <ShiftOpening shifts={calendar.data?.shifts ?? []} onSaved={() => calendar.refetch()} />
       <div className="mb-4">
         <CalendarSummaryCards shifts={filteredItems.filter((item) => item.kind === "Shift")} meetings={filteredItems.filter((item) => item.kind === "Meeting")} tasks={filteredItems.filter((item) => item.kind === "Task")} channels={channelSummary.data ?? []} />
       </div>
@@ -1359,16 +1368,14 @@ function TasksModule() {
                       {row.priority} · {row.status}
                     </span>
                     <h2 className="font-semibold">{row.title}</h2>
-                    <p className="text-sm text-muted-foreground">
-                      {row.description}
-                    </p>
+                    {isWorkPlanDescription(row.description) ? <WorkPlanDetail key={`${user?.userId}:${user?.role}:${user?.activeMembershipId}:${owner?.type}:${owner?.id}:${row.id}`} taskId={row.id} taskVersion={row.version} identity={`${user?.userId}:${user?.role}:${user?.activeMembershipId}:${owner?.type}:${owner?.id}`} /> : <p className="text-sm text-muted-foreground">{row.description}</p>}
                     <p className="text-xs">
                       Assignee {row.assigneeUserId ?? "unassigned"} · Due{" "}
                       {displayDate(row.dueAt)}
                     </p>
                   </div>
                   <div className="flex gap-2">
-                    {row.status === "open" && (
+                    {row.status === "open" && !isWorkPlanDescription(row.description) && (
                       <BrandPillButton
                         tone="brand"
                         onClick={() =>
@@ -1378,7 +1385,7 @@ function TasksModule() {
                         Start
                       </BrandPillButton>
                     )}
-                    {row.status !== "completed" && (
+                    {row.status !== "completed" && !isWorkPlanDescription(row.description) && (
                       <BrandPillButton
                         tone="green"
                         onClick={() =>
@@ -1662,6 +1669,11 @@ function TasksModule() {
 
 function MeetingsModule() {
   const { user } = useAuth();
+  return <MeetingsContent key={`${user?.userId}:${user?.role}:${user?.activeMembershipId}:${user?.vendorId}:${user?.partnerId}`} />;
+}
+function MeetingsContent() {
+  const { t } = useTranslation();
+  const { user } = useAuth();
   const canManage = isWorkHubAdmin(user);
   const owner = useOwner();
   const qc = useQueryClient();
@@ -1680,8 +1692,14 @@ function MeetingsModule() {
     agenda: "",
     startsAt: "",
     endsAt: "",
-    participants: "",
+    participants: [] as number[],
   });
+  const [participantsReady, setParticipantsReady] = useState(false);
+  const meetingIdentity = `${user?.userId}:${user?.activeMembershipId}:${owner?.type}:${owner?.id}`;
+  const [meetingReview, setMeetingReview] = useState<ReturnType<typeof commandEnvelope> | null>(null);
+  const [participantChoices, setParticipantChoices] = useState<{ id: number; displayName: string }[]>([]);
+  const [reviewNames, setReviewNames] = useState<string[]>([]);
+  function editMeeting(next: typeof form) { setMeetingReview(null); setForm(next); }
   const [selected, setSelected] = useState<string | undefined>(() => new URLSearchParams(window.location.search).get("meeting") ?? undefined);
   const catchUp = useQuery<Row>({
     queryKey: ["work-hub", "meeting-catch-up", selected],
@@ -1690,23 +1708,15 @@ function MeetingsModule() {
     refetchInterval: selected ? 5_000 : false,
   });
   const create = useMutation({
-    mutationFn: () =>
+    mutationFn: (review: ReturnType<typeof commandEnvelope>) =>
       workHubRequest("/meetings", {
         method: "POST",
-        body: JSON.stringify(
-          commandEnvelope(owner!, {
-            title: form.title,
-            agenda: form.agenda,
-            startsAt: new Date(form.startsAt).toISOString(),
-            endsAt: form.endsAt ? new Date(form.endsAt).toISOString() : null,
-            timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-            recordingAllowed: false,
-            participantUserIds: parseIds(form.participants),
-          }),
-        ),
+        body: JSON.stringify(review),
       }),
-    onSuccess: () =>
-      qc.invalidateQueries({ queryKey: ["work-hub", "meetings"] }),
+    onSuccess: () => {
+      setMeetingReview(null);
+      return qc.invalidateQueries({ queryKey: ["work-hub", "meetings"] });
+    },
   });
   const startNow = useMutation({
     mutationFn: () => {
@@ -1722,7 +1732,7 @@ function MeetingsModule() {
             endsAt: endsAt.toISOString(),
             timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
             recordingAllowed: false,
-            participantUserIds: parseIds(form.participants),
+            participantUserIds: form.participants,
           }),
         ),
       });
@@ -1734,7 +1744,7 @@ function MeetingsModule() {
     <Shell module="meetings"><MeetingScheduling />
       {canManage && <div className="mb-4 flex flex-wrap gap-2">
         <BrandPillButton tone="brand" onClick={() => document.getElementById("schedule-meeting")?.scrollIntoView({ behavior: "smooth" })}>Schedule meeting</BrandPillButton>
-        <BrandPillButton tone="green" disabled={!owner || startNow.isPending} onClick={() => startNow.mutate()}>Start meeting now</BrandPillButton>
+        <BrandPillButton tone="green" disabled={!owner || !participantsReady || create.isPending || create.isError || startNow.isPending || startNow.isError} onClick={() => startNow.mutate()}>Start meeting now</BrandPillButton>
       </div>}
       <div className="grid gap-4 lg:grid-cols-[1fr_380px]">
         <Card>
@@ -1742,7 +1752,7 @@ function MeetingsModule() {
             <CardTitle><WorkHubCardTitle icon={CalendarClock}>Scheduled meetings</WorkHubCardTitle></CardTitle>
           </CardHeader>
           <CardContent className="grid gap-2">
-            {calendar.data?.meetings?.map(({ meeting, occurrence }: Row) => (
+            {calendar.data?.meetings?.map(({ item: { meeting, occurrence } }: Row) => (
               <article key={occurrence.id} className="rounded-lg border p-4">
                 <h2 className="font-semibold">{meeting.title}</h2>
                 <p className="text-sm text-muted-foreground">
@@ -1783,14 +1793,16 @@ function MeetingsModule() {
                 className="grid gap-3"
                 onSubmit={(e) => {
                   e.preventDefault();
-                  create.mutate();
+                  if (!owner || !participantsReady || create.isPending || create.isError || startNow.isPending || startNow.isError) return;
+                  setMeetingReview(commandEnvelope(owner, { title: form.title, agenda: form.agenda, startsAt: new Date(form.startsAt).toISOString(), endsAt: form.endsAt ? new Date(form.endsAt).toISOString() : null, timezone: Intl.DateTimeFormat().resolvedOptions().timeZone, recordingAllowed: false, participantUserIds: [...form.participants] }));
+                  setReviewNames(form.participants.map(id => participantChoices.find(person => person.id === id)?.displayName ?? ""));
                 }}
               >
                 <Field label="Title">
                   <Input
                     value={form.title}
                     onChange={(e) =>
-                      setForm({ ...form, title: e.target.value })
+                      editMeeting({ ...form, title: e.target.value })
                     }
                     required
                   />
@@ -1799,7 +1811,7 @@ function MeetingsModule() {
                   <Textarea
                     value={form.agenda}
                     onChange={(e) =>
-                      setForm({ ...form, agenda: e.target.value })
+                      editMeeting({ ...form, agenda: e.target.value })
                     }
                   />
                 </Field>
@@ -1808,7 +1820,7 @@ function MeetingsModule() {
                     type="datetime-local"
                     value={form.startsAt}
                     onChange={(e) =>
-                      setForm({ ...form, startsAt: e.target.value })
+                      editMeeting({ ...form, startsAt: e.target.value })
                     }
                     required
                   />
@@ -1818,22 +1830,17 @@ function MeetingsModule() {
                     type="datetime-local"
                     value={form.endsAt}
                     onChange={(e) =>
-                      setForm({ ...form, endsAt: e.target.value })
+                      editMeeting({ ...form, endsAt: e.target.value })
                     }
                   />
                 </Field>
-                <Field label="Participant user IDs">
-                  <Input
-                    value={form.participants}
-                    onChange={(e) =>
-                      setForm({ ...form, participants: e.target.value })
-                    }
-                  />
-                </Field>
+                <MeetingParticipants identity={meetingIdentity} selected={form.participants} onChange={(participants) => { setMeetingReview(null); setForm(current => ({ ...current, participants })); }} onChoices={setParticipantChoices} onReady={setParticipantsReady} />
                 <Notice error={create.error} />
-                <BrandPillButton type="submit" tone="brand" disabled={!owner}>
-                  Schedule and invite
+                {create.isError && <p role="alert">{t("meetingParticipants.unknown")}</p>}
+                <BrandPillButton type="submit" tone="brand" disabled={!owner || !participantsReady || create.isPending || create.isError || startNow.isPending || startNow.isError}>
+                  {t("meetingParticipants.review")}
                 </BrandPillButton>
+                {meetingReview && <div><p>{t("meetingParticipants.reviewHint")}</p><p>{(meetingReview.payload as Row).title}</p><p>{new Date((meetingReview.payload as Row).startsAt).toLocaleString(undefined, { timeZone: (meetingReview.payload as Row).timezone })} → {(meetingReview.payload as Row).endsAt ? new Date((meetingReview.payload as Row).endsAt).toLocaleString(undefined, { timeZone: (meetingReview.payload as Row).timezone }) : "—"} · {(meetingReview.payload as Row).timezone}</p><p>{reviewNames.join(", ") || t("meetingParticipants.hostOnly")}</p><BrandPillButton type="button" tone="brand" disabled={create.isPending || create.isError || startNow.isPending || startNow.isError} onClick={() => create.mutate(meetingReview)}>{t("meetingParticipants.save")}</BrandPillButton></div>}
               </form>
             </CardContent>
           </Card>
@@ -1851,7 +1858,7 @@ function MeetingsModule() {
           </Card>
         )}
       </div>
-      {selected && <div className="mt-4"><MeetingWorkspace key={selected} occurrenceId={selected} /></div>}
+      {selected && <div className="mt-4"><MeetingInvitationResponse occurrenceId={selected} /><MeetingWorkspace key={selected} occurrenceId={selected} /></div>}
     </Shell>
   );
 }
@@ -2165,7 +2172,7 @@ function SettingsModule() {
     enabled: canManage,
   });
   return (
-    <Shell module="settings"><ImportExportTools />
+    <Shell module="settings">{user?.userId && ownerForUser(user) && <WorkHubAwaySettings key={`${user.userId}:${user.role}:${user.activeMembershipId}:${user.vendorId}:${user.partnerId}`} identity={`${user.userId}:${user.role}:${user.activeMembershipId}:${user.vendorId}:${user.partnerId}`} actorId={user.userId} owner={ownerForUser(user)!} />}<ImportExportTools />
       <Card>
         <CardHeader>
           <CardTitle><WorkHubCardTitle icon={Link2}>Microsoft 365 import</WorkHubCardTitle></CardTitle>
@@ -2340,3 +2347,4 @@ export default function WorkHubPage() {
     </WorkHubSurface>
   );
 }
+

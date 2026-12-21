@@ -1,10 +1,30 @@
+import { WorkHubAvailabilityArgumentsSchema } from "./work-hub-availability-tools";
+import { MeetingMessageArgumentsSchema } from "../work-hub/meeting-message";
+import { MeetingAssistantInvitationInputSchema } from "@workspace/api-zod";
+import { InventoryPolicyCommandSchema, InventoryMergeCommandSchema } from "@workspace/api-zod";
+import { TicketLaborFinalizationInputSchema } from "@workspace/api-zod";
+import { FleetAvailabilityInputSchema } from "@workspace/api-zod";
+import { AWAY_RESPONDER_ARGUMENTS } from "./away-responder-tools";
+import { FLEET_REPLACEMENT_ACTIONS } from "./fleet-replacement-tools";
+import { displayActionCommand } from "./operations-display-action-adapter";
+import { TICKET_INVOICE_PREPARATION_ARGUMENTS } from "./ticket-invoice-preparation-tools";
+import { CALENDAR_RESCHEDULE_ARGUMENTS } from "./calendar-reschedule-tools";
+import { CALENDAR_RESPONSE_ARGUMENTS } from "./calendar-response-tools";
+import { financeRecordAction, WORK_HUB_FINANCE_RECORD_ACTIONS } from "./work-hub-finance-actions";
+import { FleetReplacementInputSchema, FleetReplacementActionSchema, AssetLossReportInputSchema, AssetIdentifierClaimInputSchema, AssetIdentifierClaimResolutionSchema, AssetIdentifierClaimContinuationSchema } from "@workspace/api-zod";
+import { FLEET_CARGO_ACTIONS } from "./fleet-cargo-tools";
 import { TICKET_RECORD_ACTIONS } from "./ticket-workflow-tools";
 import { z } from "zod/v4";
-import { AssetCustodyCommandSchema } from "@workspace/api-zod";
+import { FleetCargoTransferInputSchema, FleetCargoTransferActionSchema, FleetDraftEditSchema, AssetCustodyCommandSchema, CreateFleetRunSchema, FleetActionInputSchema, FleetSetupInputSchema, FleetWorkspacePreferenceInputSchema,FleetMaintenanceCreateSchema,FleetMaintenanceActionSchema,FleetSavedViewInputSchema,FleetGateLinkInputSchema } from "@workspace/api-zod";
 
 /** Separate write consent never follows from a read grant. */
 export const CHATGPT_WRITE_CAPABILITIES = {
-  "finance:write": { label: "Prepare recording or reversing ticket payment records with current Accounts Payable authority; never transfer money", tools: ["record_ticket_payment", "reverse_ticket_payment_record"] },
+  "fleet:maintenance": {label:"Prepare Fleet Manager maintenance and explicitly permitted hold release; no physical certification",tools:["manage_fleet_maintenance","report_fleet_defect"]},
+  "fleet:admin":{label:"Prepare current company administrator Fleet settings and explicit role grants",tools:["manage_fleet_settings"]},
+  "fleet:dispatch": { label: "Prepare explicitly authorized Fleet dispatch actions", tools: ["record_fleet_driver_availability","prepare_fleet_equipment_replacement","cancel_fleet_equipment_replacement","prepare_fleet_cargo_transfer","complete_fleet_cargo_transfer","cancel_fleet_cargo_transfer","edit_fleet_draft","manage_fleet_run","set_fleet_preferences","manage_fleet_saved_view","reconcile_fleet_gate_visit"] },
+  "fleet:run": { label: "Prepare own assigned Fleet acknowledgement, user-reported inspection, stops, load/delivery and closeout", tools: ["accept_fleet_equipment_replacement","acknowledge_fleet_cargo_source","acknowledge_fleet_cargo_recipient","report_fleet_defect","acknowledge_fleet_assignment", "transition_fleet_run","set_fleet_preferences","manage_fleet_saved_view","reconcile_fleet_gate_visit"] },
+  "fleet:review": { label: "Prepare Fleet Manager closeout review; no ticket or financial approval", tools: ["review_fleet_closeout"] },
+  "finance:write": { label: "Prepare authorized canonical invoice drafts or ticket payment records; never transfer money", tools: ["prepare_ticket_invoices", "record_ticket_payment", "reverse_ticket_payment_record"] },
   "workforce:write": { label: "Prepare authorized shift assignments, acknowledgements, and coverage evaluation or escalation", tools: ["confirm_workforce_coverage_action"] },
   "trips:write": { label: "Prepare authorized trip start, pause, driver resume, completion, or one approval-device location update; never start a device collector", tools: ["confirm_field_trips_action"] },
   "safety:write": { label: "Prepare authorized incident response, acknowledgement, evidence, escalation, and closure", tools: ["confirm_incident_response_action"] },
@@ -13,12 +33,25 @@ export const CHATGPT_WRITE_CAPABILITIES = {
   "invitations:write": { label: "Prepare vendor administrator account invitation creation, resends, and revocation", tools: ["confirm_account_invitations_action"] },
   "onboarding:write": { label: "Prepare your onboarding field changes and completion for authenticated approval", tools: ["start_onboarding", "set_onboarding_field", "complete_onboarding_step", "finalize_onboarding"] },
   "tickets:write": { label: "Prepare authorized ticket creation, edits, assignments, acknowledgements, line items, lifecycle changes, and role-appropriate review", tools: ["manage_ticket_record", "acknowledge_ticket_assignment", "schedule_ticket_crew", "set_ticket_flag", "post_ticket_comment", "set_ticket_lifecycle", "close_ticket_for_review"] },
-  "operations:write": { label: "Prepare changes to your notification read status", tools: ["mark_notifications_read"] },
+  "operations:write": { label: "Prepare notification read status and authorized saved Operations Display monitor routing, meeting-room view or revocation; no pairing or physical-display proof", tools: ["mark_notifications_read", "confirm_operations_displays_action"] },
 } as const;
 export type ChatGptWriteCapabilityScope = keyof typeof CHATGPT_WRITE_CAPABILITIES;
 
 /** Device telemetry and domain replay keys are supplied by the approval server. */
 export function sanitizeChatGptActionInput(name: string, input: Record<string, unknown>): Record<string, unknown> {
+ if(name==="manage_work_hub_availability"){const {operationId:_op,confirmed:_confirmed,...fields}=input;return fields;}
+  if (name === "moderate_work_hub_meeting" && input.action === "request_to_speak") { const { operationId: _op, confirmed: _confirmed, ...fields } = input; return fields; }
+  if (name === "send_work_hub_meeting_message") { const { operationId: _op, confirmed: _confirm, ...fields } = input; return fields; }
+  if (name === "manage_work_hub_meeting" && input.action === "set_assistant") { const { operationId: _operationId, confirmed: _confirmed, ...fields } = input; return fields; }
+  if (name === "record_fleet_driver_availability") { const { operationId: _operationId, confirmed: _confirmed, ...fields } = input; return fields; }
+  if(name === "manage_work_hub_away_responder") {const {operationId:_operationId,confirmed:_confirmed,...fields}=input;return fields;}
+  if(name === "respond_work_hub_meeting_invitation") {const {operationId:_operationId,confirmed:_confirmed,...fields}=input;return fields;}
+  if(name === "reschedule_work_hub_meeting") {const {operationId:_operationId,confirmed:_confirmed,...fields}=input;return fields;}
+  if(name === "prepare_ticket_invoices") {const {operationId:_operationId,confirmed:_confirmed,...fields}=input;return fields;}
+  if (name === "confirm_operations_displays_action") {
+    const { operationId: _operationId, confirmed: _confirmed, ...fields } = input;
+    return fields;
+  }
   if (name === "manage_ticket_record") {
     const payload = input.payload && typeof input.payload === "object" && !Array.isArray(input.payload) ? input.payload as Record<string, unknown> : {};
     const serverFields = new Set(["latitude", "longitude", "checkInLatitude", "checkInLongitude", "accuracyMeters", "recordedAt", "operationId", "confirmed", "idempotencyKey", "locationSharingActive"]);
@@ -34,7 +67,49 @@ export function sanitizeChatGptActionInput(name: string, input: Record<string, u
  * Model-supplied acceptance flags never stand in for the person's action.
  */
 export function validateChatGptActionInput(name: string, input: Record<string, unknown>): void {
+  if (name === "moderate_work_hub_meeting" && input.action === "request_to_speak") z.object({ action: z.literal("request_to_speak"), occurrenceId: z.uuid(), payload: z.object({}).strict().optional(), operationId: z.uuid().optional() }).strict().parse(input);
+  if(name==="manage_work_hub_availability"){const {operationId,...fields}=input;if(operationId!==undefined)z.uuid().parse(operationId);WorkHubAvailabilityArgumentsSchema.parse(fields);}
+  if (name === "send_work_hub_meeting_message") { const { operationId, ...fields } = input; if (operationId !== undefined) z.uuid().parse(operationId); MeetingMessageArgumentsSchema.parse(fields); }
+  if (name === "manage_work_hub_meeting" && input.action === "set_assistant") { z.uuid().parse(input.occurrenceId); MeetingAssistantInvitationInputSchema.omit({ operationId: true }).parse(input.payload); }
+  if (name === "record_fleet_driver_availability") {
+    const { operationId: _operationId, confirmed: _confirmed, ...fields } = input;
+    FleetAvailabilityInputSchema.omit({ operationId: true }).parse(fields);
+  }
+  if (name === "react_work_hub_message") { z.uuid().parse(input.channelId); z.uuid().parse(input.messageId); z.object({ emoji: z.string().trim().min(1).max(16), action: z.enum(["add", "remove"]).optional() }).parse({ emoji: input.reaction, action: input.action }); }
+  if (name === "manage_ticket_record" && input.action === "finalize_labor") TicketLaborFinalizationInputSchema.omit({ operationId: true }).parse(input.payload);
+  if(name === "manage_work_hub_away_responder") {const {operationId,...fields}=input;if(operationId!==undefined)z.uuid().parse(operationId);AWAY_RESPONDER_ARGUMENTS.parse(fields);}
+  if(name === "respond_work_hub_meeting_invitation") {const {operationId,...fields}=input;if(operationId!==undefined)z.uuid().parse(operationId);CALENDAR_RESPONSE_ARGUMENTS.parse(fields);}
+  if(name === "reschedule_work_hub_meeting" || name === "prepare_ticket_invoices") {
+    const {operationId,...fields}=input;
+    if(operationId!==undefined)z.uuid().parse(operationId);
+    (name === "reschedule_work_hub_meeting" ? CALENDAR_RESCHEDULE_ARGUMENTS : TICKET_INVOICE_PREPARATION_ARGUMENTS).parse(fields);
+  }
+  if (name === "confirm_operations_displays_action") displayActionCommand(input, true);
+  if (name === "manage_work_hub_finance" && (WORK_HUB_FINANCE_RECORD_ACTIONS as readonly unknown[]).includes(input.action)) financeRecordAction(input);
+  if(name==="reconcile_fleet_gate_visit"){z.uuid().parse(input.runId);FleetGateLinkInputSchema.parse({operationId:"00000000-0000-4000-8000-000000000001",expectedVersion:input.expectedVersion,stopId:input.stopId,visitId:input.visitId,reason:input.reason});}
+  if(name==="manage_fleet_saved_view")FleetSavedViewInputSchema.parse({operationId:"00000000-0000-4000-8000-000000000001",viewId:input.viewId,expectedVersion:input.expectedVersion,action:input.action,name:input.name,filters:input.filters});
+  if(["report_fleet_defect","manage_fleet_maintenance"].includes(name)){
+    const operationId="00000000-0000-4000-8000-000000000001";
+    if(name==="report_fleet_defect"||input.action==="create")FleetMaintenanceCreateSchema.parse({operationId,fleetId:input.fleetId,assetId:input.assetId,runId:input.runId,kind:name==="report_fleet_defect"?"defect":"scheduled_service",title:input.title,notes:input.notes,dueAt:input.dueAt});
+    else {z.uuid().parse(input.maintenanceId);FleetMaintenanceActionSchema.parse({operationId,expectedVersion:input.expectedVersion,action:input.action,notes:input.notes});}
+  }
+  if (name === "prepare_fleet_equipment_replacement") { z.uuid().parse(input.runId); FleetReplacementInputSchema.parse({ operationId: "00000000-0000-4000-8000-000000000001", expectedVersion: input.expectedVersion, vehicleAssetId: input.vehicleAssetId, trailerAssetId: input.trailerAssetId, reason: input.reason }); }
+  if (FLEET_REPLACEMENT_ACTIONS[name]) { if (input.action !== undefined && input.action !== FLEET_REPLACEMENT_ACTIONS[name]) throw new Error("Named replacement operation conflicts with supplied action."); z.uuid().parse(input.runId); z.uuid().parse(input.replacementId); FleetReplacementActionSchema.parse({ operationId: "00000000-0000-4000-8000-000000000001", expectedVersion: input.expectedVersion, runExpectedVersion: input.runExpectedVersion, notes: input.notes, action: FLEET_REPLACEMENT_ACTIONS[name] }); }
+  if(name==="prepare_fleet_cargo_transfer"){const {operationId,confirmed,...fields}=input;FleetCargoTransferInputSchema.parse({...fields,operationId:"00000000-0000-4000-8000-000000000001"});}
+  if(FLEET_CARGO_ACTIONS[name]){if(input.action!==undefined&&input.action!==FLEET_CARGO_ACTIONS[name])throw new Error("Named cargo operation conflicts with supplied action.");z.uuid().parse(input.transferId);FleetCargoTransferActionSchema.parse({operationId:"00000000-0000-4000-8000-000000000001",expectedVersion:input.expectedVersion,sourceExpectedVersion:input.sourceExpectedVersion,targetExpectedVersion:input.targetExpectedVersion,notes:input.notes,action:FLEET_CARGO_ACTIONS[name]});}
+  if(name==="edit_fleet_draft"){ z.uuid().parse(input.runId);FleetDraftEditSchema.parse({operationId:"00000000-0000-4000-8000-000000000001",expectedVersion:input.expectedVersion,title:input.title,schedule:input.schedule,stops:input.stops}); }
+  if(name==="set_fleet_preferences")FleetWorkspacePreferenceInputSchema.parse({expectedVersion:input.expectedVersion,defaultWorkspace:input.defaultWorkspace,selectedFleetId:input.selectedFleetId});
+  if(name==="manage_fleet_settings")FleetSetupInputSchema.parse({expectedVersion:input.expectedVersion,enabled:input.enabled,fleets:input.fleets,grants:input.grants,supportGrants:input.supportGrants});
+  if(["manage_fleet_run","acknowledge_fleet_assignment","transition_fleet_run","review_fleet_closeout"].includes(name)){
+    const keys=["expectedVersion","action","fleetId","title","driverUserId","vehicleAssetId","trailerAssetId","stops","schedule","inspectionResponses","manifestValues","reason","stopId","inspectionOutcome","notes","loadId","commodity","quantity","unit","manifestReference","deliveryReference","decision","capturedAt","source","reading","ticketId"];
+    const fields=Object.fromEntries(keys.filter(key=>input[key]!==undefined).map(key=>[key,input[key]]));
+    const operationId="00000000-0000-4000-8000-000000000001";
+    if(name==="manage_fleet_run"&&input.action==="create"){const {action,expectedVersion,...create}=fields;CreateFleetRunSchema.parse({...create,operationId});}
+    else { z.uuid().parse(input.runId);FleetActionInputSchema.parse({...fields,operationId,action:name==="acknowledge_fleet_assignment"?"acknowledge":name==="review_fleet_closeout"?"review":input.action}); }
+  }
   const allowed: Record<string, readonly string[]> = {
+    manage_fleet_run: ["create","dispatch","reassign","cancel","link_ticket"],
+    transition_fleet_run: ["inspect","start","arrive_stop","depart_stop","record_load","record_delivery","submit_closeout","pause","resume","record_fuel","record_meter"],
     manage_ticket_record: TICKET_RECORD_ACTIONS,
     confirm_workforce_coverage_action: ["assign", "acknowledge", "evaluate", "escalate"],
     confirm_field_trips_action: ["start", "location", "pause", "resume", "complete"],
@@ -43,9 +118,27 @@ export function validateChatGptActionInput(name: string, input: Record<string, u
     confirm_account_invitations_action: ["create", "resend", "revoke"],
   };
   if (allowed[name] && !allowed[name].includes(String(input.action))) throw new Error("Unsupported VNDRLY action");
+  if (name === "confirm_asset_custody_action" && ["loss_report", "identifier_claim", "respond_identifier_claim", "withdraw_identifier_claim", "resolve_identifier_claim"].includes(String(input.action))) {
+    z.uuid().parse(input.assetId ?? input.resourceId);
+    const payload = input.payload as Record<string, unknown> | undefined;
+    if (input.action === "loss_report") AssetLossReportInputSchema.omit({ operationId: true, confirmed: true }).parse({ expectedVersion: input.expectedVersion, condition: payload?.condition, reason: payload?.reason });
+    if (input.action === "identifier_claim") AssetIdentifierClaimInputSchema.omit({ operationId: true, claimId: true, confirmed: true }).parse({ expectedVersion: input.expectedVersion, alias: payload?.alias, reason: payload?.reason });
+    if (["respond_identifier_claim", "withdraw_identifier_claim"].includes(String(input.action))) { z.object({ claimId: z.uuid(), reason: z.string().trim().min(1).max(2000) }).strict().parse(payload); AssetIdentifierClaimContinuationSchema.omit({ operationId: true, confirmed: true }).parse({ expectedVersion: input.expectedVersion, reason: payload?.reason }); }
+    if (input.action === "resolve_identifier_claim") { z.uuid().parse(payload?.claimId); AssetIdentifierClaimResolutionSchema.parse({ operationId: "00000000-0000-4000-8000-000000000001", confirmed: true, expectedVersion: input.expectedVersion, decision: payload?.decision, reason: payload?.reason, ...(payload?.correctedAlias ? { correctedAlias: payload.correctedAlias } : {}) }); }
+  }
   if (name === "confirm_incident_response_action" && input.action === "report") {
     const payload = input.payload && typeof input.payload === "object" && !Array.isArray(input.payload) ? input.payload as Record<string, unknown> : {};
     if (!z.object({ siteLocationId: z.number().int().positive(), title: z.string().trim().min(1).max(200), description: z.string().max(4000).optional(), isStopWork: z.boolean().optional(), isHighPotential: z.boolean().optional(), isAnonymous: z.boolean().optional(), ticketId: z.number().int().positive().optional(), vendorId: z.number().int().positive().optional(), eventType: z.enum(["near_miss", "unsafe_condition", "unsafe_act", "injury", "property_damage", "observation"]) }).safeParse(payload).success) throw new Error("Supply the actual site, report title and supported event type before preparing a safety report.");
+  }
+  if(name === "confirm_asset_custody_action" && ["merge","policy"].includes(String(input.action))) {
+    const p=input.payload as Record<string,unknown>;
+    if(input.action === "merge"){z.uuid().parse(input.assetId??input.resourceId);InventoryMergeCommandSchema.parse({...p,operationId:"00000000-0000-4000-8000-000000000001",expectedVersion:input.expectedVersion,confirmed:true});}
+    else {z.string().trim().min(1).max(80).parse(p?.category);InventoryPolicyCommandSchema.parse({operationId:"00000000-0000-4000-8000-000000000001",expectedVersion:input.expectedVersion,confirmed:true,policy:p?.policy});}
+  }
+  if (name === "confirm_asset_custody_action" && input.action === "release_hold") {
+    const payload = input.payload as Record<string, unknown> | undefined;
+    z.uuid().parse(input.assetId ?? input.resourceId); z.uuid().parse(payload?.holdId);
+    if (!Number.isSafeInteger(input.expectedVersion) || Number(input.expectedVersion) < 1 || typeof payload?.reason !== "string" || !payload.reason.trim() || payload.reason.trim().length > 2000) throw new Error("Supply current asset version, exact Inventory hold and actual release reason.");
   }
   if (name === "confirm_asset_custody_action" && ["checkout", "return", "transfer", "verify-issued"].includes(String(input.action))) {
     const payload = input.payload && typeof input.payload === "object" && !Array.isArray(input.payload) ? input.payload as Record<string, unknown> : {};
@@ -101,3 +194,4 @@ export function chatGptActionResult(name: string, output: unknown): unknown {
   const { value: _value, ...result } = output as Record<string, unknown>;
   return result;
 }
+

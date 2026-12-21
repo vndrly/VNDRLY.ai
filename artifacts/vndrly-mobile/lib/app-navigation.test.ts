@@ -29,6 +29,12 @@ const user = (role: string, vendorRole?: string): StoredUser => ({
 });
 
 describe("buildAppNavigation", () => {
+  it("exposes Fleet only after scoped server authorization, including a separately granted Gate worker", () => {
+    for (const person of [user("vendor", "admin"), user("vendor", "gatekeeper"), user("field_employee")]) {
+      expect(buildAppNavigation({ user: person, labels, badges }).some(item => item.key === "fleet")).toBe(false);
+      expect(buildAppNavigation({ user: person, labels, badges, fleetEnabled: true }).find(item => item.key === "fleet")?.href).toBe("/(tabs)/fleet");
+    }
+  });
   it("opens Dashboard after sign-in for both gate roles only", () => {
     for (const role of ["gatekeeper", "gate_supervisor"]) {
       expect(gateLandingRoute(user("vendor", role))).toBe("/(tabs)/change-over");
@@ -185,4 +191,11 @@ describe("buildAppNavigation", () => {
     expect(items.find((entry) => entry.key === "schedule")?.badge).toBe(3);
     expect(items.find((entry) => entry.key === "flagged")?.badge).toBe(1);
   });
+});
+
+it("shows partner site activity only from its separate server capability without operational Fleet navigation",()=>{
+  const items=buildAppNavigation({user:user("partner"),labels,badges,fleetSiteActivityEnabled:true});
+  expect(items.find(entry=>entry.key==="fleet-site-activity")?.href).toBe("/(tabs)/fleet-site-activity");
+  expect(items.some(entry=>entry.key==="fleet")).toBe(false);
+  expect(buildAppNavigation({user:user("partner"),labels,badges}).some(entry=>entry.key==="fleet-site-activity")).toBe(false);
 });

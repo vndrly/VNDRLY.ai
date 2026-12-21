@@ -1,5 +1,11 @@
+import { WORK_HUB_AVAILABILITY_TOOLS } from "./work-hub-availability-tools";
+import { AWAY_RESPONDER_TOOLS } from "./away-responder-tools";
 import type { Anthropic } from "@workspace/integrations-anthropic-ai/sdk";
 import { WORK_HUB_CONTEXT_KINDS } from "@workspace/api-zod";
+import { TICKET_INVOICE_PREPARATION_TOOL } from "./ticket-invoice-preparation-tools";
+import { CALENDAR_RESCHEDULE_TOOLS } from "./calendar-reschedule-tools";
+import { CALENDAR_RESPONSE_TOOLS } from "./calendar-response-tools";
+import { TICKET_INVOICE_CANDIDATES_TOOL } from "./ticket-invoice-candidates-tools";
 
 export const WORK_HUB_TOOL_FAMILIES = [
   "command",
@@ -112,6 +118,17 @@ function write(
 }
 
 const entries: Entry[] = [
+ read(WORK_HUB_AVAILABILITY_TOOLS[0].name,"scheduling",WORK_HUB_AVAILABILITY_TOOLS[0].description,WORK_HUB_AVAILABILITY_TOOLS[0].inputSchema),
+ write(WORK_HUB_AVAILABILITY_TOOLS[1].name,"scheduling",WORK_HUB_AVAILABILITY_TOOLS[1].description,WORK_HUB_AVAILABILITY_TOOLS[1].inputSchema),
+  read(AWAY_RESPONDER_TOOLS[0].name,"collaboration",AWAY_RESPONDER_TOOLS[0].description,{...AWAY_RESPONDER_TOOLS[0].inputSchema,type:"object"}),
+  read(AWAY_RESPONDER_TOOLS[1].name,"collaboration",AWAY_RESPONDER_TOOLS[1].description,{...AWAY_RESPONDER_TOOLS[1].inputSchema,type:"object"}),
+  write(AWAY_RESPONDER_TOOLS[2].name,"collaboration",AWAY_RESPONDER_TOOLS[2].description,{...AWAY_RESPONDER_TOOLS[2].inputSchema,type:"object"}),
+  read(CALENDAR_RESPONSE_TOOLS[0].name,"meetings",CALENDAR_RESPONSE_TOOLS[0].description,{...CALENDAR_RESPONSE_TOOLS[0].inputSchema,type:"object"}),
+  write(CALENDAR_RESPONSE_TOOLS[1].name,"meetings",CALENDAR_RESPONSE_TOOLS[1].description,{...CALENDAR_RESPONSE_TOOLS[1].inputSchema,type:"object"}),
+  read(CALENDAR_RESCHEDULE_TOOLS[0].name,"meetings",CALENDAR_RESCHEDULE_TOOLS[0].description,{...CALENDAR_RESCHEDULE_TOOLS[0].inputSchema,type:"object"}),
+  write(CALENDAR_RESCHEDULE_TOOLS[1].name,"meetings",CALENDAR_RESCHEDULE_TOOLS[1].description,{...CALENDAR_RESCHEDULE_TOOLS[1].inputSchema,type:"object"}),
+  read(TICKET_INVOICE_CANDIDATES_TOOL.name,"finance",TICKET_INVOICE_CANDIDATES_TOOL.description,TICKET_INVOICE_CANDIDATES_TOOL.inputSchema),
+  write(TICKET_INVOICE_PREPARATION_TOOL.name, "finance", TICKET_INVOICE_PREPARATION_TOOL.description, TICKET_INVOICE_PREPARATION_TOOL.inputSchema),
   read("get_work_hub_settings", "administration", "Read the caller's current account settings. Passwords, session tokens and device permissions are not editable through conversation."),
   read("get_work_hub_connections", "administration", "Read the current Microsoft connection status. Authentication and consent must be completed in Settings & Connections; never collect credentials."),
   write("set_work_hub_language", "administration", "Set the caller's preferred language after confirming the exact language.", writeSchema({ language: { type: "string", enum: ["en", "es", "pt"] } }, ["language"])),
@@ -148,6 +165,7 @@ const entries: Entry[] = [
     payload: { type: "object" },
   }, ["action", "crewId", "userId"])),
   read("list_work_hub_channels", "collaboration", "List channels visible to the caller.", schema({ crewId: identifier() })),
+  read("list_work_hub_channel_members", "collaboration", "Read the current authorized participants of a visible channel before choosing a message destination.", schema({ channelId: identifier() }, ["channelId"])),
   write("manage_work_hub_channel", "collaboration", "Create or delete a channel after confirmation.", writeSchema({
     action: { type: "string", enum: ["create", "delete"] },
     channelId: identifier(),
@@ -174,10 +192,11 @@ const entries: Entry[] = [
     messageId: identifier(),
     body: text(),
   }, ["action", "channelId", "messageId"])),
-  write("react_work_hub_message", "collaboration", "Add or remove the caller''s reaction to a message.", writeSchema({
+  write("react_work_hub_message", "collaboration", "Set the caller's reaction on an authorized message after confirmation. Use action add or remove for the exact desired state; omitted action retains legacy toggle. Read the current message version first.", writeSchema({
     channelId: identifier(),
     messageId: identifier(),
     reaction: text(),
+    action: { type: "string", enum: ["add", "remove"] },
   }, ["channelId", "messageId", "reaction"])),
   write("mark_work_hub_channel_read", "collaboration", "Advance the caller''s read cursor in an authorized channel.", writeSchema({
     channelId: identifier(),
@@ -236,7 +255,7 @@ const entries: Entry[] = [
     announcementId: identifier(),
     payload: { type: "object" },
   }, ["action", "payload"])),
-  write("manage_work_hub_shift", "tasks", "Create, claim, update, reschedule, or cancel an authorized shift after confirmation.", writeSchema({
+  write("manage_work_hub_shift", "tasks", "Create, claim, update, reschedule, or cancel an authorized shift after confirmation. To open or close claims on an existing future unassigned shift, use update with payload {open:boolean}, its exact current expectedVersion and owner. Cancelled or completed shifts cannot reopen. This changes planning availability, not attendance.", writeSchema({
     action: { type: "string", enum: ["create", "claim", "update", "reschedule", "cancel"] },
     shiftId: identifier(),
     payload: { type: "object" },
@@ -280,6 +299,7 @@ const entries: Entry[] = [
     end: text("ISO end time."),
     payload: { type: "object" },
   }, ["action", "companyId", "start", "end"])),
+  read("get_work_hub_scheduling_availability", "scheduling", "Read one authorized scheduling page's current saved availability windows, server-returned booking slots and current version. Windows are returned only when the current caller may manage that scheduling page; slots respect the canonical calendar conflicts. Read this before replacing availability or selecting an exact booking slot. No Outlook calendar access or booking is performed.", schema({ meetingTypeId: identifier() }, ["meetingTypeId"])),
   read("list_work_hub_meeting_types", "scheduling", "List meeting types and scheduling pages visible to the caller."),
   write("manage_work_hub_meeting_type", "scheduling", "Create or update a meeting type after confirmation.", writeSchema({
     action: { type: "string", enum: ["create", "update"] },
@@ -311,12 +331,13 @@ const entries: Entry[] = [
     payload: { type: "object" },
   }, ["action", "voicemailId"])),
 
-  write("manage_work_hub_meeting", "meetings", "Create, join, leave, end, update, reschedule, or cancel an authorized meeting. Creation requires payload.title, payload.startsAt (UTC ISO timestamp ending in Z), payload.timezone, and optionally payload.endsAt and participantUserIds. Use startsAt/endsAt, never startAt/endAt. Saving a meeting does not start audio/video capture.", writeSchema({
-    action: { type: "string", enum: ["create", "join", "leave", "end", "update", "reschedule", "cancel"] },
+  write("send_work_hub_meeting_message", "meetings", "Prepare a typed message to an exact authorized active meeting occurrence, either everyone in the room or an explicit current attendee. Requires existing work participation authorization; does not accept consent, start capture, or prove delivery/read.", writeSchema({ occurrenceId: identifier(), body: text(), recipientUserId: { type: "number", description: "Optional exact current attendee ID for a private room message; omit for everyone." } }, ["occurrenceId", "body"])),
+  write("manage_work_hub_meeting", "meetings", "Create, join, leave, end, update, reschedule, cancel, or explicitly set V invitation for an authorized meeting. set_assistant is host-only: exact occurrenceId and payload {expectedVersion: current assistantInvitationVersion, invited: boolean}. Invitation never accepts attendee consent or starts device capture. Creation requires payload.title, payload.startsAt (UTC ISO timestamp ending in Z), payload.timezone, and optionally payload.endsAt and participantUserIds. Use startsAt/endsAt, never startAt/endAt. Saving a meeting does not start audio/video capture.", writeSchema({
+    action: { type: "string", enum: ["create", "join", "leave", "end", "update", "reschedule", "cancel", "set_assistant"] },
     occurrenceId: identifier(),
     payload: { type: "object" },
   }, ["action", "payload"])),
-  write("moderate_work_hub_meeting", "meetings", "Host or co-host meeting moderation, including muting, removing, or checking in an invited attendee on a shared terminal. A shared-terminal email or name match confirms the invitation, not identity. A host mute never remotely unmutes the attendee; releasing it only restores their own unmute control. Attendees may request to speak.", writeSchema({
+  write("moderate_work_hub_meeting", "meetings", "Host or co-host meeting moderation, including muting, removing, or checking in an invited attendee on a shared terminal. A shared-terminal email or name match confirms the invitation, not identity. A host mute never remotely unmutes the attendee; releasing it only restores their own unmute control. Attendees may request to speak while host-muted through an exact saved operation; retry checks the original receipt and never opens their microphone or accepts consent.", writeSchema({
     action: { type: "string", enum: ["host_mute", "release_host_mute", "remove", "request_to_speak", "check_in", "check_out"] },
     occurrenceId: identifier(),
     targetUserId: { type: "number", description: "Required for host_mute, release_host_mute, remove, check_in, and check_out." },
@@ -327,7 +348,7 @@ const entries: Entry[] = [
     sourceId: identifier("Saved chat-message or transcript-segment id."),
     sourceType: { type: "string", enum: ["chat", "transcript"] },
   }, ["occurrenceId", "sourceId", "sourceType"])),
-  read("search_work_hub_meeting", "meetings", "Search an authorized meeting transcript or replay for an exact topic or moment.", schema({
+  read("search_work_hub_meeting", "meetings", "Search the caller's authorized saved meeting transcript and chat for a nonempty literal query, ignoring case. Returns matching source IDs, actual transcript time ranges or chat timestamps and match evidence only. No recording, provider search, transcript generation or playback is started.", schema({
     occurrenceId: identifier(),
     query: text(),
   }, ["occurrenceId", "query"])),
@@ -365,8 +386,8 @@ const entries: Entry[] = [
   }, ["action", "fileId", "payload"])),
 
   read("get_work_hub_finance", "finance", "Read permission-scoped Work Hub billing, payroll, invoice, and approval information.", schema({ query: text(), status: text() })),
-  write("manage_work_hub_finance", "finance", "Create or update an invoice draft, or send an invoice email after confirmation.", writeSchema({
-    action: { type: "string", enum: ["create_draft", "update_draft", "send_email"] },
+  write("manage_work_hub_finance", "finance", "Create/update an invoice draft, issue its billing record, create or revoke its public view link, record an already-made outside payment, or request an invoice email after confirmation. Current company Billing Manager/admin authority is rechecked. For share, explicitly review that anyone holding the bearer link can view the invoice for 30 days; payload must contain audience:'anyone_with_link' and expiresInDays:30. This creates a link, does not send it, and does not prove anyone viewed it. revoke_share revokes only the invoice's current link. record_outside_payment requires the actual positive integer amountCents, method cash/check/bank and unique reference of a payment already made elsewhere; it never transfers money or accesses a bank. Refunds, payroll approval and external payment execution remain unavailable. No invoice revision/CAS guarantee is claimed.", writeSchema({
+    action: { type: "string", enum: ["create_draft", "update_draft", "send_email", "issue", "share", "revoke_share", "record_outside_payment"] },
     recordId: identifier(),
     payload: { type: "object" },
   }, ["action", "payload"])),

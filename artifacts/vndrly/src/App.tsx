@@ -1,7 +1,9 @@
-import { Switch, Route, Router as WouterRouter, useLocation, useRoute } from "wouter";
+import { Switch, Route, Router as WouterRouter, useLocation, useRoute, useSearch } from "wouter";
 import { lazy, Suspense, useEffect } from "react";
 const PayrollPage = lazy(() => import("@/pages/payroll"));
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
+import { fleetClient } from "@/lib/fleet-client";
+import { fleetHomePath } from "@/lib/fleet-view";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { AuthProvider, useAuth } from "@/hooks/use-auth";
@@ -94,6 +96,9 @@ const VendorAnalytics = lazy(() => import("@/pages/vendor-analytics"));
 const PartnerAnalytics = lazy(() => import("@/pages/partner-analytics"));
 const ReportsPage = lazy(() => import("@/pages/reports"));
 const CrewMapPage = lazy(() => import("@/pages/crew-map"));
+const OperationsDisplayViewer = lazy(() => import("@/pages/operations-display-viewer"));
+const OperationsDisplayDirectory = lazy(() => import("@/pages/operations-display-directory"));
+const OrganizationSubscription = lazy(() => import("@/pages/organization-subscription"));
 const CrewReplayPage = lazy(() => import("@/pages/crew-replay"));
 const SiteMapPage = lazy(() => import("@/pages/site-map"));
 const VisitDetailPage = lazy(() => import("@/pages/visit-detail"));
@@ -105,6 +110,7 @@ const ForemanCrewMapPage = lazy(() => import("@/pages/foreman-crew-map"));
 const ForemanAnalytics = lazy(() => import("@/pages/foreman-analytics"));
 const Admin1099Transmitter = lazy(() => import("@/pages/admin-1099-transmitter"));
 const WorkHubPage = lazy(() => import("@/pages/work-hub"));
+const FleetPage = lazy(() => import("@/pages/fleet"));
 const MarketingHome = lazy(() => import("@/pages/marketing-home"));
 
 function RouteFallback() {
@@ -205,9 +211,15 @@ function AdminRoutes() {
 
 function AuthenticatedRouter() {
   const { user, isLoading } = useAuth();
+  const [location, navigate] = useLocation();
+  const search = useSearch();
+  const standardHome = new URLSearchParams(search).get("workspace") === "standard";
+  const fleetHome = useQuery({ queryKey: ["fleet", `${user?.userId}:${user?.activeMembershipId}:${user?.vendorId}:${user?.partnerId}`], queryFn: fleetClient.overview, enabled: Boolean(user?.vendorId && location === "/" && !standardHome && ["vendor", "field_employee"].includes(user?.role ?? "")), retry: false, staleTime: 30_000 });
+  const homeTarget = fleetHomePath(fleetHome.data, search);
+  useEffect(() => { if (location === "/" && homeTarget) navigate(homeTarget, { replace: true }); }, [location, homeTarget, navigate]);
   const gateWorker = Boolean(user && ((user.role === "vendor" && ["gatekeeper", "gate_supervisor"].includes(user.vendorRole ?? "")) || isManagedSubcontractor(user)));
 
-  if (isLoading) {
+  if (isLoading || (user?.vendorId && location === "/" && !standardHome && !fleetHome.isError && (fleetHome.isFetching || homeTarget))) {
     return (
       <div className="min-h-screen flex items-center justify-center">
         <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-amber-500" />
@@ -228,6 +240,10 @@ function AuthenticatedRouter() {
         <Route path="/print-ticket/:id">{(params) => <PrintTicketPage id={parseInt(params.id)} />}</Route>
         <Route path="/print-hotlist" component={PrintHotlistPage} />
         <Route path="/switch-account"><Login allowAccountSwitch /></Route>
+        <Route path="/operations-display/:displayId/:monitorId">{params => <OperationsDisplayViewer displayId={params.displayId} monitorId={params.monitorId} />}</Route>
+        <Route path="/operations-display" component={OperationsDisplayDirectory} />
+        <Route path="/organization-subscription" component={OrganizationSubscription} />
+        <Route path="/work-hub/administration/displays" component={OperationsDisplayDirectory} />
         <Route path="/forgot-password" component={ForgotPassword} />
         <Route path="/reset-password" component={ResetPassword} />
         <Route path="/activate-account" component={ActivateAccount} />
@@ -245,6 +261,9 @@ function AuthenticatedRouter() {
         {user && <Route path="/gate/change-over"><GatePortalLayout returnToAdmin={!gateWorker}><GateChangeOverPage /></GatePortalLayout></Route>}
         {user && <Route path="/gate/shift-notes"><GatePortalLayout returnToAdmin={!gateWorker}><GateShiftNotesPage /></GatePortalLayout></Route>}
         {user && <Route path="/gate"><GatePortalLayout returnToAdmin={!gateWorker}><GatekeeperPage /></GatePortalLayout></Route>}
+        {user && <Route path="/fleet/runs/:id"><Layout><FleetPage /></Layout></Route>}
+        {user && <Route path="/fleet/:section"><Layout><FleetPage /></Layout></Route>}
+        {user && <Route path="/fleet"><Layout><FleetPage /></Layout></Route>}
         <Route path="/work-hub/:module"><Layout><WorkHubPage /></Layout></Route>
         <Route path="/work-hub"><Layout><WorkHubPage /></Layout></Route>
         {!user && <Route path="/" component={MarketingHome} />}

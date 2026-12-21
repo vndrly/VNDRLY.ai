@@ -1,3 +1,23 @@
+import { WorkHubAvailabilityInputSchema } from "@workspace/api-zod";
+import { MeetingSpeakRequestInputSchema } from "@workspace/api-zod";
+import { MeetingMessageArgumentsSchema } from "../work-hub/meeting-message";
+import { MeetingAssistantInvitationInputSchema } from "@workspace/api-zod";
+import { InventoryPolicyCommandSchema, InventoryMergeCommandSchema } from "@workspace/api-zod";
+import { GateShiftClaimInputSchema } from "@workspace/api-zod";
+import { FleetAvailabilityInputSchema } from "@workspace/api-zod";
+import { TicketLaborFinalizationInputSchema } from "@workspace/api-zod";
+import { awayResponderRequest,AWAY_RESPONDER_READ_INPUT } from "./away-responder-tools";
+import { meetingSearchInputSchema, searchSavedMeetingProjection } from "./work-hub-meeting-search";
+import { displayActionRequest } from "./operations-display-action-adapter";
+import { ticketInvoicePreparationCommand } from "./ticket-invoice-preparation-tools";
+import { ticketInvoiceCandidatesPath } from "./ticket-invoice-candidates-tools";
+import { financeRecordAction } from "./work-hub-finance-actions";
+import { z } from "zod/v4";
+import { FLEET_REPLACEMENT_ACTIONS } from "./fleet-replacement-tools";
+import { FleetReplacementInputSchema, FleetReplacementActionSchema } from "@workspace/api-zod";
+import { FLEET_CARGO_ACTIONS } from "./fleet-cargo-tools";
+import { FleetCargoTransferInputSchema, FleetCargoTransferActionSchema, FleetDraftEditSchema, CreateFleetRunSchema, FleetRunSchema, FleetActionInputSchema, FleetSetupInputSchema, FleetWorkspacePreferenceInputSchema,FleetMaintenanceCreateSchema,FleetMaintenanceActionSchema,FleetReportFilterSchema,FleetSavedViewInputSchema,FleetGateLinkInputSchema,FleetSiteActivityFilterSchema } from "@workspace/api-zod";
+import { FLEET_TOOLS } from "./fleet-tools";
 import { ticketRecordActionsForRole } from "./ticket-workflow-tools";
 export type WorkHubHttpMethod = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 
@@ -39,6 +59,10 @@ export function inferWorkHubAuditTargetId(rawInput: unknown, rawOutput?: unknown
 }
 
 export function describeWorkHubToolResult(name: string, rawInput: unknown, result: Record<string, unknown> | unknown[]) {
+  if (name === "search_work_hub_meeting") {
+    if (!Array.isArray(result) && (result.ok === false || result.error)) return result;
+    return searchSavedMeetingProjection(rawInput,result);
+  }
   if (Array.isArray(result) || result.ok === false || result.error) return result;
   if (name === "confirm_asset_custody_action" && ["conflict", "blocked"].includes(String(result.status)))
     return { ...result, ok: false, error: result.code ?? "The asset changed or this action is blocked. Read it again before preparing a new action." };
@@ -173,19 +197,158 @@ function resolveImplementationACapabilityRequest(name: string, input: Input): Wo
       if (typeof payload.reason !== "string" || !payload.reason.trim() || payload.reason.trim().length > 500) return { error: "Supply a ticket correction reason of 1 to 500 characters." };
       return request("POST", `${base}/unlock`, { reason: payload.reason.trim() });
     }
+    if (action === "finalize_labor") {
+      const fields = TicketLaborFinalizationInputSchema.omit({ operationId: true }).safeParse(payload);
+      const command = fields.success ? TicketLaborFinalizationInputSchema.safeParse({ ...fields.data, operationId: input.operationId }) : null;
+      return command?.success ? request("POST", `${base}/close`, command.data) : { error: "Supply the exact current ticket timestamp for labor finalization." };
+    }
     if (action === "update") return request("PATCH", base, payload);
     if (action === "add_line_item") return request("POST", `${base}/line-items`, payload);
     if (action === "remove_line_item") return Number.isSafeInteger(input.lineItemId) && Number(input.lineItemId) > 0 ? request("DELETE", `${base}/line-items/${input.lineItemId}`) : { error: "Select an exact line item." };
     const transitions: Record<string, string> = { accept: "accept", deny: "deny", reinvite: "reinvite", submit: "submit", approve: "approve", kickback: "kickback", awaiting_payment: "awaiting-payment", cancel: "cancel", reactivate: "reactivate" };
     return transitions[action] ? request("POST", `${base}/${transitions[action]}`, payload) : unsupported("ticket action");
   }
+  if(name==='query_work_hub_availability') return z.object({}).strict().safeParse(input).success ? request('GET','/work-hub/availability') : {error:'Personal availability accepts no other-user target.'};
+  if(name==='manage_work_hub_availability') { const {confirmed:_confirmed,...business}=input;const parsed=WorkHubAvailabilityInputSchema.safeParse(business);return parsed.success?request('POST','/work-hub/availability',parsed.data):{error:'Supply the exact personal availability fingerprint and reviewed interval.'}; }
+  if (FLEET_TOOLS.some(tool => tool.name === name)) {
+    if (name === "query_fleet_driver_availability") {
+      if (!z.object({ driverUserId: z.number().int().positive() }).strict().safeParse(input).success) return { error: "Select an exact authorized Fleet driver." };
+      return request("GET", `/fleet/drivers/${input.driverUserId}/availability`);
+    }
+    if (name === "record_fleet_driver_availability") {
+      const { confirmed: _confirmed, ...business } = input;
+      const command = FleetAvailabilityInputSchema.safeParse(business);
+      return command.success ? request("POST", `/fleet/drivers/${command.data.driverUserId}/availability`, command.data) : { error: "Supply the exact driver, current availability fingerprint, selected record and reviewed interval." };
+    }
+    if(name==="query_fleet_support"){
+      if(input.companyId===undefined)return request("GET","/fleet/support");
+      if(!Number.isInteger(input.companyId)||Number(input.companyId)<1)return {error:"Select an explicitly authorized support company."};
+      if(input.cursor!==undefined&&(typeof input.cursor!=="string"||!/^\d{1,10}:\d{1,10}$/.test(input.cursor)))return {error:"Use exact returned support page cursor."};
+      return request("GET",`/fleet/support/${input.companyId}${input.cursor===undefined?"":`?cursor=${encodeURIComponent(String(input.cursor))}`}`);
+    }
+    if(name==="query_fleet_site_activity"){
+      if(input.siteId===undefined)return request("GET","/fleet/site-activity");
+      if(!Number.isInteger(input.siteId)||Number(input.siteId)<1)return {error:"Select exact authorized site."};
+      const filter=FleetSiteActivityFilterSchema.safeParse({startsAt:input.startsAt,endsAt:input.endsAt});if(!filter.success)return {error:"Use an ordered UTC site activity window."};const query=new URLSearchParams(Object.entries(filter.data).filter(([,v])=>v!==undefined).map(([k,v])=>[k,String(v)]));return request("GET",`/fleet/site-activity/${input.siteId}${query.size?`?${query}`:""}`);
+    }
+    if(["query_fleet_gate_observations","reconcile_fleet_gate_visit"].includes(name)){
+      if(!FleetRunSchema.shape.id.safeParse(input.runId).success)return {error:"Select exact authorized Fleet run UUID."};
+      if(name==="query_fleet_gate_observations")return request("GET",`/fleet/runs/${input.runId}/gate-observations`);
+      const body=FleetGateLinkInputSchema.safeParse({operationId:input.operationId,expectedVersion:input.expectedVersion,stopId:input.stopId,visitId:input.visitId,reason:input.reason});return body.success?request("POST",`/fleet/runs/${input.runId}/gate-links`,body.data):{error:"Select exact Gate observation and stop, current version and supplied reason."};
+    }
+    if(name==="query_fleet_saved_views")return request("GET","/fleet/views");
+    if(name==="query_fleet_report"){const filters=FleetReportFilterSchema.safeParse({fleetId:input.fleetId,siteId:input.siteId,startsAt:input.startsAt,endsAt:input.endsAt});if(!filters.success)return {error:"Supply authorized exact Fleet report filters and UTC dates."};const query=new URLSearchParams(Object.entries(filters.data).filter(([,value])=>value!==undefined).map(([key,value])=>[key,String(value)]));return request("GET",`/fleet/reports${query.size?`?${query}`:""}`);}
+    if (name === "prepare_fleet_equipment_replacement") {
+      const run = FleetRunSchema.shape.id.safeParse(input.runId), body = FleetReplacementInputSchema.safeParse({ operationId: input.operationId, expectedVersion: input.expectedVersion, vehicleAssetId: input.vehicleAssetId, trailerAssetId: input.trailerAssetId, reason: input.reason });
+      return run.success && body.success ? request("POST", "/fleet/runs/" + run.data + "/replacements", body.data) : { error: "Supply exact current run, replacement equipment, revision and actual reason." };
+    }
+    if (FLEET_REPLACEMENT_ACTIONS[name]) {
+      if (input.action !== undefined && input.action !== FLEET_REPLACEMENT_ACTIONS[name]) return { error: "Named replacement operation conflicts with supplied action." };
+      const run = FleetRunSchema.shape.id.safeParse(input.runId), id = FleetRunSchema.shape.id.safeParse(input.replacementId), body = FleetReplacementActionSchema.safeParse({ operationId: input.operationId, expectedVersion: input.expectedVersion, runExpectedVersion: input.runExpectedVersion, notes: input.notes, action: FLEET_REPLACEMENT_ACTIONS[name] });
+      return run.success && id.success && body.success ? request("POST", "/fleet/runs/" + run.data + "/replacements/" + id.data + "/actions", body.data) : { error: "Supply exact replacement/run IDs and current revisions with actual notes." };
+    }
+    if(name==="prepare_fleet_cargo_transfer"){const keys=["operationId","sourceRunId","targetRunId","sourceExpectedVersion","targetExpectedVersion","sourceLoadId","targetLoadId","siteId","targetDeliveryStopId","quantity","reason"];const body=FleetCargoTransferInputSchema.safeParse(Object.fromEntries(keys.filter(key=>input[key]!==undefined).map(key=>[key,input[key]])));return body.success?request("POST","/fleet/cargo-transfers",body.data):{error:"Supply exact current source/recipient run, cargo, site and revision fields."};}
+    if(FLEET_CARGO_ACTIONS[name]){if(input.action!==undefined&&input.action!==FLEET_CARGO_ACTIONS[name])return {error:"Named cargo operation conflicts with supplied action."};const id=FleetRunSchema.shape.id.safeParse(input.transferId),body=FleetCargoTransferActionSchema.safeParse({operationId:input.operationId,expectedVersion:input.expectedVersion,sourceExpectedVersion:input.sourceExpectedVersion,targetExpectedVersion:input.targetExpectedVersion,notes:input.notes,action:FLEET_CARGO_ACTIONS[name]});return id.success&&body.success?request("POST",`/fleet/cargo-transfers/${id.data}/actions`,body.data):{error:"Supply exact handoff ID, current record/run revisions and actual user notes."};}
+    if(name==="edit_fleet_draft"){const runId=FleetRunSchema.shape.id.safeParse(input.runId),body=FleetDraftEditSchema.safeParse({operationId:input.operationId,expectedVersion:input.expectedVersion,title:input.title,schedule:input.schedule,stops:input.stops});return runId.success&&body.success?request("PATCH",`/fleet/runs/${runId.data}/draft`,body.data):{error:"Supply an exact draft run, explicit changed fields, current version and operation ID."};}
+    if(name==="manage_fleet_saved_view"){if(!["save","archive"].includes(String(input.action)))return {error:"Select save or archive for the personal Fleet view."};const body=FleetSavedViewInputSchema.safeParse({operationId:input.operationId,viewId:input.viewId,expectedVersion:input.expectedVersion,action:input.action,name:input.name,filters:input.filters});return body.success?request("POST","/fleet/views",body.data):{error:"Supply exact personal saved view fields and current version."};}
+    if(name==="query_fleet_maintenance"){
+      if(input.maintenanceId!==undefined)return FleetRunSchema.shape.id.safeParse(input.maintenanceId).success?request("GET",`/fleet/maintenance/${input.maintenanceId}`):{error:"Select an exact maintenance UUID."};
+      if(input.limit!==undefined&&(!Number.isInteger(input.limit)||Number(input.limit)<1||Number(input.limit)>50))return {error:"Maintenance page limit must be 1 to 50."};
+      if(input.cursor!==undefined&&(typeof input.cursor!=="string"||!/^\d{1,10}$/.test(input.cursor)))return {error:"Use exact returned maintenance cursor."};
+      const query=new URLSearchParams();if(input.limit!==undefined)query.set("limit",String(input.limit));if(input.cursor!==undefined)query.set("cursor",String(input.cursor));return request("GET",`/fleet/maintenance${query.size?`?${query}`:""}`);
+    }
+    if(["report_fleet_defect","manage_fleet_maintenance"].includes(name)){
+      if(name==="manage_fleet_maintenance"&&!["create","triage","record_repair","release","cancel"].includes(String(input.action)))return {error:"Select a supported canonical Fleet maintenance action."};
+      if(name==="report_fleet_defect"||input.action==="create"){
+        const body=FleetMaintenanceCreateSchema.safeParse({operationId:input.operationId,fleetId:input.fleetId,assetId:input.assetId,runId:input.runId,kind:name==="report_fleet_defect"?"defect":"scheduled_service",title:input.title,notes:input.notes,dueAt:input.dueAt});return body.success?request("POST","/fleet/maintenance",body.data):{error:"Supply exact maintenance equipment and user-reported notes."};
+      }
+      if(!FleetRunSchema.shape.id.safeParse(input.maintenanceId).success)return {error:"Select exact maintenance UUID."};
+      const body=FleetMaintenanceActionSchema.safeParse({operationId:input.operationId,expectedVersion:input.expectedVersion,action:input.action,notes:input.notes});return body.success?request("POST",`/fleet/maintenance/${input.maintenanceId}/actions`,body.data):{error:"Supply exact current maintenance version and authorized action."};
+    }
+    if(name==="set_fleet_preferences"){const parsed=FleetWorkspacePreferenceInputSchema.safeParse({expectedVersion:input.expectedVersion,defaultWorkspace:input.defaultWorkspace,selectedFleetId:input.selectedFleetId});return parsed.success?request("POST","/fleet/preferences",parsed.data):{error:"Supply exact current preference version and accessible fleet choice."};}
+    if(name==="query_fleet_settings")return request("GET","/fleet/setup");
+    if(name==="manage_fleet_settings"){const body=FleetSetupInputSchema.safeParse({expectedVersion:input.expectedVersion,enabled:input.enabled,fleets:input.fleets,grants:input.grants,supportGrants:input.supportGrants});return body.success?request("POST","/fleet/setup",body.data):{error:"Supply the exact current Fleet settings and version."};}
+    if (name === "query_fleet_capabilities") return request("GET", "/fleet/overview");
+    if (["query_fleet_briefing", "query_fleet_runs"].includes(name)) {
+      if (input.limit !== undefined && (!Number.isInteger(input.limit) || Number(input.limit) < 1 || Number(input.limit) > 50)) return {error:"Fleet page limit must be an integer from 1 to 50."};
+      if (input.cursor !== undefined && (typeof input.cursor !== "string" || !/^\d{1,10}:\d{1,10}$/.test(input.cursor))) return {error:"Use the exact returned Fleet nextCursor."};
+      const query = new URLSearchParams();
+      if (input.limit !== undefined) query.set("limit", String(input.limit));
+      if (input.cursor !== undefined) query.set("cursor", String(input.cursor));
+      return request("GET", `/fleet/overview${query.size ? `?${query}` : ""}`);
+    }
+    if (name === "query_fleet_resources") return request("GET", "/fleet/resources");
+    const runId = required(input.runId, "run id");
+    if(typeof runId==="string"&&!FleetRunSchema.shape.id.safeParse(runId).success)return {error:"Select an exact Fleet run UUID."};
+    if (name === "query_fleet_equipment_replacements") return typeof runId === "string" ? request("GET", `/fleet/runs/${runId}/replacements`) : runId;
+    if (name === "query_fleet_cargo_transfers") return typeof runId === "string" ? request("GET", `/fleet/runs/${runId}/cargo-transfers`) : runId;
+    if (name === "query_fleet_evidence") return typeof runId === "string" ? request("GET", `/fleet/runs/${runId}/evidence`) : runId;
+    if (name === "query_fleet_review_packet") return typeof runId === "string" ? request("GET", `/fleet/runs/${runId}/review-packet`) : runId;
+    if (name === "query_fleet_run_eta") return typeof runId === "string" ? request("GET", `/fleet/runs/${runId}/eta`) : runId;
+    if (name === "query_fleet_run_detail") return typeof runId === "string" ? request("GET", `/fleet/runs/${runId}`) : runId;
+    const keys=["operationId","expectedVersion","action","fleetId","title","driverUserId","vehicleAssetId","trailerAssetId","stops","schedule","inspectionResponses","manifestValues","reason","stopId","inspectionOutcome","notes","loadId","commodity","quantity","unit","manifestReference","deliveryReference","decision","capturedAt","source","reading","ticketId"];
+    const fields=Object.fromEntries(keys.filter(key=>input[key]!==undefined).map(key=>[key,input[key]]));
+    const validActions: Record<string,string[]> = {manage_fleet_run:["create","dispatch","reassign","cancel","link_ticket"],transition_fleet_run:["inspect","start","arrive_stop","depart_stop","record_load","record_delivery","submit_closeout","pause","resume","record_fuel","record_meter"]};
+    if(validActions[name]&&!validActions[name].includes(String(input.action)))return {error:"This Fleet action is unavailable through this tool."};
+    if (name === "manage_fleet_run" && input.action === "create") {
+      const { action: _action, expectedVersion: _version, ...create }=fields;
+      const parsed=CreateFleetRunSchema.safeParse(create);return parsed.success?request("POST","/fleet/runs",parsed.data):{error:"Supply the exact Fleet creation fields and server-authorized operation ID."};
+    }
+    if (typeof runId !== "string") return runId;
+    const parsed=FleetActionInputSchema.safeParse({...fields,action:name==="acknowledge_fleet_assignment"?"acknowledge":name==="review_fleet_closeout"?"review":input.action});
+    return parsed.success?request("POST", "/fleet/runs/"+runId+"/actions",parsed.data):{error:"Supply the exact Fleet action fields, current version and server-authorized operation ID."};
+  }
   const resourceId = encoded(input.resourceId ?? input.id ?? input.assetId ?? input.tripId ?? input.eventId ?? input.invitationId);
+  if (name === "query_field_trip_eta") {
+    const tripId = required(input.resourceId, "trip resourceId");
+    return typeof tripId === "string" ? request("GET", `/implementation-a/trips/${tripId}/eta`) : tripId;
+  }
   if (name === "query_operations_displays" || name === "prepare_operations_displays_action")
     return request("GET", "/implementation-a/operations-displays");
-  if (name.includes("operations_displays")) return unsupported("operations display; use the authenticated companion");
+  if(name === "query_ticket_invoice_candidates"){
+    try{return request("GET",ticketInvoiceCandidatesPath(input));}catch{return {error:"Supply a bounded current invoice candidate page."};}
+  }
+  if (name === "confirm_operations_displays_action") {
+    try { return displayActionRequest(input); }
+    catch { return { error: "Supply exact saved display ID, updatedAt, supported monitor/action/site or meeting and reason. Pairing and registration remain device-only." }; }
+  }
+  if(name === "prepare_ticket_invoices") {
+    try {
+      const {operationId,confirmed:_confirmed,idempotencyKey:_idempotencyKey,voiceSessionId:_voiceSessionId,...fields}=input;
+      return request("POST","/invoices/ticket-preparation/execute",ticketInvoicePreparationCommand(fields,z.uuid().parse(operationId)));
+    } catch { return {error:"Supply exact approved ticket versions and recorded invoice chronology basis."}; }
+  }
+  if(name === "query_calendar_reschedule_snapshot") {
+    try { const args=z.object({occurrenceId:z.uuid()}).strict().parse(input);return request("GET",`/work-hub/calendar-reschedule/${args.occurrenceId}/snapshot`); }
+    catch {return {error:"Supply the exact saved meeting occurrence."};}
+  }
+  if(name === "reschedule_work_hub_meeting") {
+    try {const {operationId,confirmed:_confirmed,idempotencyKey:_idempotencyKey,voiceSessionId:_voiceSessionId,...fields}=input;return calendarRescheduleRequest(fields,z.uuid().parse(operationId));}
+    catch {return {error:"Supply the exact saved snapshot, UTC interval and unchanged meeting timezone."};}
+  }
+  if(name === "query_work_hub_meeting_responses") {
+    try{const args=CALENDAR_RESPONSE_READ_INPUT.parse(input);return request("GET",`/work-hub/calendar-response/${args.occurrenceId}/snapshot`);}catch{return{error:"Supply the exact saved meeting occurrence."};}
+  }
+  if(name === "query_work_hub_away_responder" || name === "query_work_hub_away_channels") {
+    try{AWAY_RESPONDER_READ_INPUT.parse(input);return request("GET",name === "query_work_hub_away_channels"?"/work-hub/away-responder/channels":"/work-hub/away-responder");}catch{return{error:"Read only your current account away settings or joined writable channels."};}
+  }
+  if(name === "manage_work_hub_away_responder") {
+    try{const {operationId,confirmed:_confirmed,idempotencyKey:_idempotencyKey,voiceSessionId:_voiceSessionId,...fields}=input;return awayResponderRequest(fields,z.uuid().parse(operationId));}catch{return{error:"Supply the exact reviewed away action and current revision."};}
+  }
+  if(name === "respond_work_hub_meeting_invitation") {
+    try{const {operationId,confirmed:_confirmed,idempotencyKey:_idempotencyKey,voiceSessionId:_voiceSessionId,...fields}=input;return calendarResponseRequest(fields,z.uuid().parse(operationId));}catch{return{error:"Supply your exact current invitation snapshot and accepted or declined response."};}
+  }
   if (name.includes("asset_custody")) {
     const assetPayload = { ...withoutNulls(payload), ...(Array.isArray(payload.aliases) ? { aliases: payload.aliases.map(value => withoutNulls(record(value))) } : {}), ...(payload.alias ? { alias: withoutNulls(record(payload.alias)) } : {}) };
-    const actions = ["create", "provisional", "aliases", "checkout", "return", "transfer", "condition", "hold", "merge", "verify-issued"];
+    const actions = ["create", "provisional", "aliases", "checkout", "return", "transfer", "condition", "hold", "release_hold", "merge", "policy", "verify-issued", "loss_report", "identifier_claim", "respond_identifier_claim", "withdraw_identifier_claim", "resolve_identifier_claim"];
+    if (action === "policy") {
+      const category=z.string().trim().min(1).max(80).safeParse(payload.category);
+      if(!category.success)return {error:"Supply the exact Inventory category policy."};
+      const path=`/implementation-a/assets/policies/${encoded(category.data)}`;
+      if(name !== "confirm_asset_custody_action")return request("GET",path);
+      const parsed=InventoryPolicyCommandSchema.safeParse({operationId:input.operationId,expectedVersion:input.expectedVersion,confirmed:true,policy:payload.policy});
+      return parsed.success?request("PUT",path,parsed.data):{error:"Review the exact current category policy and version before saving."};
+    }
     if (name === "query_asset_custody") {
       if (resourceId) return request("GET", `/implementation-a/assets/${resourceId}`);
       if (input.alias !== undefined) {
@@ -212,12 +375,32 @@ function resolveImplementationACapabilityRequest(name: string, input: Input): Wo
     }
     if (action === "create") return name === "prepare_asset_custody_action" ? request("GET", "/implementation-a/assets") : request("POST", "/implementation-a/assets", { ...assetPayload, responsibleOwner: input.owner });
     if (!resourceId) return { error: "A valid asset id is required." };
-    if (name === "prepare_asset_custody_action") return request("GET", `/implementation-a/assets/${resourceId}`);
+    if (name === "prepare_asset_custody_action") return request("GET", `/implementation-a/assets/${resourceId}${["respond_identifier_claim", "withdraw_identifier_claim"].includes(action) ? "/identifier-claims" : ""}`);
     if (!Number.isSafeInteger(input.expectedVersion) || Number(input.expectedVersion) < 1)
       return { error: "Read the current asset version before confirming custody." };
+    if(action === "merge") {
+      const parsed=InventoryMergeCommandSchema.safeParse({...assetPayload,operationId:input.operationId,expectedVersion:input.expectedVersion,confirmed:true});
+      return parsed.success?request("POST",`/implementation-a/assets/${resourceId}/merge`,parsed.data):{error:"Supply both exact current asset revisions and the reviewed merge reason."};
+    }
+    if (action === "release_hold") {
+      const holdId = encoded(payload.holdId);
+      if (!holdId || !z.uuid().safeParse(payload.holdId).success || !z.uuid().safeParse(input.operationId).success || typeof payload.reason !== "string" || !payload.reason.trim() || payload.reason.trim().length > 2000) return { error: "Supply an exact Inventory hold ID and release reason." };
+      return request("POST", `/implementation-a/assets/${resourceId}/holds/${holdId}/release`, { operationId: input.operationId, expectedVersion: input.expectedVersion, reason: payload.reason.trim() });
+    }
+    if (action === "loss_report") return request("POST", `/implementation-a/assets/${resourceId}/loss-report`, { operationId: input.operationId, expectedVersion: input.expectedVersion, condition: payload.condition, reason: payload.reason, confirmed: true });
+    if (action === "identifier_claim") return request("POST", `/implementation-a/assets/${resourceId}/identifier-claims`, { operationId: input.operationId, claimId: input.operationId, expectedVersion: input.expectedVersion, alias: payload.alias, reason: payload.reason, confirmed: true });
+    if (["respond_identifier_claim", "withdraw_identifier_claim"].includes(action)) {
+      const parsed = z.object({ claimId: z.uuid(), reason: z.string().trim().min(1).max(2000) }).strict().safeParse(payload);
+      if (!parsed.success || !z.number().int().positive().safeParse(input.expectedVersion).success) return { error: "An exact own claim, version and actual explanation are required; attachments are not supported." };
+      return request("POST", `/implementation-a/assets/${resourceId}/identifier-claims/${encoded(parsed.data.claimId)}/${action === "respond_identifier_claim" ? "respond" : "withdraw"}`, { operationId: input.operationId, expectedVersion: input.expectedVersion, reason: parsed.data.reason, confirmed: true });
+    }
+    if (action === "resolve_identifier_claim") { const claimId = encoded(payload.claimId); if (!z.uuid().safeParse(payload.claimId).success) return { error: "An exact claim ID is required." }; return request("POST", `/implementation-a/assets/${resourceId}/identifier-claims/${claimId}/resolve`, { operationId: input.operationId, expectedVersion: input.expectedVersion, decision: payload.decision, reason: payload.reason, ...(payload.correctedAlias ? { correctedAlias: payload.correctedAlias } : {}), confirmed: true }); }
     return request("POST", `/implementation-a/assets/${resourceId}/${action}`, { ...assetPayload, operationId: input.operationId, expectedVersion: input.expectedVersion, confirmed: true });
   }
   const readPaths: Record<string, string> = {
+    query_asset_transfer_recipients: z.uuid().safeParse(input.assetId).success ? `/implementation-a/assets/${encoded(input.assetId)}/transfer-recipients` : "",
+    query_asset_identifier_review_queue: "/implementation-a/asset-identifier-claims",
+    query_asset_identifier_claims: resourceId ? `/implementation-a/assets/${resourceId}/identifier-claims` : "",
     query_ticket_assignment_candidates: queryPath("/implementation-a/workforce/ticket-assignment-candidates", { vendorId: input.vendorId, name: input.name, limit: input.limit }),
     query_account_invitations: "/implementation-a/account-invitations",
     query_workforce_coverage: "/implementation-a/workforce/coverage",
@@ -226,6 +409,8 @@ function resolveImplementationACapabilityRequest(name: string, input: Input): Wo
     query_incident_response: resourceId ? `/implementation-a/safety/incidents/${resourceId}` : "/implementation-a/safety/incidents",
     query_worker_subscriptions: "/implementation-a/subscriptions",
   };
+  if (name === "query_asset_transfer_recipients" && !z.uuid().safeParse(input.assetId).success) return { error: "An exact asset ID is required." };
+  if (name === "query_asset_identifier_claims" && !resourceId) return { error: "An exact asset ID is required." };
   if (readPaths[name]) return request("GET", readPaths[name]);
   if (name.startsWith("prepare_") && name.endsWith("_action")) {
     const queryName = name.replace(/^prepare_/, "query_").replace(/_action$/, "");
@@ -345,6 +530,11 @@ export function resolveWorkHubToolRequest(
       return request("GET", input.crewId
         ? queryPath("/work-hub/channels", { crewId: input.crewId })
         : "/work-hub/channels");
+    case "list_work_hub_channel_members":
+      target = required(input.channelId, "channel id");
+      return typeof target === "string"
+        ? request("GET", `/work-hub/channels/${target}/members`)
+        : target;
     case "manage_work_hub_channel":
       if (input.action === "create")
         return request("POST", "/work-hub/channels", envelope(input));
@@ -382,7 +572,6 @@ export function resolveWorkHubToolRequest(
         ? request("POST", `/work-hub/channels/${target}/messages`, envelope(input, {
             body: input.body,
             parentMessageId: input.replyToId,
-            rootMessageId: input.replyToId,
             mentionUserIds: payload.mentionUserIds ?? [],
             kind: payload.kind ?? "text",
           }))
@@ -403,8 +592,9 @@ export function resolveWorkHubToolRequest(
       const message = required(input.messageId, "message id");
       if (typeof channel !== "string") return channel;
       if (typeof message !== "string") return message;
-      return request("POST", `/work-hub/channels/${channel}/messages/${message}/reactions`,
-        envelope(input, { emoji: input.reaction }));
+      const reaction = z.object({ emoji: z.string().trim().min(1).max(16), action: z.enum(["add", "remove"]).optional() }).safeParse({ emoji: input.reaction, ...(input.action === undefined ? {} : { action: input.action }) });
+      if (!reaction.success) return unsupported("reaction");
+      return request("POST", `/work-hub/channels/${channel}/messages/${message}/reactions`, envelope(input, reaction.data));
     }
     case "mark_work_hub_channel_read":
       target = required(input.channelId, "channel id");
@@ -469,11 +659,11 @@ export function resolveWorkHubToolRequest(
             : input.action === "cancel"
               ? "cancelled"
               : payload.status;
-        if (!["open", "in_progress", "completed", "cancelled"].includes(String(status)))
+        if (status !== undefined && !["open", "in_progress", "completed", "cancelled"].includes(String(status)))
           return { error: "A valid task status is required." };
         return request("PATCH", `/work-hub/tasks/${target}`, envelope(input, {
           ...(input.action === "update" ? payload : {}),
-          status,
+          ...(status !== undefined ? { status } : {}),
         }));
       }
     case "manage_work_hub_form_template":
@@ -516,8 +706,21 @@ export function resolveWorkHubToolRequest(
         return request("POST", "/work-hub/shifts", envelope(input));
       target = required(input.shiftId, "shift id");
       if (typeof target !== "string") return target;
-      if (input.action === "claim")
-        return request("POST", `/work-hub/shifts/${target}/claim`);
+      if (input.action === "claim") {
+        // Legacy non-Gate shifts retain their canonical behavior. Gate rejects
+        // unversioned claims itself; a reviewed Gate version must remain exact.
+        if (input.expectedVersion === null || input.expectedVersion === undefined)
+          return request("POST", `/work-hub/shifts/${target}/claim`);
+        const command = GateShiftClaimInputSchema.safeParse({ operationId: input.operationId, expectedVersion: input.expectedVersion });
+        return command.success
+          ? request("POST", `/work-hub/shifts/${target}/claim`, command.data)
+          : { error: "Supply the exact current shift version and trusted operation." };
+      }
+      if (Object.prototype.hasOwnProperty.call(payload, "open")) {
+        if (input.action !== "update" || Object.keys(payload).some(key => key !== "open") || typeof payload.open !== "boolean" || !Number.isInteger(input.expectedVersion) || Number(input.expectedVersion) < 1)
+          return { error: "Review only the desired claim window and exact current shift version." };
+        return request("PATCH", `/work-hub/shifts/${target}`, envelope(input, { action: "update", open: payload.open }));
+      }
       if (["update", "reschedule", "cancel"].includes(String(input.action)))
         return request("PATCH", `/work-hub/shifts/${target}`, envelope(input, {
           ...payload,
@@ -590,6 +793,9 @@ export function resolveWorkHubToolRequest(
         end: input.end,
         }), payload);
       }
+    case "get_work_hub_scheduling_availability":
+      if (!z.uuid().safeParse(input.meetingTypeId).success) return { error: "An exact saved meeting type ID is required." };
+      return request("GET", `/work-hub/scheduling/types/${input.meetingTypeId}/availability`);
     case "list_work_hub_meeting_types":
       return request("GET", "/work-hub/scheduling/types");
     case "manage_work_hub_meeting_type":
@@ -638,7 +844,17 @@ export function resolveWorkHubToolRequest(
         return request("POST", "/work-hub/tasks", envelope(input, payload));
       return unsupported("voicemail");
 
+    case "send_work_hub_meeting_message": {
+      const args = MeetingMessageArgumentsSchema.safeParse({ occurrenceId: input.occurrenceId, body: input.body, ...(input.recipientUserId === undefined ? {} : { recipientUserId: input.recipientUserId }) });
+      const id = z.uuid().safeParse(input.operationId);
+      return args.success && id.success ? request("POST", `/work-hub/meetings/${args.data.occurrenceId}/chat`, { id: id.data, body: args.data.body, recipientUserId: args.data.recipientUserId ?? null }) : { error: "Review an exact occurrence, message body and optional current attendee." };
+    }
     case "manage_work_hub_meeting":
+      if (input.action === "set_assistant") {
+        const target = z.uuid().safeParse(input.occurrenceId), fields = MeetingAssistantInvitationInputSchema.omit({ operationId: true }).safeParse(payload);
+        const command = fields.success ? MeetingAssistantInvitationInputSchema.safeParse({ ...fields.data, operationId: input.operationId }) : null;
+        return target.success && command?.success ? request("POST", `/work-hub/meetings/${target.data}/askv`, command.data) : { error: "Review an exact occurrence, current invitation version and explicit invited boolean." };
+      }
       if (input.action === "create")
         return request("POST", "/work-hub/meetings", envelope(input, normalizedMeetingCreatePayload(input)));
       target = required(input.occurrenceId, "meeting occurrence id");
@@ -648,14 +864,17 @@ export function resolveWorkHubToolRequest(
       if (["update", "reschedule", "cancel"].includes(String(input.action)))
         return request("PATCH", `/work-hub/meetings/${target}`, envelope(input, {
           ...payload,
-          ...(input.action === "cancel" ? { status: "cancelled" } : {}),
+          ...(input.action === "cancel" ? { action: "cancel" } : {}),
         }));
       return unsupported("meeting");
     case "moderate_work_hub_meeting": {
       target = required(input.occurrenceId, "meeting occurrence id");
       if (typeof target !== "string") return target;
-      if (input.action === "request_to_speak")
-        return request("POST", `/work-hub/meetings/${target}/request-to-speak`);
+      if (input.action === "request_to_speak") {
+        const command = MeetingSpeakRequestInputSchema.safeParse({ operationId: input.operationId });
+        if (!z.uuid().safeParse(target).success || !command.success || input.targetUserId !== undefined || Object.keys(payload).length) return unsupported("speak request");
+        return request("POST", `/work-hub/meetings/${target}/request-to-speak`, command.data);
+      }
       const userId = required(input.targetUserId, "target user id");
       if (typeof userId !== "string") return userId;
       if (input.action === "host_mute")
@@ -684,6 +903,7 @@ export function resolveWorkHubToolRequest(
           })
         : target;
     case "search_work_hub_meeting":
+      if (!meetingSearchInputSchema.safeParse(input).success) return { error: "Supply an exact meeting occurrence, nonempty query (up to 500 characters), and limit from 1 to 100." };
       target = required(input.occurrenceId, "meeting occurrence id");
       return typeof target === "string"
         ? request("GET", `/work-hub/meetings/${target}/catch-up`)
@@ -762,6 +982,10 @@ export function resolveWorkHubToolRequest(
     case "get_work_hub_finance":
       return request("GET", queryPath("/work-hub/finance", { q: input.query, status: input.status }));
     case "manage_work_hub_finance":
+      if (["issue", "share", "revoke_share", "record_outside_payment"].includes(String(input.action))) {
+        try { const operation = financeRecordAction(input); return request("POST", `/work-hub/finance/${operation.endpoint}`, envelope(input, operation.payload)); }
+        catch { return { error: "Supply the exact invoice and required recorded payment or public-link disclosure fields." }; }
+      }
       if (["create_draft", "update_draft"].includes(String(input.action)))
         return request("POST", "/work-hub/finance/invoice-save", envelope(input, {
           ...payload,
@@ -857,19 +1081,27 @@ export function resolveExecutableWorkHubToolRequest(
   return resolveWorkHubToolRequest(name, input) ?? resolveImplementationACapabilityRequest(name, input) ?? unsupported("tool");
 }
 import { WORK_HUB_TOOL_METADATA } from "./work-hub-tools";
+import { calendarRescheduleRequest } from "./calendar-reschedule-tools";
+import { calendarResponseRequest,CALENDAR_RESPONSE_READ_INPUT } from "./calendar-response-tools";
 import { IMPLEMENTATION_A_CAPABILITY_TOOLS, findAskVTool } from "./tool-registry";
 
 export const isTypedWorkHubTool = (name: string): boolean =>
   Boolean(resolveWorkHubToolMetadata(name));
 
 export const resolveWorkHubToolMetadata = (name: string) =>
-  ["manage_ticket_record", "acknowledge_ticket_assignment", "record_ticket_payment", "reverse_ticket_payment_record", "manage_gate_shift"].includes(name) || WORK_HUB_TOOL_METADATA[name] || IMPLEMENTATION_A_CAPABILITY_TOOLS.some((tool) => tool.name === name) ? findAskVTool(name) : null;
+  ["manage_ticket_record", "acknowledge_ticket_assignment", "record_ticket_payment", "reverse_ticket_payment_record", "manage_gate_shift"].includes(name) || WORK_HUB_TOOL_METADATA[name] || [...IMPLEMENTATION_A_CAPABILITY_TOOLS, ...FLEET_TOOLS].some((tool) => tool.name === name) ? findAskVTool(name) : null;
 
 export function bindWorkHubToolScope(
   rawInput: unknown,
   session: { vendorId?: number | null; partnerId?: number | null },
+  toolName?: string,
 ): Input {
   const input = record(rawInput);
+  if (["query_work_hub_availability","manage_work_hub_availability","query_fleet_driver_availability", "record_fleet_driver_availability"].includes(toolName ?? "")) return input;
+  // These exact reads and strict commands derive account authority only from the authenticated canonical
+  // endpoint. Preserve their strict model arguments, including rejecting any
+  // caller-supplied owner/context instead of silently discarding those fields.
+  if (["query_work_hub_away_responder", "query_work_hub_away_channels", "query_work_hub_meeting_responses", "query_calendar_reschedule_snapshot", "query_ticket_invoice_candidates", "respond_work_hub_meeting_invitation", "reschedule_work_hub_meeting", "prepare_ticket_invoices", "manage_work_hub_away_responder"].includes(toolName ?? "")) return input;
   const owner = session.vendorId
     ? { type: "vendor", id: session.vendorId }
     : session.partnerId
@@ -883,3 +1115,4 @@ export function bindWorkHubToolScope(
       : currentContext;
   return { ...input, owner, context };
 }
+
