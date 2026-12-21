@@ -1,0 +1,32 @@
+html, body { height: 100%; margin: 0; background: transparent; }
+.monitor { --brand-primary: #00a6b2; height: 100%; background: transparent; }
+.monitor [data-testid="assistant-panel"] { height: 100%; }
+.monitor [data-testid="assistant-conversation-scroll"] { display: flex; gap: 12px; overflow: hidden; }
+.monitor-nav { width: 168px; flex: none; display: flex; flex-direction: column; gap: 4px; }
+.monitor-nav button {
+  display: flex; align-items: center; width: 100%; min-height: 36px; padding: 6px 10px;
+  border: 0; border-radius: 8px; background: transparent; color: #ececec; text-align: left;
+  font: inherit; cursor: pointer;
+}
+.monitor-nav button[aria-current="true"] { background: #303236; outline: 1px solid var(--brand-primary); }
+.monitor-nav button:hover { background: #2b2b2f; }
+.monitor-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
+.monitor-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.monitor-head h2 { margin: 0; font-size: 28px; font-weight: 600; }
+.monitor-head span { color: #a3a3a3; font-size: 13px; }
+.monitor-stage { display: grid; grid-template-columns: minmax(0, 1fr) 180px; gap: 16px; min-height: 0; flex: 1; }
+.monitor-graph { min-height: 220px; border: 1px solid #3a3a3a; border-radius: 12px; background: #1c1c1e; }
+.monitor-graph canvas { width: 100%; height: 100%; display: block; border-radius: 12px; }
+.monitor-stats { display: flex; flex-direction: column; gap: 14px; }
+.monitor-stats b { display: block; font-size: 22px; font-weight: 600; }
+.monitor-stats span { color: #a3a3a3; font-size: 12px; }
+.monitor .v-win-result { margin: 0; }
+.monitor .v-win-result div { display: flex; justify-content: space-between; gap: 12px; margin: 4px 0; }
+.monitor .v-win-result dt { color: #a3a3a3; }
+.monitor .v-win-result dd { margin: 0; }
+@media (max-width: 760px) {
+  .monitor [data-testid="assistant-conversation-scroll"] { flex-direction: column; overflow: auto; }
+  .monitor-nav { width: auto; flex-direction: row; }
+  .monitor-nav button { width: auto; }
+  .monitor-stage { grid-template-columns: 1fr; }
+}

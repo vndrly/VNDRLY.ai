@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Task</title>
+  <style>
+    :root {
+      --brand-primary: #00a6b2;
+      --shell: #3a3d42;
+      --card: #242426;
+      --inset: #303236;
+      --line: #3a3a3a;
+      --text: #ececec;
+      --muted: #a3a3a3;
+      --amber: #f5a524;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; }
+    body {
+      min-height: 100dvh;
+      padding: 12px;
+      background: var(--shell);
+      color: var(--text);
+      font: 14px/1.4 Inter, Segoe UI, sans-serif;
+    }
+    .window {
+      display: flex;
+      flex-direction: column;
+      height: calc(100dvh - 24px);
+      min-height: 560px;
+      border: 2px solid var(--brand-primary);
+      border-radius: 16px;
+      background: var(--card);
+      overflow: hidden;
+    }
+    header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 48px;
+      padding: 8px 12px;
+      background: var(--shell);
+      border-bottom: 1px solid var(--brand-primary);
+    }
+    .mark {
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      background: var(--brand-primary);
+      color: #1a1a1a;
+      font-weight: 800;
+      display: grid;
+      place-items: center;
+    }
+    header h1 { margin: 0; font-size: 16px; font-weight: 700; }
+    header p { margin: 0 0 0 auto; color: var(--muted); font-size: 12px; }
+    .body { display: flex; min-height: 0; flex: 1; }
+    nav {
+      width: 220px;
+      flex: none;
+      padding: 8px;
+      border-right: 1px solid var(--line);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    nav button {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      width: 100%;
+      min-height: 36px;
+      padding: 6px 8px;
+      border: 0;
+      border-radius: 8px;
+      background: transparent;
+      color: var(--text);
+      text-align: left;
+      cursor: pointer;
+      font: inherit;
+    }
+    nav button[aria-current="true"] { background: #353539; outline: 1px solid var(--brand-primary); }
+    nav button:hover { background: #2b2b2f; }
+    .spark { width: 54px; height: 16px; margin-left: auto; }
+    main { flex: 1; min-width: 0; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+    .cpu-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+    .cpu-head h2 { margin: 0; font-size: 28px; font-weight: 600; }
+    .cpu-head span { color: var(--muted); font-size: 13px; }
+    .stage { display: grid; grid-template-columns: minmax(0, 1fr) 220px; gap: 16px; min-height: 0; flex: 1; }
+    .graph {
+      min-height: 280px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: #1c1c1e;
+      position: relative;
+    }
+    canvas { width: 100%; height: 100%; display: block; border-radius: 12px; }
+    .stats { display: flex; flex-direction: column; gap: 14px; }
+    .stat b { display: block; font-size: 22px; font-weight: 600; }
+    .stat span { color: var(--muted); font-size: 12px; }
+    .facts {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px 24px;
+      margin: 0;
+      padding-top: 8px;
+      border-top: 1px solid var(--line);
+    }
+    .facts div { display: flex; justify-content: space-between; gap: 12px; font-size: 13px; }
+    .facts dt { color: var(--muted); }
+    .facts dd { margin: 0; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { padding: 8px 10px; text-align: left; border-bottom: 1px solid var(--line); }
+    th { color: var(--muted); font-weight: 600; font-size: 12px; position: sticky; top: 0; background: var(--card); }
+    .sheet { overflow: auto; border: 1px solid var(--line); border-radius: 12px; }
+    .hidden { display: none; }
+    @media (max-width: 800px) {
+      .body { flex-direction: column; }
+      nav { width: auto; flex-direction: row; overflow: auto; border-right: 0; border-bottom: 1px solid var(--line); }
+      nav button { width: auto; }
+      .stage { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="window">
+    <header>
+      <div class="mark" aria-hidden="true">V</div>
+      <h1>Task</h1>
+      <p>This browser only. Not a system task manager.</p>
+    </header>
+    <div class="body">
+      <nav aria-label="Sections">
+        <button type="button" data-view="processes">Processes</button>
+        <button type="button" data-view="performance" aria-current="true">Performance <canvas class="spark" id="spark" width="54" height="16"></canvas></button>
+        <button type="button" data-view="details">Details</button>
+      </nav>
+      <main>
+        <section id="performance">
+          <div class="cpu-head">
+            <h2>CPU</h2>
+            <span id="cpu-name">This device</span>
+          </div>
+          <div class="stage">
+            <div class="graph"><canvas id="graph"></canvas></div>
+            <div class="stats">
+              <div class="stat"><span>Utilization</span><b id="util">0%</b></div>
+              <div class="stat"><span>Frame time</span><b id="speed">—</b></div>
+              <div class="stat"><span>Logical processors</span><b id="cores">—</b></div>
+              <div class="stat"><span>JS heap</span><b id="heap">Unavailable</b></div>
+              <div class="stat"><span>Up time</span><b id="uptime">0:00:00</b></div>
+            </div>
+          </div>
+          <dl class="facts">
+            <div><dt>Base sample</dt><dd>Frame budget 16.7 ms</dd></div>
+            <div><dt>Sockets</dt><dd>Not exposed</dd></div>
+            <div><dt>Cores</dt><dd id="fact-cores">—</dd></div>
+            <div><dt>Logical processors</dt><dd id="fact-logical">—</dd></div>
+            <div><dt>Virtualization</dt><dd>Not exposed</dd></div>
+            <div><dt>L1 / L2 / L3</dt><dd>Not exposed</dd></div>
+          </dl>
+        </section>
+        <section id="processes" class="hidden">
+          <div class="cpu-head"><h2>Processes</h2><span>Pages this browser can see</span></div>
+          <div class="sheet">
+            <table>
+              <thead><tr><th>Name</th><th>Status</th><th>Note</th></tr></thead>
+              <tbody id="process-rows"></tbody>
+            </table>
+          </div>
+        </section>
+        <section id="details" class="hidden">
+          <div class="cpu-head"><h2>Details</h2><span>What this page is allowed to read</span></div>
+          <div class="sheet">
+            <table>
+              <thead><tr><th>Item</th><th>Value</th></tr></thead>
+              <tbody id="detail-rows"></tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+  <script>
+    const brand = "#00a6b2";
+    const samples = Array.from({ length: 60 }, () => 8);
+    const started = performance.now();
+    const cores = navigator.hardwareConcurrency || 0;
+    document.getElementById("cores").textContent = cores ? String(cores) : "—";
+    document.getElementById("fact-cores").textContent = cores ? String(cores) : "Not exposed";
+    document.getElementById("fact-logical").textContent = cores ? String(cores) : "Not exposed";
+    document.getElementById("cpu-name").textContent = navigator.platform || "This device";
+
+    const views = ["processes", "performance", "details"];
+    document.querySelector("nav").addEventListener("click", (event) => {
+      const button = event.target.closest("button");
+      if (!button) return;
+      for (const name of views) {
+        document.getElementById(name).classList.toggle("hidden", name !== button.dataset.view);
+      }
+      for (const item of document.querySelectorAll("nav button")) {
+        item.setAttribute("aria-current", item === button ? "true" : "false");
+      }
+    });
+
+    const processes = [
+      ["Task", "Running", "This page"],
+      ["Browser", "Running", "The tab that opened this file"],
+    ];
+    document.getElementById("process-rows").innerHTML = processes.map((row) => `<tr>${row.map((cell) => `<td>${cell}</td>`).join("")}</tr>`).join("");
+
+    const memory = performance.memory;
+    const details = [
+      ["User agent", navigator.userAgent],
+      ["Language", navigator.language],
+      ["Logical processors", cores ? String(cores) : "Not exposed"],
+      ["Device memory", navigator.deviceMemory ? `${navigator.deviceMemory} GB` : "Not exposed"],
+      ["JS heap limit", memory ? `${Math.round(memory.jsHeapSizeLimit / 1048576)} MB` : "Not exposed"],
+    ];
+    document.getElementById("detail-rows").innerHTML = details.map((row) => `<tr><td>${row[0]}</td><td>${row[1]}</td></tr>`).join("");
+
+    const graph = document.getElementById("graph");
+    const spark = document.getElementById("spark");
+    function draw(canvas, values) {
+      const rect = canvas.getBoundingClientRect();
+      const ratio = devicePixelRatio || 1;
+      canvas.width = Math.max(1, Math.floor(rect.width * ratio));
+      canvas.height = Math.max(1, Math.floor(rect.height * ratio));
+      const ctx = canvas.getContext("2d");
+      ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+      const w = rect.width;
+      const h = rect.height;
+      ctx.clearRect(0, 0, w, h);
+      ctx.strokeStyle = "#3a3a3a";
+      ctx.lineWidth = 1;
+      for (let i = 1; i < 4; i++) {
+        const y = (h / 4) * i;
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(w, y);
+        ctx.stroke();
+      }
+      ctx.beginPath();
+      values.forEach((value, index) => {
+        const x = (index / (values.length - 1)) * w;
+        const y = h - (Math.min(100, value) / 100) * (h - 8) - 4;
+        if (index === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      });
+      ctx.strokeStyle = brand;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+
+    let last = performance.now();
+    function tick(now) {
+      const frame = now - last;
+      last = now;
+      const busy = Math.max(0, Math.min(100, ((frame - 16.7) / 16.7) * 100));
+      const shown = Math.round(busy < 4 ? 2 + Math.random() * 4 : busy);
+      samples.shift();
+      samples.push(shown);
+      document.getElementById("util").textContent = `${shown}%`;
+      document.getElementById("speed").textContent = `${frame.toFixed(1)} ms`;
+      if (memory) document.getElementById("heap").textContent = `${Math.round(memory.usedJSHeapSize / 1048576)} MB`;
+      const up = Math.floor((now - started) / 1000);
+      const hh = String(Math.floor(up / 3600)).padStart(1, "0");
+      const mm = String(Math.floor((up % 3600) / 60)).padStart(2, "0");
+      const ss = String(up % 60).padStart(2, "0");
+      document.getElementById("uptime").textContent = `${hh}:${mm}:${ss}`;
+      if (!document.getElementById("performance").classList.contains("hidden")) draw(graph, samples);
+      draw(spark, samples.slice(-20));
+      requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+    addEventListener("resize", () => draw(graph, samples));
+  </script>
+</body>
+</html>

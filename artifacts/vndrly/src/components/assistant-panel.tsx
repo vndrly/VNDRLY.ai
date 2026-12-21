@@ -342,7 +342,7 @@ export function AssistantPanel({ open, onOpenChange, tokenMode, signupMode, embe
     return () => { attachmentUpload.current?.abort(); };
   }, [user?.userId, user?.activeMembershipId, user?.vendorId, user?.partnerId]);
   const attachFiles = async (files: File[]) => {
-    if (uploading || streaming) return;
+    if (uploading) return;
     setAttachmentError(null);
     if (attachments.length + files.length > 4) { setAttachmentError("Attach at most four files per message."); return; }
     const controller = new AbortController(); attachmentUpload.current = controller; setUploading(true);
@@ -656,7 +656,7 @@ export function AssistantPanel({ open, onOpenChange, tokenMode, signupMode, embe
   );
 
   const startVoiceRecording = useCallback(async () => {
-    if (streaming || transcribing || voiceRecording || tokenMode || signupMode) return;
+    if (voiceRecording || tokenMode || signupMode) return;
     if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
       setVoiceError("Voice input is not supported in this browser.");
       return;
@@ -765,9 +765,8 @@ export function AssistantPanel({ open, onOpenChange, tokenMode, signupMode, embe
   };
 
   const handleSend = (text?: string) => {
-    if (archivedView || archiveBusy) return;
     const v = askVAttachmentMessage(text ?? input, attachments);
-    if (!v || uploading) return;
+    if (!v) return;
     followLatestRef.current = true;
     cancelVoiceRecording();
     stopAskVSpeech();
@@ -1265,11 +1264,10 @@ export function AssistantPanel({ open, onOpenChange, tokenMode, signupMode, embe
             const files = Array.from(event.target.files ?? []); event.target.value = ""; void attachFiles(files);
           }} />
           <div className="askv-composer" data-testid="assistant-composer">
-            {!tokenMode && !signupMode && <SiteComMiniButton icon={uploading ? <Loader2 className="animate-spin" /> : <Plus />} aria-label="Attach screenshots, pictures or documents" title="Attach files (up to four, 5 MB each)" data-testid="assistant-add-attachment" disabled={archiveBusy || restoringWindow || streaming || uploading || transcribing || voiceRecording} onClick={() => attachmentInput.current?.click()} />}
+            {!tokenMode && !signupMode && <SiteComMiniButton icon={uploading ? <Loader2 className="animate-spin" /> : <Plus />} aria-label="Attach screenshots, pictures or documents" title="Attach files (up to four, 5 MB each)" data-testid="assistant-add-attachment" onClick={() => attachmentInput.current?.click()} />}
             {windowMode && showVoiceInput && <SiteComMiniButton icon={<Mic aria-hidden="true" />}
               type="button"
               onClick={handleVoiceClick}
-              disabled={restoringWindow || streaming || transcribing}
               data-testid="assistant-voice"
               title={voiceRecording ? "Stop recording" : transcribing ? "Transcribing" : "Speak to V"}
               aria-label={voiceRecording ? "Stop recording" : transcribing ? "Transcribing" : "Speak to V"}
@@ -1282,7 +1280,6 @@ export function AssistantPanel({ open, onOpenChange, tokenMode, signupMode, embe
               className="askv-composer-input"
               rows={2}
               aria-label={windowMode ? "Message V" : undefined}
-              disabled={archiveBusy || restoringWindow || streaming || transcribing || voiceRecording}
               data-testid="assistant-input"
               onKeyDown={(e) => {
                 if (e.key === "Enter" && !e.shiftKey) {
@@ -1295,7 +1292,6 @@ export function AssistantPanel({ open, onOpenChange, tokenMode, signupMode, embe
               <SiteComMiniButton icon={transcribing ? <Loader2 className="animate-spin" /> : <Mic className={voiceRecording ? "animate-pulse" : undefined} />}
                 type="button"
                 onClick={handleVoiceClick}
-                disabled={restoringWindow || streaming || transcribing}
                 data-testid="assistant-voice"
                 title={
                   voiceRecording
@@ -1310,7 +1306,6 @@ export function AssistantPanel({ open, onOpenChange, tokenMode, signupMode, embe
             <SiteComMiniButton
               icon={streaming && !windowMode ? <Loader2 className="animate-spin" /> : <ArrowUp />}
               type="submit"
-              disabled={archiveBusy || restoringWindow || streaming || uploading || transcribing || voiceRecording || (!input.trim() && !attachments.length)}
               data-testid="assistant-send"
               title="Send message"
               aria-label="Send message"

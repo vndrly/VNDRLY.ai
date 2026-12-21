@@ -109,14 +109,18 @@ it('keeps page actions outside the conversation and lets readers stay in earlier
   expect(list.scrollTop).toBe(1200);
 });
 
-it('keeps empty submissions disabled while allowing the Send hover surface to receive pointer events', () => {
+it('keeps the composer enabled for empty drafts and while replies stream', () => {
   const queryClient = new QueryClient();
   render(<QueryClientProvider client={queryClient}><AssistantPanel embedded open onOpenChange={() => {}} /></QueryClientProvider>);
   const send = screen.getByRole('button', { name: 'Send message' }) as HTMLButtonElement;
-  expect(send.disabled).toBe(true);
+  expect(send.disabled).toBe(false);
   expect(send.className).not.toContain('pointer-events-none');
   expect(send.querySelector('svg.lucide-arrow-up')).not.toBeNull();
   fireEvent.change(screen.getByTestId('assistant-input'), { target: { value: 'Hello' } });
+  expect(send.disabled).toBe(false);
+  state.assistant.streaming = true;
+  fireEvent.change(screen.getByTestId('assistant-input'), { target: { value: 'Keep typing' } });
+  expect((screen.getByTestId('assistant-input') as HTMLTextAreaElement).disabled).toBe(false);
   expect(send.disabled).toBe(false);
 });
 

@@ -292,7 +292,7 @@ export default function AskVScreen({ embedded = false, onClose }: { embedded?: b
 
   const onSend = () => {
     const text = [draft.trim(), gpsPin, ...attachments.map((path, index) => `[${t(path.startsWith("/api/storage") ? "askv.documentUpload" : "askv.photoUpload")} ${index + 1}](${path})`)].filter(Boolean).join("\n");
-    if (!text || uploading) return;
+    if (!text) return;
     setDraft("");
     setAttachments([]);
     setGpsPin(null);
@@ -656,7 +656,7 @@ export default function AskVScreen({ embedded = false, onClose }: { embedded?: b
           <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
           {iosPageLayout ? <AskVPttButton testID="askv-composer-ptt" /> : null}
           <View style={[styles.composerRow, { flex: 1, borderWidth: 2, borderColor: brand.primary, borderRadius: 20, backgroundColor: "#303236", paddingHorizontal: 4 }]}>
-            <Pressable accessibilityRole="button" accessibilityLabel={t("askv.addAttachment")} testID="askv-add" disabled={uploading || streaming} onPress={() => setAddMenu(value => !value)} style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}><Feather name="plus" size={24} color={brand.primary} /></Pressable>
+            <Pressable accessibilityRole="button" accessibilityLabel={t("askv.addAttachment")} testID="askv-add" onPress={() => setAddMenu(value => !value)} style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}><Feather name="plus" size={24} color={brand.primary} /></Pressable>
             <TextInput
               ref={inputRef}
               value={draft}
@@ -678,10 +678,10 @@ export default function AskVScreen({ embedded = false, onClose }: { embedded?: b
                 },
                 Platform.OS === "web" && ({ outlineStyle: "none" } as unknown as TextStyle),
               ]}
-              editable={!streaming}
+              editable={true}
               testID="askv-input"
             />
-            <Pressable accessibilityRole="button" accessibilityLabel={t("askv.sendMessage")} onPress={onSend} disabled={streaming || uploading || (!draft.trim() && !attachments.length && !gpsPin)} testID="askv-send" style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center", opacity: streaming || uploading || (!draft.trim() && !attachments.length && !gpsPin) ? 0.5 : 1 }}>
+            <Pressable accessibilityRole="button" accessibilityLabel={t("askv.sendMessage")} onPress={onSend} testID="askv-send" style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center", opacity: 1 }}>
               {streaming || uploading ? <ActivityIndicator size="small" color={brand.primary} /> : <Feather name="arrow-up" size={24} color={brand.primary} />}
             </Pressable>
           </View>

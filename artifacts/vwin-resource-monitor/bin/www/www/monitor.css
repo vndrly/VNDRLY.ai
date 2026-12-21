@@ -1,0 +1,21 @@
+html, body, main.monitor { height: 100%; margin: 0; background: transparent; }
+main.monitor { display: flex; min-width: 0; }
+main.monitor > .app-card-surface { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 12px; }
+.monitor-body { display: flex; gap: 16px; min-height: 0; flex: 1; }
+.monitor-nav { display: flex; flex-direction: column; align-items: stretch; gap: 8px; width: 148px; flex: none; }
+.monitor-stage { flex: 1; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr) 190px; gap: 12px; }
+.monitor-graph { min-height: 180px; position: relative; }
+.monitor-graph canvas { width: 100%; height: 100%; display: block; }
+.monitor-stats { display: flex; flex-direction: column; gap: 8px; }
+.monitor-stats .vendor-insight-metric b { display: block; font-size: 22px; font-weight: 600; }
+#facts { display: grid; gap: 6px; margin: 0; }
+#facts div { display: flex; justify-content: space-between; gap: 12px; }
+#facts dt { color: #bdc7d2; }
+#facts dd { margin: 0; }
+html[data-vwin-admin="true"] .monitor-nav [data-vwin-control="action"][aria-current="true"] {
+  background: color-mix(in srgb, var(--brand-primary) 18%, var(--vwin-field-background)) !important;
+}
+@media (max-width: 760px) {
+  .monitor-body, .monitor-stage { display: flex; flex-direction: column; }
+  .monitor-nav { width: auto; flex-direction: row; flex-wrap: wrap; }
+}

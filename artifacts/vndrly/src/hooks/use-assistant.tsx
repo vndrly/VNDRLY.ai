@@ -253,7 +253,7 @@ export function useAssistant(opts: AssistantOptions = {}) {
   // user sends a second message before the first one finishes we abort
   // the in-flight reader so its `done` event doesn't clobber state.
   const abortRef = useRef<AbortController | null>(null);
-  const sendInFlightRef = useRef(false);
+  const sendQueueRef = useRef<Promise<void> | null>(null);
 
   const ensureConversation = useCallback(async (): Promise<number> => {
     if (stateless) {
@@ -391,8 +391,12 @@ export function useAssistant(opts: AssistantOptions = {}) {
   const send = useCallback(
     async (text: string, inputMode: "web_text" | "web_voice" = "web_text", confirmationReference?: string) => {
       const trimmed = text.trim();
-      if (!trimmed || sendInFlightRef.current) return;
-      sendInFlightRef.current=true;
+      if (!trimmed) return;
+      const previousSend = sendQueueRef.current;
+      let releaseSend!: () => void;
+      const queuedSend = new Promise<void>(resolve => { releaseSend = resolve; });
+      sendQueueRef.current = queuedSend;
+      if (previousSend) await previousSend;
 
       // Lock out any in-flight loadLatest() before we mutate state so
       // a slow restore can't overwrite the user's optimistic message
@@ -572,7 +576,8 @@ export function useAssistant(opts: AssistantOptions = {}) {
         setStreaming(false);
         setActiveTool(null);
         abortRef.current = null;
-        sendInFlightRef.current=false;
+        releaseSend();
+        if (sendQueueRef.current === queuedSend) sendQueueRef.current = null;
       }
     },
     [ensureConversation, streaming, windowConversationKey],

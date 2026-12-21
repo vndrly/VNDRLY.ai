@@ -123,6 +123,7 @@ export function useAssistant(opts: UseAssistantOptions = {}) {
   const hasRestoredRef = useRef(false);
   const restoreVersionRef = useRef(0);
   const streamingRef = useRef(false);
+  const sendQueueRef = useRef<Promise<void> | null>(null);
   const conversationIdRef = useRef<number | null>(null);
   const pendingClientReceiptRef = useRef<{ messageId: number; receipts: AssistantClientReceipt[]; auth: AuthScope } | null>(null);
 
@@ -235,7 +236,12 @@ export function useAssistant(opts: UseAssistantOptions = {}) {
   const send = useCallback(
     async (text: string, inputMode: "ios_text" | "ios_voice" = "ios_text", confirmationReference?: string, focusMode = false) => {
       const trimmed = text.trim();
-      if (!trimmed || streamingRef.current) return;
+      if (!trimmed) return;
+      const previousSend = sendQueueRef.current;
+      let releaseSend!: () => void;
+      const queuedSend = new Promise<void>(resolve => { releaseSend = resolve; });
+      sendQueueRef.current = queuedSend;
+      if (previousSend) await previousSend;
       const sendScope = captureAuthScope();
       const gateDraftAtSend = /\/gate(?:\/|$)/.test(pagePathRef.current) ? readGateVoiceDraft() : undefined;
 
@@ -431,6 +437,8 @@ export function useAssistant(opts: UseAssistantOptions = {}) {
           prev.map((m) => (m.id === assistantId ? { ...m, pending: false } : m)),
         );
       } finally {
+        releaseSend();
+        if (sendQueueRef.current === queuedSend) sendQueueRef.current = null;
         if (abortRef.current !== ac) return;
         setStreaming(false);
         streamingRef.current = false;

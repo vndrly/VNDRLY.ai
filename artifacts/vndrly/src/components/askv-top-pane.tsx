@@ -167,16 +167,16 @@ export function AskVCompanion() {
       {mapPanel && !nativeState && <form className="gate-map-askv-composer" onSubmit={async event => {
         event.preventDefault();
         const text = mapRequest.trim();
-        if (!text || mapSending || assistant?.streaming) return;
+        if (!text) return;
         setMapSending(true);
         setSendError("");
-        try { await voice.sendText(text); setMapRequest(""); }
+        try { setMapRequest(""); await voice.sendText(text); }
         catch { setSendError(c("Could not send. Try again.", "No se pudo enviar. Inténtalo de nuevo.")); }
         finally { setMapSending(false); }
       }}>
         {pauseToggle}
         <input aria-label={c("Ask V about the map", "Preguntar a V sobre el mapa")} placeholder={c("Ask V…", "Pregunta a V…")} value={mapRequest} onChange={event => setMapRequest(event.target.value)} />
-        <button type="submit" disabled={!mapRequest.trim() || mapSending || assistant?.streaming}>{c("Send", "Enviar")}</button>
+        <button type="submit">{c("Send", "Enviar")}</button>
       </form>}
       {!focused && nativeState?.confirmationReference && <button type="button" className="min-h-11" disabled={nativeSending || nativeState.busy} onClick={() => nativeSend(undefined,nativeState.confirmationReference)}>{c("Confirm current request", "Confirmar solicitud actual")}</button>}
       {!mapPanel && !focused && !nativeState && <AskVGateHelperOffer question={latestUser?.content ?? ""} workflowOffer={latestReply?.gateWorkflowOffer} setupProgress={latestReply?.gateSetupProgress} toolCalls={latestReply?.toolCalls} />}

@@ -43,12 +43,12 @@ export default function GateAskVStatus({ hidden = false, gatePage = true, pagePa
   const notSaved = voice.checkInError ?? "";
   const sendFocused = async () => {
     const text = request.trim();
-    if (!text || sending || voice.assistant.streaming) return;
+    if (!text) return;
     setSending(true);
+    setRequest("");
     try {
       if (shiftNote) await voice.sendShiftNoteText(text);
       else await voice.assistant.send(text, "ios_text", undefined, true);
-      setRequest("");
     } finally { setSending(false); }
   };
   const closeButton = <View style={{ flexDirection: "row", gap: 8, marginLeft: "auto", alignSelf: "flex-end", justifyContent: "flex-end" }}><WindowPressable accessibilityRole="button" accessibilityLabel={c("More", "Más")} onPress={openAskV} style={{ height: 32, minHeight:32, justifyContent: "center" }}><Text style={{ color: brand.primary, fontFamily:"Inter_400Regular",fontSize:12,fontWeight:"400" }}>{c("More", "Más")}</Text></WindowPressable><WindowPressable accessibilityRole="button" accessibilityLabel={c("Close", "Cerrar")} testID="askv-window-close" onPress={close} style={{ height: 32, minHeight:32, justifyContent: "center", flexShrink: 0 }}><Text style={{ color: brand.primary, fontFamily:"Inter_400Regular",fontSize:12,fontWeight:"400" }}>{c("Close", "Cerrar")}</Text></WindowPressable></View>;
@@ -108,8 +108,8 @@ export default function GateAskVStatus({ hidden = false, gatePage = true, pagePa
     } finally { setSubmitting(false); }
   };
   const composer = !confirm && <View style={{ flexDirection: "row", alignItems: "center", gap: 8, paddingVertical: 4 }}>
-    <TextInput accessibilityLabel={c("Ask V on this page", "Preguntar a V en esta página")} placeholder={c("Ask V…", "Pregunta a V…")} placeholderTextColor="#b8b8b8" value={request} onChangeText={setRequest} onSubmitEditing={() => void sendFocused()} returnKeyType="send" editable={!sending} style={{ flex: 1, minWidth: 0, minHeight: 40, color: "#f5f5f5", borderWidth: 1, borderColor: brand.primary, borderRadius: 8, paddingHorizontal: 10 }} />
-    <Pressable accessibilityRole="button" accessibilityLabel={c("Send to V", "Enviar a V")} disabled={!request.trim() || sending || voice.assistant.streaming} onPress={() => void sendFocused()} style={{ minHeight: 40, justifyContent: "center", paddingHorizontal: 8, opacity: !request.trim() || sending || voice.assistant.streaming ? 0.5 : 1 }}><Text style={{ color: brand.primary, fontFamily:"Inter_400Regular",fontSize:12,fontWeight:"400" }}>{c("Send", "Enviar")}</Text></Pressable>
+    <TextInput accessibilityLabel={c("Ask V on this page", "Preguntar a V en esta página")} placeholder={c("Ask V…", "Pregunta a V…")} placeholderTextColor="#b8b8b8" value={request} onChangeText={setRequest} onSubmitEditing={() => void sendFocused()} returnKeyType="send" editable={true} style={{ flex: 1, minWidth: 0, minHeight: 40, color: "#f5f5f5", borderWidth: 1, borderColor: brand.primary, borderRadius: 8, paddingHorizontal: 10 }} />
+    <Pressable accessibilityRole="button" accessibilityLabel={c("Send to V", "Enviar a V")} onPress={() => void sendFocused()} style={{ minHeight: 40, justifyContent: "center", paddingHorizontal: 8, opacity: 1 }}><Text style={{ color: brand.primary, fontFamily:"Inter_400Regular",fontSize:12,fontWeight:"400" }}>{c("Send", "Enviar")}</Text></Pressable>
   </View>;
   const listening = voice.recording ? c("V is listening", "V está escuchando") : "";
   const dialogueText = [
