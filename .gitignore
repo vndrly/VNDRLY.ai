@@ -90,3 +90,10 @@ vitest-results.json
 *.key
 *.mobileprovision
 API Keys and Secrets/
+
+# Regenerable build output stays out of source checkouts.
+**/src-tauri/target/
+**/obj/
+**/dist-installer/
+**/.expo-smoke-export/
+/artifacts/vwin-resource-monitor/bin/
