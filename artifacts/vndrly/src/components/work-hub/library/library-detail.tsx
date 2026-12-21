@@ -4,6 +4,7 @@ import {
   Frame as View,
   Pill as TogglePillButton,
   usePalette as useColors,
+  Heading,
 } from "./editor-controls";
 import { useLocation } from "wouter";
 import { z } from "zod/v4";
@@ -96,9 +97,9 @@ export default function LibraryDetail({ itemId }: { itemId: string }) {
   return (
     <View style={{ gap: 12 }}>
       <View style={card}>
-        <Text style={{ ...label, fontSize: 20, fontWeight: "700" }}>
+        <Heading>
           {data.title}
-        </Text>
+        </Heading>
         <Text style={label}>
           {t(`workHubLibrary.state_${m.state}`)} · {t("workHubLibrary.version")}{" "}
           {m.contentVersion}

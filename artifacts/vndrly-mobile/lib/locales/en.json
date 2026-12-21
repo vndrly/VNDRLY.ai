@@ -1,4 +1,5 @@
 {
+  "equipment": { "title": "Equipment Inventory" },
   "mobileMarketplace": {
     "previewCount": "Matching partner catalog entries: {{count}}",
     "stagedCoverage": "Optional service radius override. Leave blank to inherit company coverage; it is saved after the capability is created.",

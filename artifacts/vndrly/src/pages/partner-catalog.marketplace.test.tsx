@@ -133,7 +133,8 @@ beforeEach(async () => {
       const method = init?.method ?? "GET";
       requests.push({ url, method });
       let data: unknown;
-      if (url.pathname.includes("/service-marketplace/")) {
+      if (url.pathname.endsWith("/job-offers")) data = { items: [] };
+      else if (url.pathname.includes("/service-marketplace/")) {
         if (failSearch)
           return Response.json(
             { code: "marketplace.unavailable" },
@@ -242,7 +243,7 @@ describe("partner marketplace", () => {
       ),
     ).toBeTruthy();
     expect(
-      requests.some((r) => r.url.pathname.includes("service-marketplace")),
+      requests.some((r) => r.url.pathname.includes("service-marketplace") && !r.url.pathname.endsWith("/job-offers")),
     ).toBe(false);
     fireEvent.click(screen.getByRole("button", { name: "Edit Gatekeeping" }));
     expect(await screen.findByDisplayValue("Gatekeeping")).toBeTruthy();

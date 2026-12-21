@@ -15,6 +15,7 @@ import { useAuth } from "@/hooks/use-auth";
 import ImagePill, { type ImagePillColor } from "@/components/image-pill";
 import { cn } from "@/lib/utils";
 import PartnerApprovalLogo from "@/components/partner-approval-logo";
+import type { MarketplaceJobOffer } from "@workspace/api-client-react";
 
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
 
@@ -28,6 +29,9 @@ type PartnerRelationshipRow = {
   ratedAt: string | null;
   approvedAt: string | null;
   approvedByUsername: string | null;
+};
+type AcceptedServiceOffer = MarketplaceJobOffer & {
+  acceptedAt?: string | null;
 };
 
 async function jsonFetch<T>(input: string): Promise<T> {
@@ -98,6 +102,18 @@ export default function VendorPartnerRelationshipsCard({
   });
 
   const items = data?.items ?? [];
+  const agreements = useQuery({
+    queryKey: ["marketplace-offers", "vendor", vendorId],
+    queryFn: () =>
+      jsonFetch<{ items: AcceptedServiceOffer[] }>(
+        `/api/service-marketplace/vendors/${vendorId}/job-offers`,
+      ),
+    enabled: !!vendorId && canEditBilling,
+    retry: false,
+  });
+  const accepted = (agreements.data?.items ?? []).filter(
+    (offer) => offer.status === "accepted",
+  );
 
   return (
     <Card data-testid="card-vendor-partner-relationships">
@@ -111,6 +127,38 @@ export default function VendorPartnerRelationshipsCard({
         </CardTitle>
       </CardHeader>
       <CardContent>
+        {accepted.length > 0 && (
+          <details className="mb-3 text-sm">
+            <summary className="cursor-pointer font-semibold">
+              {t("catalogHandshake.acceptedAgreements", {
+                count: accepted.length,
+              })}
+            </summary>
+            {accepted.map((offer) => (
+              <div key={offer.id} className="border-b py-2">
+                <Link
+                  className="text-[var(--brand-primary)]"
+                  href={`/vendor-catalog?vendorId=${vendorId}&offerId=${offer.id}`}
+                >
+                  {items.find(
+                    (partner) => partner.partnerId === offer.partnerId,
+                  )?.partnerName ?? `Partner #${offer.partnerId}`}{" "}
+                  · #{offer.id}
+                </Link>
+                <p>{offer.scope}</p>
+                <p>
+                  {String(offer.commercialSnapshot.currency)}{" "}
+                  {Number(offer.commercialSnapshot.unitPrice).toFixed(2)} /{" "}
+                  {String(offer.commercialSnapshot.unit)} ·{" "}
+                  {fmt(offer.acceptedAt ?? null)}
+                </p>
+              </div>
+            ))}
+            <p className="text-xs text-muted-foreground mt-2">
+              {t("catalogHandshake.serviceApproval")}
+            </p>
+          </details>
+        )}
         {isLoading ? (
           <Skeleton className="h-16 w-full" />
         ) : items.length === 0 ? (
@@ -130,7 +178,12 @@ export default function VendorPartnerRelationshipsCard({
               >
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
-                <PartnerApprovalLogo partnerId={r.partnerId} partnerName={r.partnerName} logoUrl={r.partnerLogoUrl} squareLogoUrl={r.partnerLogoSquareUrl} />
+                    <PartnerApprovalLogo
+                      partnerId={r.partnerId}
+                      partnerName={r.partnerName}
+                      logoUrl={r.partnerLogoUrl}
+                      squareLogoUrl={r.partnerLogoSquareUrl}
+                    />
                     <Link
                       href={`/partners/${r.partnerId}`}
                       className="hotlist-job-title font-semibold text-gray-700 truncate text-left transition-[color,text-shadow] hover:text-[var(--brand-primary)]"

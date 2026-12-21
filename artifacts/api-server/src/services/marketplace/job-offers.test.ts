@@ -46,6 +46,73 @@ describe("job offer lifecycle", () => {
     now: Date,
     failTicket: boolean;
   let service: ReturnType<typeof createJobOfferService>;
+  it("requires the partner to approve a vendor counter before the vendor signs; freezes that price", async () => {
+    const draft = await service.createJobOffer(input, partner, "negotiate");
+    const sent = await service.sendJobOffer({
+      offerId: draft.id,
+      version: draft.version,
+      session: partner,
+    });
+    const counter = await service.counterJobOffer({
+      offerId: sent.id,
+      version: sent.version,
+      session: vendor,
+      side: "vendor",
+      unitPrice: 140,
+      conditions: "Includes inspection report",
+    });
+    await expect(
+      service.acceptJobOffer({
+        offerId: counter.id,
+        version: counter.version,
+        session: vendor,
+        idempotencyKey: "too-early",
+      }),
+    ).rejects.toThrow("counter_requires_partner");
+    const approved = await service.approveCounterOffer({
+      offerId: counter.id,
+      version: counter.version,
+      session: partner,
+    });
+    await service.acceptJobOffer({
+      offerId: approved.id,
+      version: approved.version,
+      session: vendor,
+      idempotencyKey: "signed",
+    });
+    expect(snapshots[0].commercialSnapshot).toMatchObject({
+      unitPrice: "140.00",
+      commercialConditions: "Includes inspection report",
+    });
+    expect(snapshots[0].commercialSnapshot.negotiation.turns).toHaveLength(1);
+    expect(tickets).toHaveLength(1);
+  });
+  it("prevents a counteroffer from silently accepting a changed underlying catalog price", async () => {
+    const draft = await service.createJobOffer(input, partner, "stale-rate");
+    const sent = await service.sendJobOffer({
+      offerId: draft.id,
+      version: draft.version,
+      session: partner,
+    });
+    const counter = await service.counterJobOffer({
+      offerId: sent.id,
+      version: sent.version,
+      session: partner,
+      side: "partner",
+      unitPrice: 110,
+      conditions: "One visit",
+    });
+    rateVersion++;
+    await expect(
+      service.acceptJobOffer({
+        offerId: counter.id,
+        version: counter.version,
+        session: vendor,
+        idempotencyKey: "stale",
+      }),
+    ).rejects.toThrow("terms_changed");
+    expect(tickets).toHaveLength(0);
+  });
   beforeEach(() => {
     offers = [];
     snapshots = [];

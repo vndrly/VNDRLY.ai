@@ -33,5 +33,7 @@ export async function isSemanticMarketplaceEnabled(
       scope.siteId ?? null,
     ],
   );
-  return result.rows[0]?.enabled === true;
+  // The completed catalog handshake is available by default. An explicit
+  // company/site disable remains authoritative; this is never an auth bypass.
+  return result.rows[0]?.enabled ?? true;
 }

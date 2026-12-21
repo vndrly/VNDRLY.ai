@@ -1,4 +1,5 @@
 {
+  "equipment": { "title": "Inventario de equipo" },
   "mobileMarketplace": {
     "previewCount": "Entradas coincidentes de catálogos de socios: {{count}}",
     "stagedCoverage": "Radio específico opcional. Déjelo vacío para usar la cobertura de empresa; se guarda después de crear la capacidad.",

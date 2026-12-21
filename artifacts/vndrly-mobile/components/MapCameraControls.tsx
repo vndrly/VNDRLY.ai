@@ -102,39 +102,10 @@ export function MapControls({
         maxWidth: 240,
       }}
     >
-      {[
-        { label: "Zoom in", text: "+", press: zoomIn },
-        { label: "Zoom out", text: "−", press: zoomOut },
-        {
-          label: location.busy
-            ? "Cancel current location"
-            : "Center current location",
-          text: location.busy ? "×" : "◎",
-          press: () => void location.locate(),
-        },
-      ].map((button) => (
-        <Pressable
-          key={button.label}
-          accessibilityRole="button"
-          accessibilityLabel={button.label}
-          onPress={button.press}
-          style={{
-            width: 44,
-            height: 44,
-            borderWidth: 2,
-            borderColor: colors.primary,
-            borderRadius: 8,
-            backgroundColor: colors.card,
-            alignItems: "center",
-            justifyContent: "center",
-            alignSelf: "flex-end",
-          }}
-        >
-          <Text style={{ color: colors.text, fontSize: 24 }}>
-            {button.text}
-          </Text>
-        </Pressable>
-      ))}
+      <View accessibilityLabel="Map zoom" style={{width:38,padding:3,borderWidth:1,borderColor:"rgba(255,255,255,0.25)",borderRadius:22,backgroundColor:"rgba(34,42,50,0.85)",alignSelf:"flex-end",shadowColor:"#000",shadowOpacity:0.35,shadowOffset:{width:0,height:3},shadowRadius:6,elevation:5}}>
+        {[{label:"Zoom in",text:"+",press:zoomIn},{label:"Zoom out",text:"−",press:zoomOut}].map(button=><Pressable key={button.label} accessibilityRole="button" accessibilityLabel={button.label} onPress={button.press} hitSlop={5} style={({pressed})=>({width:30,height:34,alignItems:"center",justifyContent:"center",borderRadius:16,backgroundColor:pressed?"rgba(255,255,255,0.12)":"transparent"})}><Text style={{color:"#fff",fontSize:24,fontWeight:"300",lineHeight:28,textShadowColor:"#000",textShadowOffset:{width:0,height:1},textShadowRadius:2}}>{button.text}</Text></Pressable>)}
+      </View>
+      <Pressable accessibilityRole="button" accessibilityLabel={location.busy?"Cancel current location":"Center current location"} onPress={()=>void location.locate()} style={{width:38,height:38,alignSelf:"flex-end",alignItems:"center",justifyContent:"center",borderRadius:19,backgroundColor:"rgba(34,42,50,0.85)",borderWidth:1,borderColor:"rgba(255,255,255,0.25)"}}><Text style={{color:"#fff",fontSize:24,textShadowColor:"#000",textShadowOffset:{width:0,height:1},textShadowRadius:2}}>{location.busy?"×":"◎"}</Text></Pressable>
       {location.error ? (
         <Text
           accessibilityRole="alert"

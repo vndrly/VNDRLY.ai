@@ -48,6 +48,28 @@ export interface JobOfferActionInput {
 export interface AcceptJobOfferInput extends JobOfferActionInput {
   idempotencyKey: string;
 }
+export const counterOfferTerms = z
+  .object({
+    unitPrice: z.number().finite().min(0).max(9999999999.99).multipleOf(0.01),
+    conditions: z.string().trim().max(2000),
+  })
+  .strict();
+type Negotiation = {
+  base: Record<string, unknown>;
+  awaiting: "partner" | "vendor";
+  turns: Array<{
+    by: "partner" | "vendor";
+    userId: number;
+    unitPrice: string;
+    conditions: string;
+    at: string;
+    version: number;
+  }>;
+  partnerApprovedBy?: number;
+  partnerApprovedAt?: string;
+};
+export const offerNegotiation = (offer: Pick<JobOffer, "commercialSnapshot">) =>
+  offer.commercialSnapshot.negotiation as Negotiation | undefined;
 type OfferInsert =
   typeof import("@workspace/db/schema").jobOffersTable.$inferInsert;
 type SnapshotInsert =
@@ -185,11 +207,21 @@ export function createJobOfferService(
     const facts = await tx.validate(fromOffer(offer), now);
     const { requestFingerprint: _request, ...frozen } =
       offer.commercialSnapshot;
+    const negotiation = offerNegotiation(offer);
     if (
       offer.canonicalServiceId !== facts.canonicalServiceId ||
-      fingerprint(frozen) !== fingerprint(facts.commercial)
+      fingerprint(negotiation?.base ?? frozen) !== fingerprint(facts.commercial)
     )
       fail("terms_changed");
+    if (negotiation) {
+      const last = negotiation.turns.at(-1)!;
+      facts.commercial = {
+        ...facts.commercial,
+        unitPrice: last.unitPrice,
+        commercialConditions: last.conditions,
+        negotiation,
+      };
+    }
     return facts;
   };
   const transition = (
@@ -217,6 +249,82 @@ export function createJobOfferService(
       });
     });
   return {
+    async counterJobOffer(
+      input: JobOfferActionInput &
+        z.infer<typeof counterOfferTerms> & { side: "partner" | "vendor" },
+    ) {
+      const terms = counterOfferTerms.parse({
+        unitPrice: input.unitPrice,
+        conditions: input.conditions,
+      });
+      return notify(
+        await storage.transaction(async (tx) => {
+          const offer = await load(tx, input, input.side);
+          version(offer, input.version);
+          const now = clock();
+          open(offer, now);
+          await validate(tx, offer, now);
+          const {
+            requestFingerprint: _request,
+            negotiation: _previous,
+            ...base
+          } = offer.commercialSnapshot;
+          const previous = offerNegotiation(offer);
+          const negotiation: Negotiation = {
+            base: previous?.base ?? base,
+            awaiting: input.side === "vendor" ? "partner" : "vendor",
+            turns: [
+              ...(previous?.turns ?? []),
+              {
+                by: input.side,
+                userId: input.session.userId!,
+                unitPrice: terms.unitPrice.toFixed(2),
+                conditions: terms.conditions,
+                at: now.toISOString(),
+                version: offer.version + 1,
+              },
+            ],
+          };
+          if (negotiation.turns.length > 50) fail("negotiation_limit");
+          return tx.update(offer.id, {
+            commercialSnapshot: {
+              ...offer.commercialSnapshot,
+              unitPrice: terms.unitPrice.toFixed(2),
+              commercialConditions: terms.conditions,
+              negotiation,
+            },
+            version: offer.version + 1,
+            updatedAt: now,
+          });
+        }),
+      );
+    },
+    async approveCounterOffer(input: JobOfferActionInput) {
+      return notify(
+        await storage.transaction(async (tx) => {
+          const offer = await load(tx, input, "partner");
+          version(offer, input.version);
+          const now = clock();
+          open(offer, now);
+          const negotiation = offerNegotiation(offer);
+          if (negotiation?.awaiting !== "partner") fail("no_vendor_counter");
+          await validate(tx, offer, now);
+          return tx.update(offer.id, {
+            commercialSnapshot: {
+              ...offer.commercialSnapshot,
+              negotiation: {
+                ...negotiation,
+                awaiting: "vendor",
+                partnerApprovedBy: input.session.userId,
+                partnerApprovedAt: now.toISOString(),
+              },
+            },
+            version: offer.version + 1,
+            updatedAt: now,
+          });
+        }),
+      );
+    },
     async createJobOffer(
       raw: CreateJobOfferInput,
       session: SessionPayload,
@@ -313,6 +421,8 @@ export function createJobOfferService(
         version(offer, input.version);
         const now = clock();
         open(offer, now);
+        if (offerNegotiation(offer)?.awaiting === "partner")
+          fail("counter_requires_partner");
         const facts = await validate(tx, offer, now);
         await tx.snapshot({
           jobOfferId: offer.id,

@@ -740,10 +740,9 @@ export default function VendorDetail({ id }: { id: number }) {
 
       <VendorRatingsCard vendorId={id} />
 
-      {canEditVendor && <VendorPartnerRelationshipsCard vendorId={id} />}
-
-
       <VendorServicesAndPricingCard vendorId={id} />
+
+      {canEditVendor && <VendorPartnerRelationshipsCard vendorId={id} />}
 
       <Card>
         <CardHeader className="flex flex-row items-center justify-between">

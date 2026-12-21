@@ -1,7 +1,7 @@
 import { lazy, Suspense, type ReactNode, useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "wouter";
 import { useTranslation } from "react-i18next";
-import { LogOut, Menu, type LucideIcon } from "lucide-react";
+import { LogOut, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/hooks/use-auth";
 import { useTheme } from "@/hooks/use-theme";
@@ -14,7 +14,6 @@ import ReferToVndrlyDialog from "@/components/refer-to-vndrly-dialog";
 import { PoweredByVndrly } from "@/components/powered-by-vndrly";
 import ContextSwitcher from "@/components/context-switcher";
 import StarRating from "@/components/star-rating";
-import { PngPillButton as PillButton } from "@/components/png-pill-rollover";
 import {
   portalDisplayLogo,
   shouldUseLayeredPortalLogo,
@@ -332,18 +331,6 @@ export function FieldOpsPortalShell({
           />
         </div>
 
-        <MobilePageHeader contentRef={contentRef} fallbackTitle={t(tabs.find(tab=>tab.match(location))?.labelKey??portalLabelKey)} sidebarOpen={sidebarOpen} onToggleMenu={()=>setSidebarOpen(open=>!open)}/>
-        <header className="portal-legacy-phone-header flex shrink-0 items-center gap-3 border-b bg-card px-4 py-3 md:hidden">
-          <PillButton
-            color="image"
-            className="min-w-[28px] px-0"
-            onClick={() => setSidebarOpen(true)}
-            data-testid="button-menu"
-          >
-            <Menu className="w-5 h-5" />
-          </PillButton>
-          <span className="font-bold truncate">{orgName ?? "VNDRLY"}</span>
-        </header>
 
         <main
           ref={contentRef}
@@ -352,6 +339,7 @@ export function FieldOpsPortalShell({
             FIXED_APP_CHROME ? "min-h-0 overflow-y-auto" : "overflow-auto",
           )}
         >
+          <MobilePageHeader contentRef={contentRef} fallbackTitle={t(tabs.find(tab=>tab.match(location))?.labelKey??portalLabelKey)} sidebarOpen={sidebarOpen} onToggleMenu={()=>setSidebarOpen(open=>!open)}/>
           {children}
         </main>
 

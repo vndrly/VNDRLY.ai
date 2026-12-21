@@ -37,7 +37,8 @@ import AfePill from "@/components/afe-pill";
 import { useAuth } from "@/hooks/use-auth";
 import { useToast } from "@/hooks/use-toast";
 import VendorCapabilityEditor from "@/components/service-marketplace/VendorCapabilityEditor";
-import VendorJobOfferInbox from "@/components/service-marketplace/VendorJobOfferInbox";
+import MasterServiceCatalog from "@/components/service-marketplace/MasterServiceCatalog";
+import MarketplaceOffers from "@/components/service-marketplace/MarketplaceOffers";
 
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
 
@@ -50,6 +51,7 @@ type WorkTypeRow = {
   partnerName: string;
   name: string;
   category: string | null;
+  description?: string | null;
   selected: boolean;
   unitPrice: string | null;
   unit: Unit | null;
@@ -263,7 +265,7 @@ export default function VendorCatalog() {
       partnerFilter === "__all__" ? null : Number(partnerFilter);
     return all.filter((wt) => {
       if (needle) {
-        const hay = `${wt.name} ${wt.category ?? ""}`.toLowerCase();
+        const hay = `${wt.name} ${wt.category ?? ""} ${wt.description ?? ""}`.toLowerCase();
         if (!hay.includes(needle)) return false;
       }
       if (partnerId !== null) {
@@ -426,10 +428,10 @@ export default function VendorCatalog() {
           {vendorRecord?.name ? `${vendorRecord.name} Catalog` : t("vendorCatalog.title")}
         </h1>
       </div>
-      {import.meta.env.VITE_SEMANTIC_SERVICE_MARKETPLACE_ENABLED === "true" &&
-        (user?.role === "admin" || user?.availableMemberships?.some(membership =>
+      {import.meta.env.VITE_SEMANTIC_SERVICE_MARKETPLACE_ENABLED !== "false" && (user?.role === "admin" || user?.availableMemberships?.some(membership =>
           membership.id === user.activeMembershipId && membership.orgType === "vendor" && membership.orgId === vendorId && membership.role === "admin")) &&
-        <div key={vendorId} className="space-y-4"><VendorJobOfferInbox vendorId={vendorId} /><VendorCapabilityEditor vendorId={vendorId} /></div>}
+        <div key={vendorId} className="space-y-4"><MasterServiceCatalog vendorId={vendorId} /><MarketplaceOffers side="vendor" orgId={vendorId} /><details><summary>{t("catalogHandshake.customServices")}</summary><VendorCapabilityEditor vendorId={vendorId} /></details></div>}
+      <details><summary className="cursor-pointer font-semibold">{t("catalogHandshake.legacyRates")}</summary>
       {missingPriceCount > 0 ? (
         <p
           className="text-sm text-amber-900 bg-amber-50 border border-amber-200 rounded-lg px-4 py-3"
@@ -879,6 +881,7 @@ export default function VendorCatalog() {
           if (!open) setAfeModalWorkType(null);
         }}
       />
+      </details>
 
     </div>
   );

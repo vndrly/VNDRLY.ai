@@ -1,7 +1,7 @@
 import { Router, type IRouter, type Request, type Response } from "express";
 import { z } from "zod";
 import { isSemanticMarketplaceEnabled, type SemanticMarketplaceScope } from "../services/marketplace/feature";
-import { createJobOfferInput, getJobOfferService, type JobOfferService } from "../services/marketplace/job-offers";
+import { createJobOfferInput, counterOfferTerms, getJobOfferService, type JobOfferService } from "../services/marketplace/job-offers";
 import { getSessionFromRequest, type SessionPayload } from "../lib/session";
 import { sendValidationFailed } from "../lib/validation-error";
 import { logger } from "../lib/logger";
@@ -114,6 +114,9 @@ async function classifyCapability(
       actorUserId: actor,
       actorProcess: "vendor-capability-save",
     });
+    const { pool } = await import("@workspace/db");
+    const { associateCatalogPrices } = await import("../services/marketplace/master-catalog");
+    await associateCatalogPrices(pool, capability.vendorId);
   } catch {
     // An unconfigured/offline classifier leaves the saved capability pending, never invents an active match.
     logger.warn(
@@ -153,6 +156,7 @@ export function createServiceMarketplaceRouter(
         ? await service.getJobOffer(id.parse(req.params.offerId), session)
         : null;
       const vendorAction = req.path.includes("/vendors/") ||
+        (req.path.endsWith("/counter") && req.body?.side === "vendor") ||
         ["/accept", "/decline", "/review"].some((action) => req.path.endsWith(action));
       const side = session.role === "admin" ? (vendorAction ? "vendor" : "partner") : session.role;
       let orgId = side === "vendor" ? session.vendorId : session.partnerId;
@@ -178,6 +182,14 @@ export function createServiceMarketplaceRouter(
     return { ...offer, commercialSnapshot: commercial };
   };
   const offerBase = "/service-marketplace/job-offers";
+  router.post(`${offerBase}/:offerId/counter`, offerHandler("saved", async (req, res, service, session) => {
+    const body = counterOfferTerms.extend({ version: z.number().int().positive(), side: z.enum(["partner", "vendor"]) }).parse(req.body);
+    res.json(publicOffer(await service.counterJobOffer({ ...body, offerId: id.parse(req.params.offerId), session })));
+  }));
+  router.post(`${offerBase}/:offerId/approve-counter`, offerHandler("saved", async (req, res, service, session) => {
+    const body = z.object({ version: z.number().int().positive() }).strict().parse(req.body);
+    res.json(publicOffer(await service.approveCounterOffer({ ...body, offerId: id.parse(req.params.offerId), session })));
+  }));
   router.post(offerBase, offerHandler("create", async (req, res, service, session) => {
     const body = createJobOfferInput.parse(req.body);
     const key = z.string().trim().min(1).max(200).parse(req.get("Idempotency-Key"));

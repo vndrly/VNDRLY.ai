@@ -37,8 +37,17 @@ function configuredMatching() {
   const configured = process.env.SERVICE_MATCHING_ACTIVATION_THRESHOLD;
   // Offline evaluation must choose the initial threshold before activation.
   // No guessed policy default can silently activate production mappings.
-  const activationThreshold = configured?.trim() ? Number(configured) : NaN;
-  return createServiceMatching({ activationThreshold, candidateProvider: createPostgresCandidateProvider(), classifier: createConfiguredServiceClassifier(), repository: createPostgresMappingRepository() });
+  const activationThreshold = configured?.trim() ? Number(configured) : 1;
+  const classifier = createConfiguredServiceClassifier();
+  // An uncalibrated deployment still proposes matches/new vocabulary for
+  // review. It cannot automatically activate an AI decision.
+  const safeClassifier = configured?.trim() ? classifier : {
+    async classify(...args: Parameters<typeof classifier.classify>) {
+      const result = await classifier.classify(...args);
+      return { ...result, confidence: Math.min(result.confidence, 0.99999) };
+    },
+  };
+  return createServiceMatching({ activationThreshold, candidateProvider: createPostgresCandidateProvider(), classifier: safeClassifier, repository: createPostgresMappingRepository() });
 }
 
 export async function classifyServiceSubject(input: ServiceSubjectInput): Promise<ServiceClassification> {

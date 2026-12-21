@@ -5,6 +5,7 @@ import { ShoppingCart } from "lucide-react";
 import { CARD_TITLE_ICON_CLASS } from "@/components/ui/card";
 import { useBrand } from "@/hooks/use-brand";
 import { PartnerProductServiceCatalogCard } from "@/pages/partner-detail";
+import MarketplaceOffers from "@/components/service-marketplace/MarketplaceOffers";
 
 export default function PartnerCatalogPage() {
   const { user } = useAuth();
@@ -47,10 +48,9 @@ export default function PartnerCatalogPage() {
         partnerId={partnerId}
         canManage={canManage}
         canAddToCatalog={canManage || user?.role === "admin"}
-        showMarketplace={
-          import.meta.env.VITE_SEMANTIC_SERVICE_MARKETPLACE_ENABLED === "true"
-        }
+        showMarketplace={import.meta.env.VITE_SEMANTIC_SERVICE_MARKETPLACE_ENABLED !== "false"}
       />
+      {canManage && import.meta.env.VITE_SEMANTIC_SERVICE_MARKETPLACE_ENABLED !== "false" && <MarketplaceOffers side="partner" orgId={partnerId} />}
     </div>
   );
 }

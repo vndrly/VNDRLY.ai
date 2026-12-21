@@ -20,6 +20,7 @@ import {
   type MappingRepository,
   type StoredServiceMapping,
   type ServiceSubjectInput,
+  normalizeServiceText,
 } from "../services/service-matching";
 import {
   MarketplaceAdminError,
@@ -213,21 +214,24 @@ function postgresStore(): AdminMarketplaceStore {
       };
     },
     async createService(value) {
-      const [row] = await (await database())
-        .insert(services)
-        .values(value)
-        .returning();
-      return row;
+      return (await database()).transaction(async tx => {
+        const key = normalizeServiceText(value.name);
+        await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`canonical-service-name:${key}`},0))`);
+        const existing = await tx.select({name:services.name}).from(services).where(eq(services.active,true));
+        if (existing.some(row=>normalizeServiceText(row.name)===key)) throw new MarketplaceAdminError(409,"service_mapping.duplicate_concept");
+        return (await tx.insert(services).values(value).returning())[0];
+      });
     },
     async updateService(id, value) {
-      const [row] = await (
-        await database()
-      )
-        .update(services)
-        .set({ ...value, updatedAt: new Date() })
-        .where(eq(services.id, id))
-        .returning();
-      return row ?? null;
+      return (await database()).transaction(async tx => {
+        const [previous] = await tx.select().from(services).where(eq(services.id,id)).for("update");
+        if (!previous) return null;
+        if (value.name && value.name !== previous.name) {
+          const [known] = await tx.select().from(aliases).where(and(eq(aliases.canonicalServiceId,id),eq(aliases.alias,previous.name)));
+          if (!known) await tx.insert(aliases).values({canonicalServiceId:id,alias:previous.name,provenance:"platform"});
+        }
+        return (await tx.update(services).set({...value,updatedAt:new Date()}).where(eq(services.id,id)).returning())[0];
+      });
     },
     // Never physically delete concepts: historical mappings, tickets, and offers retain their identity.
     async archiveService(id) {
@@ -291,6 +295,7 @@ interface Dependencies {
     classifyServiceSubject: typeof classifyServiceSubject;
     recordClassification: typeof recordClassification;
   };
+  afterReview?: (mappingId: number) => Promise<void>;
 }
 
 export function createServiceMarketplaceAdminRouter(
@@ -298,6 +303,12 @@ export function createServiceMarketplaceAdminRouter(
     store: postgresStore(),
     repository: createPostgresMappingRepository(),
     matching: { classifyServiceSubject, recordClassification },
+    afterReview: async mappingId => {
+      const { pool } = await import("@workspace/db");
+      const { retainClassifiedAlias, associateCatalogPrices } = await import("../services/marketplace/master-catalog");
+      await retainClassifiedAlias(pool, mappingId);
+      await associateCatalogPrices(pool);
+    },
   },
 ): IRouter {
   const router = Router();
@@ -527,6 +538,7 @@ export function createServiceMarketplaceAdminRouter(
         review,
         actor(req),
       );
+      if (result.currentMapping?.status === "active") await dependencies.afterReview?.(result.currentMapping.id);
       res.json({
         mapping: mappingReadback(result.mapping),
         currentMapping: mappingReadback(result.currentMapping),

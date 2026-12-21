@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import type { MarketplaceRankedVendor } from "@workspace/api-client-react";
 import { PngPillButton as TogglePillButton } from "@/components/png-pill-rollover";
 import ImagePill from "@/components/image-pill";
+import VendorPublicProfileButton from "./VendorPublicProfileButton";
 
 const reasonKeys: Record<string, string> = {
   UNAUTHORIZED: "marketplace.reasons.unauthorized",
@@ -47,7 +48,7 @@ export default function VendorComparisonCard({
       aria-label={vendor.vendorName}
     >
       <div data-card-header-row className="flex flex-wrap items-center justify-between gap-2">
-        <CardHeading as="h4" className="font-semibold">{vendor.vendorName}</CardHeading>
+        <CardHeading as="h4" className="font-semibold"><VendorPublicProfileButton vendor={vendor} /></CardHeading>
         <ImagePill color={vendor.eligibility.eligible ? "green" : "amber"}>
           {vendor.eligibility.eligible
             ? t("partnerMarketplace.eligible")

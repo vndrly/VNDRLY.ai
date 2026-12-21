@@ -178,9 +178,12 @@ function onListening(): void {
   startNotificationEventBus();
   startMajikEventBus();
   startScheduledNotificationWorker();
-  if (process.env.SEMANTIC_SERVICE_MARKETPLACE_ENABLED === "true") {
+  if (process.env.SEMANTIC_SERVICE_MARKETPLACE_ENABLED !== "false") {
     startJobOfferExpiryWorker();
-    startCatalogClassificationWorker();
+    // Save/import hooks classify immediately. Bulk historical scanning is an
+    // explicit operational opt-in, so a rollout never floods the model with QA
+    // catalogs or silently reclassifies every legacy partner.
+    if (process.env.SEMANTIC_SERVICE_MARKETPLACE_ENABLED === "true") startCatalogClassificationWorker();
   }
   startReliableNotificationWorker();
   startImplementationARetentionWorker();

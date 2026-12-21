@@ -365,8 +365,10 @@ export function createPostgresJobOfferPersistence(
       try {
         const { findVendorUserIds, findPartnerUserIds, notifyUsers } =
           await import("../../routes/notifications");
+        const negotiation = offer.commercialSnapshot.negotiation as { awaiting?: string } | undefined;
+        const toPartner = offer.status === "accepted" || negotiation?.awaiting === "partner";
         const ids =
-          offer.status === "accepted"
+          toPartner
             ? await findPartnerUserIds(offer.partnerId)
             : await findVendorUserIds(offer.vendorId);
         await notifyUsers(ids, {
@@ -381,7 +383,7 @@ export function createPostgresJobOfferPersistence(
               : `Review job offer #${offer.id} before it expires.`,
           link: offer.createdTicketId
             ? `/tickets/${offer.createdTicketId}`
-            : "/vendor-catalog",
+            : `${toPartner ? "/partner-catalog" : "/vendor-catalog"}?offerId=${offer.id}`,
         });
       } catch (error) {
         logger.warn(

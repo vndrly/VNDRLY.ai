@@ -59,8 +59,19 @@ export function createCatalogClassificationRunner(
 const store = createCatalogClassificationStore();
 const run = createCatalogClassificationRunner(store);
 export async function classifySavedWorkType(id: number) {
-  if (process.env.SEMANTIC_SERVICE_MARKETPLACE_ENABLED !== "true") return;
-  return run(id);
+  if (process.env.SEMANTIC_SERVICE_MARKETPLACE_ENABLED === "false") return;
+  let knownLineage=false;
+  try { knownLineage=await (await import("../marketplace/master-catalog")).matchSavedCatalogLineage(id); }
+  catch(err) { logger.warn({err,workTypeId:id},"Catalog lineage check pending"); }
+  const result = knownLineage ? "current" as const : await run(id);
+  if (result === "current" || result === "recorded") {
+    const { pool } = await import("@workspace/db");
+    const { associateCatalogPrices, retainClassifiedAlias } = await import("../marketplace/master-catalog");
+    const saved = await store.load(id);
+    if (saved?.latest?.status === "active") await retainClassifiedAlias(pool, saved.latest.id);
+    await associateCatalogPrices(pool);
+  }
+  return result;
 }
 
 let timer: ReturnType<typeof setInterval> | undefined;

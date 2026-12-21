@@ -45,7 +45,7 @@ const draft = {
 };
 
 beforeEach(() => {
-  state.rows = [];
+  state.rows = [{ enabled: false, site_id: null }];
   state.parameters = [];
 });
 
@@ -114,10 +114,8 @@ describe("job offer flag scope boundaries", () => {
             if (source !== "body") call.query({ siteId: 8, siteLocationId: 8 });
             if (source !== "query") call.send({ siteId: 8, siteLocationId: 8 });
             const response = await call;
-            expect(response.status).toBe(403);
-            expect(response.body).toMatchObject({
-              code: "marketplace.disabled",
-            });
+            expect(response.status).toBe(organizationRow === "missing" ? 200 : 403);
+            if (organizationRow === "disabled") expect(response.body).toMatchObject({ code: "marketplace.disabled" });
             expect(state.parameters).toEqual([
               side,
               orgId,

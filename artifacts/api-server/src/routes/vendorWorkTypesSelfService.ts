@@ -5,7 +5,9 @@ import {
   type Response,
   type NextFunction,
 } from "express";
-import { and, asc, eq, inArray } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
+import { mappingMatchesSavedSubject } from "../services/marketplace/eligibility";
 import {
   db,
   vendorsTable,
@@ -16,16 +18,23 @@ import {
   siteLocationsTable,
   partnersTable,
   VENDOR_WORK_TYPE_UNITS,
+  vendorPartnerServiceOffersTable,
+  vendorCapabilitiesTable,
+  serviceMappingsTable,
   type VendorWorkTypeUnit,
 } from "@workspace/db";
-import {
-  getSessionFromRequest,
-  type SessionPayload,
-} from "../lib/session";
+import { getSessionFromRequest, type SessionPayload } from "../lib/session";
 import { sendApiError } from "../lib/apiError";
-import { vendorCatalogPartnerIds, catalogSaveScope } from "../lib/partner-catalog-access";
+import {
+  vendorCatalogPartnerIds,
+  catalogSaveScope,
+} from "../lib/partner-catalog-access";
 
 const router: IRouter = Router();
+const catalogDemandMapping = alias(
+  serviceMappingsTable,
+  "catalog_demand_mapping",
+);
 
 function requireSession(req: Request, res: Response, next: NextFunction): void {
   const session = getSessionFromRequest(req);
@@ -62,7 +71,11 @@ async function requireVendorAdmin(
     return { ok: true, session, isSystemAdmin: true };
   }
   if (session.role !== "vendor" || session.vendorId !== vendorId) {
-    return { ok: false, status: 403, body: { error: "Active vendor access required", code: "auth.forbidden" } };
+    return {
+      ok: false,
+      status: 403,
+      body: { error: "Active vendor access required", code: "auth.forbidden" },
+    };
   }
   const [active] = await db
     .select({ role: userOrgMembershipsTable.role })
@@ -109,23 +122,32 @@ router.get(
       sendApiError(res, 404, "vendor.not_found", "Vendor not found");
       return;
     }
-    const partnerIds = await vendorCatalogPartnerIds(getSessionFromRequest(req)!, vendorId);
+    const partnerIds = await vendorCatalogPartnerIds(
+      getSessionFromRequest(req)!,
+      vendorId,
+    );
     if (partnerIds === null) {
       sendApiError(res, 403, "auth.forbidden", "Forbidden");
       return;
     }
-    const workTypes = partnerIds.length ? await db
-      .select({
-        id: workTypesTable.id,
-        name: workTypesTable.name,
-        category: workTypesTable.category,
-        partnerId: workTypesTable.partnerId,
-        partnerName: partnersTable.name,
-      })
-      .from(workTypesTable)
-      .innerJoin(partnersTable, eq(partnersTable.id, workTypesTable.partnerId))
-      .where(inArray(workTypesTable.partnerId, partnerIds))
-      .orderBy(asc(workTypesTable.category), asc(workTypesTable.name)) : [];
+    const workTypes = partnerIds.length
+      ? await db
+          .select({
+            id: workTypesTable.id,
+            name: workTypesTable.name,
+            description: workTypesTable.description,
+            category: workTypesTable.category,
+            partnerId: workTypesTable.partnerId,
+            partnerName: partnersTable.name,
+          })
+          .from(workTypesTable)
+          .innerJoin(
+            partnersTable,
+            eq(partnersTable.id, workTypesTable.partnerId),
+          )
+          .where(inArray(workTypesTable.partnerId, partnerIds))
+          .orderBy(asc(workTypesTable.category), asc(workTypesTable.name))
+      : [];
     const selected = await db
       .select({
         workTypeId: vendorWorkTypesTable.workTypeId,
@@ -137,6 +159,94 @@ router.get(
       .from(vendorWorkTypesTable)
       .where(eq(vendorWorkTypesTable.vendorId, vendorId));
     const selectedById = new Map(selected.map((s) => [s.workTypeId, s]));
+    // Bridge the new public capability catalog to existing service summaries.
+    // A negotiated legacy row always wins; advertised associations remain
+    // labeled and are not written into historical pricing records.
+    const advertised = partnerIds.length
+      ? await db
+          .select({
+            workTypeId: vendorPartnerServiceOffersTable.workTypeId,
+            unitPrice: vendorPartnerServiceOffersTable.unitPrice,
+            unit: vendorPartnerServiceOffersTable.unit,
+            currency: vendorPartnerServiceOffersTable.currency,
+            notes: vendorPartnerServiceOffersTable.notes,
+            capability: vendorCapabilitiesTable,
+            capabilityMapping: serviceMappingsTable,
+            demandMapping: catalogDemandMapping,
+            demand: workTypesTable,
+          })
+          .from(vendorPartnerServiceOffersTable)
+          .innerJoin(
+            vendorCapabilitiesTable,
+            and(
+              eq(
+                vendorCapabilitiesTable.id,
+                vendorPartnerServiceOffersTable.vendorCapabilityId,
+              ),
+              eq(vendorCapabilitiesTable.vendorId, vendorId),
+              eq(vendorCapabilitiesTable.active, true),
+            ),
+          )
+          .innerJoin(
+            serviceMappingsTable,
+            and(
+              eq(
+                serviceMappingsTable.vendorCapabilityId,
+                vendorCapabilitiesTable.id,
+              ),
+              eq(serviceMappingsTable.status, "active"),
+            ),
+          )
+          .innerJoin(
+            catalogDemandMapping,
+            and(
+              eq(
+                catalogDemandMapping.workTypeId,
+                vendorPartnerServiceOffersTable.workTypeId,
+              ),
+              eq(catalogDemandMapping.status, "active"),
+              isNull(catalogDemandMapping.supersededAt),
+              eq(
+                catalogDemandMapping.canonicalServiceId,
+                serviceMappingsTable.canonicalServiceId,
+              ),
+            ),
+          )
+          .innerJoin(
+            workTypesTable,
+            eq(workTypesTable.id, vendorPartnerServiceOffersTable.workTypeId),
+          )
+          .where(
+            and(
+              inArray(vendorPartnerServiceOffersTable.partnerId, partnerIds),
+              eq(vendorPartnerServiceOffersTable.active, true),
+            ),
+          )
+      : [];
+    for (const row of advertised)
+      if (
+        !selectedById.has(row.workTypeId) &&
+        mappingMatchesSavedSubject(row.capabilityMapping, {
+          subjectType: "vendor_capability",
+          subjectId: row.capability.id,
+          name: row.capability.name,
+          description: row.capability.description,
+        }) &&
+        mappingMatchesSavedSubject(row.demandMapping, {
+          subjectType: "partner_work_type",
+          subjectId: row.demand.id,
+          name: row.demand.name,
+          description: row.demand.description,
+          category: row.demand.category,
+        })
+      )
+        selectedById.set(row.workTypeId, {
+          ...row,
+          notes:
+            row.notes === "Published vendor catalog rate"
+              ? "Advertised catalog rate — confirm scope and terms before acceptance."
+              : row.notes,
+        });
     res.json({
       vendorId,
       items: workTypes.map((wt) => {
@@ -202,12 +312,271 @@ function normalizeNotes(raw: unknown): string | null {
   return s.length === 0 ? null : s.slice(0, 500);
 }
 
+router.put("/vendors/:vendorId/work-types", async (req, res): Promise<void> => {
+  const vendorId = parseInt(String(req.params.vendorId), 10);
+  if (isNaN(vendorId)) {
+    sendApiError(res, 400, "vendor.invalid_id", "Invalid vendor id");
+    return;
+  }
+  const auth = await requireVendorAdmin(req, vendorId);
+  if (!auth.ok) {
+    res.status(auth.status).json(auth.body);
+    return;
+  }
+  const body = req.body as {
+    partnerId?: number;
+    workTypeIds?: number[];
+    items?: VendorWorkTypeWriteItem[];
+  };
+  if (!body) {
+    sendApiError(res, 400, "validation.body_required", "Request body required");
+    return;
+  }
+
+  // Validate ids against the catalog so a typo'd id doesn't silently
+  // create a row pointing at nothing once a future work type with
+  // that id appears.
+  const partnerIds = await vendorCatalogPartnerIds(auth.session, vendorId);
+  if (
+    !partnerIds ||
+    (body.partnerId !== undefined &&
+      (!Number.isInteger(body.partnerId) ||
+        !partnerIds.includes(body.partnerId)))
+  ) {
+    sendApiError(res, 403, "auth.forbidden", "Partner catalog access required");
+    return;
+  }
+  const allIds = partnerIds.length
+    ? await db
+        .select({ id: workTypesTable.id, partnerId: workTypesTable.partnerId })
+        .from(workTypesTable)
+        .where(inArray(workTypesTable.partnerId, partnerIds))
+    : [];
+  const validIds = catalogSaveScope(allIds, body.partnerId);
+  const submittedIds = Array.isArray(body.items)
+    ? body.items.map((row) => row.workTypeId)
+    : body.workTypeIds;
+  if (submittedIds?.some((id) => !validIds.has(Number(id)))) {
+    sendApiError(
+      res,
+      403,
+      "auth.forbidden",
+      "Work type is outside the authorized partner catalog",
+    );
+    return;
+  }
+
+  // Build a normalized map of (workTypeId -> normalized payload).
+  // The legacy shape (`workTypeIds: number[]`) maps each id to a
+  // payload with all-null pricing fields.
+  const wanted = new Map<
+    number,
+    {
+      unitPrice: string | null;
+      unit: VendorWorkTypeUnit | null;
+      currency: string;
+      notes: string | null;
+      // Per-edit, never persisted onto siblings being passed
+      // through. We only stamp `last_price_change_reason` on rows
+      // that actually change AND where this is non-null.
+      priceChangeReason: string | null;
+    }
+  >();
+  if (Array.isArray(body.items)) {
+    for (const raw of body.items) {
+      if (
+        raw.unitPrice !== undefined &&
+        raw.unitPrice !== null &&
+        raw.unitPrice !== "" &&
+        (!Number.isFinite(Number(raw.unitPrice)) ||
+          Number(raw.unitPrice) < 0 ||
+          Number(raw.unitPrice) > 9999999999.99)
+      ) {
+        sendApiError(
+          res,
+          400,
+          "validation.invalid_price",
+          "Price must be a non-negative amount with at most ten whole digits",
+        );
+        return;
+      }
+      const n = Number(raw?.workTypeId);
+      if (!validIds.has(n)) continue;
+      wanted.set(n, {
+        unitPrice: normalizeUnitPrice(raw.unitPrice),
+        unit: normalizeUnit(raw.unit),
+        currency: normalizeCurrency(raw.currency),
+        notes: normalizeNotes(raw.notes),
+        priceChangeReason: normalizeNotes(raw.priceChangeReason),
+      });
+    }
+  } else if (Array.isArray(body.workTypeIds)) {
+    for (const raw of body.workTypeIds) {
+      const n = Number(raw);
+      if (validIds.has(n)) {
+        wanted.set(n, {
+          unitPrice: null,
+          unit: null,
+          currency: "USD",
+          notes: null,
+          priceChangeReason: null,
+        });
+      }
+    }
+  } else {
+    res
+      .status(400)
+      .json({ error: "items array or workTypeIds array required" });
+    return;
+  }
+
+  let added = 0;
+  let removed = 0;
+  let updated = 0;
+  await db.transaction(async (tx) => {
+    const existing = await tx
+      .select({
+        workTypeId: vendorWorkTypesTable.workTypeId,
+        unitPrice: vendorWorkTypesTable.unitPrice,
+        unit: vendorWorkTypesTable.unit,
+        currency: vendorWorkTypesTable.currency,
+        notes: vendorWorkTypesTable.notes,
+      })
+      .from(vendorWorkTypesTable)
+      .where(eq(vendorWorkTypesTable.vendorId, vendorId));
+    const existingById = new Map(existing.map((r) => [r.workTypeId, r]));
+
+    const toAdd: number[] = [];
+    const toRemove: number[] = [];
+    const toUpdate: number[] = [];
+    for (const id of wanted.keys()) {
+      if (!existingById.has(id)) toAdd.push(id);
+      else {
+        const cur = existingById.get(id)!;
+        const want = wanted.get(id)!;
+        // Only PATCH the row when at least one field actually
+        // changed. Comparing nullable strings; numeric comes back
+        // from drizzle as a string already.
+        const changed =
+          (cur.unitPrice ?? null) !== want.unitPrice ||
+          (cur.unit ?? null) !== want.unit ||
+          (cur.currency ?? "USD") !== want.currency ||
+          (cur.notes ?? null) !== want.notes;
+        if (changed) toUpdate.push(id);
+      }
+    }
+    for (const id of existingById.keys()) {
+      if (validIds.has(id) && !wanted.has(id)) toRemove.push(id);
+    }
+
+    if (toAdd.length) {
+      // onConflictDoNothing guards the (vendor_id, work_type_id)
+      // unique index against concurrent writers (e.g. partner-side
+      // catalog-conflict append racing the vendor's own save).
+      await tx
+        .insert(vendorWorkTypesTable)
+        .values(
+          toAdd.map((workTypeId) => {
+            const w = wanted.get(workTypeId)!;
+            return {
+              vendorId,
+              workTypeId,
+              unitPrice: w.unitPrice,
+              unit: w.unit,
+              currency: w.currency,
+              notes: w.notes,
+            };
+          }),
+        )
+        .onConflictDoNothing({
+          target: [
+            vendorWorkTypesTable.vendorId,
+            vendorWorkTypesTable.workTypeId,
+          ],
+        });
+      added = toAdd.length;
+    }
+    if (toRemove.length) {
+      await tx
+        .delete(vendorWorkTypesTable)
+        .where(
+          and(
+            eq(vendorWorkTypesTable.vendorId, vendorId),
+            inArray(vendorWorkTypesTable.workTypeId, toRemove),
+          ),
+        );
+      removed = toRemove.length;
+    }
+    for (const id of toUpdate) {
+      const w = wanted.get(id)!;
+      await tx
+        .update(vendorWorkTypesTable)
+        .set({
+          unitPrice: w.unitPrice,
+          unit: w.unit,
+          currency: w.currency,
+          notes: w.notes,
+          // Only stamp `last_price_change_reason` when the modal
+          // actually supplied one. Passing siblings through with an
+          // empty reason must not clobber a prior value.
+          ...(w.priceChangeReason !== null
+            ? { lastPriceChangeReason: w.priceChangeReason }
+            : {}),
+        })
+        .where(
+          and(
+            eq(vendorWorkTypesTable.vendorId, vendorId),
+            eq(vendorWorkTypesTable.workTypeId, id),
+          ),
+        );
+      updated += 1;
+    }
+  });
+
+  // Task #1156 — work-type pricing edits invalidate any partner
+  // relationship pointing at the previous catalog cut. Fire-and-
+  // forget recompute so the PUT stays snappy. The engine itself
+  // doesn't auto-publish a new catalog version (the vendor admin
+  // must explicitly hit POST /catalog/publish for that) but it
+  // still re-derives status from the current vendor state so
+  // anything that should already be `auto_unapproved` (compliance
+  // lapse, missing employee) flips immediately.
+  if (added > 0 || removed > 0 || updated > 0) {
+    void (async () => {
+      try {
+        const { recomputeAllForVendor } =
+          await import("../lib/approval-derivation");
+        await recomputeAllForVendor(vendorId, {
+          triggerReason: "vendor_pricing_changed",
+          actorUserId: auth.session.userId ?? null,
+          actorRole: auth.isSystemAdmin ? "system_admin" : "vendor_admin",
+        });
+      } catch {
+        /* best-effort */
+      }
+    })();
+  }
+  res.json({ vendorId, added, removed, updated });
+});
+
+// A one-price edit never resubmits cached selections or sibling prices.
 router.put(
-  "/vendors/:vendorId/work-types",
+  "/vendors/:vendorId/work-types/:workTypeId/price",
   async (req, res): Promise<void> => {
-    const vendorId = parseInt(String(req.params.vendorId), 10);
-    if (isNaN(vendorId)) {
-      sendApiError(res, 400, "vendor.invalid_id", "Invalid vendor id");
+    const vendorId = Number(req.params.vendorId);
+    const workTypeId = Number(req.params.workTypeId);
+    const partnerId = Number(req.body?.partnerId);
+    if (
+      ![vendorId, workTypeId, partnerId].every(
+        (id) => Number.isInteger(id) && id > 0,
+      )
+    ) {
+      sendApiError(
+        res,
+        400,
+        "validation.invalid_id",
+        "Vendor, work type and partner IDs are required",
+      );
       return;
     }
     const auth = await requireVendorAdmin(req, vendorId);
@@ -215,252 +584,81 @@ router.put(
       res.status(auth.status).json(auth.body);
       return;
     }
-    const body = req.body as {
-      partnerId?: number;
-      workTypeIds?: number[];
-      items?: VendorWorkTypeWriteItem[];
-    };
-    if (!body) {
-      sendApiError(res, 400, "validation.body_required", "Request body required");
-      return;
-    }
-
-    // Validate ids against the catalog so a typo'd id doesn't silently
-    // create a row pointing at nothing once a future work type with
-    // that id appears.
     const partnerIds = await vendorCatalogPartnerIds(auth.session, vendorId);
-    if (!partnerIds || (body.partnerId !== undefined &&
-      (!Number.isInteger(body.partnerId) || !partnerIds.includes(body.partnerId)))) {
-      sendApiError(res, 403, "auth.forbidden", "Partner catalog access required");
+    if (!partnerIds?.includes(partnerId)) {
+      sendApiError(
+        res,
+        403,
+        "auth.forbidden",
+        "Partner catalog access required",
+      );
       return;
     }
-    const allIds = partnerIds.length ? await db
-      .select({ id: workTypesTable.id, partnerId: workTypesTable.partnerId })
-      .from(workTypesTable).where(inArray(workTypesTable.partnerId, partnerIds)) : [];
-    const validIds = catalogSaveScope(allIds, body.partnerId);
-    const submittedIds = Array.isArray(body.items) ? body.items.map(row => row.workTypeId) : body.workTypeIds;
-    if (submittedIds?.some(id => !validIds.has(Number(id)))) {
-      sendApiError(res, 403, "auth.forbidden", "Work type is outside the authorized partner catalog");
+    const [owned] = await db
+      .select({ id: workTypesTable.id })
+      .from(workTypesTable)
+      .where(
+        and(
+          eq(workTypesTable.id, workTypeId),
+          eq(workTypesTable.partnerId, partnerId),
+        ),
+      )
+      .limit(1);
+    if (!owned) {
+      sendApiError(
+        res,
+        403,
+        "auth.forbidden",
+        "Work type is outside the partner catalog",
+      );
       return;
     }
-
-    // Build a normalized map of (workTypeId -> normalized payload).
-    // The legacy shape (`workTypeIds: number[]`) maps each id to a
-    // payload with all-null pricing fields.
-    const wanted = new Map<
-      number,
-      {
-        unitPrice: string | null;
-        unit: VendorWorkTypeUnit | null;
-        currency: string;
-        notes: string | null;
-        // Per-edit, never persisted onto siblings being passed
-        // through. We only stamp `last_price_change_reason` on rows
-        // that actually change AND where this is non-null.
-        priceChangeReason: string | null;
-      }
-    >();
-    if (Array.isArray(body.items)) {
-      for (const raw of body.items) {
-        if (raw.unitPrice !== undefined && raw.unitPrice !== null && raw.unitPrice !== "" &&
-          (!Number.isFinite(Number(raw.unitPrice)) || Number(raw.unitPrice) < 0 || Number(raw.unitPrice) > 9999999999.99)) {
-          sendApiError(res, 400, "validation.invalid_price", "Price must be a non-negative amount with at most ten whole digits");
-          return;
-        }
-        const n = Number(raw?.workTypeId);
-        if (!validIds.has(n)) continue;
-        wanted.set(n, {
-          unitPrice: normalizeUnitPrice(raw.unitPrice),
-          unit: normalizeUnit(raw.unit),
-          currency: normalizeCurrency(raw.currency),
-          notes: normalizeNotes(raw.notes),
-          priceChangeReason: normalizeNotes(raw.priceChangeReason),
-        });
-      }
-    } else if (Array.isArray(body.workTypeIds)) {
-      for (const raw of body.workTypeIds) {
-        const n = Number(raw);
-        if (validIds.has(n)) {
-          wanted.set(n, {
-            unitPrice: null,
-            unit: null,
-            currency: "USD",
-            notes: null,
-            priceChangeReason: null,
-          });
-        }
-      }
-    } else {
-      res
-        .status(400)
-        .json({ error: "items array or workTypeIds array required" });
+    const body = req.body as VendorWorkTypeWriteItem;
+    if (
+      body.unitPrice === undefined ||
+      body.unitPrice === "" ||
+      body.unitPrice === null ||
+      !Number.isFinite(Number(body.unitPrice)) ||
+      Number(body.unitPrice) < 0 ||
+      Number(body.unitPrice) > 9999999999.99
+    ) {
+      sendApiError(
+        res,
+        400,
+        "validation.invalid_price",
+        "A non-negative price is required",
+      );
       return;
     }
-
-    let added = 0;
-    let removed = 0;
-    let updated = 0;
-    await db.transaction(async (tx) => {
-      const existing = await tx
-        .select({
-          workTypeId: vendorWorkTypesTable.workTypeId,
-          unitPrice: vendorWorkTypesTable.unitPrice,
-          unit: vendorWorkTypesTable.unit,
-          currency: vendorWorkTypesTable.currency,
-          notes: vendorWorkTypesTable.notes,
-        })
-        .from(vendorWorkTypesTable)
-        .where(eq(vendorWorkTypesTable.vendorId, vendorId));
-      const existingById = new Map(existing.map((r) => [r.workTypeId, r]));
-
-      const toAdd: number[] = [];
-      const toRemove: number[] = [];
-      const toUpdate: number[] = [];
-      for (const id of wanted.keys()) {
-        if (!existingById.has(id)) toAdd.push(id);
-        else {
-          const cur = existingById.get(id)!;
-          const want = wanted.get(id)!;
-          // Only PATCH the row when at least one field actually
-          // changed. Comparing nullable strings; numeric comes back
-          // from drizzle as a string already.
-          const changed =
-            (cur.unitPrice ?? null) !== want.unitPrice ||
-            (cur.unit ?? null) !== want.unit ||
-            (cur.currency ?? "USD") !== want.currency ||
-            (cur.notes ?? null) !== want.notes;
-          if (changed) toUpdate.push(id);
-        }
-      }
-      for (const id of existingById.keys()) {
-        if (validIds.has(id) && !wanted.has(id)) toRemove.push(id);
-      }
-
-      if (toAdd.length) {
-        // onConflictDoNothing guards the (vendor_id, work_type_id)
-        // unique index against concurrent writers (e.g. partner-side
-        // catalog-conflict append racing the vendor's own save).
-        await tx
-          .insert(vendorWorkTypesTable)
-          .values(
-            toAdd.map((workTypeId) => {
-              const w = wanted.get(workTypeId)!;
-              return {
-                vendorId,
-                workTypeId,
-                unitPrice: w.unitPrice,
-                unit: w.unit,
-                currency: w.currency,
-                notes: w.notes,
-              };
-            }),
-          )
-          .onConflictDoNothing({
-            target: [
-              vendorWorkTypesTable.vendorId,
-              vendorWorkTypesTable.workTypeId,
-            ],
-          });
-        added = toAdd.length;
-      }
-      if (toRemove.length) {
-        await tx
-          .delete(vendorWorkTypesTable)
-          .where(
-            and(
-              eq(vendorWorkTypesTable.vendorId, vendorId),
-              inArray(vendorWorkTypesTable.workTypeId, toRemove),
-            ),
-          );
-        removed = toRemove.length;
-      }
-      for (const id of toUpdate) {
-        const w = wanted.get(id)!;
-        await tx
-          .update(vendorWorkTypesTable)
-          .set({
-            unitPrice: w.unitPrice,
-            unit: w.unit,
-            currency: w.currency,
-            notes: w.notes,
-            // Only stamp `last_price_change_reason` when the modal
-            // actually supplied one. Passing siblings through with an
-            // empty reason must not clobber a prior value.
-            ...(w.priceChangeReason !== null
-              ? { lastPriceChangeReason: w.priceChangeReason }
-              : {}),
-          })
-          .where(
-            and(
-              eq(vendorWorkTypesTable.vendorId, vendorId),
-              eq(vendorWorkTypesTable.workTypeId, id),
-            ),
-          );
-        updated += 1;
-      }
-    });
-
-    // Task #1156 — work-type pricing edits invalidate any partner
-    // relationship pointing at the previous catalog cut. Fire-and-
-    // forget recompute so the PUT stays snappy. The engine itself
-    // doesn't auto-publish a new catalog version (the vendor admin
-    // must explicitly hit POST /catalog/publish for that) but it
-    // still re-derives status from the current vendor state so
-    // anything that should already be `auto_unapproved` (compliance
-    // lapse, missing employee) flips immediately.
-    if (added > 0 || removed > 0 || updated > 0) {
-      void (async () => {
-        try {
-          const { recomputeAllForVendor } = await import(
-            "../lib/approval-derivation"
-          );
-          await recomputeAllForVendor(vendorId, {
-            triggerReason: "vendor_pricing_changed",
-            actorUserId: auth.session.userId ?? null,
-            actorRole: auth.isSystemAdmin ? "system_admin" : "vendor_admin",
-          });
-        } catch {
-          /* best-effort */
-        }
-      })();
+    const reason = normalizeNotes(body.priceChangeReason);
+    const [updated] = await db
+      .update(vendorWorkTypesTable)
+      .set({
+        unitPrice: normalizeUnitPrice(body.unitPrice),
+        unit: normalizeUnit(body.unit),
+        currency: normalizeCurrency(body.currency),
+        notes: normalizeNotes(body.notes),
+        ...(reason ? { lastPriceChangeReason: reason } : {}),
+      })
+      .where(
+        and(
+          eq(vendorWorkTypesTable.vendorId, vendorId),
+          eq(vendorWorkTypesTable.workTypeId, workTypeId),
+        ),
+      )
+      .returning({ workTypeId: vendorWorkTypesTable.workTypeId });
+    if (!updated) {
+      sendApiError(
+        res,
+        404,
+        "work_type.not_selected",
+        "Service is not selected",
+      );
+      return;
     }
-    res.json({ vendorId, added, removed, updated });
+    res.json({ vendorId, partnerId, workTypeId, updated: true });
   },
 );
-
-// A one-price edit never resubmits cached selections or sibling prices.
-router.put("/vendors/:vendorId/work-types/:workTypeId/price", async (req, res): Promise<void> => {
-  const vendorId = Number(req.params.vendorId);
-  const workTypeId = Number(req.params.workTypeId);
-  const partnerId = Number(req.body?.partnerId);
-  if (![vendorId, workTypeId, partnerId].every(id => Number.isInteger(id) && id > 0)) {
-    sendApiError(res, 400, "validation.invalid_id", "Vendor, work type and partner IDs are required");
-    return;
-  }
-  const auth = await requireVendorAdmin(req, vendorId);
-  if (!auth.ok) { res.status(auth.status).json(auth.body); return; }
-  const partnerIds = await vendorCatalogPartnerIds(auth.session, vendorId);
-  if (!partnerIds?.includes(partnerId)) {
-    sendApiError(res, 403, "auth.forbidden", "Partner catalog access required"); return;
-  }
-  const [owned] = await db.select({ id: workTypesTable.id }).from(workTypesTable)
-    .where(and(eq(workTypesTable.id, workTypeId), eq(workTypesTable.partnerId, partnerId))).limit(1);
-  if (!owned) { sendApiError(res, 403, "auth.forbidden", "Work type is outside the partner catalog"); return; }
-  const body = req.body as VendorWorkTypeWriteItem;
-  if (body.unitPrice === undefined || body.unitPrice === "" || body.unitPrice === null ||
-    !Number.isFinite(Number(body.unitPrice)) || Number(body.unitPrice) < 0 || Number(body.unitPrice) > 9999999999.99) {
-    sendApiError(res, 400, "validation.invalid_price", "A non-negative price is required"); return;
-  }
-  const reason = normalizeNotes(body.priceChangeReason);
-  const [updated] = await db.update(vendorWorkTypesTable).set({
-    unitPrice: normalizeUnitPrice(body.unitPrice), unit: normalizeUnit(body.unit),
-    currency: normalizeCurrency(body.currency), notes: normalizeNotes(body.notes),
-    ...(reason ? { lastPriceChangeReason: reason } : {}),
-  }).where(and(eq(vendorWorkTypesTable.vendorId, vendorId), eq(vendorWorkTypesTable.workTypeId, workTypeId)))
-    .returning({ workTypeId: vendorWorkTypesTable.workTypeId });
-  if (!updated) { sendApiError(res, 404, "work_type.not_selected", "Service is not selected"); return; }
-  res.json({ vendorId, partnerId, workTypeId, updated: true });
-});
 
 // Add-only endpoint used by the partner/admin "catalog conflict"
 // recovery dialog in site-location-detail. Unlike the full PUT above,
@@ -555,7 +753,12 @@ router.post(
 
     const partnerIds = await vendorCatalogPartnerIds(session, vendorId);
     if (wt.partnerId === null || !partnerIds?.includes(wt.partnerId)) {
-      sendApiError(res, 403, "auth.forbidden", "Work type is outside the authorized partner catalog");
+      sendApiError(
+        res,
+        403,
+        "auth.forbidden",
+        "Work type is outside the authorized partner catalog",
+      );
       return;
     }
 
@@ -630,7 +833,12 @@ router.get(
     const vendorId = parseInt(String(req.params.vendorId), 10);
     const workTypeId = parseInt(String(req.params.workTypeId), 10);
     if (isNaN(vendorId) || isNaN(workTypeId)) {
-      sendApiError(res, 400, "validation.invalid_id", "Invalid vendor or work type id");
+      sendApiError(
+        res,
+        400,
+        "validation.invalid_id",
+        "Invalid vendor or work type id",
+      );
       return;
     }
     const auth = await requireVendorOrAdmin(req, vendorId);
@@ -704,84 +912,78 @@ router.get(
 // each row without firing N+1 requests. Partner sessions are
 // allowed read access but the row set is scoped to that partner's
 // own sites so cross-tenant AFE values are never disclosed.
-router.get(
-  "/vendors/:vendorId/site-afes",
-  async (req, res): Promise<void> => {
-    const vendorId = parseInt(String(req.params.vendorId), 10);
-    if (isNaN(vendorId)) {
-      sendApiError(res, 400, "vendor.invalid_id", "Invalid vendor id");
-      return;
-    }
-    const session = getSessionFromRequest(req);
-    if (!session?.userId) {
-      sendApiError(res, 401, "auth.required", "Authentication required");
-      return;
-    }
-    let partnerScopeId: number | null = null;
-    if (session.role === "admin") {
-      // unrestricted
-    } else if (session.role === "vendor" && session.vendorId === vendorId) {
-      // unrestricted within this vendor
-    } else if (session.role === "partner" && session.partnerId != null) {
-      partnerScopeId = session.partnerId;
-    } else {
-      sendApiError(res, 403, "auth.vendor_required", "Vendor access required");
-      return;
-    }
-    const [vendor] = await db
-      .select({ id: vendorsTable.id })
-      .from(vendorsTable)
-      .where(eq(vendorsTable.id, vendorId))
-      .limit(1);
-    if (!vendor) {
-      sendApiError(res, 404, "vendor.not_found", "Vendor not found");
-      return;
-    }
+router.get("/vendors/:vendorId/site-afes", async (req, res): Promise<void> => {
+  const vendorId = parseInt(String(req.params.vendorId), 10);
+  if (isNaN(vendorId)) {
+    sendApiError(res, 400, "vendor.invalid_id", "Invalid vendor id");
+    return;
+  }
+  const session = getSessionFromRequest(req);
+  if (!session?.userId) {
+    sendApiError(res, 401, "auth.required", "Authentication required");
+    return;
+  }
+  let partnerScopeId: number | null = null;
+  if (session.role === "admin") {
+    // unrestricted
+  } else if (session.role === "vendor" && session.vendorId === vendorId) {
+    // unrestricted within this vendor
+  } else if (session.role === "partner" && session.partnerId != null) {
+    partnerScopeId = session.partnerId;
+  } else {
+    sendApiError(res, 403, "auth.vendor_required", "Vendor access required");
+    return;
+  }
+  const [vendor] = await db
+    .select({ id: vendorsTable.id })
+    .from(vendorsTable)
+    .where(eq(vendorsTable.id, vendorId))
+    .limit(1);
+  if (!vendor) {
+    sendApiError(res, 404, "vendor.not_found", "Vendor not found");
+    return;
+  }
 
-    const whereClause =
-      partnerScopeId != null
-        ? and(
-            eq(siteWorkAssignmentsTable.vendorId, vendorId),
-            eq(siteLocationsTable.partnerId, partnerScopeId),
-          )
-        : eq(siteWorkAssignmentsTable.vendorId, vendorId);
+  const whereClause =
+    partnerScopeId != null
+      ? and(
+          eq(siteWorkAssignmentsTable.vendorId, vendorId),
+          eq(siteLocationsTable.partnerId, partnerScopeId),
+        )
+      : eq(siteWorkAssignmentsTable.vendorId, vendorId);
 
-    const rows = await db
-      .select({
-        workTypeId: siteWorkAssignmentsTable.workTypeId,
-        assignmentId: siteWorkAssignmentsTable.id,
-        siteLocationId: siteLocationsTable.id,
-        siteCode: siteLocationsTable.siteCode,
-        siteName: siteLocationsTable.name,
-        partnerName: partnersTable.name,
-        afe: siteWorkAssignmentsTable.afe,
-      })
-      .from(siteWorkAssignmentsTable)
-      .innerJoin(
-        siteLocationsTable,
-        eq(siteWorkAssignmentsTable.siteLocationId, siteLocationsTable.id),
-      )
-      .leftJoin(
-        partnersTable,
-        eq(siteLocationsTable.partnerId, partnersTable.id),
-      )
-      .where(whereClause)
-      .orderBy(asc(siteLocationsTable.name));
+  const rows = await db
+    .select({
+      workTypeId: siteWorkAssignmentsTable.workTypeId,
+      assignmentId: siteWorkAssignmentsTable.id,
+      siteLocationId: siteLocationsTable.id,
+      siteCode: siteLocationsTable.siteCode,
+      siteName: siteLocationsTable.name,
+      partnerName: partnersTable.name,
+      afe: siteWorkAssignmentsTable.afe,
+    })
+    .from(siteWorkAssignmentsTable)
+    .innerJoin(
+      siteLocationsTable,
+      eq(siteWorkAssignmentsTable.siteLocationId, siteLocationsTable.id),
+    )
+    .leftJoin(partnersTable, eq(siteLocationsTable.partnerId, partnersTable.id))
+    .where(whereClause)
+    .orderBy(asc(siteLocationsTable.name));
 
-    res.json({
-      vendorId,
-      items: rows.map((r) => ({
-        workTypeId: r.workTypeId,
-        assignmentId: r.assignmentId,
-        siteLocationId: r.siteLocationId,
-        siteCode: r.siteCode,
-        siteName: r.siteName,
-        partnerName: r.partnerName ?? null,
-        afe: r.afe ?? null,
-      })),
-    });
-  },
-);
+  res.json({
+    vendorId,
+    items: rows.map((r) => ({
+      workTypeId: r.workTypeId,
+      assignmentId: r.assignmentId,
+      siteLocationId: r.siteLocationId,
+      siteCode: r.siteCode,
+      siteName: r.siteName,
+      partnerName: r.partnerName ?? null,
+      afe: r.afe ?? null,
+    })),
+  });
+});
 
 // Returns the set of partners this vendor is currently assigned to
 // (via siteWorkAssignments → siteLocations → partners), plus a flat
@@ -812,19 +1014,22 @@ router.get(
       return;
     }
 
-    const accessiblePartnerIds = await vendorCatalogPartnerIds(auth.session, vendorId) ?? [];
-    const rows = accessiblePartnerIds.length ? await db
-      .select({
-        workTypeId: workTypesTable.id,
-        partnerId: partnersTable.id,
-        partnerName: partnersTable.name,
-      })
-      .from(workTypesTable)
-      .innerJoin(
-        partnersTable,
-        eq(workTypesTable.partnerId, partnersTable.id),
-      )
-      .where(inArray(workTypesTable.partnerId, accessiblePartnerIds)) : [];
+    const accessiblePartnerIds =
+      (await vendorCatalogPartnerIds(auth.session, vendorId)) ?? [];
+    const rows = accessiblePartnerIds.length
+      ? await db
+          .select({
+            workTypeId: workTypesTable.id,
+            partnerId: partnersTable.id,
+            partnerName: partnersTable.name,
+          })
+          .from(workTypesTable)
+          .innerJoin(
+            partnersTable,
+            eq(workTypesTable.partnerId, partnersTable.id),
+          )
+          .where(inArray(workTypesTable.partnerId, accessiblePartnerIds))
+      : [];
 
     // De-dupe partners by id (a partner with N sites/work types appears
     // many times in the join) and the (workTypeId, partnerId) pairs

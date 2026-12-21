@@ -33,6 +33,14 @@ function Harness({ viewKey = "site:1" }: { viewKey?: string }) {
     <MapControls zoomIn={() => {}} zoomOut={() => {}} location={location} />
   );
 }
+it("keeps both zoom actions together in the shared neutral control",()=>{
+ const zoomIn=vi.fn(),zoomOut=vi.fn();
+ render(<MapControls zoomIn={zoomIn} zoomOut={zoomOut} location={{busy:false,error:"",location:null,locate:vi.fn()}} />);
+ const plus=screen.getByRole("button",{name:"Zoom in"}),minus=screen.getByRole("button",{name:"Zoom out"});
+ expect(plus.parentElement).toBe(minus.parentElement);
+ fireEvent.click(plus);fireEvent.click(minus);
+ expect(zoomIn).toHaveBeenCalledOnce();expect(zoomOut).toHaveBeenCalledOnce();
+});
 afterEach(() => {
   cleanup();
   capture.mockReset();

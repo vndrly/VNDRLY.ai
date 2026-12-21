@@ -1,0 +1,99 @@
+.catalog-handshake .vendor-mini-card-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 6px 10px;
+  border: 1px solid var(--brand-primary);
+  border-radius: 8px;
+  background: #2b2b2f;
+  color: #ececec;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.catalog-handshake .vendor-mini-card-button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.catalog-service-row {
+  border-bottom: 1px solid #ffffff20;
+  padding: 8px 0;
+  font-size: 12px;
+}
+.catalog-service-row summary {
+  cursor: pointer;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+.catalog-service-row summary label {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+}
+.catalog-service-row summary > span {
+  color: #a1a1aa;
+  font-size: 11px;
+}
+.catalog-service-row p {
+  margin-top: 6px;
+}
+.catalog-service-row input[type="checkbox"] {
+  accent-color: var(--brand-primary);
+}
+.catalog-rate-fields {
+  display: grid;
+  grid-template-columns: minmax(80px, 1fr) minmax(90px, 1fr) 70px;
+  gap: 8px;
+  margin-top: 8px;
+}
+.catalog-rate-fields label {
+  display: grid;
+  gap: 4px;
+}
+.catalog-handshake select {
+  min-width: 0;
+  width: 100%;
+  border: 1px solid var(--brand-primary);
+  border-radius: 20px;
+  background: #303034;
+  color: #eee;
+  padding: 6px 10px;
+}
+.catalog-handshake input:not([type="checkbox"]),
+.catalog-handshake textarea {
+  border: 1px solid var(--brand-primary);
+  border-radius: 20px;
+  background: #303034;
+  color: #eee;
+  box-shadow: none;
+}
+.catalog-handshake input:focus-visible,
+.catalog-handshake textarea:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+.catalog-handshake .offer-summary {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 0;
+  border-bottom: 1px solid #ffffff20;
+}
+@media (max-width: 420px) {
+  .catalog-service-row summary {
+    flex-wrap: wrap;
+    gap: 2px;
+  }
+  .catalog-rate-fields {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .catalog-rate-fields label:last-child {
+    grid-column: 1/-1;
+    max-width: 110px;
+  }
+}
