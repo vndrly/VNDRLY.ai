@@ -11,6 +11,7 @@ class FakeEventSource {
   onopen: ((ev: Event) => void) | null = null;
   onerror: ((ev: Event) => void) | null = null;
   listeners = new Map<string, Array<(ev: MessageEvent) => void>>();
+  closed = false;
 
   constructor(url: string, init?: { withCredentials?: boolean }) {
     this.url = url;
@@ -24,7 +25,9 @@ class FakeEventSource {
     this.listeners.set(type, list);
   }
 
-  close() {}
+  close() {
+    this.closed = true;
+  }
 
   emit(type: string, data: unknown) {
     const event = { data: JSON.stringify(data) } as MessageEvent;
@@ -44,11 +47,55 @@ function wrapper() {
 describe("useGateLiveMonitor", () => {
   beforeEach(() => {
     FakeEventSource.instances = [];
+    Object.defineProperty(document, "visibilityState", {
+      configurable: true,
+      value: "visible",
+    });
     vi.useFakeTimers();
   });
 
   afterEach(() => {
+    Object.defineProperty(document, "visibilityState", {
+      configurable: true,
+      value: "visible",
+    });
     vi.useRealTimers();
+  });
+
+  it("releases the visits stream while hidden and reconnects when visible", () => {
+    renderHook(
+      () =>
+        useGateLiveMonitor({
+          enabled: true,
+          siteLocationId: 309,
+          visits: [],
+          queryKey: ["gatekeeper-visits"],
+        }),
+      { wrapper: wrapper() },
+    );
+
+    expect(FakeEventSource.instances).toHaveLength(1);
+
+    act(() => {
+      Object.defineProperty(document, "visibilityState", {
+        configurable: true,
+        value: "hidden",
+      });
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+
+    expect(FakeEventSource.instances[0].closed).toBe(true);
+
+    act(() => {
+      Object.defineProperty(document, "visibilityState", {
+        configurable: true,
+        value: "visible",
+      });
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+
+    expect(FakeEventSource.instances).toHaveLength(2);
+    expect(FakeEventSource.instances[1].closed).toBe(false);
   });
 
   it("opens the visits SSE channel and flashes a remote check-in", () => {

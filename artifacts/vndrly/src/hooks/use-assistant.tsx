@@ -5,6 +5,7 @@ import {
   readAskVCurrentLocationForMessage,
 } from "@/lib/assistant-location-context";
 import { createWorkHubOperationId } from "@/lib/work-hub-client";
+import { useDocumentVisible } from "@/hooks/use-document-visible";
 
 export type SignupAssistantLang = "en" | "es";
 
@@ -168,6 +169,7 @@ export interface AssistantOptions {
  * lifecycle so the panel component can stay focused on rendering.
  */
 export function useAssistant(opts: AssistantOptions = {}) {
+  const documentVisible = useDocumentVisible();
   const tokenMode = opts.tokenMode ?? null;
   const signupMode = opts.signupMode ?? null;
   const onAssistantReplyRef = useRef(opts.onAssistantReply);
@@ -480,16 +482,10 @@ export function useAssistant(opts: AssistantOptions = {}) {
   // conversation instead of copying message text through the event stream,
   // and never replace a local in-flight turn.
   useEffect(() => {
-    if (stateless || streaming || typeof EventSource === "undefined") return;
+    if (stateless || streaming || !documentVisible || typeof EventSource === "undefined") return;
     const source = new EventSource(`${BASE}/api/work-hub/events`, { withCredentials: true });
     let closed = false;
-    const refresh = async (event: Event) => {
-      let remoteConversationId: number | null = null;
-      try {
-        const data = JSON.parse((event as MessageEvent<string>).data) as { conversationId?: unknown; payload?: { conversationId?: unknown } };
-        const value = data.conversationId ?? data.payload?.conversationId;
-        remoteConversationId = Number.isSafeInteger(Number(value)) && Number(value) > 0 ? Number(value) : null;
-      } catch { return; }
+    const loadConversation = async (remoteConversationId: number) => {
       if (!remoteConversationId || (conversationId !== null && conversationId !== remoteConversationId)) return;
       const myVersion = ++restoreVersionRef.current;
       try {
@@ -510,18 +506,28 @@ export function useAssistant(opts: AssistantOptions = {}) {
         // The existing conversation remains usable if another device drops.
       }
     };
+    const refresh = (event: Event) => {
+      let remoteConversationId: number | null = null;
+      try {
+        const data = JSON.parse((event as MessageEvent<string>).data) as { conversationId?: unknown; payload?: { conversationId?: unknown } };
+        const value = data.conversationId ?? data.payload?.conversationId;
+        remoteConversationId = Number.isSafeInteger(Number(value)) && Number(value) > 0 ? Number(value) : null;
+      } catch { return; }
+      if (remoteConversationId) void loadConversation(remoteConversationId);
+    };
     const eventNames = [
       "work_hub.askv.conversation_changed",
       "work_hub.askv.confirmation_changed",
       "work_hub.askv.action_changed",
     ];
     for (const eventName of eventNames) source.addEventListener(eventName, refresh);
+    if (conversationId !== null) void loadConversation(conversationId);
     return () => {
       closed = true;
       for (const eventName of eventNames) source.removeEventListener(eventName, refresh);
       source.close();
     };
-  }, [conversationId, stateless, streaming]);
+  }, [conversationId, documentVisible, stateless, streaming]);
 
   // ── Pre-auth → post-auth hand-off ────────────────────────────
   // Whenever the panel runs in signupMode, mirror the visible chat

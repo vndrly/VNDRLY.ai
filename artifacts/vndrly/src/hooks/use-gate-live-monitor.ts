@@ -7,6 +7,7 @@ import {
   type GateLiveSseEvent,
   type KnownGateVisit,
 } from "@/lib/gate-live-events";
+import { useDocumentVisible } from "@/hooks/use-document-visible";
 
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
 const FLASH_HOLD_MS = 12_000;
@@ -22,6 +23,7 @@ export function useGateLiveMonitor(opts: {
   dismissFlash: () => void;
 } {
   const queryClient = useQueryClient();
+  const documentVisible = useDocumentVisible();
   const [flash, setFlash] = useState<GateLiveFlash | null>(null);
   const [liveStatus, setLiveStatus] = useState<LiveConnectionStatus>("connecting");
   const visitsRef = useRef(opts.visits);
@@ -42,11 +44,12 @@ export function useGateLiveMonitor(opts: {
   };
 
   useEffect(() => {
-    if (!opts.enabled || typeof EventSource === "undefined") {
+    if (!opts.enabled || !documentVisible || typeof EventSource === "undefined") {
       setLiveStatus("reconnecting");
       return;
     }
     setLiveStatus("connecting");
+    void queryClient.invalidateQueries({ queryKey: [...queryKeyRef.current] });
     const source = new EventSource(`${BASE}/api/visits/events`, { withCredentials: true });
 
     const holdFlash = (next: GateLiveFlash) => {
@@ -100,7 +103,7 @@ export function useGateLiveMonitor(opts: {
         flashTimer.current = null;
       }
     };
-  }, [opts.enabled, queryClient]);
+  }, [documentVisible, opts.enabled, queryClient]);
 
   return { flash, liveStatus, dismissFlash };
 }

@@ -13,6 +13,7 @@ import {
 import { useRateLimitGate } from "@/hooks/use-rate-limit-gate";
 import { useBrowserNotifications } from "@/hooks/use-browser-notifications";
 import { useNotificationsModal } from "@/components/notifications-modal-context";
+import { useDocumentVisible } from "@/hooks/use-document-visible";
 
 export default function NotificationsBell() {
   const { t } = useTranslation();
@@ -21,6 +22,7 @@ export default function NotificationsBell() {
   const [, navigate] = useLocation();
   const notificationsModal = useNotificationsModal();
   const browserNotif = useBrowserNotifications();
+  const documentVisible = useDocumentVisible();
   const showRef = useRef(browserNotif.show);
   const navigateRef = useRef(navigate);
 
@@ -37,7 +39,7 @@ export default function NotificationsBell() {
   const { data: countData, error: countError } = useQuery({
     queryKey: ["notifications", "count", user?.userId],
     queryFn: () => notificationsApi.unreadCount(),
-    enabled: enabled && !rateLimitedState,
+    enabled: enabled && documentVisible && !rateLimitedState,
     refetchInterval: 30000,
     retry: (failureCount: number, err: unknown) => {
       const status = (err as { status?: number } | null)?.status;
@@ -52,7 +54,7 @@ export default function NotificationsBell() {
   }, [countGate.rateLimited]);
 
   useEffect(() => {
-    if (!enabled) return;
+    if (!enabled || !documentVisible) return;
     if (typeof window === "undefined" || typeof window.EventSource === "undefined") {
       return;
     }
@@ -127,7 +129,7 @@ export default function NotificationsBell() {
     return () => {
       if (es) es.close();
     };
-  }, [enabled, qc, user?.userId]);
+  }, [documentVisible, enabled, qc, user?.userId]);
 
   if (!user) return null;
   const count = countData?.count ?? 0;
