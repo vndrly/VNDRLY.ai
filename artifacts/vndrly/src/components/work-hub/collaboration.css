@@ -1972,7 +1972,8 @@ body .meeting-pm-flyout .meeting-roster { gap:8px; }
 .portal-layout[data-work-hub=true] .hub-chat-page .hub-comms-menu:is([data-active-panel="Calls & Voicemail"]) [aria-label="Calls & Voicemail"] > svg,
 .portal-layout[data-work-hub=true] .hub-chat-page .hub-comms-menu:is([data-active-panel="Meetings"]) [aria-label="Meetings"] > svg,
 .portal-layout[data-work-hub=true] .hub-chat-page .hub-comms-menu:is([data-active-panel="Notifications"]) [aria-label="Notifications"] > svg,
-.portal-layout[data-work-hub=true] .hub-chat-page .hub-comms-menu:is([data-active-panel="Email"]) [aria-label="Email"] > svg { color:var(--brand-primary) !important; }
+.portal-layout[data-work-hub=true] .hub-chat-page .hub-comms-menu:is([data-active-panel="Email"]) [aria-label="Email"] > svg,
+.portal-layout[data-work-hub=true] .hub-chat-page .hub-comms-menu[data-active-panel="File Library"] [aria-label="File Library"] > svg { color:var(--brand-primary) !important; }
 .portal-layout[data-work-hub=true] .hub-chat-page .hub-conversations-panel > .hub-selected-workspace { padding-top:88px !important; }
 .portal-layout[data-work-hub=true] .hub-chat-page .hub-conversation-chooser-card,
 .portal-layout[data-work-hub=true] .hub-chat-page .hub-create-panel { top:88px; }

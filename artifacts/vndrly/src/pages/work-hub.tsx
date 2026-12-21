@@ -1967,7 +1967,7 @@ function WorkHubContent() {
   const pages: Record<ModuleKey, ReactNode> = {
     channels: <Redirect to="/field-employees#manage-groups" replace />,
     calendar: <Redirect to={`/work-hub${window.location.search}`} replace />,
-    files: <FilesAndNotes />,
+    files: <Redirect to="/work-hub?view=files" replace />,
     meetings: <Redirect to={`/work-hub/chat?view=meetings&${new URLSearchParams(window.location.search)}`} replace />,
     search: new URLSearchParams(window.location.search).has("item")
       ? <WorkHubExactItem subjectType={new URLSearchParams(window.location.search).get("type") ?? ""} itemId={new URLSearchParams(window.location.search).get("item") ?? ""} />

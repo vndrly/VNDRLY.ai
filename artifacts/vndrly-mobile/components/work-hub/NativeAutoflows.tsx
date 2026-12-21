@@ -57,7 +57,7 @@ export default function NativeAutoflows() {
   const muted = { color: "#b3b3b3", fontFamily: "Inter_400Regular", fontSize: 12, lineHeight: 18 } as const;
   return <View accessibilityLabel="Autoflows" style={{ paddingTop: 10, paddingHorizontal: 6, paddingBottom: 12, gap: 12 }}>
     <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 8 }}>
-      <View style={{ flex: 1, minWidth: 0, paddingTop: 4.5 }}><View style={{ height:24, minHeight:24, flexDirection: "row", alignItems: "center", gap: 8 }}><WorkHubIcon name="list-todo" color={primary} /><Text accessibilityRole="header" style={{ color: "#ececec", fontFamily: "Inter_700Bold", fontSize: 17, lineHeight: 22 }}>Workspace</Text></View>
+      <View style={{ flex: 1, minWidth: 0, paddingTop: 4.5 }}><View style={{ height:24, minHeight:24, flexDirection: "row", alignItems: "center", gap: 8 }}><WorkHubIcon name="list-todo" color={primary} /><Text accessibilityRole="header" style={{ color: "#ececec", fontFamily: "Inter_700Bold", fontSize: 16, lineHeight: 20 }}>Workspace</Text></View>
         <Text style={[muted, { marginTop: 0, paddingLeft: 28 }]}>Autoflows · Work that needs your attention. Open a workflow to continue with V.</Text>
       </View>
       <SphereBackButton size={33} accessibilityLabel="Refresh workflows" disabled={!next || next.pending} onPress={next?.refresh} overlay={<WorkHubIcon name="refresh-cw" color="#fff" />} />
