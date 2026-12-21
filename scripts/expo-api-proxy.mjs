@@ -1,7 +1,7 @@
 import http from "node:http";
 
 const port = Number(process.env.EXPO_LOCAL_API_PROXY_PORT ?? 8099);
-const target = new URL(process.env.EXPO_LOCAL_API_PROXY_TARGET ?? "https://vndrly.ai");
+const target = new URL(process.env.EXPO_LOCAL_API_PROXY_TARGET ?? "http://127.0.0.1:8080");
 
 const HOP_BY_HOP_HEADERS = new Set([
   "connection",
@@ -18,7 +18,7 @@ function setCors(res, origin) {
   res.setHeader("access-control-allow-credentials", "true");
   res.setHeader(
     "access-control-allow-headers",
-    "authorization,content-type,accept,x-requested-with,x-vndrly-client,x-work-hub-source,x-work-hub-device-id",
+    "authorization,content-type,accept,x-requested-with,x-vndrly-client,x-work-hub-source,x-work-hub-device-id,x-vndrly-actor-user,x-vndrly-vendor,x-vndrly-membership",
   );
   res.setHeader("access-control-allow-methods", "GET,POST,PUT,PATCH,DELETE,OPTIONS");
   res.setHeader("vary", "origin");

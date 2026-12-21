@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>VNDRLY Safety — H15 Lesson 3</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Space+Mono:wght@400;700&family=Poppins:ital,wght@0,800;1,800&display=swap');
+
+  :root{
+    --bg:#1c1c1e;
+    --panel:#242426;
+    --panel2:#303034;
+    --accent:#e6ac00;
+    --accent-soft:#ffd98a;
+    --accent2:#10b981;
+    --danger:#f87171;
+    --warn:#fbbf24;
+    --text:#ececec;
+    --text2:#b3b3b3;
+    --font:'Plus Jakarta Sans',sans-serif;
+    --mono:'Space Mono',monospace;
+    --font-brand:'Poppins',sans-serif;
+  }
+  .brand-font{font-family:var(--font-brand);font-style:italic;font-weight:800;letter-spacing:.01em;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  html,body{width:1920px;height:1080px;overflow:hidden;background:var(--bg);color:var(--text);font-family:var(--font);}
+  .stage{position:relative;width:1920px;height:1080px;}
+  .halftone{position:absolute;inset:0;z-index:0;pointer-events:none;}
+  .halftone::before,.halftone::after{content:"";position:absolute;inset:0;}
+  .halftone::before{
+    background-image:radial-gradient(rgba(255,255,255,.05) 1.6px, transparent 1.6px);
+    background-size:16px 16px;
+    opacity:.6;
+  }
+  .halftone::after{
+    background-image:radial-gradient(rgba(230,172,0,.07) 2.4px, transparent 2.4px);
+    background-size:42px 42px;
+    background-position:12px 12px;
+    opacity:.8;
+  }
+  .vignette{position:absolute;inset:0;z-index:1;pointer-events:none;background:radial-gradient(ellipse at 50% 40%, transparent 45%, rgba(0,0,0,.55) 100%);}
+
+  /* chrome */
+  .chrome-top{position:absolute;top:48px;left:64px;right:64px;display:flex;justify-content:space-between;align-items:center;z-index:50;opacity:.85;}
+  .brand-logo{height:40px;width:auto;display:block;}
+  .lesson-tag{font-family:var(--mono);font-size:20px;letter-spacing:.08em;color:var(--text2);}
+  .progress-track{position:absolute;bottom:0;left:0;right:0;height:8px;background:rgba(255,255,255,.08);z-index:50;}
+  .progress-fill{height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));width:0%;}
+
+  .caption-bar{position:absolute;left:0;right:0;bottom:64px;display:flex;justify-content:center;z-index:60;padding:0 220px;}
+  .caption-box{background:rgba(10,10,11,.8);border:1px solid rgba(236,236,236,.14);border-radius:16px;padding:24px 40px;max-width:1480px;text-align:center;}
+  .caption-box p{font-size:34px;line-height:1.35;font-weight:600;color:var(--text);}
+
+  /* scenes */
+  .scene{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;opacity:0;transition:opacity .5s ease;pointer-events:none;}
+  .scene.active{opacity:1;pointer-events:auto;}
+  .headline{font-size:64px;font-weight:800;text-align:center;letter-spacing:-.01em;max-width:1400px;}
+  .accent{color:var(--accent);}
+  .accent2{color:var(--accent2);}
+  .danger{color:var(--danger);}
+
+  svg{display:block;}
+  .icon-card{background:var(--panel);border:1px solid rgba(236,236,236,.1);border-radius:24px;padding:40px;display:flex;flex-direction:column;align-items:center;gap:20px;}
+  .icon-card .label{font-size:26px;font-weight:700;text-align:center;}
+  .icon-card .sub{font-size:18px;color:var(--text2);text-align:center;max-width:320px;}
+  .badge-x{position:absolute;top:-14px;right:-14px;width:44px;height:44px;border-radius:50%;background:var(--danger);display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:800;color:#1a0505;}
+  .badge-check{position:absolute;top:-14px;right:-14px;width:44px;height:44px;border-radius:50%;background:var(--accent2);display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:800;color:#06281c;}
+
+  .fade-up{animation:fadeUp .6s ease both;}
+  .fade-in{animation:fadeIn .6s ease both;}
+  .pop{animation:pop .5s cubic-bezier(.2,1.6,.4,1) both;}
+  @keyframes fadeUp{from{opacity:0;transform:translateY(40px);}to{opacity:1;transform:translateY(0);}}
+  @keyframes fadeIn{from{opacity:0;}to{opacity:1;}}
+  @keyframes pop{from{opacity:0;transform:scale(.6);}to{opacity:1;transform:scale(1);}}
+  @keyframes pulseRing{0%{transform:scale(1);opacity:.9;}70%{transform:scale(1.35);opacity:0;}100%{opacity:0;}}
+  @keyframes breatheOut{0%,100%{transform:scale(1);}50%{transform:scale(1.08);}}
+  @keyframes breatheIn{0%,100%{transform:scale(1);}50%{transform:scale(.92);}}
+  @keyframes shake{0%,100%{transform:translateX(0);}20%{transform:translateX(-6px);}40%{transform:translateX(6px);}60%{transform:translateX(-4px);}80%{transform:translateX(4px);}}
+
+  /* ============ S1 ============ */
+  #s1 .mask-wrap{position:relative;display:flex;flex-direction:column;align-items:center;gap:56px;}
+  #s1 .ring{position:absolute;inset:-40px;border:4px solid var(--accent);border-radius:50%;animation:pulseRing 2.4s ease-out infinite;}
+  #s1 .ring.r2{animation-delay:.8s;}
+  #s1 .ring.cracked{border-color:var(--danger);animation:none;opacity:0;}
+  #s1.crack .ring{opacity:0;}
+  #s1.crack .ring.cracked{opacity:1;}
+  #s1.crack .mask-icon path.seal{stroke:var(--danger);}
+
+  /* ============ S2 ============ */
+  .split{display:flex;gap:80px;align-items:stretch;}
+  .split .col{width:620px;}
+  .col-left{animation:fadeUp .7s ease both;}
+  .col-right{animation:fadeUp .7s ease .25s both;}
+  .vs-divider{width:2px;background:rgba(236,236,236,.16);margin:0 20px;}
+
+  /* ============ S3 ============ */
+  .cards-row{display:flex;gap:56px;}
+  .cards-row .icon-card{width:380px;position:relative;}
+  .cards-row .icon-card:nth-child(1){animation:pop .5s ease .1s both;}
+  .cards-row .icon-card:nth-child(2){animation:pop .5s ease .5s both;}
+  .cards-row .icon-card:nth-child(3){animation:pop .5s ease .9s both;}
+  .s3-footer{display:none;}
+
+  /* ============ S4 (steps) ============ */
+  .steps-wrap{display:flex;gap:40px;}
+  .step-card{width:360px;position:relative;}
+  .step-num{position:absolute;top:-22px;left:-22px;width:56px;height:56px;border-radius:50%;background:linear-gradient(180deg,var(--accent-soft),var(--accent));color:#241a00;font-family:var(--mono);font-weight:700;font-size:28px;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 10px rgba(230,172,0,.35);}
+  .step-card:nth-child(1){animation:fadeUp .5s ease .1s both;}
+  .step-card:nth-child(2){animation:fadeUp .5s ease .9s both;}
+  .step-card:nth-child(3){animation:fadeUp .5s ease 1.7s both;}
+  .step-card:nth-child(4){animation:fadeUp .5s ease 2.5s both;}
+  .breathe-out{animation:breatheOut 1.6s ease-in-out infinite;}
+  .breathe-in{animation:breatheIn 1.6s ease-in-out infinite;}
+
+  /* ============ S5 (scenario) ============ */
+  .panels{display:flex;gap:70px;}
+  .panel{width:620px;background:var(--panel);border-radius:28px;padding:48px;position:relative;border:1px solid rgba(236,236,236,.1);}
+  .panel-1{animation:fadeUp .6s ease both;}
+  .panel-2{animation:fadeUp .6s ease .9s both;}
+  .stamp{position:absolute;bottom:28px;right:28px;border:4px solid var(--danger);color:var(--danger);font-family:var(--mono);font-weight:800;font-size:20px;padding:6px 14px;border-radius:10px;transform:rotate(-10deg);opacity:0;animation:pop .4s ease 1.6s both;white-space:nowrap;}
+  .strike{position:relative;color:var(--text2);}
+  .strike::after{content:"";position:absolute;left:0;right:0;top:50%;height:3px;background:var(--danger);transform:scaleX(0);transform-origin:left;animation:strikeGrow .5s ease 1.3s forwards;}
+  @keyframes strikeGrow{to{transform:scaleX(1);}}
+
+  /* ============ S6 (close) ============ */
+  .checklist{display:flex;flex-direction:column;gap:30px;align-items:flex-start;}
+  .checklist .item{display:flex;align-items:center;gap:22px;font-size:34px;font-weight:700;opacity:0;}
+  .checklist .item:nth-child(1){animation:fadeUp .5s ease .2s forwards;}
+  .checklist .item:nth-child(2){animation:fadeUp .5s ease 1.0s forwards;}
+  .checklist .item:nth-child(3){animation:fadeUp .5s ease 1.8s forwards;}
+  .check-dot{width:40px;height:40px;border-radius:50%;background:var(--accent2);display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+  .end-card{text-align:center;opacity:0;animation:fadeIn .7s ease 2.8s forwards;margin-top:56px;display:flex;flex-direction:column;align-items:center;gap:14px;}
+  .end-card img{height:64px;width:auto;}
+  .end-card .b{letter-spacing:.01em;color:var(--accent);font-size:28px;}
+  .end-card .t{font-size:30px;font-weight:700;margin-top:2px;}
+  .end-card .url{font-family:var(--mono);color:var(--text2);font-size:20px;letter-spacing:.06em;}
+
+  /* ============ S0 (open) ============ */
+  .open-wrap{display:flex;flex-direction:column;align-items:center;gap:36px;}
+  .open-wrap img{width:170px;height:170px;opacity:0;animation:pop .7s cubic-bezier(.2,1.6,.4,1) .15s both;filter:drop-shadow(0 8px 30px rgba(230,172,0,.3));}
+  .open-wrap .presents{font-family:var(--mono);letter-spacing:.22em;color:var(--text2);font-size:20px;opacity:0;animation:fadeIn .6s ease .7s forwards;}
+  .open-wrap .title{font-size:40px;font-weight:800;opacity:0;animation:fadeUp .6s ease .95s forwards;text-align:center;}
+</style>
+</head>
+<body>
+<div class="stage" id="stage">
+  <div class="halftone"></div>
+  <div class="vignette"></div>
+
+  <div class="chrome-top">
+    <img class="brand-logo" src="../assets/vndrly-u-wordmark.png" alt="VNDRLY/U" />
+    <div class="lesson-tag">H15 · RESPIRATORY PROTECTION · LESSON 3</div>
+  </div>
+
+  <!-- ===================== S0 — OPEN / LOGO ===================== -->
+  <section class="scene" id="s0">
+    <div class="open-wrap">
+      <img src="../assets/vndrly-icon.png" alt="VNDRLY" />
+      <div class="presents"><span class="brand-font accent" style="font-size:1.05em;">VNDRLY.AI</span> PRESENTS</div>
+      <div class="title">Safety Training</div>
+    </div>
+  </section>
+
+  <!-- ===================== S1 — HOOK ===================== -->
+  <section class="scene" id="s1">
+    <div class="mask-wrap">
+      <div style="position:relative;">
+        <div class="ring"></div>
+        <div class="ring r2"></div>
+        <div class="ring cracked" style="border-style:dashed;"></div>
+        <svg class="mask-icon" width="320" height="320" viewBox="0 0 200 200" fill="none">
+          <path d="M100 30c-42 0-70 26-70 64 0 34 20 58 46 66 6 2 10 4 10 10v2a14 14 0 0028 0v-2c0-6 4-8 10-10 26-8 46-32 46-66 0-38-28-64-70-64z"
+                class="seal" stroke="var(--accent)" stroke-width="5" fill="var(--panel)"/>
+          <circle cx="72" cy="96" r="14" fill="var(--panel2)" stroke="var(--text2)" stroke-width="3"/>
+          <circle cx="128" cy="96" r="14" fill="var(--panel2)" stroke="var(--text2)" stroke-width="3"/>
+          <circle cx="100" cy="140" r="10" fill="var(--panel2)" stroke="var(--text2)" stroke-width="3"/>
+        </svg>
+      </div>
+      <div class="headline">If it doesn't <span class="accent">seal</span>,<br/>it doesn't <span class="danger">protect</span>.</div>
+    </div>
+  </section>
+
+  <!-- ===================== S2 — FIT TEST vs SEAL CHECK ===================== -->
+  <section class="scene" id="s2">
+    <div class="split">
+      <div class="col col-left icon-card">
+        <svg width="140" height="140" viewBox="0 0 48 48" fill="none"><rect x="10" y="6" width="28" height="36" rx="3" fill="var(--panel2)" stroke="var(--accent)" stroke-width="2.5"/><path d="M17 16h14M17 23h14M17 30h8" stroke="var(--accent)" stroke-width="2.5" stroke-linecap="round"/><path d="M19 4h10v5H19z" fill="var(--accent)"/></svg>
+        <div class="label accent">FIT TEST</div>
+        <div class="sub">Done once per model, by a program administrator. Confirms this make / model / size seals to your face.</div>
+      </div>
+      <div class="vs-divider"></div>
+      <div class="col col-right icon-card">
+        <svg width="140" height="140" viewBox="0 0 48 48" fill="none"><path d="M24 7c-10 0-17 6-17 15 0 8 5 14 11 16 1.5.5 2.5 1 2.5 2.5v.5a3.5 3.5 0 007 0v-.5c0-1.5 1-2 2.5-2.5 6-2 11-8 11-16 0-9-7-15-17-15z" stroke="var(--accent2)" stroke-width="2.5" fill="var(--panel2)"/><circle cx="18" cy="23" r="3" fill="var(--accent2)"/><circle cx="30" cy="23" r="3" fill="var(--accent2)"/></svg>
+        <div class="label accent2">SEAL CHECK</div>
+        <div class="sub">Done by you, every single time you put it on — before you ever step into the hazard area.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== S3 — WHAT BREAKS THE SEAL ===================== -->
+  <section class="scene" id="s3">
+    <div class="cards-row">
+      <div class="icon-card"><div class="badge-x">✕</div>
+        <svg width="110" height="110" viewBox="0 0 48 48" fill="none"><circle cx="24" cy="20" r="12" fill="var(--panel2)" stroke="var(--danger)" stroke-width="2.5"/><path d="M12 22c0-8 4-14 12-14s12 6 12 14c-3-3-7-5-12-5s-9 2-12 5z" fill="var(--danger)"/></svg>
+        <div class="label">Facial hair</div><div class="sub">on the sealing surface</div></div>
+      <div class="icon-card"><div class="badge-x">✕</div>
+        <svg width="110" height="110" viewBox="0 0 48 48" fill="none"><path d="M8 14l14 8-6 4 14 8" stroke="var(--danger)" stroke-width="3.5" stroke-linecap="round" fill="none"/><path d="M8 34l32-20" stroke="var(--text2)" stroke-width="2" stroke-dasharray="3 4"/></svg>
+        <div class="label">Damaged straps</div><div class="sub">stretched or broken</div></div>
+      <div class="icon-card"><div class="badge-x">✕</div>
+        <svg width="110" height="110" viewBox="0 0 48 48" fill="none"><rect x="6" y="18" width="16" height="16" rx="2" fill="var(--panel2)" stroke="var(--danger)" stroke-width="2.5"/><rect x="26" y="18" width="16" height="16" rx="2" fill="var(--panel2)" stroke="var(--accent)" stroke-width="2.5"/></svg>
+        <div class="label">Mixed parts</div><div class="sub">different model / brand</div></div>
+    </div>
+    <div class="s3-footer">A fit test on one model <span class="danger" style="font-weight:800;">never transfers</span> to another.</div>
+  </section>
+
+  <!-- ===================== S4 — SEAL CHECK STEPS ===================== -->
+  <section class="scene" id="s4">
+    <div class="steps-wrap">
+      <div class="step-card icon-card"><div class="step-num">1</div>
+        <svg width="100" height="100" viewBox="0 0 48 48" fill="none"><circle cx="24" cy="24" r="16" fill="var(--panel2)" stroke="var(--text2)" stroke-width="2.5"/><path d="M14 24c3-4 7-6 10-6s7 2 10 6" stroke="var(--accent)" stroke-width="2.5" fill="none"/></svg>
+        <div class="label">Don &amp; adjust</div><div class="sub">per manufacturer instructions</div></div>
+      <div class="step-card icon-card"><div class="step-num">2</div>
+        <svg class="breathe-out" width="100" height="100" viewBox="0 0 48 48" fill="none"><circle cx="24" cy="24" r="16" fill="var(--panel2)" stroke="var(--accent2)" stroke-width="2.5"/><path d="M24 14v8M20 22h8" stroke="var(--accent2)" stroke-width="2.5"/></svg>
+        <div class="label accent2">Positive check</div><div class="sub">cover exhale valve, exhale gently — no leak</div></div>
+      <div class="step-card icon-card"><div class="step-num">3</div>
+        <svg class="breathe-in" width="100" height="100" viewBox="0 0 48 48" fill="none"><circle cx="24" cy="24" r="16" fill="var(--panel2)" stroke="var(--accent)" stroke-width="2.5"/><path d="M18 24h12M24 18v12" stroke="var(--accent)" stroke-width="2.5" transform="rotate(45 24 24)"/></svg>
+        <div class="label accent">Negative check</div><div class="sub">cover cartridges, inhale — facepiece pulls in</div></div>
+      <div class="step-card icon-card"><div class="step-num">4</div>
+        <svg width="100" height="100" viewBox="0 0 48 48" fill="none"><path d="M24 6l18 18-18 18L6 24z" fill="var(--panel2)" stroke="var(--warn)" stroke-width="2.5"/><text x="24" y="29" text-anchor="middle" font-size="14" fill="var(--warn)" font-weight="700">?</text></svg>
+        <div class="label" style="color:var(--warn);">Pass?</div><div class="sub"><span class="accent2" style="font-weight:700;">Yes → enter</span><br/><span class="danger" style="font-weight:700;">No → STOP</span></div></div>
+    </div>
+  </section>
+
+  <!-- ===================== S5 — SCENARIO ===================== -->
+  <section class="scene" id="s5">
+    <div class="panels">
+      <div class="panel panel-1">
+        <div class="label" style="font-size:24px;color:var(--text2);margin-bottom:18px;">THE SITUATION</div>
+        <div style="font-size:30px;font-weight:700;line-height:1.4;">A worker switches to a <span class="accent">new half-mask model</span> and reuses <span class="strike">last month's fit-test record</span> from the old one.</div>
+      </div>
+      <div class="panel panel-2">
+        <div class="stamp">TEST<br/>REQUIRED</div>
+        <div class="label" style="font-size:24px;color:#f87171;margin-bottom:18px;">THE CALL</div>
+        <div style="font-size:30px;font-weight:700;line-height:1.4;"><span class="danger">Stop.</span> A different model needs its <span class="accent2">own fit test</span> — a pass on one respirator says nothing about another.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== S6 — CLOSE ===================== -->
+  <section class="scene" id="s6">
+    <div style="display:flex;flex-direction:column;align-items:center;">
+      <div class="checklist">
+        <div class="item"><div class="check-dot">✓</div>Every don → seal check</div>
+        <div class="item"><div class="check-dot">✓</div>Every new model → fit test</div>
+        <div class="item"><div class="check-dot">✓</div>Fails → report before work starts</div>
+      </div>
+      <div class="end-card">
+        <img src="../assets/vndrly-icon.png" alt="VNDRLY" />
+        <div class="b brand-font">VNDRLY/U Safety Training Program</div>
+        <div class="t">H15 · Respiratory Protection</div>
+        <div class="url">powered by <span class="brand-font accent" style="font-size:.95em;">VNDRLY.ai</span></div>
+      </div>
+    </div>
+  </section>
+
+  <div class="caption-bar" id="captionBar"><div class="caption-box"><p id="caption"></p></div></div>
+  <div class="progress-track"><div class="progress-fill" id="progress"></div></div>
+</div>
+
+<script>
+  // Injected at build time: [{id, durationMs, caption}]
+  window.__TIMELINE__ = __TIMELINE_JSON__;
+</script>
+<script>
+(function(){
+  const timeline = window.__TIMELINE__;
+  const total = timeline.reduce((a,s)=>a+s.durationMs,0);
+  const caption = document.getElementById('caption');
+  const captionBar = document.getElementById('captionBar');
+  const progress = document.getElementById('progress');
+  let elapsed = 0;
+  let idx = -1;
+
+  function showScene(i){
+    document.querySelectorAll('.scene').forEach(el=>el.classList.remove('active'));
+    document.getElementById('s1').classList.remove('crack');
+    const scene = timeline[i];
+    const el = document.getElementById(scene.id.toLowerCase());
+    if (el) el.classList.add('active');
+    caption.textContent = scene.caption;
+    captionBar.style.display = scene.caption ? 'flex' : 'none';
+    if (scene.id === 'S1') {
+      setTimeout(()=>{ document.getElementById('s1').classList.add('crack'); }, Math.min(5000, scene.durationMs*0.55));
+    }
+  }
+
+  function tick(){
+    idx++;
+    if (idx >= timeline.length){
+      window.__DONE__ = true;
+      return;
+    }
+    showScene(idx);
+    setTimeout(tick, timeline[idx].durationMs);
+  }
+
+  // progress bar driven by rAF against wall clock
+  const start = performance.now();
+  function raf(){
+    const t = performance.now() - start;
+    progress.style.width = Math.min(100, (t/total)*100) + '%';
+    if (t < total) requestAnimationFrame(raf);
+  }
+  requestAnimationFrame(raf);
+
+  window.__TOTAL_MS__ = total;
+  tick();
+})();
+</script>
+</body>
+</html>

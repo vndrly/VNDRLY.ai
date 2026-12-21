@@ -533,7 +533,7 @@
     "signInWith": "Iniciar sesión con {{label}}",
     "forget": "Olvidar {{label}}",
     "eulaLink": "Acuerdo de licencia de usuario final",
-    "smsEnrollmentLink": "Inscripción por SMS",
+    "smsEnrollmentLink": "Política de inscripción por SMS",
     "privacyPolicyLink": "Política de privacidad",
     "termsConditionsLink": "Términos y condiciones"
   },
@@ -2516,7 +2516,7 @@
     "saved": "Empleado guardado",
     "certifications": {
       "title": "Certificaciones existentes",
-      "empty": "Sin certificaciones guardadas. Agrega las credenciales necesarias para Gate.",
+      "empty": "Sin certificaciones guardadas.",
       "addTitle": "Agregar certificación",
       "editTitle": "Editar certificación",
       "nameLabel": "Nombre",
