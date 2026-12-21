@@ -1634,7 +1634,7 @@ function MeetingsContent({ embedded = false, scheduleOnly = false }: { embedded?
 export function AdminImportExportPage() {
   const { user } = useAuth();
   if (!canUseOfficeNavigation(user)) return <p className="p-6">Import & Export requires administrative access.</p>;
-  return <WorkHubSurface legacyTheme><div className="import-export-page"><Shell module="settings"><ImportExportTools /></Shell></div></WorkHubSurface>;
+  return <WorkHubSurface legacyTheme><div className="office-sot-page import-export-page"><Shell module="settings"><ImportExportTools /></Shell></div></WorkHubSurface>;
 }
 
 function Home() {

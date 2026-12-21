@@ -95,12 +95,15 @@ export async function applyAskVClientIntentVerified(intent: AskVClientIntent): P
     try { values = typeof intent.arguments.values === "string" ? JSON.parse(intent.arguments.values) : intent.arguments.values as Record<string, unknown>; }
     catch { return {ok:false,message:"The gate draft is invalid. Nothing was saved."}; }
     if (!values || typeof values !== "object" || Array.isArray(values)
-      || Object.keys(values).some(key=>!["siteId","name","latitude","longitude","address"].includes(key))
+      || Object.keys(values).some(key=>!["siteId","name","latitude","longitude","address","createSite","partnerId","siteName"].includes(key))
       || (values.name !== undefined && (typeof values.name !== "string" || values.name.length>80))
       || (values.address !== undefined && (typeof values.address !== "string" || values.address.length>500))
       || (values.siteId !== undefined && (!Number.isSafeInteger(values.siteId) || Number(values.siteId)<=0))
       || ["latitude","longitude"].some(key=>values[key]!==undefined && (typeof values[key]!=="number" || !Number.isFinite(values[key]) || Math.abs(Number(values[key]))>(key==="latitude"?90:180)))
-      || (values.address !== undefined && (values.latitude !== undefined || values.longitude !== undefined)))
+      || (values.createSite !== undefined && typeof values.createSite !== "boolean")
+      || (values.partnerId !== undefined && (!Number.isSafeInteger(values.partnerId) || Number(values.partnerId)<=0))
+      || (values.siteName !== undefined && (typeof values.siteName !== "string" || values.siteName.length>200))
+      || (!values.createSite && values.address !== undefined && (values.latitude !== undefined || values.longitude !== undefined)))
       return {ok:false,message:"The gate draft has unsupported or invalid fields. Nothing was saved."};
     const requestId=crypto.randomUUID();
     return new Promise<{ok:boolean;message:string}>(resolve=>{

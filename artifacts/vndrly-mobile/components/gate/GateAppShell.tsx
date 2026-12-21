@@ -100,6 +100,7 @@ export default function GateAppShell({
     item("menu-gate", GATE_HOME, c("SiteCom", "SiteCom"), "eye"),
     item("menu-university", "/work-hub/library", "VNDRLY/U", "book-open"),
     item("menu-equipment", "/equipment", "Equipment & Tracking", "package"),
+    item("menu-fast-pass", "/(tabs)/fast-pass", "V/PASS", "truck"),
     item("menu-workflows", "/gate-admin", c("Workflows", "Flujos"), "git-branch"),
     ...(office ? [item("menu-admin", "/vendor-dashboard", c("Admin", "Administración"), "settings")] : []),
     item("askv", "/(tabs)/askv", "Ask V", "zap"),
@@ -154,7 +155,7 @@ export default function GateAppShell({
           }}
         >
           <SectionHeaderControls
-            title={section === "askv" ? "Ask V" : section === "work-hub" ? "Work Hub" : section === "equipment" ? "Equipment & Tracking" : section === "workflows" ? "Workflows" : section === "admin" ? c("Admin", "Administración") : section === "university" ? "VNDRLY/U" : "SiteCom"}
+            title={section === "fast-pass" ? "V/PASS" : section === "askv" ? "Ask V" : section === "work-hub" ? "Work Hub" : section === "equipment" ? "Equipment & Tracking" : section === "workflows" ? "Workflows" : section === "admin" ? c("Admin", "Administración") : section === "university" ? "VNDRLY/U" : "SiteCom"}
             menuLabel={c("Open workspace menu", "Abrir menú")} onOpenMenu={()=>setMenu(true)} textStyle={gateStyle.text}
             actions={<GateHeaderActions count={count} onNotifications={()=>setNotificationsOpen(true)}/>}/>
 

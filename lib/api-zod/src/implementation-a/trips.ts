@@ -1,6 +1,32 @@
 import { z } from "zod/v4";
 import { ImplementationAOwnerSchema } from "./common";
 
+export const FastPassIdentitySchema = z.object({
+  firstName: z.string().trim().min(1).max(100),
+  lastName: z.string().trim().min(1).max(100),
+  company: z.string().trim().min(1).max(200),
+  vehiclePlate: z.string().trim().min(1).max(32),
+  plateState: z.string().trim().min(1).max(32),
+  cdlNumber: z.string().trim().max(100).optional(),
+  notes: z.string().trim().max(500).optional(),
+}).strict();
+export const FastPassTripInputSchema = z.object({
+  plannedArrivalAt: z.iso.datetime().optional(),
+  plannedDepartureAt: z.iso.datetime().optional(),
+  rigAssetId: z.uuid().nullable().optional(),
+  identity: FastPassIdentitySchema,
+  destinationId: z.uuid().nullable(),
+}).strict().refine(value => !value.plannedArrivalAt || !value.plannedDepartureAt || Date.parse(value.plannedDepartureAt) >= Date.parse(value.plannedArrivalAt), { message: "Departure must follow arrival", path: ["plannedDepartureAt"] });
+export type FastPassTripInput = z.infer<typeof FastPassTripInputSchema>;
+export type FastPassTripState = FastPassTripInput & {
+  destinationName: string;
+  destinationGateId: string | null;
+  arrivalEtaMinutes?: number | null;
+  etaAt?: string;
+  clearance?: { gateId: string; gateName: string; approvedAt: string; approvedBy: number };
+  checkoutRequestedAt?: string;
+};
+
 export const StartFieldTripSchema = z.object({
   operationId: z.string().uuid(),
   owner: ImplementationAOwnerSchema,
@@ -10,8 +36,7 @@ export const StartFieldTripSchema = z.object({
   siteLocationId: z.number().int().positive(),
   destinationSource: z.enum(["assignment", "inferred", "confirmed"]),
   activeShiftId: z.string().uuid().nullable().default(null),
-  // Reject retired client requests instead of starting a regular trip.
-  fastPass: z.never().optional(),
+  fastPass: FastPassTripInputSchema.optional(),
 });
 
 export const UpdateFieldTripLocationSchema = z.object({

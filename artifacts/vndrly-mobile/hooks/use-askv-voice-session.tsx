@@ -25,6 +25,7 @@ import { apiFetch, getApiBase } from "@/lib/api";
 import { type AskVVoiceState } from "@/lib/askv-voice-state";
 import { readAskVAcrossVndrly, readAskVMuted, writeAskVAcrossVndrly, writeAskVMuted } from "@/lib/askvVoicePreferences";
 import { nativeAskVContextPath } from "@/lib/askv-context-path";
+import { siteComCheckInVoiceContext } from "@/lib/check-in-voice-context";
 import { nativeUuid } from "@/lib/native-uuid";
 import { speakAskV, stopAskVSpeech } from "@/lib/askv-speech";
 import { configureAskVAudioSession, releaseAskVAudioSession, subscribeAskVAudioInterruption } from "@/lib/askv-audio-session";
@@ -714,6 +715,7 @@ export function AskVVoiceProvider({ children }: { children: React.ReactNode }) {
     if (isSiteComWorkflowCommand(text)) { live.checkIn.suspend(); live.prompts.hush(); live.confirmation?.stop(); live.promptedKey = undefined; return false; }
     const current = applicationContext();
     const spoken = gateVoiceTrigger(text);
+    if(spoken && !siteComCheckInVoiceContext(current.path)) return false;
     armIdle(live);
     live.heard = { eventId: eventId ?? "typed-" + Date.now() + "-" + Math.random().toString(36).slice(2), text };
     // The answer to "Which gate?": pick it, then wait for the yes.

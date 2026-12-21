@@ -28,6 +28,7 @@ export function matchOption(options: readonly string[], value: string): string |
 function runSurfaceControl(control: AskVSurfaceControl, value?: string, reviews?: Map<string, { key: string; expiresAt: number }>): AskVControlOutcome {
   if (control.saves && value?.trim().toLowerCase() === "cancel") { reviews?.delete(control.id); return "Save review cancelled. Nothing was saved."; }
   if (control.disabled) return `${control.label} is not available right now.`;
+  if (control.id === "create-site-and-start-checkins" && control.saves && control.options?.includes("create-and-start-checkins") && value === "create-and-start-checkins") return control.run();
   if (control.saves && control.review) {
     if (value?.trim().toLowerCase() !== "confirmed") {
       reviews?.set(control.id, { key: control.review.key, expiresAt: Date.now() + 120000 });

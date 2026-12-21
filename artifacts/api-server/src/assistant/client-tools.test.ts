@@ -9,6 +9,12 @@ describe("AskV client tools", () => {
     expect(JSON.parse(runClientTool("prefill_draft", { form: "gate-create", values: { siteId: 411, removeGate: true } }, { userId: 10, role: "vendor" })).ok).toBe(false);
     expect(JSON.parse(runClientTool("prefill_draft", { form: "gate-create", values: { siteId: 411 } }, { userId: 10, role: "partner" })).ok).toBe(false);
   });
+  it("prepares new SiteCom site and gate fields but never grants creation authority",()=>{
+    const values={createSite:true,partnerId:4,siteName:"Actual site",name:"Main",address:"Actual address",latitude:35,longitude:-97};
+    expect(JSON.parse(runClientTool("prefill_draft",{form:"gate-create",values},{userId:10,role:"vendor"}))).toMatchObject({ok:true,execution:"client",intent:{arguments:{values}}});
+    expect(JSON.parse(runClientTool("prefill_draft",{form:"gate-create",values:{...values,siteId:4}},{userId:10,role:"vendor"})).ok).toBe(false);
+    expect(JSON.parse(runClientTool("prefill_draft",{form:"gate-create",values:{...values,partnerId:-1}},{userId:10,role:"vendor"})).ok).toBe(false);
+  });
   it("opens the same staff/equipment reveal targets as the map controls", () => {
     const equipmentId = "11111111-1111-4111-8111-111111111111";
     for (const [target, value] of [["staffUserId", 23], ["equipmentId", equipmentId]] as const) {

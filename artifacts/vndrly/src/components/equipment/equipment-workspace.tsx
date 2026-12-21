@@ -15,7 +15,7 @@ import { equipmentTypes, equipmentActivities, equipmentSource } from "./labels";
 import "./equipment.css";
 import { EquipmentSelect } from "./equipment-select";
 const EquipmentMap = lazy(() => import("./equipment-map").then(module => ({default:module.EquipmentMap})));
-export function EquipmentWorkspace({fileLibrary=false,withMap=false}:{fileLibrary?:boolean;withMap?:boolean}={}){
+export function EquipmentWorkspace({fileLibrary=false,withMap=false,categories}:{fileLibrary?:boolean;withMap?:boolean;categories?:readonly string[]}={}){
  const {user}=useAuth(),{i18n}=useTranslation(),es=i18n.language.startsWith("es"),t=(a:string,b:string)=>es?b:a,qc=useQueryClient();
  const identity=JSON.stringify([user?.userId,user?.vendorId,user?.partnerId,user?.activeMembershipId]);
  const [form,setForm]=useState<{item?:EquipmentItem;action:EquipmentAction}|null>(null),[search,setSearch]=useState("");
@@ -23,7 +23,7 @@ export function EquipmentWorkspace({fileLibrary=false,withMap=false}:{fileLibrar
  const [expanded,setExpanded]=useState<Set<string>>(()=>new Set());
  const query=useQuery({queryKey:["equipment",identity],queryFn:async({signal})=>EquipmentListResponseSchema.parse(await equipmentRequest("",{signal})),enabled:!!user,retry:false,refetchInterval:withMap?30000:false});
  useEffect(()=>{setForm(null);setSearch("");setExpanded(new Set());setChoice("");},[identity]);
- const selectedId=new URLSearchParams(useSearch()).get("equipmentId"),items=query.data?.equipment??[];
+ const selectedId=new URLSearchParams(useSearch()).get("equipmentId"),items=categories?(query.data?.equipment??[]).filter(item=>categories.includes(item.category)):query.data?.equipment??[];
  useEffect(()=>{setChoice(selectedId??"");},[selectedId,identity]);
  const trackedItems=items.filter(item=>item.profile.trackOnMap&&!["retired","merged"].includes(item.status));
  const matches=(item:EquipmentItem)=>[item.name,item.category,...item.aliases.map(a=>a.value)].join(" ").toLowerCase().includes(search.toLowerCase());

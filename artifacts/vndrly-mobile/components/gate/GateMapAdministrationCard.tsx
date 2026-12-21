@@ -18,6 +18,7 @@ import { useColors } from "@/hooks/useColors";
 import { type AskVControlOutcome, subscribeAskVGateCreateDraft } from "@/lib/askv-client-tools";
 import { useAskVSection, type AskVSurfaceControl } from "@/lib/askv-page-surface";
 import { changeOverRequest } from "@/lib/change-over-api";
+import { useGateSelection } from "@/lib/gate-selection";
 
 type Method = "gps" | "coordinates" | "address";
 type Topology = NonNullable<PhysicalGate["topology"]>;
@@ -57,6 +58,10 @@ async function devicePosition() {
 /** The website Gate Map's "Administrative functions" card (gate-create-card.tsx) as native controls. */
 export default function GateMapAdministrationCard({ es,initialSiteId,initialGateId,onReveal }: { es: boolean;initialSiteId?:number;initialGateId?:string;onReveal?:()=>void }) {
   const { user, activeMembershipId } = useAuth();
+  const gateSelection=useGateSelection(user,activeMembershipId);
+  const [newSite,setNewSite]=useState(false),[siteName,setSiteName]=useState(""),[partnerId,setPartnerId]=useState("");
+  const startupOperation=useRef<{id:string;fingerprint:string}|null>(null);
+  const startupOptions=useQuery({queryKey:["gate-site-startup-options",user?.id,activeMembershipId,user?.vendorId,user?.partnerId],queryFn:()=>changeOverRequest<{partners:{id:number;name:string}[]}>("/site-startups/options"),enabled:!!user?.id,retry:false});
   const reveal = useRef(onReveal); reveal.current=onReveal;
   const { primary } = useColors();
   const cache = useQueryClient();
@@ -88,7 +93,7 @@ export default function GateMapAdministrationCard({ es,initialSiteId,initialGate
     enabled: Boolean(user?.id), retry: false,
   });
   const isMidCon = user?.vendorId === 1054;
-  const available = (sites.data?.sites ?? []).filter(site => !isMidCon || site.id === 411 || /^(?:Warwick )?(?:Cactus 152|Precision 550)$/.test(site.name));
+  const available = sites.data?.sites ?? [];
   const siteLabel = (site: LinkSite) => !isMidCon ? partnerSiteLabel(site) : site.id === 411
     ? "Warwick San Roman Completions" : site.name.startsWith("Warwick ") ? site.name : `Warwick ${site.name}`;
   const canManage = available.length > 0;
@@ -117,12 +122,13 @@ export default function GateMapAdministrationCard({ es,initialSiteId,initialGate
     const now = draftState.current;
     const reply = (ok: boolean, reason: string | undefined, next: { siteId?: number; name: string; latitude: string; longitude: string; address: string; method: Method }) => {
       const locationReady = next.latitude.trim() !== "" && next.longitude.trim() !== "" && Number.isFinite(Number(next.latitude)) && Number.isFinite(Number(next.longitude)) && Math.abs(Number(next.latitude)) <= 90 && Math.abs(Number(next.longitude)) <= 180;
-      const missing = [!next.siteId && "site", !next.name.trim() && "gate name", !locationReady && (next.method === "address" && next.address.trim() ? "resolve address" : "gate location")].filter((item): item is string => Boolean(item));
+      const missing = [!detail.createSite && !next.siteId && "site", !next.name.trim() && "gate name", !locationReady && (next.method === "address" && next.address.trim() ? "resolve address" : "gate location")].filter((item): item is string => Boolean(item));
       return { requestId: detail.requestId, ok, reason, state: { mode: now.mode, siteId: next.siteId, missing, readyToReview: ok && missing.length === 0 } };
     };
     const current = { siteId: now.siteId, name: now.name, latitude: now.latitude, longitude: now.longitude, address: now.address, method: now.method };
     if ((detail.target ?? "administration") !== "administration") return reply(false, "The authorized create form is not ready.", current);
-    if (!now.canManage || now.mode !== "create" || now.busy || now.locating || now.locatingDestination !== null) return reply(false, "The authorized create form is not ready.", current);
+    if ((!now.canManage && !detail.createSite) || now.mode !== "create" || now.busy || now.locating || now.locatingDestination !== null) return reply(false, "The authorized create form is not ready.", current);
+    if(detail.createSite){setNewSite(true);if(detail.siteName!==undefined)setSiteName(detail.siteName);if(detail.partnerId!==undefined)setPartnerId(String(detail.partnerId));}
     if (detail.siteId !== undefined && !now.available.some(row => row.id === detail.siteId)) return reply(false, "That site is not available for gate management.", current);
     requestRevision.current += 1;
     const next = { ...current };
@@ -144,6 +150,7 @@ export default function GateMapAdministrationCard({ es,initialSiteId,initialGate
       Object.assign(next, { method: "address" as Method, address: detail.address, latitude: "", longitude: "" });
       setMethod("address"); setAddress(detail.address); setLatitude(""); setLongitude(""); setResolvedAddress("");
     }
+    if(detail.createSite && detail.address!==undefined)setAddress(detail.address);
     setError(""); setSaved("");
     reveal.current?.(); return reply(true, undefined, next);
   }), []);
@@ -314,9 +321,25 @@ export default function GateMapAdministrationCard({ es,initialSiteId,initialGate
   const parallelLabel = (gate: PhysicalGate) => `${gate.name}${gate.topology?.area ? ` · ${gate.topology.area}` : ""}`;
   const linkLabel = (row: LinkSite) => row.gateLinkName ? `${row.gateLinkName} | ${siteLabel(row)}` : siteLabel(row);
   const canSaveGate = !busy && !locating && locatingDestination === null && editable && (mode === "create" || hasEdits) && !!siteId && !!name.trim() && validLocation;
+  const startupPartner=partnerId || (startupOptions.data?.partners?.length===1 ? String(startupOptions.data.partners[0].id) : "");
+  const canStartSite=!!startupPartner && !!siteName.trim() && !!name.trim() && validLocation && !busy;
+  async function startSite(){
+    if(!canStartSite || saveLock.current)return "Complete the partner, site name, gate name and location.";
+    const scope=captureAuthScope();saveLock.current=true;setBusy(true);setError("");
+    try{
+      const payload={partnerId:Number(startupPartner),name:siteName.trim(),gateName:name.trim(),address:address.trim(),latitude:Number(latitude),longitude:Number(longitude)};
+      const fingerprint=JSON.stringify({userId:user?.id,membershipId:activeMembershipId,vendorId:user?.vendorId,...payload});
+      if(startupOperation.current?.fingerprint!==fingerprint)startupOperation.current={id:Crypto.randomUUID(),fingerprint};
+      const result=await changeOverRequest<{siteId:number;stationId:string;ticketId:number}>("/site-startups",{operationId:startupOperation.current.id,...payload});
+      if(!isAuthScopeCurrent(scope))return "Account changed. Reload the current workspace.";
+      gateSelection.save(result.siteId,result.stationId);setStartupTicketId(result.ticketId);startupOperation.current=null;
+      await Promise.all(["gate-live-map","gate-station-management-sites","gatekeeper-site"].map(key=>cache.invalidateQueries({queryKey:[key]})));
+      router.push("/gate");return {ok:true,saved:true,message:"Site and gate created. Check-ins are ready at the selected gate."};
+    }catch(failure){const message=failure instanceof Error?failure.message:"Site and gate could not be created.";setError(message);return message;}
+    finally{saveLock.current=false;setBusy(false);}
+  }
 
   useAskVSection(() => {
-    if (!canManage) return sites.isPending ? { id: "administration", title: c("Administrative functions", "Funciones administrativas"), lines: [c("Loading…", "Cargando…")] } : null;
     const lines = [
       c("Create gates and edit gate locations.", "Crear accesos y editar sus ubicaciones."),
       `${c("Administrative function", "Función administrativa")}: ${modeLabel(mode)}`,
@@ -344,6 +367,10 @@ export default function GateMapAdministrationCard({ es,initialSiteId,initialGate
     const action = (id: string, label: string, run: () => AskVControlOutcome | void, disabled = false, saves = false): AskVSurfaceControl => ({ id, label, kind: "button", disabled, saves, run: async () => (await run()) ?? true });
     const destinations = topology.destinations ?? [];
     const controls: AskVSurfaceControl[] = [
+      action("new-site-and-gate",c("Create Site + Gate", "Crear sitio y acceso"),()=>{setNewSite(true);reveal.current?.();return true;},busy),
+      text("startup-site-name",c("New site name", "Nombre del nuevo sitio"),siteName,setSiteName,busy,200),
+      choice("startup-partner",c("Partner", "Socio"),startupOptions.data?.partners?.find(partner=>String(partner.id)===startupPartner)?.name,(startupOptions.data?.partners??[]).map(partner=>({value:String(partner.id),label:partner.name})),setPartnerId,busy),
+      {...action("create-site-and-start-checkins",c("Create Site + Gate and start check-ins", "Crear sitio y acceso e iniciar registros"),()=>startSite(),!canStartSite,true),options:["create-and-start-checkins"]},
       choice("admin-mode", c("Administrative function", "Función administrativa"), modeLabel(mode), [{ value: "create", label: modeLabel("create") }, { value: "edit", label: modeLabel("edit") }], value => changeMode(value as "create" | "edit"), busy),
       choice("gate-site", c("Partner Site Locations", "Ubicaciones de sitios del socio"), site ? siteLabel(site) : undefined, available.map(row => ({ value: String(row.id), label: siteLabel(row) })), changeSite, busy),
       ...(mode !== "create" ? [choice("choose-gate", c("Choose a gate", "Elegir acceso"), editingGate?.name, stations.map(gate => ({ value: gate.id, label: gate.name })), loadGate, busy || editableGates.isFetching)] : []),
@@ -410,11 +437,11 @@ export default function GateMapAdministrationCard({ es,initialSiteId,initialGate
     <GateSelectField testID={`gate-admin-${id}`} label={text} value={value} options={options} onChange={onChange} disabled={disabled} />
   </View>;
   const button = (text: string, onPress: () => void, disabled = false, pressed = false, extra?: object) => <Pressable accessibilityRole="button" accessibilityLabel={text} accessibilityState={{ disabled, selected: pressed }} disabled={disabled} onPress={onPress}
-    style={[{ minHeight: 44, paddingHorizontal: 10, borderWidth: 1, borderColor: pressed ? primary : "#626268", borderRadius: 8, backgroundColor: "#28282a", justifyContent: "center", alignSelf: "flex-start", opacity: disabled ? 0.45 : 1 }, extra]}>
-    <Text style={{ color: pressed ? primary : "#b3b3b3", fontSize: 14, fontWeight: "600" }}>{text}</Text>
+    style={[{ height: 32, paddingHorizontal: 10, borderWidth: 1, borderColor: pressed ? primary : "#626268", borderRadius: 8, backgroundColor: "#28282a", justifyContent: "center", alignSelf: "flex-start", opacity: disabled ? 0.45 : 1 }, extra]}>
+    <Text style={{ color: pressed ? primary : "#b3b3b3", fontFamily: "Inter_400Regular", fontSize: 12, fontWeight: "400" }}>{text}</Text>
   </Pressable>;
   const sectionTitle = (icon: "clipboard" | "map-pin", text: string, aside?: string) => <View style={{ minHeight: 32, flexDirection: "row", alignItems: "center", gap: 8 }}>
-    <Feather name={icon} size={19} color={primary} /><Text style={[gateDashboardRowTitle, { flex: 1 }]}>{text}</Text>{aside ? <Text style={muted}>{aside}</Text> : null}
+    <Feather name={icon} size={20} color={primary} /><Text style={[gateDashboardCardTitle, { flex: 1 }]}>{text}</Text>{aside ? <Text style={muted}>{aside}</Text> : null}
   </View>;
 
   return <View accessibilityLabel={c("Administrative functions", "Funciones administrativas")} style={{ backgroundColor: "#242426", borderColor: primary, borderWidth: 2, borderRadius: 14, paddingHorizontal: 6, paddingTop: 6, paddingBottom: 6, zIndex: modeOpen ? 20 : 0 }}>
@@ -426,20 +453,30 @@ export default function GateMapAdministrationCard({ es,initialSiteId,initialGate
       </View>
       <View style={{ marginLeft: "auto", maxWidth: "100%" }}>
         <Pressable accessibilityRole="button" accessibilityLabel={c("Administrative function", "Función administrativa")} accessibilityState={{ expanded: modeOpen, disabled: busy }} disabled={busy} onPress={() => setModeOpen(open => !open)}
-          style={{ width: 200, height: 36, flexDirection: "row", alignItems: "center", justifyContent: "space-between", borderWidth: 2, borderColor: primary, borderRadius: 18, backgroundColor: "#303236", paddingHorizontal: 14, opacity: busy ? 0.5 : 1 }}>
-          <Text numberOfLines={1} style={{ color: "#dedede", fontSize: 14 }}>{modeLabel(mode)}</Text>
+          style={{ width: 200, height: 32, flexDirection: "row", alignItems: "center", justifyContent: "space-between", borderWidth: 2, borderColor: primary, borderRadius: 18, backgroundColor: "#303236", paddingHorizontal: 14, opacity: busy ? 0.5 : 1 }}>
+          <Text numberOfLines={1} style={{ color: "#dedede", fontFamily:"Inter_400Regular", fontSize: 12, fontWeight:"400" }}>{modeLabel(mode)}</Text>
           <Feather name="chevron-down" size={15} color="#dedede" />
         </Pressable>
         {modeOpen && <View accessibilityRole="menu" style={{ position: "absolute", top: 40, right: 0, width: 150, paddingVertical: 3, backgroundColor: "#303236", borderWidth: 1, borderColor: "#4a4c50", borderRadius: 6, shadowColor: "#000", shadowOpacity: 0.45, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 8 }}>
           {(["create", "edit"] as const).map(value => <Pressable key={value} accessibilityRole="menuitem" accessibilityLabel={modeLabel(value)} accessibilityState={{ selected: mode === value }} onPress={() => changeMode(value)}
-            style={{ minHeight: 36, justifyContent: "center", paddingHorizontal: 14, backgroundColor: mode === value ? "#3f4247" : "transparent" }}>
-            <Text numberOfLines={1} style={{ color: "#dedede", fontSize: 14 }}>{modeLabel(value)}</Text>
+            style={{ height: 32, justifyContent: "center", paddingHorizontal: 14, backgroundColor: mode === value ? "#3f4247" : "transparent" }}>
+            <Text numberOfLines={1} style={{ color: "#dedede", fontFamily:"Inter_400Regular", fontSize: 12, fontWeight:"400" }}>{modeLabel(value)}</Text>
           </Pressable>)}
         </View>}
       </View>
     </View>
 
     <View style={{ gap: 8 }}>
+      {button(c("Create Site + Gate", "Crear sitio y acceso"),()=>setNewSite(value=>!value),busy,newSite)}
+      {newSite && <View style={{gap:8}}>
+        {select("startup-partner",c("Partner", "Socio"),startupPartner,(startupOptions.data?.partners??[]).map(partner=>({value:String(partner.id),label:partner.name})),setPartnerId,busy)}
+        {field(c("New site name", "Nombre del nuevo sitio"),siteName,setSiteName,{disabled:busy,maxLength:200})}
+        {startupOptions.isError && <GateFormNotice message={c("Partners could not load. Retry to choose an authorized partner.", "No se pudieron cargar los socios.")} />}
+        {startupOptions.isError && button(c("Retry partners", "Reintentar socios"),()=>void startupOptions.refetch())}
+        {button(c("Create Site + Gate and start check-ins", "Crear sitio y acceso e iniciar registros"),()=>void startSite(),!canStartSite)}
+      </View>}
+      {sites.isPending && <Text style={muted}>{c("Loading site locations…", "Cargando ubicaciones…")}</Text>}
+      {sites.isError && <View><GateFormNotice message={c("Site locations could not be loaded.", "No se pudieron cargar las ubicaciones.")} />{button(c("Retry", "Reintentar"), () => void sites.refetch())}</View>}
       {sectionTitle("clipboard", c("Gate Details", "Detalles del acceso"))}
       {select("site", c("Partner Site Locations", "Ubicaciones de sitios del socio"), String(siteId ?? ""), available.map(row => ({ value: String(row.id), label: siteLabel(row) })), changeSite, busy)}
       {mode !== "create" && select("gate", c("Choose a gate", "Elegir acceso"), editingGate?.id ?? "", [{ value: "", label: c("Choose a gate", "Elegir acceso") }, ...stations.map(gate => ({ value: gate.id, label: gate.name }))], loadGate, busy || editableGates.isFetching)}

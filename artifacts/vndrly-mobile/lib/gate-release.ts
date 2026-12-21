@@ -2,7 +2,7 @@
 import { certificationProgramById } from '@workspace/api-zod/certification-program-links';
 export const GATE_ONLY_RELEASE = true;
 export const GATE_HOME = "/(tabs)/site-security";
-const pages = new Set([
+const pages = new Set(["fast-pass",
   "employees",
   "gate",
   "site-security",

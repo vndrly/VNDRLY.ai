@@ -1,4 +1,5 @@
 import PageHistoryLink from "@/components/page-history-link";
+import "./office-sot.css";
 import { ContentCardHeader } from "@/components/ui/card";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useLocation, useSearch } from "wouter";
@@ -402,7 +403,7 @@ export default function InvoicesPage({ embedded = false }: { embedded?: boolean 
   );
 
   return (
-    <div className={embedded ? "space-y-6" : "space-y-6 p-6"}>
+    <div className={embedded ? "office-sot-page space-y-6" : "office-sot-page space-y-6 p-6"}>
       <div className="invoice-toolbar">
         <button type="button" className="vendor-mini-card-button" onClick={() => void createInvoices()}>Create invoices</button>
         {createMessage && <p role="status">{createMessage}</p>}

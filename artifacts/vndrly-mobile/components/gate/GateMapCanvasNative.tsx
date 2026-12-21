@@ -83,7 +83,7 @@ export default function GateMapCanvasNative({ data, height, onMapAction, onContr
     </View>}
     <View style={{ position: "absolute", bottom: 8, left: 8, right: 8, flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
       <View style={{ flexDirection: "row", gap: 8 }}>{control("settings", "settings", data.es ? "Configuración del mapa" : "Map settings", data.settingsOpen)}{control("staff", "users", data.es ? "Mostrar personal" : "Reveal Staff", data.revealOpen)}{control("equipment", "package", data.es ? "Mostrar equipos" : "Reveal Equipment", data.equipmentOpen)}</View>
-      <View style={{ flexDirection: "row", gap: 8 }}>{!data.instant && data.managementAllowed && control("drop-gate", "map-pin", data.es ? "Colocar acceso" : "Drop Gate", data.droppingGate)}{control("center", "crosshair", data.es ? "Centrar en mí" : "Center on Me")}{!data.instant && data.siteAvailable && control("drop-pin", "navigation", data.es ? "Agregar pin" : "Drop Pin", data.droppingPin)}</View>
+      <View style={{ flexDirection: "row", gap: 8 }}>{control("drop-gate", "map-pin", data.es ? "Colocar acceso" : "Drop Gate", data.droppingGate)}{control("center", "crosshair", data.es ? "Centrar en mí" : "Center on Me")}{!data.instant && data.siteAvailable && control("drop-pin", "navigation", data.es ? "Agregar pin" : "Drop Pin", data.droppingPin)}</View>
       <View style={{ flexDirection: "row", gap: 8 }}>{control("expand", data.expanded ? "minimize-2" : "maximize-2", data.expanded ? "Close map" : "Expand map", data.expanded)}{control("fit", "maximize", data.es ? "Ajustar" : "Fit map")}</View>
     </View>
   </View>;

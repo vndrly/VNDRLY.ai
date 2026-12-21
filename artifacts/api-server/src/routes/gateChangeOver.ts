@@ -1,3 +1,4 @@
+import { createSiteComStartup, siteComStartupOptions } from "../services/sitecom-startup";
 import {reviseGateShiftNote} from "../services/gate-shift-note-revisions";
 import { captureRecordedCrossing } from "../cameras/crossing-capture";
 import { readLinkedGates, saveGateSiteLink, gateConnectionHeartbeat } from "../services/gate-links";
@@ -239,6 +240,8 @@ router.post("/gate-change-over/stations/:stationId/topology",async(req,res)=>{
   const b=z.object({siteId,topology:topologySchema,expectedVersion:z.number().int().positive()}).strict().parse(req.body);
   res.json(await saveGateTopology(sessionFor(req),b.siteId,uuid.parse(req.params.stationId),b.topology,b.expectedVersion));
 });
+router.get("/gate-change-over/site-startups/options",async(req,res)=>res.json(await siteComStartupOptions(sessionFor(req))));
+router.post("/gate-change-over/site-startups", async (req,res)=>{ res.json(await createSiteComStartup(sessionFor(req),req.body)); });
 router.post("/gate-change-over/stations", async (req, res) => {
   const b = z.object({ siteId, name: text.max(80), location: z.object({
     latitude: z.number().finite().min(-90).max(90),

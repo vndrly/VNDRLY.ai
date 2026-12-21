@@ -1,3 +1,5 @@
+import { FastPassIdentitySchema } from "@workspace/api-zod";
+import { assertFastPassRigOwner, fastPassOptions, fastPassHistory, listFastPassGateTraffic, changeFastPassClearance, fastPassRoute, requestFastPassExit, makeFastPassTrip, updateFastPassEta } from "../services/fast-pass";
 import { withNativeLocationCollection } from "../services/native-operations";
 import { NativeOperationError } from "../services/native-operations-policy";
 import { Router, type Request, type Response } from "express";
@@ -388,13 +390,52 @@ router.post("/implementation-a/trips", async (req, res) => {
       if (!shift) throw new FieldTripError("trip.shift_forbidden", 403);
     }
     await requireCurrentLocationConsent(input.driverUserId);
-    const trip = await service.startTrip(input);
-    if (trip.fastPass || trip.driverUserId !== input.driverUserId || trip.owner.type !== input.owner.type || trip.owner.id !== input.owner.id)
+    if (input.fastPass?.rigAssetId) await assertFastPassRigOwner(input.owner,input.fastPass.rigAssetId);
+    const fastPass = input.fastPass ? await makeFastPassTrip(input.siteLocationId, input.fastPass) : undefined;
+    const trip = await service.startTrip({ ...input, fastPass });
+    if (Boolean(trip.fastPass) !== Boolean(input.fastPass) || trip.driverUserId !== input.driverUserId || trip.owner.type !== input.owner.type || trip.owner.id !== input.owner.id)
       throw new FieldTripError("trip.owner_forbidden",403);
     return res.status(201).json(trip);
   } catch (error) {
     return sendError(res, error);
   }
+});
+
+router.get("/implementation-a/fast-pass/options", async (req,res)=>{
+  try { const context=actor(req); return res.json(await fastPassOptions(context.session.userId!,context.owner)); }
+  catch (error) { return sendError(res,error); }
+});
+router.get("/implementation-a/fast-pass/history", async (req,res)=>{
+  try {
+    const context=actor(req);
+    const before=z.string().datetime().optional().parse(req.query.before);
+    return res.json(await fastPassHistory(context.session.userId!,context.owner,before?new Date(before):undefined));
+  } catch(error) { return sendError(res,error); }
+});
+router.get("/implementation-a/fast-pass/gate", async (req,res)=>{
+  try { const context=actor(req); return res.json(await listFastPassGateTraffic(context.session,z.coerce.number().int().positive().parse(req.query.siteId))); }
+  catch(error) { return sendError(res,error); }
+});
+router.post("/implementation-a/fast-pass/gate/:tripId", async (req,res)=>{
+  try {
+    const context=actor(req);
+    const input=z.object({ siteId:z.number().int().positive(),gateId:z.uuid(),identity:FastPassIdentitySchema.optional() }).strict().parse(req.body);
+    return res.json(await changeFastPassClearance(context.session,{...input,tripId:IdSchema.parse(req.params.tripId)}));
+  } catch(error) { return sendError(res,error); }
+});
+async function ownFastPassTrip(req: Request) {
+  const context=actor(req), trip=await databaseFieldTripRepository.get(IdSchema.parse(req.params.tripId));
+  if (!trip?.fastPass || trip.driverUserId!==context.session.userId) throw new FieldTripError("trip.not_found",404);
+  assertTripAccess(trip,context);
+  return trip;
+}
+router.get("/implementation-a/fast-pass/:tripId/route", async (req,res)=>{
+  try { return res.json(await fastPassRoute(await ownFastPassTrip(req))); }
+  catch(error) { return sendError(res,error); }
+});
+router.post("/implementation-a/fast-pass/:tripId/checkout", async (req,res)=>{
+  try { return res.json(await requestFastPassExit(await ownFastPassTrip(req))); }
+  catch(error) { return sendError(res,error); }
 });
 
 router.get("/implementation-a/trips/active", async (req, res) => {
@@ -556,7 +597,6 @@ router.post("/implementation-a/trips/:tripId/location", async (req, res) => {
     assertTripAccess(trip, context);
     if (context.session.userId !== trip.driverUserId)
       throw new FieldTripError("trip.driver_required", 403);
-    if (trip.fastPass) throw new FieldTripError("trip.not_found", 404);
     await requireCurrentLocationConsent(trip.driverUserId);
     const input = UpdateFieldTripLocationSchema.parse(req.body);
     const updated = await withNativeLocationCollection(
@@ -573,7 +613,7 @@ router.post("/implementation-a/trips/:tripId/location", async (req, res) => {
         throw new FieldTripError(error.code, error.status);
       throw error;
     });
-    return res.status(201).json(await finalizeCrossing(updated));
+    return res.status(201).json(updated.fastPass ? { trip: await updateFastPassEta(updated), crossing: null } : await finalizeCrossing(updated));
   } catch (error) {
     return sendError(res, error);
   }
@@ -632,7 +672,6 @@ router.post("/implementation-a/trips/:tripId/resume", async (req, res) => {
     assertTripAccess(trip, context);
     if (context.session.userId !== trip.driverUserId)
       throw new FieldTripError("trip.driver_required", 403);
-    if (trip.fastPass) throw new FieldTripError("trip.not_found", 404);
     await requireCurrentLocationConsent(trip.driverUserId);
     const input = z
       .object({ expectedVersion: z.number().int().positive() })

@@ -1,3 +1,5 @@
+import { registerAskVFormControl } from "@/lib/askv-form-controls";
+import { saveGateSelection } from "@/lib/gate-selection";
 import { plainGateError } from "@workspace/gate-booth";
 import "./gate-create-card.css";
 import { gateLocationLabel, partnerSiteLabel } from "@/lib/warwick-gate-label";
@@ -22,6 +24,9 @@ type Method = "gps" | "coordinates" | "address";
 type EditableGate = PhysicalGate;
 type AskVGateDraft = {
   requestId: string;
+  createSite?: boolean;
+  partnerId?: number;
+  siteName?: string;
   target?: "administration" | "map-draft";
   siteId?: number;
   name?: string;
@@ -34,6 +39,12 @@ export default function GateCreateCard({initialLocation,initialGateId,initialSit
   const { user } = useAuth(), cache = useQueryClient();
   const { t, i18n } = useTranslation();
   const c = (en: string, es: string) => i18n.language?.startsWith("es") ? es : en;
+  const [newSite, setNewSite] = useState(false);
+  const [siteName, setSiteName] = useState("");
+  const [partnerId, setPartnerId] = useState("");
+  const startupOperation = useRef<{fingerprint:string;operationId:string}|null>(null);
+  const startupOptions = useQuery({queryKey:["sitecom-startup-options",user?.userId,user?.activeMembershipId],queryFn:()=>changeOverRequest<{partners:{id:number;name:string}[]}>("/site-startups/options"),enabled:newSite,retry:false});
+  const selectedPartnerId = Number(partnerId || (startupOptions.data?.partners?.length === 1 ? startupOptions.data.partners[0].id : 0));
   const [startupTicketId,setStartupTicketId]=useState<number|null>(null);
   const [selectedSite, setSelectedSite] = useState(initialSiteId?String(initialSiteId):"");
   const [topology,setTopology]=useState<NonNullable<PhysicalGate['topology']>>(independent);
@@ -88,12 +99,26 @@ export default function GateCreateCard({initialLocation,initialGateId,initialSit
         window.dispatchEvent(new CustomEvent("askv:gate-create-draft-result", { detail: { requestId: detail.requestId, ok, reason, state: { mode, siteId: next.siteId, missing, readyToReview: ok && missing.length === 0 } } }));
       };
       const current = { siteId, name, latitude, longitude, address, method };
-      if (!canManage || mode !== "create" || busy || locating || locatingDestination !== null) { reply(false, "The authorized create form is not ready.", current); return; }
+      if ((!canManage && !detail.createSite) || mode !== "create" || busy || locating || locatingDestination !== null) { reply(false, "The authorized create form is not ready.", current); return; }
       if (detail.siteId !== undefined && (!Number.isSafeInteger(detail.siteId) || !available.some(site => site.id === detail.siteId))) { reply(false, "That site is not available for gate management.", current); return; }
       if (detail.name !== undefined && (typeof detail.name !== "string" || detail.name.trim().length > 80)) { reply(false, "Gate name must be 80 characters or fewer.", current); return; }
       if (detail.address !== undefined && (typeof detail.address !== "string" || detail.address.length > 500)) { reply(false, "Address must be 500 characters or fewer.", current); return; }
       if (detail.latitude !== undefined && (typeof detail.latitude !== "number" || !Number.isFinite(detail.latitude) || Math.abs(detail.latitude) > 90)) { reply(false, "Latitude must be between -90 and 90.", current); return; }
       if (detail.longitude !== undefined && (typeof detail.longitude !== "number" || !Number.isFinite(detail.longitude) || Math.abs(detail.longitude) > 180)) { reply(false, "Longitude must be between -180 and 180.", current); return; }
+      if (detail.createSite) {
+        if (detail.partnerId !== undefined && (!Number.isSafeInteger(detail.partnerId) || detail.partnerId <= 0)) { reply(false,"Choose a partner.",current); return; }
+        if (detail.siteName !== undefined && (typeof detail.siteName !== "string" || detail.siteName.trim().length > 200)) { reply(false,"Site name must be 200 characters or fewer.",current); return; }
+        setNewSite(true);
+        if(detail.partnerId !== undefined)setPartnerId(String(detail.partnerId));
+        if(detail.siteName !== undefined)setSiteName(detail.siteName);
+        if(detail.name !== undefined)setName(detail.name);
+        if(detail.address !== undefined)setAddress(detail.address);
+        if(detail.latitude !== undefined)setLatitude(String(detail.latitude));
+        if(detail.longitude !== undefined)setLongitude(String(detail.longitude));
+        setMethod("coordinates");onReveal?.();
+        const missing=[!(detail.partnerId || selectedPartnerId)&&"partner",!(detail.siteName ?? siteName).trim()&&"site name",!(detail.name ?? name).trim()&&"gate name",!((detail.latitude !== undefined || latitude.trim()) && (detail.longitude !== undefined || longitude.trim()))&&"gate location"].filter(Boolean);
+        window.dispatchEvent(new CustomEvent("askv:gate-create-draft-result",{detail:{requestId:detail.requestId,ok:true,state:{mode,missing,readyToReview:missing.length===0}}}));return;
+      }
       if (detail.address !== undefined && (detail.latitude !== undefined || detail.longitude !== undefined)) { reply(false, "Use coordinates or an address in one draft update.", current); return; }
       requestRevision.current += 1;
       const next = { ...current };
@@ -121,7 +146,7 @@ export default function GateCreateCard({initialLocation,initialGateId,initialSit
     };
     window.addEventListener("askv:gate-create-draft", receiveDraft);
     return () => window.removeEventListener("askv:gate-create-draft", receiveDraft);
-  }, [address, available, busy, canManage, initialGateId, initialLocation, latitude, locating, locatingDestination, longitude, method, mode, name, siteId, onReveal]);
+  }, [address, available, busy, canManage, initialGateId, initialLocation, latitude, locating, locatingDestination, longitude, method, mode, name, siteId, onReveal, selectedPartnerId, siteName]);
   function clearLocation() {
     requestRevision.current += 1; setLatitude(""); setLongitude(""); setResolvedAddress(""); setLocating(false); setError(""); setSaved("");
   }
@@ -207,13 +232,31 @@ export default function GateCreateCard({initialLocation,initialGateId,initialSit
     if (!result || Math.abs(result.latitude) > 90 || Math.abs(result.longitude) > 180) { setError(c("Address not found. Refine the address or enter coordinates.", "Dirección no encontrada. Precise la dirección o ingrese coordenadas.")); return; }
     setLatitude(String(result.latitude)); setLongitude(String(result.longitude)); setResolvedAddress(result.displayName);
   }
-  async function addGate(event: FormEvent) {
+  const startupSaveButton = useRef<HTMLButtonElement>(null);
+  const startupReceipt = useRef<{siteId:number;stationId:string;ticketId:number}|null>(null);
+  useEffect(()=>{
+    const element=startupSaveButton.current;if(!element || !newSite)return;
+    return registerAskVFormControl(element,{kind:"button",saves:true,options:()=>["create-and-start-checkins"],run:async()=>{
+      startupReceipt.current=null;await addGate({preventDefault(){}});
+      const receipt=startupReceipt.current as {siteId:number;stationId:string;ticketId:number}|null;
+      return receipt ? {ok:true,verified:true,message:`Site and gate created. Gate ${receipt.stationId} selected for check-ins; startup ticket ${receipt.ticketId}.`} : {ok:false,message:"Site and gate were not verified as created. The existing operation is retained for retry."};
+    }});
+  });
+  async function addGate(event: Pick<FormEvent,"preventDefault">) {
     event.preventDefault();
-    if (!canManage || !siteId || !name.trim() || !validLocation || !editable || (mode !== "create" && !hasEdits) || saveLock.current || locating || locatingDestination !== null || !navigator.onLine || sites.isError) return;
+    if ((!newSite && (!canManage || !siteId)) || (newSite && (!selectedPartnerId || !siteName.trim())) || !name.trim() || !validLocation || !editable || (mode !== "create" && !hasEdits) || saveLock.current || locating || locatingDestination !== null || !navigator.onLine || (!newSite && sites.isError)) return;
     saveLock.current = true; setBusy(true); setError(""); setSaved("");
     try {
       const values = { siteId, name: name.trim(), location: { latitude: lat, longitude: lng }, ...(mode === "create" ? {topology}:{}), ...(mode === "create" && link.mode !== "none" ? {link: gateLinkPayload(link)} : {}) };
-      if (mode !== "create" && editingGate) {
+      if (newSite && mode === "create") {
+        const payload={partnerId:selectedPartnerId,name:siteName.trim(),address:address.trim(),latitude:lat,longitude:lng,gateName:name.trim()};
+        const fingerprint=JSON.stringify(payload);
+        if(startupOperation.current?.fingerprint!==fingerprint)startupOperation.current={fingerprint,operationId:crypto.randomUUID()};
+        const created=await changeOverRequest<{siteId:number;stationId:string;ticketId:number}>("/site-startups",{...payload,operationId:startupOperation.current.operationId});
+        startupReceipt.current=created;
+        saveGateSelection(user,created.siteId,created.stationId);
+        setStartupTicketId(created.ticketId);setSelectedSite(String(created.siteId));setNewSite(false);startupOperation.current=null;
+      } else if (mode !== "create" && editingGate) {
         const fingerprint = JSON.stringify({ ...values, id: editingGate.id, expectedVersion: editingGate.version });
         if (editOperation.current?.fingerprint !== fingerprint) editOperation.current = { fingerprint, operationId: crypto.randomUUID() };
         const updated = await changeOverRequest<EditableGate>(`/stations/${editingGate.id}/location`, { ...values, expectedVersion: editingGate.version, operationId: editOperation.current.operationId });
@@ -276,7 +319,6 @@ export default function GateCreateCard({initialLocation,initialGateId,initialSit
     target: busy || locating || error || saved ? null : removeRequested ? "confirm-remove" : mode === "edit" && !editingGate ? "choose-gate" : helpRemoval ? "remove-gate" : !name.trim() ? "gate-name" : !validLocation ? "location-method" : mode === "create" || hasEdits ? "save-gate" : "gate-name",
     prompt: error || (busy ? c("Saving. Wait for the server result.", "Guardando. Espere el resultado del servidor.") : saved) || (removeRequested ? c(`Review removal of ${editingGate?.name ?? ""}. Nothing changes until you confirm.`, `Revise el retiro de ${editingGate?.name ?? ""}. Nada cambia hasta confirmar.`) : mode === "edit" && !editingGate ? c("Choose the gate you want to edit.", "Elija el acceso que desea editar.") : helpRemoval && editingGate ? c("Use Remove Gate to review the confirmation. Nothing is removed until you confirm.", "Use Retirar acceso para revisar la confirmación. Nada se retira hasta confirmar.") : !name.trim() ? c("Enter the exact gate name.", "Ingrese el nombre exacto del acceso.") : !validLocation ? c("Set a valid location. GPS uses your device’s current position; Address requires Find Location.", "Establezca una ubicación válida. GPS usa su posición actual; Dirección requiere Buscar ubicación.") : mode === "edit" && !hasEdits ? c("Gate loaded. Change the name or location to enable Save Gate Changes. Relationship and link changes have their own save buttons.", "Acceso cargado. Cambie nombre o ubicación para habilitar Guardar. Relaciones y vínculos tienen sus propios botones.") : c("Review the name and location, then use the save button.", "Revise nombre y ubicación y use el botón Guardar.")),
   });
-  if (sites.isSuccess && !canManage) return null;
   return <WorkspacePanel className="gate-administration-card" title={c("Administrative functions", "Funciones administrativas")} subtitle={c("Create gates and edit gate locations.", "Crear accesos y editar sus ubicaciones.")} icon={Settings2}
     actions={<GateDropdown aria-label={c("Administrative function", "Función administrativa")} value={mode} disabled={busy}
       options={[{ value: "create", label: c("Create Gate", "Crear acceso") }, { value: "edit", label: c("Edit a Gate", "Editar un acceso") }]}
@@ -292,6 +334,13 @@ export default function GateCreateCard({initialLocation,initialGateId,initialSit
       }} />}>
     {sites.isError && <p role="alert">{c("Authorized sites could not be loaded. Please try again.", "No se pudieron cargar los sitios autorizados. Vuelve a intentarlo.")} <button type="button" className="gate-history-filter" onClick={()=>void sites.refetch()}>{c("Retry", "Reintentar")}</button></p>}
     <form data-guidance-scope={guide.scopeId} data-native-mode={mode} data-native-es={i18n.language?.startsWith("es") ? "1" : "0"} data-native-busy={busy ? "1" : "0"} onSubmit={addGate} aria-label={mode === "edit" ? c("Edit a Gate", "Editar un acceso") : t("changeOver.addGate")} className="gate-administration pb-4">
+      {mode === "create" && <button type="button" className="gate-history-filter" aria-pressed={newSite} onClick={()=>setNewSite(value=>!value)}>{newSite ? c("Use existing site","Usar sitio existente") : c("Create Site and Gate","Crear sitio y acceso")}</button>}
+      {newSite && <div className="grid gap-3 sm:grid-cols-2">
+        <label>{c("Partner","Socio")}<BrandedSelect value={selectedPartnerId || ""} onChange={event=>setPartnerId(event.target.value)}><option value="">{c("Choose partner","Elegir socio")}</option>{startupOptions.data?.partners.map(partner=><option key={partner.id} value={partner.id}>{partner.name}</option>)}</BrandedSelect></label>
+        <label>{c("Site name","Nombre del sitio")}<BrandedInput value={siteName} onChange={event=>setSiteName(event.target.value)} /></label>
+        <label>{c("Site address","Dirección del sitio")}<BrandedInput value={address} onChange={event=>setAddress(event.target.value)} /></label>
+        {startupOptions.isError && <button type="button" className="gate-history-filter" onClick={()=>void startupOptions.refetch()}>{c("Retry partners","Reintentar socios")}</button>}
+      </div>}
       <section className="gate-panel-disclosure">
         <h3 className="gate-administration-section-title"><ClipboardList aria-hidden="true" /><span>{c("Gate Details", "Detalles del acceso")}</span></h3>
         <div className="grid gap-3 pb-3 sm:grid-cols-2">
@@ -324,7 +373,7 @@ export default function GateCreateCard({initialLocation,initialGateId,initialSit
           {method === "coordinates" && <div className="grid gap-3 sm:grid-cols-2"><label className="grid gap-1 text-sm">{c("Latitude", "Latitud")}<BrandedInput data-guidance-id="gate-latitude" type="number" step="any" min={-90} max={90} disabled={busy || !editable} value={latitude} onChange={event => { setLatitude(event.target.value); setError(""); setSaved(""); }} /></label><label className="grid gap-1 text-sm">{c("Longitude", "Longitud")}<BrandedInput data-guidance-id="gate-longitude" type="number" step="any" min={-180} max={180} disabled={busy || !editable} value={longitude} onChange={event => { setLongitude(event.target.value); setError(""); setSaved(""); }} /></label></div>}
           {method === "address" && <><label className="grid gap-1 text-sm">{c("Address", "Dirección")}<BrandedInput data-guidance-id="gate-address" value={address} disabled={busy || !editable} maxLength={500} onChange={event => { setAddress(event.target.value); clearLocation(); }} /></label><div><button className="gate-history-filter" type="button" disabled={busy || locating || !editable || !address.trim()} onClick={() => void findAddress()}>{locating ? c("Finding location…", "Buscando ubicación…") : c("Find Location", "Buscar ubicación")}</button></div></>}
           <div className="flex items-center justify-between gap-3"><button className="gate-history-filter" type="button" disabled={busy || locating || !editable} onClick={locate}>{locating ? c("Locating…", "Localizando…") : c("Use my location", "Usar mi ubicación")}</button>
-        <button data-guidance-id="save-gate" className="gate-history-filter ml-auto" type="submit" disabled={busy || locating || locatingDestination !== null || !editable || (mode !== "create" && !hasEdits) || !siteId || !name.trim() || !validLocation || !navigator.onLine}>{busy ? c("Saving…", "Guardando…") : mode === "edit" ? c("Save Gate Changes", "Guardar cambios del acceso") : t("changeOver.addGate")}</button>
+        <button ref={startupSaveButton} id="create-site-and-start-checkins" data-guidance-id="save-gate" className="gate-history-filter ml-auto" type="submit" disabled={busy || locating || locatingDestination !== null || !editable || (mode !== "create" && !hasEdits) || (!newSite && !siteId) || (newSite && (!selectedPartnerId || !siteName.trim())) || !name.trim() || !validLocation || !navigator.onLine}>{busy ? c("Saving…", "Guardando…") : mode === "edit" ? c("Save Gate Changes", "Guardar cambios del acceso") : t("changeOver.addGate")}</button>
           </div>
       {mode === "edit" && <div className="flex items-center justify-between gap-3">
         {mode === "edit" && <><button type="button" className="gate-history-filter" disabled={busy || locating || !editingGate || !navigator.onLine} onClick={() => setRemoveRequested(true)}>{c("Mark Inactive", "Marcar inactivo")}</button><button type="button" className="gate-history-filter ml-auto" disabled={busy || locating || !editingGate || !navigator.onLine} data-guidance-id="remove-gate" onClick={() => setRemoveRequested(true)}>{c("Remove Gate", "Retirar acceso")}</button></>}
@@ -382,6 +431,7 @@ export default function GateCreateCard({initialLocation,initialGateId,initialSit
         <TogglePillButton type="button" color="blue" disabled={busy} onClick={() => setRemoveRequested(false)}>{c("Cancel", "Cancelar")}</TogglePillButton>
       </section>}
       {error && <p role="alert">{plainGateError(error, t("changeOver.failed"))}</p>}
+      {startupTicketId && <a className="gate-history-filter" href="/site-security">{c("Start check-ins","Iniciar registros")}</a>}
       {startupTicketId && <div className="flex items-center justify-between gap-2"><a className="gate-log-text-link" href={`/tickets/${startupTicketId}`}>{c("Startup ticket", "Ticket de inicio")} #{startupTicketId}</a><a className="gate-history-filter" href="/gate/history/billing">{c("Invoice now / billing", "Facturar ahora / facturación")}</a></div>}
       {saved && <></>}
     </form>

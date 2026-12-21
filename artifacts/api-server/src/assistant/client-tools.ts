@@ -146,13 +146,17 @@ export function runClientTool(
           return fail("Draft values must be an object.");
         if (args.form === "gate-create") {
           const draft = values as Record<string, unknown>;
-          if (Object.keys(draft).some(key => !["siteId", "name", "latitude", "longitude", "address"].includes(key))) return fail("Choose Gate site, name, coordinates, or address only.");
+          if (Object.keys(draft).some(key => !["siteId", "name", "latitude", "longitude", "address", "createSite", "partnerId", "siteName"].includes(key))) return fail("Choose Gate site, name, coordinates, or address only.");
+          if (draft.createSite !== undefined && typeof draft.createSite !== "boolean") return fail("Choose a valid site creation mode.");
+          if (draft.partnerId !== undefined && (!Number.isSafeInteger(draft.partnerId) || Number(draft.partnerId) <= 0)) return fail("Choose a valid connected partner.");
+          if (draft.siteName !== undefined && (typeof draft.siteName !== "string" || !draft.siteName.trim() || draft.siteName.trim().length > 200)) return fail("Choose a site name of 200 characters or fewer.");
+          if (draft.createSite && draft.siteId !== undefined) return fail("Choose a new site or an existing site, not both.");
           if (draft.siteId !== undefined && (!Number.isSafeInteger(draft.siteId) || Number(draft.siteId) <= 0)) return fail("Choose a valid site.");
           if (draft.name !== undefined && (typeof draft.name !== "string" || draft.name.trim().length > 80)) return fail("Choose a gate name of 80 characters or fewer.");
           if (draft.address !== undefined && (typeof draft.address !== "string" || draft.address.length > 500)) return fail("Choose an address of 500 characters or fewer.");
           if (draft.latitude !== undefined && (typeof draft.latitude !== "number" || !Number.isFinite(draft.latitude) || Math.abs(draft.latitude) > 90)) return fail("Choose a latitude between -90 and 90.");
           if (draft.longitude !== undefined && (typeof draft.longitude !== "number" || !Number.isFinite(draft.longitude) || Math.abs(draft.longitude) > 180)) return fail("Choose a longitude between -180 and 180.");
-          if (draft.address !== undefined && (draft.latitude !== undefined || draft.longitude !== undefined)) return fail("Use coordinates or an address in one draft update.");
+          if (!draft.createSite && draft.address !== undefined && (draft.latitude !== undefined || draft.longitude !== undefined)) return fail("Use coordinates or an address in one draft update.");
           args.values = draft;
         }
       } catch {

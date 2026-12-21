@@ -68,7 +68,7 @@ export type AskVGatePrefill = {
   missing: string[];
 };
 const gatePrefillListeners = new Set<(prefill: AskVGatePrefill) => void | Promise<void>>();
-export type AskVGateCreateDraft = { requestId: string; target?: "administration" | "map-draft"; siteId?: number; name?: string; latitude?: number; longitude?: number; address?: string };
+export type AskVGateCreateDraft = { createSite?: boolean; partnerId?: number; siteName?: string; requestId: string; target?: "administration" | "map-draft"; siteId?: number; name?: string; latitude?: number; longitude?: number; address?: string };
 export type AskVGateCreateDraftResult = { requestId: string; ok: boolean; reason?: string; state?: { mode: string; siteId?: number; missing: string[]; readyToReview: boolean } };
 const gateCreateDraftListeners = new Set<(draft: AskVGateCreateDraft) => Promise<AskVGateCreateDraftResult>>();
 export function subscribeAskVGateCreateDraft(listener: (draft: AskVGateCreateDraft) => Promise<AskVGateCreateDraftResult>): () => void {
@@ -486,13 +486,14 @@ export async function executeAskVClientIntent(
         const values = typeof args.values === "string" ? JSON.parse(args.values) : args.values;
         if (!values || typeof values !== "object" || Array.isArray(values)) return fail("Gate draft details are invalid.");
         const fields = values as Record<string, unknown>;
-        if (Object.keys(fields).some(key => !["siteId", "name", "latitude", "longitude", "address"].includes(key))) return fail("Gate draft details are invalid.");
+        if (Object.keys(fields).some(key => !["createSite", "partnerId", "siteName", "siteId", "name", "latitude", "longitude", "address"].includes(key))) return fail("Gate draft details are invalid.");
+        if (fields.createSite !== undefined && typeof fields.createSite !== "boolean" || fields.partnerId !== undefined && (!Number.isSafeInteger(fields.partnerId) || Number(fields.partnerId)<=0) || fields.siteName !== undefined && (typeof fields.siteName !== "string" || fields.siteName.length>200)) return fail("Site startup details are invalid.");
         if (fields.siteId !== undefined && (!Number.isSafeInteger(fields.siteId) || Number(fields.siteId) <= 0)) return fail("Gate site is invalid.");
         if (fields.name !== undefined && (typeof fields.name !== "string" || fields.name.trim().length > 80)) return fail("Gate name is invalid.");
         if (fields.address !== undefined && (typeof fields.address !== "string" || fields.address.length > 500)) return fail("Gate address is invalid.");
         if (fields.latitude !== undefined && (typeof fields.latitude !== "number" || !Number.isFinite(fields.latitude) || Math.abs(fields.latitude) > 90)) return fail("Gate latitude is invalid.");
         if (fields.longitude !== undefined && (typeof fields.longitude !== "number" || !Number.isFinite(fields.longitude) || Math.abs(fields.longitude) > 180)) return fail("Gate longitude is invalid.");
-        if (fields.address !== undefined && (fields.latitude !== undefined || fields.longitude !== undefined)) return fail("Use coordinates or an address.");
+        if (!fields.createSite && fields.address !== undefined && (fields.latitude !== undefined || fields.longitude !== undefined)) return fail("Use coordinates or an address.");
         const scope = captureAuthScope();
         // The create form is the native Gate Map's Administrative functions card.
         if (!/\/(?:\(tabs\)\/)?gate-map(?:[/?#]|$)/.test(path) || !gateCreateDraftListeners.size) {
