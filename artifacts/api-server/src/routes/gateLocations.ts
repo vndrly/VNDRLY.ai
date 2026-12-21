@@ -1,3 +1,4 @@
+import { cancelPendingGateArrivals } from "../services/gate-destination-closure";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { Router, type IRouter } from "express";
 import type { Pool, PoolClient } from "pg";
@@ -234,6 +235,7 @@ export function createGateLocationsRouter(
       if (!result.rowCount)
         throw new GateLocationError(409, "gate_locations.version_conflict");
       const gate = result.rows[0];
+      if (change.id && !change.active) await cancelPendingGateArrivals(client, change.siteId, change.id, session.userId!);
       await client.query(
         `INSERT INTO work_hub_audit_log (actor_user_id,owner_org_type,owner_org_id,action,subject_type,subject_id,prior_version,new_version,source,operation_id,metadata)
         VALUES ($1,'vendor',$2,$3,'gate_location',$4,$8,$9,$5,$6,$7::jsonb)`,

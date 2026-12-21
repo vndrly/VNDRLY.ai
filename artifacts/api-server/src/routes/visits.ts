@@ -1739,7 +1739,10 @@ router.post("/visits/gate/:id/check-out", async (req, res): Promise<void> => {
   // The update below compares this saved history under the row lock. If an inner
   // arrival wins the race, checkout must refresh rather than erase that arrival.
   const savedMovements=(visit.gateMovements??[]) as GateMovement[];
-  if(confirmedSecureArea(savedMovements)){
+  const confirmedArea = confirmedSecureArea(savedMovements);
+  if (confirmedArea && (!selectedGate || (await db.select().from(gateStationsTable)
+    .where(and(eq(gateStationsTable.siteId, visit.siteLocationId), eq(gateStationsTable.active, true))))
+    .some(gate => (gate.topology as { area?: string } | null)?.area === confirmedArea))) {
     res.status(409).json({message:'Inner arrival is confirmed. Record checkout from the secure area first.',code:'visit.secure_area_checkout_required'});return;
   }
   const earlyTurnaround=savedMovements.at(-1)?.destinationGateId!=null;

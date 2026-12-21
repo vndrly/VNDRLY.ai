@@ -138,17 +138,15 @@ main:has(.gate-dashboard), .dark main:has(.gate-dashboard) { background: #3a3d42
 .gate-map-time-toolbar { display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0; }
 .gate-map-compact .gate-map-time-toolbar { padding-top:6px;margin-bottom:6px !important; }
 .gate-map-time-toolbar .gate-map-controls { flex-wrap:nowrap;flex-shrink:0;gap:8px; }
-.gate-map-time-toolbar .gate-map-time-link { display:inline-flex; align-items:center; gap:5px; min-height:32px; min-width:0; padding:4px 2px; border:0; border-radius:0; background:none; box-shadow:none; color:inherit; font-size:12px; text-decoration:none; }
-.gate-map-compact .gate-map-time-toolbar .gate-map-live { min-height:26px;min-width:64px;padding:3px 10px;border-radius:999px;background:rgba(255,255,255,.055); }
+.gate-map-time-toolbar .gate-map-time-link:where(:not(.operational-status)) { display:inline-flex; align-items:center; gap:5px; min-height:32px; min-width:0; padding:4px 2px; border:0; border-radius:0; background:none; box-shadow:none; color:inherit; font-size:12px; text-decoration:none; }
+.gate-map-compact .gate-map-time-toolbar .gate-map-live { min-height:26px;min-width:64px;padding:3px 10px; }
 .gate-map-compact .gate-map-time-toolbar .gate-map-time-link svg { display:block;width:14px;height:14px; }
 .gate-map-clock { margin-left:auto;white-space:nowrap;text-align:right;font-size:12px; }
 .gate-map-time-reset { display:inline-flex;align-items:center;justify-content:center;border:0;background:none;color:inherit;padding:0; }
 .gate-map-compact .gate-map-time-toolbar .gate-map-time-reset svg { display:block;width:14px;height:14px; }
-@media(max-width:480px) { .gate-map-time-toolbar { gap:4px; } .gate-map-time-toolbar .gate-map-controls { gap:4px; } .gate-map-time-toolbar .gate-map-time-link { font-size:11px;gap:3px; } .gate-map-clock { font-size:10px; } }
-.gate-map-time-toolbar .gate-map-time-link[aria-pressed="true"] { color:var(--brand-primary); font-weight:600; }
+@media(max-width:480px) { .gate-map-time-toolbar { gap:4px; } .gate-map-time-toolbar .gate-map-controls { gap:4px; } .gate-map-time-toolbar .gate-map-time-link:where(:not(.operational-status)) { font-size:11px;gap:3px; } .gate-map-clock { font-size:10px; } }
+.gate-map-time-toolbar .gate-map-time-link:not(.operational-status)[aria-pressed="true"] { color:var(--brand-primary); font-weight:600; }
 .gate-map-time-link svg { width:14px; height:14px; }
-.gate-map-live-dot { width:6px; height:6px; border-radius:50%; background:currentColor; }
-.gate-map-live[data-live=false] .gate-map-live-dot { opacity:.4; }
 .gate-map-time-link:focus-visible { outline:1px solid var(--brand-primary); outline-offset:2px; }
 
 @media (max-width: 480px) { .gate-map-control-group { gap: 4px; } .gate-map-controls .gate-map-control { font-size: 10px; padding: 6px; } .gate-map-controls .gate-map-control svg { width: 12px; height: 12px; } }

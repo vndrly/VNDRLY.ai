@@ -6,23 +6,9 @@ import { useTranslation } from "react-i18next";
 
 import { cn } from "@/lib/utils";
 
-import { PillColorLayer } from "@/components/png-pill-chrome";
 
-import { pillAmber, pillGreen, pillRed } from "@/lib/pill-palette-assets";
 
-import {
-
-  PILL_HEIGHT_CLASS,
-
-  PILL_HEIGHT_PX,
-
-  PILL_LABEL_CLASS,
-
-  PILL_WRAPPER_CLASS,
-
-  pillLabelToneClass,
-
-} from "@/lib/pill-doctrine";
+import { PILL_HEIGHT_CLASS, PILL_HEIGHT_PX } from "@/lib/pill-doctrine";
 
 
 
@@ -38,17 +24,7 @@ export type LiveConnectionStatus =
 
 
 
-const STATUS_PILL: Record<LiveConnectionStatus, string> = {
 
-  connecting: pillAmber,
-
-  live: pillGreen,
-
-  reconnecting: pillRed,
-
-  refreshed: pillGreen,
-
-};
 
 
 
@@ -178,7 +154,6 @@ export function LiveConnectionPill({
 
 
 
-  const pillSrc = STATUS_PILL[status];
 
   const minWidthClass = compact ? "" : "min-w-[126px]";
 
@@ -205,6 +180,7 @@ export function LiveConnectionPill({
         data-testid={testId}
 
         data-status={status}
+        data-live={status === "live" || status === "refreshed"}
 
         data-interactive="true"
 
@@ -212,13 +188,13 @@ export function LiveConnectionPill({
 
         className={cn(
 
-          PILL_WRAPPER_CLASS,
+          "operational-status",
 
           PILL_HEIGHT_CLASS,
 
           minWidthClass,
 
-          "border-0 bg-transparent p-0",
+
 
           coolingDown ? "cursor-not-allowed opacity-60" : "cursor-pointer",
 
@@ -228,9 +204,9 @@ export function LiveConnectionPill({
 
       >
 
-        <PillColorLayer src={pillSrc} />
+        <span aria-hidden="true" className="operational-status-dot" />
 
-        <span className={cn(PILL_LABEL_CLASS, "h-full gap-1.5", pillLabelToneClass(false))}>
+        <span className="inline-flex items-center gap-1.5">
 
           <RefreshCw
 
@@ -271,10 +247,11 @@ export function LiveConnectionPill({
       data-testid={testId}
 
       data-status={status}
+        data-live={status === "live" || status === "refreshed"}
 
       className={cn(
 
-        PILL_WRAPPER_CLASS,
+        "operational-status",
 
         PILL_HEIGHT_CLASS,
 
@@ -288,11 +265,11 @@ export function LiveConnectionPill({
 
     >
 
-      <PillColorLayer src={pillSrc} />
+      <span aria-hidden="true" className="operational-status-dot" />
 
       <span
 
-        className={cn(PILL_LABEL_CLASS, "h-full gap-1.5", pillLabelToneClass(false))}
+        className="inline-flex items-center gap-1.5"
 
         data-testid={`${testId}-label`}
 

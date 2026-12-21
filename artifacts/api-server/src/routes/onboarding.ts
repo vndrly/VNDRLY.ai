@@ -1231,6 +1231,9 @@ router.post("/onboarding/:orgType/:orgId/complete", async (req: Request, res: Re
     }
     const tax = payload.taxIds as Record<string, string>;
     const rates = (payload.rates ?? {}) as Record<string, string | number>;
+    const dailyOtHours = String(rates.dailyOtHours ?? "").trim();
+    const weeklyOtHours = String(rates.weeklyOtHours ?? "").trim();
+    const overtimeMultiplier = String(rates.overtimeMultiplier ?? "").trim();
     const compliance = (payload.compliance ?? {}) as Record<string, string>;
     const serviceArea = (payload.serviceArea ?? {}) as Record<string, unknown>;
     const compliancePatch: Partial<typeof vendorsTable.$inferInsert> = {};
@@ -1287,9 +1290,9 @@ router.post("/onboarding/:orgType/:orgId/complete", async (req: Request, res: Re
             // matching for nearby partners. Lat/lng come from a
             // background geocoder once the address is set.
             operatingRadiusMiles: Math.max(1, Math.round(Number(serviceArea.operatingRadiusMiles) || 0)),
-            ...(rates.dailyOtHours != null ? { dailyOtHours: String(rates.dailyOtHours) } : {}),
-            ...(rates.weeklyOtHours != null ? { weeklyOtHours: String(rates.weeklyOtHours) } : {}),
-            ...(rates.overtimeMultiplier != null ? { overtimeMultiplier: String(rates.overtimeMultiplier) } : {}),
+            ...(dailyOtHours ? { dailyOtHours } : {}),
+            ...(weeklyOtHours ? { weeklyOtHours } : {}),
+            ...(overtimeMultiplier ? { overtimeMultiplier } : {}),
             // Optional compliance and legacy consent values only update
             // canonical records when supplied, preserving existing data.
             ...compliancePatch,

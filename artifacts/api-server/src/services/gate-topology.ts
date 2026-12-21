@@ -31,11 +31,11 @@ export function movementPresence(movements:GateMovement[], entryGateId:string|nu
 /** The sole configured child is the default; explicit destination lists also allow ungated places. */
 export function gateDestinations(gates:Array<{id:string;name:string;active?:boolean;topology?:GateTopology|null}>,gateId:string) {
   const gate=gates.find(g=>g.id===gateId);
-  return gate?.topology?.destinations??gates.filter(g=>g.active!==false&&g.topology?.parentGateId===gateId&&g.topology?.kind==='series').map(g=>({id:g.id,name:g.topology?.area||g.name,gateId:g.id}));
+  return gate?.topology?.destinations?.filter(d=>!d.gateId||gates.some(g=>g.id===d.gateId&&g.active!==false))??gates.filter(g=>g.active!==false&&g.topology?.parentGateId===gateId&&g.topology?.kind==='series').map(g=>({id:g.id,name:g.topology?.area||g.name,gateId:g.id}));
 }
 export function resolveGateDestination(gates:Parameters<typeof gateDestinations>[0],gateId:string,destinationId?:string) {
   const choices=gateDestinations(gates,gateId),configured=gates.find(g=>g.id===gateId)?.topology?.defaultDestinationId;
-  const id=destinationId??configured??(choices.length===1?choices[0].id:undefined);
+  const id=destinationId??choices.find(d=>d.id===configured)?.id??(choices.length===1?choices[0].id:undefined);
   if(!id)return null;
   const destination=choices.find(d=>d.id===id);
   if(!destination)return fail(400,'Choose a configured destination at this gate.');
@@ -94,7 +94,7 @@ export async function readGateMovements(session:SessionPayload,siteId:number) {
   const actorIds=[...new Set(visits.flatMap(v=>(v.movements as GateMovement[]).map(m=>m.actorId)))];
   const actors=actorIds.length?(await pool.query('SELECT id,display_name FROM users WHERE id=ANY($1::int[])',[actorIds])).rows:[];
   const names=new Map(actors.map(a=>[a.id,a.display_name]));
-  return {...topology,visits:visits.map(v=>({...v,movements:v.movements.map((m:GateMovement)=>({...m,actorName:names.get(m.actorId)??`User #${m.actorId}`})),presence:movementPresence(v.movements,v.entryGateId,!!v.checkOutTime)}))};
+  return {...topology,visits:visits.map(v=>({...v,movements:v.movements.map((m:GateMovement)=>({...m,actorName:names.get(m.actorId)??`User #${m.actorId}`})),presence:movementPresence(v.movements.map((m:GateMovement)=>m.destinationGateId&&topology.gates.some(g=>g.id===m.destinationGateId&&!g.active)?{...m,destinationGateId:null,destination:'remain'}:m),v.entryGateId,!!v.checkOutTime)}))};
 }
 export const movementSchema=z.object({siteId:z.number().int().positive(),gateId:z.string().uuid(),visitId:z.number().int().positive(),operationId:z.string().uuid(),kind:z.enum(['enter','leave','route','site_exit']),destinationGateId:z.string().uuid().nullable().optional(),destination:z.enum(['site_exit','remain']).optional(),destinationId:z.string().uuid().optional()}).strict();
 export async function recordGateMovement(session:SessionPayload,input:z.infer<typeof movementSchema>) {

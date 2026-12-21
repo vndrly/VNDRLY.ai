@@ -103,6 +103,20 @@ export default function ImagePill({
 
   const isLight = effectiveColor === "grey";
 
+  if (!interactive && !activeSrc && typeof children === "string") {
+    const label = children.trim().toLowerCase();
+    const active = effectiveColor === "green" && ["active", "live", "activo", "activa", "en vivo"].includes(label);
+    const inactive = isLight && ["inactive", "not live", "inactivo", "inactiva", "sin conexión en vivo"].includes(label);
+    if (active || inactive) {
+      return (
+        <span className={cn("operational-status", className)} data-live={active} title={title} aria-label={ariaLabel} data-testid={dataTestId}>
+          <span aria-hidden="true" className="operational-status-dot" />
+          {children}
+        </span>
+      );
+    }
+  }
+
   return (
 
     <span

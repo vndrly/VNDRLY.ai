@@ -15,7 +15,7 @@ import {
 } from "react-native";
 
 import PortalPageHeader from "@/components/PortalPageHeader";
-import Pill9Slice from "@/components/Pill9Slice";
+import { OperationalStatusPill } from "@/components/OperationalStatusPill";
 import ScreenSafeArea from "@/components/ScreenSafeArea";
 import MapboxNativeMap, { type NativeMapCircle, type NativeMapLine, type NativeMapPoint } from "@/components/MapboxNativeMap";
 import { useBrand } from "@/hooks/use-brand";
@@ -215,12 +215,7 @@ export default function ForemanCrewMapScreen() {
         <Text style={[styles.section, { color: colors.foreground, flexShrink: 1 }]}>
           {t("foremanMap.onShiftNow", { count: locations.length })}
         </Text>
-        <View style={styles.livePill} testID="foreman-map-live-status">
-          <Pill9Slice source={liveStatus === "live" ? require("@/assets/pill-stack/mid-green-v3.png") : require("@/assets/pill-stack/light-grey.png")} height={28} borderRadius={999} />
-          <Text style={{ fontSize: 12, fontFamily: "Inter_700Bold", color: liveStatus === "live" ? "#ffffff" : "#1a1d23" }}>
-            {liveStatus === "live" ? t("foremanMap.live", "Live") : t("foremanMap.connecting", "Connecting…")}
-          </Text>
-        </View>
+        <OperationalStatusPill active={liveStatus === "live"} testID="foreman-map-live-status" label={liveStatus === "live" ? t("foremanMap.live", "Live") : t("foremanMap.connecting", "Connecting…")} />
       </View>
       {locations.length === 0 && !loading ? (
         <Text style={{ color: colors.mutedForeground }}>{t("foremanMap.nobodyOnClock")}</Text>
@@ -286,7 +281,6 @@ const styles = StyleSheet.create({
   root: { flex: 1 },
   flex: { flex: 1 },
   content: { paddingHorizontal: 16, paddingBottom: 32 },
-  livePill: { height: 28, minWidth: 72, paddingHorizontal: 16, alignItems: "center", justifyContent: "center" },
   sub: { fontFamily: "Inter_400Regular", fontSize: 14, marginBottom: 12, ...SCREEN_SUBTITLE_TEXT },
   mapWrap: { height: 320, borderRadius: 12, borderWidth: 2, overflow: "hidden", marginBottom: 16 },
   map: { flex: 1, backgroundColor: "#f3f4f6" },
