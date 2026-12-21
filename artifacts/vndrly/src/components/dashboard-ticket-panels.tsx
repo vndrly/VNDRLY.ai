@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { formatTicketTrackingNumber } from "@workspace/db/format";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import TicketStatusBadge from "@/components/ticket-status-badge";
+import "./dashboard-ticket-journeys.css";
 
 type DashboardTicket = {
   id: number;
@@ -41,6 +42,9 @@ export function useDashboardTicketPanels(scope: string, enabled: boolean) {
 export function DashboardTicketPanels({ query, enabled }: { query: ReturnType<typeof useDashboardTicketPanels>; enabled: boolean }) {
   const { t } = useTranslation();
   const tickets = [...new Map(query.data?.tickets.map(ticket => [ticket.id, ticket])).values()];
+  const gateLocationCount = query.data?.gateLocationCount;
+  const locationLabel = gateLocationCount != null ? t("nav.gateLocations") : t("dashboard.stats.siteLocations");
+  const locationCount = gateLocationCount ?? new Set(tickets.map(ticket => ticket.siteId)).size;
   const linkedSites = new Map<string, Set<string>>();
   for (const ticket of tickets) {
     if (!ticket.linkId) continue;
@@ -58,7 +62,16 @@ export function DashboardTicketPanels({ query, enabled }: { query: ReturnType<ty
 
   return (
     <Card className="min-w-0" data-testid="dashboard-ticket-panels">
-      <CardHeader><CardTitle>{t("dashboard.ticketPanels.title")}</CardTitle></CardHeader>
+      <CardHeader>
+        <CardTitle className="flex w-full items-center gap-3">
+          <span>{t("dashboard.ticketPanels.title")}</span>
+          {query.data && !query.isError && (
+            <span className="ml-auto text-right text-sm font-normal" data-testid="ticket-panel-location-count">
+              {locationLabel} <span className="font-semibold tabular-nums">{locationCount}</span>
+            </span>
+          )}
+        </CardTitle>
+      </CardHeader>
       <CardContent>
         {query.isError ? (
           <button type="button" onClick={() => void query.refetch()}>Unable to load tickets. Retry</button>
@@ -67,7 +80,7 @@ export function DashboardTicketPanels({ query, enabled }: { query: ReturnType<ty
         ) : !query.data ? (
           <p role="status">Loading tickets…</p>
         ) : panels.map(panel => {
-          if (panel.href) return <Link key={panel.label} href={panel.href} className="flex items-center gap-2 border-t border-border py-3 font-medium">
+          if (panel.href) return <Link key={panel.label} href={panel.href} className="flex items-center gap-2 border-t border-border dashboard-ticket-category-row">
             <ChevronRight aria-hidden="true" className="size-4 shrink-0" />
             <span className="min-w-0 flex-1">{panel.label}</span>
             <span className="tabular-nums">{panel.tickets.length}</span>
@@ -81,7 +94,7 @@ export function DashboardTicketPanels({ query, enabled }: { query: ReturnType<ty
           }
           return (
             <details key={panel.label} className="group/panel border-t border-border">
-              <summary className="flex cursor-pointer list-none items-center gap-2 py-3 font-medium [&::-webkit-details-marker]:hidden">
+              <summary className="flex cursor-pointer list-none items-center gap-2 dashboard-ticket-category-row [&::-webkit-details-marker]:hidden">
                 <ChevronRight aria-hidden="true" className="size-4 shrink-0 group-open/panel:rotate-90" />
                 <span className="min-w-0 flex-1">{panel.label}</span>
                 <span className="tabular-nums">{panel.tickets.length}</span>

@@ -1,4 +1,67 @@
 {
+  "ticketJourney": {
+    "open": "Tickets abiertos",
+    "history": "Historial · Últimos 30 días",
+    "loading": "Cargando seguimiento del ticket…",
+    "paused": "La carga de tickets está pausada.",
+    "error": "No se pudo cargar el seguimiento.",
+    "retry": "Reintentar",
+    "empty": "No hay tickets abiertos en esta categoría.",
+    "noHistory": "No hay tickets pagados o cancelados en los últimos 30 días.",
+    "paid": "Pagado",
+    "partial": "Pago parcial · Saldo pendiente",
+    "pending": "Pendiente de completar",
+    "recorded": "Registrado",
+    "notRecorded": "Sin evento registrado",
+    "system": "Sistema",
+    "noSeparateReview": "No se registró una verificación independiente del supervisor de campo",
+    "kickback": "Devuelto",
+    "openTicket": "Abrir ticket y acciones disponibles",
+    "events": "Eventos registrados",
+    "paymentAfterInvoice": "Registrar pago estará disponible después de la aprobación y preparación de la factura.",
+    "recordPayment": "Registrar pago",
+    "invoice": "Factura",
+    "received": "Recibido",
+    "balance": "Saldo pendiente",
+    "sharedInvoice": "Esta factura incluye {{count}} tickets. El pago se aplica a la factura, no solo a este ticket.",
+    "amount": "Monto recibido",
+    "date": "Fecha de pago",
+    "method": "Método",
+    "reference": "Referencia / número de cheque",
+    "notes": "Notas",
+    "noTransfer": "Registra dinero ya recibido. No transfiere fondos.",
+    "saving": "Guardando…",
+    "saved": "Pago registrado.",
+    "paymentFailed": "No se pudo registrar el pago.",
+    "draftInvoice": "La factura es un borrador. Ábrala para terminar su preparación antes de registrar el pago.",
+    "vendorOnly": "Solo el proveedor o un administrador puede registrar un pago recibido.",
+    "paymentAfterApproval": "El registro de pagos está disponible después de la aprobación.",
+    "categories": {
+      "offered": "Ofrecidos · Pendientes de aceptación",
+      "working": "Aceptados / En curso",
+      "landman": "Pendientes de verificación de campo",
+      "finance": "Pendientes de aprobación financiera",
+      "kickedBack": "Devueltos · Requieren corrección",
+      "payment": "Aprobados · Pendientes de pago",
+      "other": "Otros tickets abiertos"
+    },
+    "steps": {
+      "offered": "Ofrecido",
+      "accepted": "Aceptado",
+      "working": "Trabajo en curso",
+      "submitted": "Enviado",
+      "landman": "Verificación del supervisor de campo",
+      "finance": "Aprobación del cliente / financiera"
+    },
+    "methods": {
+      "ach": "ACH",
+      "check": "Cheque",
+      "wire": "Transferencia bancaria",
+      "cash": "Efectivo",
+      "credit_card": "Tarjeta de crédito",
+      "other": "Otro"
+    }
+  },
   "safetyMaturity": {
     "title": "Programa de seguridad VNDRLY",
     "separate": "La preparación del trabajo/sitio y el historial de incidentes se evalúan por separado y no suman puntos de madurez.",
@@ -703,7 +766,10 @@
     "heroDescription": "VNDRLY conecta a Socios, Proveedores y Empleados de Campo con seguimiento GPS en tiempo real y gestión sin interrupciones de órdenes de trabajo."
   },
   "dashboard": {
-    "ticketPanels": { "title": "Tickets", "all": "Todos los tickets" },
+    "ticketPanels": {
+      "title": "Tickets",
+      "all": "Todos los tickets"
+    },
     "companyOperations": "Operaciones de {{company}}",
     "title": "Panel",
     "subtitle": "Resumen de Operaciones de Campo VNDRLY",
@@ -737,7 +803,7 @@
       "vendors": "Proveedores",
       "totalTracking": "{{count}} seguimientos totales"
     },
-    "trackingStatus": "Desglose de Estado de Seguimiento",
+    "trackingStatus": "Desglose de Estado de Tickets",
     "noTrackingData": "Aún no hay datos de seguimiento",
     "recentActivity": "Actividad Reciente",
     "noRecentActivity": "Sin actividad reciente"
@@ -4478,7 +4544,8 @@
       "employee_vendor_mismatch": "Selecciona un empleado de campo activo de esta empresa.",
       "reviewer_required": "Un revisor autorizado del socio debe revisar este ticket.",
       "vendor_submission_required": "El proveedor debe enviar el ticket y su hoja de comprobantes.",
-      "partner_review_required": "El socio debe revisar el ticket enviado."
+      "partner_review_required": "El socio debe revisar el ticket enviado.",
+      "invalid_input": "La solicitud del ticket no es válida. Actualiza e inténtalo de nuevo."
     },
     "invalid_ticket_id": "El ID del ticket no es válido.",
     "ticket_not_found": "No se encontró el ticket.",
@@ -5616,6 +5683,20 @@
     "assignFailed": "No se pudo asignar la puesta al día."
   },
   "gatekeeper": {
+    "recognitionCropGuide": "Arrastre alrededor de la placa para leer un recorte más cercano, o use los controles.",
+    "recognitionCropControls": "Ajustar recorte con controles",
+    "recognitionReadCrop": "Leer área seleccionada de la placa",
+    "cropLeft": "Izquierda",
+    "cropTop": "Arriba",
+    "cropWidth": "Ancho",
+    "cropHeight": "Alto",
+    "recognitionCaptureFailed": "No se pudo preparar o cargar la foto. Tome una foto clara JPEG, PNG o WebP de menos de 8 MB, o escriba la placa.",
+    "recognitionCaptureGuide": "Las fotos son opcionales para registrar entradas y salidas. Centre un vehículo o una placa, mantenga el enfoque y evite reflejos. Verifique la lectura y el conductor actual antes de guardar.",
+    "recognitionPhoto": "Foto utilizada para reconocimiento",
+    "recognitionReview": "Revise la placa y el estado. La apariencia describe el vehículo; no confirma su identidad.",
+    "recognitionMultiple": "Se ve más de un vehículo. Tome una foto más cercana del vehículo correcto.",
+    "recognitionUse": "Usar placa revisada",
+    "recognitionUnavailable": "El reconocimiento no está disponible o tardó demasiado. Reintente o escriba la placa; la foto guardada sigue adjunta.",
     "historyCheckedIn": "Entrada registrada",
     "linkedRunsUnavailable": "No se pudieron cargar los detalles de los viajes vinculados.",
     "arrivalsTab": "Llegadas",
@@ -5709,7 +5790,6 @@
     "fullGateHistory": "Registro de acceso",
     "historyTitle": "Registro de acceso",
     "historySearch": "Buscar por nombre, placa, empresa o sitio",
-    "historyEmpty": "No hay visitas en los últimos 30 días.",
     "historyLoadFailed": "No se pudo cargar el historial.",
     "historyOnSite": "En el sitio",
     "historyCheckedOut": "Salió",
@@ -5732,7 +5812,11 @@
     "pendingAdmit": "Esperando entrar",
     "reconciliationObserved": "Entrada observada; faltan detalles",
     "reconciliationReview": "Se necesita revision del supervisor de puerta",
-    "admit": "Admitir"
+    "admit": "Admitir",
+    "selectionUnavailable": "El acceso anterior no está disponible para esta asignación. Verifique el sitio antes de registrar un cruce.",
+    "presenceLoadFailed": "No se pudieron actualizar los registros. No lo considere un sitio vacío. Use Actualizar para reintentar.",
+    "captureLimit": "Ya hay doce fotos adjuntas. Guarde esta entrada antes de agregar más.",
+    "arrivalWrongSite": "Seleccione el destino de la llegada antes de registrar la entrada o quite el vínculo."
   },
   "ticketVoiceEntry": {
     "photoTitle": "Agregar foto al ticket",
@@ -6548,5 +6632,26 @@
   "trainingQualifications": {
     "heading": "Cualificaciones para la tarea y requisitos de credenciales",
     "help": "Aplique estos requisitos solo a su función asignada. La finalización del curso, la evaluación práctica, las credenciales externas y la autorización de trabajo son registros separados."
+  },
+  "gateOperating": {
+    "myGate": "Mi acceso",
+    "operating": "Operando: {{site}} / {{gate}}",
+    "readOnly": "Este acceso es de solo lectura. Asuma su guardia y regrese a su acceso operativo para registrar actividad.",
+    "noWatch": "Seleccione un acceso y asuma su guardia para registrar actividad.",
+    "unavailable": "Acceso operativo no disponible. Reintente antes de registrar actividad."
+  },
+  "gateProof": {
+    "title": "Prueba de cruce de acceso",
+    "unavailable": "No se pudo cargar la evidencia.",
+    "missing": "No hay evidencia de cruce vinculada. Esto no demuestra que no hubo un cruce.",
+    "notRecorded": "No registrado",
+    "entry": "Entrada",
+    "exit": "Salida",
+    "photo": "Evidencia de cruce",
+    "original": "Ver original",
+    "exitPhoto": "Agregar foto de salida",
+    "missingEntryPhoto": "No hay foto de entrada confirmada.",
+    "missingExitPhoto": "No hay foto de salida confirmada.",
+    "unclassified": "Dirección de la foto no registrada"
   }
 }

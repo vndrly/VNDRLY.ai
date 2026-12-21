@@ -1,4 +1,67 @@
 {
+  "ticketJourney": {
+    "open": "Open tickets",
+    "history": "History · Last 30 days",
+    "loading": "Loading ticket journey…",
+    "paused": "Ticket loading is paused.",
+    "error": "Unable to load ticket journey.",
+    "retry": "Retry",
+    "empty": "No open tickets in this category.",
+    "noHistory": "No paid or cancelled tickets in the last 30 days.",
+    "paid": "Paid",
+    "partial": "Partially paid · balance still open",
+    "pending": "Awaiting completion",
+    "recorded": "Recorded",
+    "notRecorded": "No recorded event",
+    "system": "System",
+    "noSeparateReview": "No separate landman decision recorded",
+    "kickback": "Kicked back",
+    "openTicket": "Open ticket and available actions",
+    "events": "Recorded events",
+    "paymentAfterInvoice": "Record Payment becomes available after approval and invoice preparation.",
+    "recordPayment": "Record Payment",
+    "invoice": "Invoice",
+    "received": "Received",
+    "balance": "Balance due",
+    "sharedInvoice": "This invoice covers {{count}} tickets. Payment applies to the invoice, not only this ticket.",
+    "amount": "Amount received",
+    "date": "Payment date",
+    "method": "Method",
+    "reference": "Reference / check number",
+    "notes": "Notes",
+    "noTransfer": "Records money already received. Does not transfer funds.",
+    "saving": "Saving…",
+    "saved": "Payment recorded.",
+    "paymentFailed": "Unable to record payment.",
+    "draftInvoice": "This invoice is still a draft. Open it to finish invoice preparation before recording payment.",
+    "vendorOnly": "Only the vendor or an administrator can record received payment.",
+    "paymentAfterApproval": "Payment recording is available after approval.",
+    "categories": {
+      "offered": "Offered · Awaiting acceptance",
+      "working": "Accepted / Working",
+      "landman": "Awaiting landman verification",
+      "finance": "Awaiting financial approval",
+      "kickedBack": "Kicked back · Needs correction",
+      "payment": "Approved · Awaiting payment",
+      "other": "Other open tickets"
+    },
+    "steps": {
+      "offered": "Offered",
+      "accepted": "Accepted",
+      "working": "Work in progress",
+      "submitted": "Submitted",
+      "landman": "Landman verification",
+      "finance": "Partner / financial approval"
+    },
+    "methods": {
+      "ach": "ACH",
+      "check": "Check",
+      "wire": "Wire",
+      "cash": "Cash",
+      "credit_card": "Credit card",
+      "other": "Other"
+    }
+  },
   "safetyMaturity": {
     "title": "VNDRLY Safety Program",
     "separate": "Job/site readiness and incident history are assessed separately and do not add maturity points.",
@@ -703,7 +766,10 @@
     "heroDescription": "VNDRLY bridges the gap between Partners, Vendors, and Field Employees with real-time GPS tracking and seamless work order management."
   },
   "dashboard": {
-    "ticketPanels": { "title": "Tickets", "all": "All Tickets" },
+    "ticketPanels": {
+      "title": "Tickets",
+      "all": "All Tickets"
+    },
     "companyOperations": "{{company}} Operations",
     "title": "Dashboard",
     "subtitle": "VNDRLY Field Operations Overview",
@@ -737,7 +803,7 @@
       "vendors": "Vendors",
       "totalTracking": "{{count}} total tracking"
     },
-    "trackingStatus": "Tracking Status Breakdown",
+    "trackingStatus": "Ticket Status Breakdown",
     "noTrackingData": "No tracking data yet",
     "recentActivity": "Recent Activity",
     "noRecentActivity": "No recent activity"
@@ -4478,7 +4544,8 @@
       "employee_vendor_mismatch": "Select an active field employee from this company.",
       "reviewer_required": "An authorized partner reviewer must review this ticket.",
       "vendor_submission_required": "The vendor must submit the ticket and its proof sheet.",
-      "partner_review_required": "The partner must review the submitted ticket."
+      "partner_review_required": "The partner must review the submitted ticket.",
+      "invalid_input": "The ticket request is invalid. Refresh and try again."
     },
     "invalid_ticket_id": "That ticket id is invalid.",
     "ticket_not_found": "Ticket not found.",
@@ -5616,6 +5683,20 @@
     "assignFailed": "Catch-up could not be assigned."
   },
   "gatekeeper": {
+    "recognitionCropGuide": "Drag around the plate to read a closer crop, or use the crop controls.",
+    "recognitionCropControls": "Adjust crop with controls",
+    "recognitionReadCrop": "Read selected plate area",
+    "cropLeft": "Left",
+    "cropTop": "Top",
+    "cropWidth": "Width",
+    "cropHeight": "Height",
+    "recognitionCaptureFailed": "Photo could not be prepared or uploaded. Retake a clear JPEG, PNG or WebP photo under 8 MB, or enter the plate manually.",
+    "recognitionCaptureGuide": "Photos are optional for check-in and check-out. Center one vehicle or plate, keep it sharp, and avoid glare. Verify the reading and current driver before saving.",
+    "recognitionPhoto": "Photo used for recognition",
+    "recognitionReview": "Review the plate and state. Vehicle appearance is a description, not proof of identity.",
+    "recognitionMultiple": "More than one vehicle is visible. Retake a closer photo of the intended vehicle.",
+    "recognitionUse": "Use reviewed plate",
+    "recognitionUnavailable": "Photo recognition is unavailable or timed out. Retry or type the plate; your saved photo is still attached.",
     "historyCheckedIn": "Checked in",
     "linkedRunsUnavailable": "Linked run details could not be loaded.",
     "arrivalsTab": "Arrivals",
@@ -5709,7 +5790,6 @@
     "fullGateHistory": "Gate Log",
     "historyTitle": "Gate Log",
     "historySearch": "Search by name, plate, company, or site",
-    "historyEmpty": "No visits in the last 30 days.",
     "historyLoadFailed": "Could not load history.",
     "historyOnSite": "On site",
     "historyCheckedOut": "Checked out",
@@ -5732,7 +5812,11 @@
     "pendingAdmit": "Waiting to enter",
     "reconciliationObserved": "Observed entry - details needed",
     "reconciliationReview": "Gate Supervisor review needed",
-    "admit": "Admit"
+    "admit": "Admit",
+    "selectionUnavailable": "Your previous gate is unavailable for this assignment. Verify the selected site before recording a crossing.",
+    "presenceLoadFailed": "Records could not be refreshed. Do not treat this as an empty site. Use Refresh to retry.",
+    "captureLimit": "Twelve photos are already attached. Save this entry before adding more.",
+    "arrivalWrongSite": "Select the arrival destination before checking in, or remove the arrival link."
   },
   "ticketVoiceEntry": {
     "photoTitle": "Add ticket photo",
@@ -6548,5 +6632,26 @@
   "trainingQualifications": {
     "heading": "Task qualifications and credential requirements",
     "help": "Apply these requirements only to your actual assigned role. Course completion, practical evaluation, external credentials and work authorization are separate records."
+  },
+  "gateOperating": {
+    "myGate": "My gate",
+    "operating": "Operating: {{site}} / {{gate}}",
+    "readOnly": "This viewing gate is read-only. Assume your watch and return to your operating gate to record activity.",
+    "noWatch": "Select a gate and assume your watch to record activity.",
+    "unavailable": "Operating gate unavailable. Retry before recording activity."
+  },
+  "gateProof": {
+    "title": "Gate crossing proof",
+    "unavailable": "Crossing evidence could not be loaded.",
+    "missing": "No linked crossing evidence recorded. This does not prove that a crossing did not occur.",
+    "notRecorded": "Not recorded",
+    "entry": "Entry",
+    "exit": "Exit",
+    "photo": "Crossing evidence",
+    "original": "View original",
+    "exitPhoto": "Add exit photo",
+    "missingEntryPhoto": "No confirmed entry photo recorded.",
+    "missingExitPhoto": "No confirmed exit photo recorded.",
+    "unclassified": "Photo direction not recorded"
   }
 }
