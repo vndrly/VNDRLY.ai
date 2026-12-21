@@ -32,3 +32,9 @@ describe("Ask V Gate toolbox manifest", () => {
     }
   });
 });
+
+it("routes check-in and checkout corrections to their visitor workflows rather than creation drafts",()=>{
+ expect(GATE_TOOLBOX_MANIFEST.find(row=>row.action==="correct_check_in")?.tool).toBe("prepare_visitor_check_in");
+ expect(GATE_TOOLBOX_MANIFEST.find(row=>row.action==="correct_check_out")?.tool).toBe("prepare_visitor_check_out");
+ expect(GATE_TOOLBOX_MANIFEST.filter(row=>/check_in|check_out/.test(row.action)).some(row=>row.tool==="prefill_draft")).toBe(false);
+});

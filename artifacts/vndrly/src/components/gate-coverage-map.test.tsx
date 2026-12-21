@@ -660,3 +660,14 @@ it("keeps an opened gate card through hover leave and repeat events without remo
  expect(mocks.mapProps.anchoredPopup.content.key).toBe(first);
  expect(mocks.mapProps.anchoredPopup.content.props.action).toBeUndefined();
 });
+
+it("keeps the original Drop Gate control left of Center on Me without waiting for management data",async()=>{
+ mocks.read.mockResolvedValue({sites:[],gates:[],staff:[],duties:[]});
+ render(<QueryClientProvider client={new QueryClient({defaultOptions:{queries:{retry:false}}})}><GateCoverageMap embedded showGateSelector/></QueryClientProvider>);
+ const drop=await screen.findByRole("button",{name:"Drop Gate"});
+ expect(drop.nextElementSibling).toBe(screen.getByRole("button",{name:"Center on Me"}));
+ expect(screen.queryByRole("button",{name:"Create Gate"})).toBeNull();
+ fireEvent.click(drop);
+ act(()=>mocks.mapProps.onMapClick(35.2,-97.4));
+ expect(await screen.findByText("Create Gate Here")).toBeTruthy();
+});

@@ -299,9 +299,9 @@ it("opens a linked piece of equipment on the native map", async () => {
   expect(m.map.points.filter((point: any) => point.id.startsWith("equipment:")).map((point: any) => point.id)).toEqual(["equipment:e2"]);
 });
 
-it("hides Drop Gate from people who cannot manage a site, and drops a pin on a long press", async () => {
+it("keeps Drop Gate visible without management sites and drops a pin on a long press", async () => {
   await mounted();
-  expect(screen.queryByRole("button", { name: "Drop Gate" })).toBeNull();
+  expect(screen.getByRole("button", { name: "Drop Gate" })).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "Drop Pin" }));
   expect(m.map.onMapPress).toBeUndefined();
   act(() => m.map.onMapLongPress(35.2, -97.2));
@@ -502,4 +502,14 @@ it("keeps the server device report in Day of and hides the live local position",
   fireEvent.click(screen.getByRole("button", {name:"View this time"}));
   await waitFor(()=>expect(m.map.userLocation).toBe(false));
   expect(m.map.points.find((point:any)=>point.id==="staff:2:device:test-local-device")).toMatchObject({latitude:35.5,longitude:-97.5});
+});
+
+it("opens the existing Drop Gate placement form without management sites and has no replacement header button",async()=>{
+ await mounted();
+ const drop=screen.getByRole("button",{name:"Drop Gate"});
+ expect(drop.compareDocumentPosition(screen.getByRole("button",{name:"Center on me"}))&Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+ expect(screen.queryByRole("button",{name:"Create Gate"})).toBeNull();
+ fireEvent.click(drop);act(()=>m.map.onMapLongPress(35.2,-97.4));
+ expect(screen.getByRole("heading",{name:"Create Gate Here"})).toBeTruthy();
+ expect((screen.getByLabelText("Latitude") as HTMLInputElement).value).toBe("35.200000");
 });

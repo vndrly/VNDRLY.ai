@@ -348,7 +348,7 @@ export default function GateLiveMap({ embedded = false, showActivityPanel = true
   }
   const mapLongPress = (latitude: number, longitude: number) => {
     if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) return;
-    if (dropping === "gate" && managementSites.length && !at) { setDropping(null); openGateForm(latitude, longitude); return; }
+    if (dropping === "gate" && !at) { setDropping(null); openGateForm(latitude, longitude); return; }
     if (dropping === "pin" && pinSites.length && !at) { setDropping(null); openPinForm(latitude, longitude); return; }
     openDirections(latitude, longitude);
   };
@@ -483,10 +483,10 @@ export default function GateLiveMap({ embedded = false, showActivityPanel = true
         button("fit-everyone", "Fit everyone", () => { setRevealedStaffIds(null); setEquipmentIds(null); fitAll(); }),
         button("zoom-in", "Zoom in", () => setZoomCommand(current => ({ sequence: current.sequence + 1, delta: 1 }))),
         button("zoom-out", "Zoom out", () => setZoomCommand(current => ({ sequence: current.sequence + 1, delta: -1 }))),
-        toggle("drop-gate", "Drop Gate", dropping === "gate", on => { setSelected(null); setDirectionsPoint(null); setDropping(on ? "gate" : null); }, !!at || !managementSites.length),
+        toggle("drop-gate", "Drop Gate", dropping === "gate", on => { setSelected(null); setDirectionsPoint(null); setDropping(on ? "gate" : null); }, !!at),
         toggle("drop-pin", "Drop Pin", dropping === "pin", on => { setSelected(null); setDirectionsPoint(null); setDropping(on ? "pin" : null); }, !!at || !pinSites.length),
         button("cancel-drop", "Cancel drop", () => setDropping(null), !dropping),
-        { id: "place-gate", label: "Create a gate at latitude,longitude (opens the Create Gate form)", kind: "text", disabled: !!at || !managementSites.length, run: value => {
+        { id: "place-gate", label: "Create a gate at latitude,longitude (opens the Create Gate form)", kind: "text", disabled: !!at, run: value => {
           const place = parsePlace(value);
           if (typeof place === "string") return place;
           setDropping(null); openGateForm(place[0], place[1]); return true;
@@ -588,7 +588,7 @@ export default function GateLiveMap({ embedded = false, showActivityPanel = true
               onCenterMe={() => { if (me) flyTo(me); else if (locationAllowed === false) void Linking.openSettings(); }}
               onFit={() => { setRevealedStaffIds(null); setEquipmentIds(null); fitAll(); }}
               expanded={expanded} onToggleExpanded={() => toggleExpanded()}
-              canDropGate={!at && managementSites.length > 0} droppingGate={dropping === "gate"} onDropGate={() => { setSelected(null); setDirectionsPoint(null); setDropping(value => (value === "gate" ? null : "gate")); }}
+              canDropGate={true} droppingGate={dropping === "gate"} onDropGate={() => { setSelected(null); setDirectionsPoint(null); setDropping(value => (value === "gate" ? null : "gate")); }}
               canDropPin={!at && pinSites.length > 0} droppingPin={dropping === "pin"} onDropPin={() => { setSelected(null); setDirectionsPoint(null); setDropping(value => (value === "pin" ? null : "pin")); }}
               onZoom={delta => setZoomCommand(current => ({ sequence: current.sequence + 1, delta }))} />
             {dropping && (
