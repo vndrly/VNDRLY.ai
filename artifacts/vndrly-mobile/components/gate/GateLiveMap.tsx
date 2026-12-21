@@ -552,15 +552,15 @@ export default function GateLiveMap({ embedded = false, showActivityPanel = true
           {expanded ? <GateMapTimeControlNative instant={at} onChange={value => { setAt(value); setSelected(null); setDirectionsPoint(null); }} liveConnected={!!coverage && !query.isError}
             onRefresh={() => void query.refetch({cancelRefetch:false})} refreshing={!!query.isFetching} es={es} primary={colors.primary} hideRefresh /> : <View testID="gate-map-title-row" style={{flexDirection:"row",alignItems:"center",gap:8}}><Feather name="map-pin" size={20} color={colors.primary}/><Text accessibilityRole="header" style={{flex:1,color:"#ececec",fontFamily:"Inter_700Bold",fontSize:17,lineHeight:22,fontWeight:"700"}}>{c("Map","Mapa")}</Text><SphereBackButton size={33} appearance="askv" accessibilityLabel={c("Refresh","Actualizar")} overlay={<Feather name="refresh-cw" size={16.5} color="#fff"/>} onPress={()=>void query.refetch({cancelRefetch:false})}/></View>}
         </View>
-        {embedded && !expanded && (user?.role === "admin" || activeMembership?.role === "admin") && <>
-        <SphereBackButton
+        {<>
+        {embedded && !expanded && <SphereBackButton
           size={33}
           appearance="askv"
           accessibilityLabel={adminOpen ? c("Close administrative functions", "Cerrar funciones administrativas") : c("Administrative functions", "Funciones administrativas")}
           style={{ width: 33, height: 33, minWidth: 33, minHeight: 33, maxWidth: 33, maxHeight: 33, flexShrink: 0, padding: 0, borderWidth: 0, marginLeft: 0 }}
           overlay={<Feather name="settings" size={16.5} color="#fff" />}
           onPress={() => { if (expanded) toggleExpanded(false); setAdminOpen(open => !open); }}
-        />
+        />}
         </>}
         {expanded && <View style={{width:"42%",maxWidth:480,minWidth:180,marginLeft:"auto",paddingRight:8}}><GateSelectField testID="fullscreen-map-gate" label={c("Site | Gate","Sitio | Acceso")} value={chosenGate?.id??""} options={[{value:"",label:c("All gates","Todos los accesos")},...gates.map(gate=>({value:gate.id,label:gateOption(gate)}))]} onChange={id=>{const gate=gates.find(gate=>gate.id===id);onSelection(gate?.siteId??0,id);}} /></View>}
       </View>
@@ -664,7 +664,7 @@ export default function GateLiveMap({ embedded = false, showActivityPanel = true
           </AskVScrollTarget>}
         </>
       )}
-      {(!embedded || user?.role === "admin" || activeMembership?.role === "admin") && <View style={{display: !expanded && (!embedded || adminOpen) ? "flex" : "none"}}>
+      {<View style={{display: !expanded && (!embedded || adminOpen) ? "flex" : "none"}}>
         <AskVScrollTarget id="administration" title="Administrative functions">
           <GateMapAdministrationCard es={es} onReveal={()=>{setAdminOpen(true);if(expanded)toggleExpanded(false);}} />
         </AskVScrollTarget>

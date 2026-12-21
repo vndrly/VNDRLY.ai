@@ -1,4 +1,4 @@
-import { BookOpen, BriefcaseBusiness, Eye, LayoutDashboard, PackageSearch, Waypoints, type LucideIcon } from "lucide-react";
+import { BookOpen, BriefcaseBusiness, Eye, LayoutDashboard, PackageSearch, Truck, Waypoints, type LucideIcon } from "lucide-react";
 import { canUseOfficeNavigation } from "./office-navigation";
 
 export type ProductNavItem = { key:string; href:string; label:string; icon:LucideIcon };
@@ -7,8 +7,9 @@ export function productNavigation(user:ProductUser):ProductNavItem[] {
   const items:ProductNavItem[]=[
     {key:"work-hub",href:"/work-hub",label:"Work Hub",icon:BriefcaseBusiness},
     {key:"sitecom",href:"/site-security",label:"SiteCom",icon:Eye},
+    {key:"fleet",href:"/fleet",label:"V/PASS",icon:Truck},
     {key:"vndrly-u",href:"/vndrly-u",label:"VNDRLY/U",icon:BookOpen},
-    {key:"equipment-tracking",href:"/equipment-tracking",label:"Equipment & Tracking",icon:PackageSearch},
+    {key:"equipment-tracking",href:"/equipment-tracking",label:"ATLAS",icon:PackageSearch},
     {key:"workflows",href:"/workflows",label:"Workflows",icon:Waypoints},
   ];
   if(canUseOfficeNavigation(user))items.push({key:"admin",href:"/",label:"Admin",icon:LayoutDashboard});

@@ -1,3 +1,4 @@
+export { default } from "./fast-pass";
 import { CardHeading } from "@/components/ui/card-heading";
 import {DriverDayHistory} from "@/components/driver-day-history";
 import {FleetPriorWork} from "@/components/fleet-prior-work";
@@ -79,7 +80,7 @@ import {
 } from "@workspace/api-zod";
 import type { z } from "zod/v4";
 
-export default function FleetPage() {
+export function RetainedFleetPage() {
   const { user } = useAuth();
   const {i18n}=useTranslation();
   const [location, navigate] = useLocation();

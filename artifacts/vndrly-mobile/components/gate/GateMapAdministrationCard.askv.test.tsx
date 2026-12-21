@@ -11,7 +11,7 @@ vi.mock("@/lib/api", () => ({ getApiBase: () => "https://synthetic.example.test"
 vi.mock("@workspace/gate-booth", async () => ({ ...await vi.importActual("@workspace/gate-booth"), registerVoicePageContext: () => () => {}, notifyVoicePageContextChanged: () => {} }));
 vi.mock("@/hooks/use-auth", () => ({ useAuth: () => ({ user: { id: 7, vendorId: state.company }, activeMembershipId: 1 }) }));
 vi.mock("@/hooks/useColors", () => ({ useColors: () => ({ primary: "blue" }) }));
-vi.mock("@tanstack/react-query", () => ({ useQueryClient: () => ({ invalidateQueries: async () => {} }), useQuery: ({queryKey}: any) => ({ data: queryKey[0].endsWith("sites") ? { sites: [{ id: 42, name: "Synthetic Site" }] } : { stations: [] } }) }));
+vi.mock("@tanstack/react-query", () => ({ useQueryClient: () => ({ invalidateQueries: async () => {} }), useQuery: ({queryKey}: any) => ({ data: queryKey[0]==="gate-site-startup-options" ? {partners:[{id:12,name:"Real Partner"}]} : queryKey[0].endsWith("sites") ? { sites: [{ id: 42, name: "Synthetic Site" }] } : { stations: [] } }) }));
 vi.mock("@/lib/auth", () => ({ captureAuthScope: () => ({}), isAuthScopeCurrent: () => true }));
 vi.mock("expo-location", () => ({ Accuracy: { High: 1 }, requestForegroundPermissionsAsync: async () => ({status:"granted"}), getCurrentPositionAsync: () => state.gps() }));
 vi.mock("expo-crypto", () => ({ randomUUID: () => "11111111-1111-4111-8111-111111111111" }));
@@ -23,6 +23,23 @@ vi.mock("@/components/TogglePillButton", () => ({ default: () => null }));
 vi.mock("@/components/ModalDraft", () => ({ ModalPressable: ({children}:any) => <div>{children}</div>, ModalTextInput: () => null }));
 vi.mock("@/lib/change-over-api", () => ({ changeOverRequest: (...args:any[]) => state.api(...args) }));
 const gate = { id: "synthetic-gate", name: "Synthetic Gate", latitude: 35, longitude: -98 };
+it("executes explicit create-and-start-checkins through the actual registered voice control",async()=>{
+ mount();await run("startup-site-name","New Site");await draft();
+ state.api.mockResolvedValue({siteId:90,stationId:"newgate",ticketId:91});
+ let result:any;await act(async()=>{result=await executeAskVClientIntent({name:"focus_control",arguments:{controlId:"create-site-and-start-checkins",value:"create-and-start-checkins"}},"/gate/map");});
+ expect(result).toMatchObject({ok:true,saved:true});expect(state.api).toHaveBeenCalledWith("/site-startups",expect.objectContaining({name:"New Site",partnerId:12,gateName:"Synthetic Gate"}));
+});
+it("keeps startup retry IDs stable for the same draft and renews them for changed drafts",async()=>{
+ const crypto=await import("expo-crypto");let sequence=0;
+ const uuid=vi.spyOn(crypto,"randomUUID").mockImplementation(()=>`11111111-1111-4111-8111-${String(++sequence).padStart(12,"0")}`);
+ try{
+  mount();await run("startup-site-name","New Site");await draft();state.api.mockRejectedValue(new Error("Temporary failure"));
+  await run("create-site-and-start-checkins","create-and-start-checkins");await run("create-site-and-start-checkins","create-and-start-checkins");
+  const first=state.api.mock.calls[0][1].operationId;expect(state.api.mock.calls[1][1].operationId).toBe(first);
+  await run("startup-site-name","Changed Site");await run("create-site-and-start-checkins","create-and-start-checkins");
+  expect(state.api.mock.calls[2][1].operationId).not.toBe(first);expect(state.api.mock.calls[2][1].address).toBe("");
+ }finally{uuid.mockRestore();}
+});
 function mount() { return render(<AskVSurfaceProvider path="/gate/map" controlPaths={["/gate/map"]} title="Map"><Card es={false}/></AskVSurfaceProvider>); }
 async function run(id:string,value?:string) { let result:any; await act(async()=> { result=await state.resolve(id,value); }); return result; }
 async function draft() { await run("gate-name","Synthetic Gate"); await run("use-my-location"); }

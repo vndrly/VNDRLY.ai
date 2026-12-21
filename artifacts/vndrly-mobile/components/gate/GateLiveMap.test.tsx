@@ -6,24 +6,24 @@ import { readVoicePageContext } from "@workspace/gate-booth";
 const recent = (minutesAgo: number) => ({ latitude: 35.5, longitude: -97.5, accuracy: 8, capturedAt: new Date(Date.now() - minutesAgo * 60000).toISOString() });
 const m = vi.hoisted(() => ({
   map: null as any, params: {} as Record<string, string>, stored: new Map<string, string>(), permission: "granted", query: { isError: false, error: null as Error | null },
-  refetch: vi.fn(), push: vi.fn(), fullscreen: vi.fn(), gateDraft: null as any, data: null as any, equipment: [] as any[], shiftCard: null as any,
+  selectionSave:vi.fn(), auth: null as any, refetch: vi.fn(), push: vi.fn(), fullscreen: vi.fn(), gateDraft: null as any, data: null as any, equipment: [] as any[], shiftCard: null as any,
   resolve: null as null | ((id: string, value?: string) => unknown), controlPaths: [] as string[], workflows: [] as { id: string; title: string; prompt: string }[],
 }));
 vi.mock("expo-router", () => ({ router: { push: m.push }, useLocalSearchParams: () => m.params, useFocusEffect: (effect: () => void | (() => void)) => React.useEffect(effect, []) }));
 vi.mock("expo-location", () => ({ getForegroundPermissionsAsync: async () => ({ status: m.permission }), requestForegroundPermissionsAsync: async () => ({ status: m.permission }) }));
 vi.mock("@react-native-async-storage/async-storage", () => ({ default: { getItem: async (key: string) => m.stored.get(key) ?? null, setItem: async (key: string, value: string) => { m.stored.set(key, value); } } }));
-vi.mock("@tanstack/react-query", () => ({ useQuery: (options: any) => { const key=options.queryKey[0]; const data=key==="gate-live-map"||key==="native-map-phone-routes"?m.data:key==="native-map-site-owners"||key==="map-site-radii"?[]:key==="gate-station-management-sites"?{sites:m.data?.sites??[]}:key==="native-map-watches"?{watches:[]}:undefined; return { data, dataUpdatedAt:1,refetch:m.refetch,...m.query }; }, useQueryClient: () => ({ invalidateQueries: vi.fn(async () => {}) }) }));
+vi.mock("@tanstack/react-query", () => ({ useQuery: (options: any) => { const key=options.queryKey[0]; const data=key==="gate-live-map"||key==="native-map-phone-routes"?m.data:key==="native-map-site-owners"||key==="map-site-radii"?[]:key==="gate-site-startup-options"?{partners:[{id:12,name:"Real Partner"}]}:key==="gate-station-management-sites"?{sites:m.data?.sites??[]}:key==="native-map-watches"?{watches:[]}:undefined; return { data, dataUpdatedAt:1,refetch:m.refetch,...m.query }; }, useQueryClient: () => ({ invalidateQueries: vi.fn(async () => {}) }) }));
 vi.mock("@/lib/deviceId", () => ({ getDeviceId: async () => "test-local-device" }));
 vi.mock("expo-crypto", () => ({ randomUUID: () => "00000000-0000-4000-8000-000000000001" }));
 vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string, options?: { defaultValue?: string }) => options?.defaultValue ?? key, i18n: { language: "en" } }) }));
 vi.mock("@/hooks/useColors", () => ({ useColors: () => ({ primary: "#00ffff", text: "white" }) }));
-vi.mock("@/hooks/use-auth", () => ({ useAuth: () => ({ user: { id: 2 }, activeMembershipId: 7, activeMembership: { id: 7, role: "admin" } }) }));
+vi.mock("@/hooks/use-auth", () => ({ useAuth: () => m.auth ?? ({ user: { id: 2 }, activeMembershipId: 7, activeMembership: { id: 7, role: "admin" } }) }));
 vi.mock("@/lib/change-over-api", () => ({ changeOverRequest: vi.fn() }));
 vi.mock("@/lib/askv-client-tools", () => ({
   subscribeAskVGateCreateDraft: (listener: any) => { m.gateDraft = listener; return () => { m.gateDraft = null; }; },
   registerAskVControlResolver: (paths: string[], resolve: any) => { m.controlPaths = paths; m.resolve = resolve; return () => { m.resolve = null; }; },
 }));
-vi.mock("@/lib/gate-selection", () => ({ useGateSelection: () => ({ selection: null, save: vi.fn() }), nativeGateSelectionKey: () => "test-gate-scope" }));
+vi.mock("@/lib/gate-selection", () => ({ useGateSelection: () => ({ selection: null, save: m.selectionSave }), nativeGateSelectionKey: () => "test-gate-scope" }));
 vi.mock("@/components/AskVPttButton", () => ({ default: () => <div data-testid="askv-ptt" /> }));
 vi.mock("./GateHeaderActions", () => ({ useGateHeaderActions: () => ({ setMapFullscreen: m.fullscreen }) }));
 vi.mock("./GatePageNextSteps", () => ({ default: (props: any) => { m.workflows = props.workflows; return null; } }));
@@ -45,6 +45,32 @@ const coverage = () => ({
   ],
 });
 const key = "gate-live-map-v2:2:7";
+it("creates a site and gate from current real partner options and selects check-ins only after success",async()=>{
+ const {changeOverRequest}=await import("@/lib/change-over-api");
+ vi.mocked(changeOverRequest).mockResolvedValue({siteId:90,stationId:"newgate",ticketId:91});
+ m.data=coverage();render(<GateLiveMap embedded/>);
+ fireEvent.click(await screen.findByRole("button",{name:"Administrative functions"}));
+ fireEvent.click(screen.getByRole("button",{name:"Create Site + Gate"}));
+ fireEvent.change(screen.getByLabelText("New site name"),{target:{value:"New Site"}});
+ fireEvent.change(screen.getByLabelText("New Gate Location Name"),{target:{value:"New Gate"}});
+ fireEvent.click(screen.getByRole("button",{name:"Set location by"}));fireEvent.click(screen.getByTestId("gate-admin-method-option-coordinates"));
+ fireEvent.change(screen.getByLabelText("Latitude"),{target:{value:"35"}});fireEvent.change(screen.getByLabelText("Longitude"),{target:{value:"-98"}});
+ fireEvent.click(screen.getByRole("button",{name:"Create Site + Gate and start check-ins"}));
+ await waitFor(()=>expect(changeOverRequest).toHaveBeenCalledWith("/site-startups",expect.objectContaining({partnerId:12,name:"New Site",gateName:"New Gate",latitude:35,longitude:-98})));
+ await waitFor(()=>expect(m.selectionSave).toHaveBeenCalledWith(90,"newgate"));expect(m.push).toHaveBeenCalledWith("/gate");
+});
+it("keeps existing administration available for company membership admins before sites load",async()=>{
+ m.auth={user:{id:2,role:"vendor",vendorId:1054,availableMemberships:[{id:7,role:"admin"}]},activeMembershipId:7};
+ m.data=coverage();
+ render(<GateLiveMap embedded/>);
+ fireEvent.click(await screen.findByRole("button",{name:"Administrative functions"}));
+ expect(await screen.findByRole("heading",{name:"Administrative functions"})).toBeTruthy();
+});
+it("keeps Drop Gate visible for ordinary company members and retains server authorization",async()=>{
+ m.auth={user:{id:2,role:"vendor",availableMemberships:[{id:7,role:"field_employee"}]},activeMembershipId:7};
+ render(<GateLiveMap embedded/>);await screen.findByTestId("map");expect(screen.getByRole("button",{name:"Drop Gate"})).toBeTruthy();
+ expect(screen.queryByRole("button",{name:"Create Gate"})).toBeNull();
+});
 it("opens administration inline below Site Activity instead of floating over the fullscreen iOS map", async () => {
   m.data = { ...coverage(), sites: [{ id: 9, name: "Demo site" }] };
   const onFullscreenChange = vi.fn();
@@ -85,7 +111,7 @@ it("does not cancel another card's fullscreen when the embedded map unmounts", a
   expect(m.fullscreen).not.toHaveBeenCalled();
 });
 const mounted = async () => { render(<GateLiveMap />); await waitFor(() => expect(screen.getByTestId("map")).toBeTruthy()); };
-beforeEach(() => { m.map = null; m.params = {}; m.stored.clear(); m.permission = "granted"; m.query = { isError: false, error: null }; m.data = coverage(); m.equipment = []; vi.clearAllMocks(); });
+beforeEach(() => { m.auth = null; m.map = null; m.params = {}; m.stored.clear(); m.permission = "granted"; m.query = { isError: false, error: null }; m.data = coverage(); m.equipment = []; vi.clearAllMocks(); });
 
 it("reserves directions for a long press and uses the plus to name that pin", async () => {
   await mounted();
@@ -167,7 +193,7 @@ it("drops a gate only where the manager presses and holds after arming placement
   act(() => m.map.onMapLongPress(35.123456, -97.654321));
   expect(screen.getByRole("heading", { name: "Create Gate Here" })).toBeTruthy();
   fireEvent.change(screen.getAllByLabelText("New gate name").at(-1)!, { target: { value: "North gate" } });
-  fireEvent.click(screen.getByRole("button", { name: "Create Gate" }));
+  fireEvent.click(screen.getAllByRole("button", { name: "Create Gate" }).at(-1)!);
   await waitFor(() => expect(changeOverRequest).toHaveBeenCalledWith("/stations", {
     siteId: 9, name: "North gate", location: { latitude: 35.123456, longitude: -97.654321 },
     topology: { kind: "independent", area: "", parentGateId: null, parallelGateId: null },
@@ -299,7 +325,7 @@ it("opens a linked piece of equipment on the native map", async () => {
   expect(m.map.points.filter((point: any) => point.id.startsWith("equipment:")).map((point: any) => point.id)).toEqual(["equipment:e2"]);
 });
 
-it("keeps Drop Gate visible without management sites and drops a pin on a long press", async () => {
+it("keeps Drop Gate before Center on me without management sites and drops a pin on a long press", async () => {
   await mounted();
   expect(screen.getByRole("button", { name: "Drop Gate" })).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "Drop Pin" }));

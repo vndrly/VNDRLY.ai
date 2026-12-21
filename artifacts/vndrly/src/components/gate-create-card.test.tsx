@@ -1,3 +1,5 @@
+import {applyAskVClientIntentVerified} from "@/lib/askv-client-intents";
+import {clearGateSelections,readGateSelection} from "@/lib/gate-selection";
 import React from "react";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -59,12 +61,12 @@ it("rejects unavailable AskV sites and invalid coordinates without changing the 
     window.removeEventListener("askv:gate-create-draft-result", receive);
   }
 });
-it("uses server-authorized management sites and hides administration from gatekeepers", async () => {
+it("keeps the creation form visible when the server returns no management sites", async () => {
   user.vendorRole = "gatekeeper";
   render(<QueryClientProvider client={new QueryClient()}><GateCreateCard /></QueryClientProvider>);
   expect(screen.getByText("Administrative functions")).toBeTruthy();
   await waitFor(() => expect(mocks.request).toHaveBeenCalledWith("/station-management/sites"));
-  await waitFor(() => expect(screen.queryByRole("form", { name: "Add gate" })).toBeNull());
+  await waitFor(() => expect(screen.getByRole("form", { name: "Add gate" })).toBeTruthy());
 });
 it("keeps administrators visible even when their employee role is gatekeeper", async () => {
   user.vendorRole = "gatekeeper"; user.availableMemberships[0].role = "admin";
@@ -306,4 +308,20 @@ it("shows existing-gate lookup failure while preserving the chosen edit mode", a
   expect(screen.queryByText("HTTP 500")).toBeNull();
   expect(screen.getByRole("form",{name:"Edit a Gate"})).toBeTruthy();
   expect((screen.getByRole("button",{name:"Save Gate Changes"}) as HTMLButtonElement).disabled).toBe(true);
+});
+
+it("creates a site and gate from the explicit voice action and selects it for check-ins",async()=>{
+ clearGateSelections();
+ mocks.request.mockImplementation(async(path:string)=>path==="/station-management/sites"?{sites:[]}:path==="/site-startups/options"?{partners:[{id:30,name:"Partner A"}]}:path==="/site-startups"?{siteId:77,stationId:"new-station",ticketId:88}:{stations:[]});
+ render(<QueryClientProvider client={new QueryClient({defaultOptions:{queries:{retry:false,gcTime:0}}})}><GateCreateCard/></QueryClientProvider>);
+ await screen.findByRole("form",{name:"Add gate"});
+ act(()=>window.dispatchEvent(new CustomEvent("askv:gate-create-draft",{detail:{requestId:"startup",createSite:true,partnerId:30,siteName:"New Field",name:"Main Gate",address:"100 Field Road",latitude:35.2,longitude:-97.4}})));
+ await screen.findByRole("option",{name:"Partner A"});
+ const button=document.getElementById("create-site-and-start-checkins")!;
+ await waitFor(()=>expect((button as HTMLButtonElement).disabled).toBe(false));
+ let result:any;await act(async()=>{result=await applyAskVClientIntentVerified({name:"focus_control",arguments:{controlId:button.id,value:"create-and-start-checkins"}});});
+ expect(result).toMatchObject({ok:true,verified:true});
+ expect(mocks.request).toHaveBeenCalledWith("/site-startups",expect.objectContaining({partnerId:30,name:"New Field",gateName:"Main Gate",address:"100 Field Road",latitude:35.2,longitude:-97.4,operationId:expect.any(String)}));
+ expect(readGateSelection(user)).toEqual({siteId:"77",stationId:"new-station"});
+ expect(screen.getByRole("link",{name:"Start check-ins"}).getAttribute("href")).toBe("/site-security");
 });

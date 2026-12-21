@@ -10,14 +10,14 @@ afterEach(cleanup);
 it.each(["/work-hub","/site-security","/vndrly-u","/equipment-tracking","/fleet","/tickets"])("keeps every product and Admin in the same order on %s",path=>{
   state.path=path;
   render(<ProductNavigation />);
-  expect(screen.getAllByRole("link").map(link=>link.textContent)).toEqual(["Work Hub","SiteCom","VNDRLY/U","Equipment & Tracking","Workflows","Admin"]);
+  expect(screen.getAllByRole("link").map(link=>link.textContent)).toEqual(["Work Hub","SiteCom","V/PASS","VNDRLY/U","ATLAS","Workflows","Admin"]);
   expect(screen.getByRole("link",{name:"Admin"}).getAttribute("href")).toBe("/");
   expect(screen.queryByText(/Return to/)).toBeNull();
-  expect(screen.getAllByRole("link").filter(link=>link.getAttribute("aria-current")==="page")).toHaveLength(path==="/fleet"?0:1);
+  expect(screen.getAllByRole("link").filter(link=>link.getAttribute("aria-current")==="page")).toHaveLength(1);
 });
 it("does not expose the Admin entry to a gatekeeper without office access",()=>{
   state.user.vendorRole="gatekeeper";
   render(<ProductNavigation />);
   expect(screen.queryByRole("link",{name:"Admin"})).toBeNull();
-  expect(screen.getAllByRole("link")).toHaveLength(5);
+  expect(screen.getAllByRole("link")).toHaveLength(6);
 });

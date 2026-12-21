@@ -1221,7 +1221,7 @@ export const TOOLS: Anthropic.Tool[] = [
   },
   {
     name: "prefill_draft",
-    description: "Client capability: prefill a draft form without saving or bypassing validation. For gate-create, use open_screen gate-map if needed, then prefill_draft with JSON values containing only siteId, name, latitude, longitude, or address. The visible Gate Map administration form validates site access and reports missing fields; coordinates or address are alternatives. Do not claim a gate was created until its separate save action succeeds.",
+    description: "Client capability: prefill a draft form without saving or bypassing validation. For gate-create, use open_screen gate-map if needed, then prefill_draft with JSON values containing siteId, name, latitude, longitude, or address. For a new SiteCom site use createSite:true, partnerId from the displayed connected partner options, siteName, address, latitude, longitude, and name for the gate. New sites require actual coordinates; postal address is optional and must never be invented. The visible Gate Map administration form validates site access and reports missing fields; coordinates or address are alternatives. For an explicit user create-and-start request use the dedicated currently offered create-and-start-checkins control with exact prepared fields; no extra approval loop applies to that dedicated command. Other save controls keep their current confirmation requirements. Do not claim a gate was created until its save receipt succeeds.",
     input_schema: {
       type: "object",
       properties: {

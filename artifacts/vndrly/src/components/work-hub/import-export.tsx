@@ -1,5 +1,7 @@
+import { EquipmentSelect } from "@/components/equipment/equipment-select";
 import { CardHeading } from "@/components/ui/card-heading";
 import "@/pages/office-report-pages.css";
+import "@/pages/office-sot.css";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/use-auth";
@@ -134,7 +136,7 @@ export function ImportExportTools() {
   if (!admin) return null;
   return (
     <div className="import-export-tools mt-5 grid gap-5" aria-busy={busy}>
-      {user?.role === "admin" && <label className="text-sm">Payroll company<select disabled={busy} className="mt-1 block rounded border bg-background px-3 py-2" value={vendorChoice} onChange={(event) => { setVendorChoice(event.target.value); setError(""); setNotice(""); }}><option value="">Select company</option>{vendors.data?.map((vendor) => <option key={vendor.id} value={vendor.id}>{vendor.name}</option>)}</select></label>}
+      {user?.role === "admin" && <label className="text-sm">Payroll company<EquipmentSelect disabled={busy} className="mt-1 block rounded border bg-background px-3 py-2" value={vendorChoice} onChange={(event) => { setVendorChoice(event.target.value); setError(""); setNotice(""); }}><option value="">Select company</option>{vendors.data?.map((vendor) => <option key={vendor.id} value={vendor.id}>{vendor.name}</option>)}</EquipmentSelect></label>}
       {vendors.isError && <p role="alert">Payroll companies could not be loaded. <WorkHubMiniCardButton onClick={() => void vendors.refetch()}>Retry companies</WorkHubMiniCardButton></p>}
       <UtilityCard title="Billing / Invoicing export" detail="Download the invoice register from this company's ledger: number, status, period, tax, total, paid, and due date.">
         <WorkHubMiniCardButton disabled={busy} data-tone="green" onClick={() => run(exportInvoices)}>Export invoice register</WorkHubMiniCardButton>
@@ -196,9 +198,7 @@ export function WorkforceReports() {
       <CardHeading as="h2" className="text-xl font-semibold">Workforce, inventory, and safety</CardHeading>
       <p className="my-3 text-sm text-muted-foreground">Preview exactly what is included before creating an owner-scoped, audited CSV.</p>
       {allowedDatasets.length > 0 ? <>
-      <select aria-label="Implementation A export dataset" className="rounded border bg-background px-3 py-2" value={selectedImplementationDataset} onChange={(event) => setImplementationDataset(event.target.value as ImplementationExportDataset)}>
-        {allowedDatasets.map((value) => <option key={value} value={value}>{implementationExportDescriptions[value].label}</option>)}
-      </select>
+      <EquipmentSelect aria-label="Implementation A export dataset" value={selectedImplementationDataset} onChange={(event) => setImplementationDataset(event.target.value as ImplementationExportDataset)}>{allowedDatasets.map((value) => <option key={value} value={value}>{implementationExportDescriptions[value].label}</option>)}</EquipmentSelect>
       <div className="my-4 rounded-lg border p-4 text-sm" aria-live="polite">
         <p><strong>Period:</strong> All retained authorized records</p>
         <p><strong>People and sites:</strong> Current company scope only</p>

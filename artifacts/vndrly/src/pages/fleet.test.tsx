@@ -62,7 +62,7 @@ vi.mock("@/components/png-pill-rollover", () => ({
     <button {...props}>{children}</button>
   ),
 }));
-import FleetPage from "./fleet";
+import { RetainedFleetPage as FleetPage } from "./fleet";
 import { FleetRequestError } from "@/lib/fleet-client";
 const run = {
   id: "run1",
