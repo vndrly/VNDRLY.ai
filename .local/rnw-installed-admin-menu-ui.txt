@@ -1,0 +1,193 @@
+Window: "V/WIN Desktop Widget", App: GlassWidget.exe.
+	0 window V/WIN Desktop Widget Secondary Actions: Raise
+		641 window Secondary Actions: Raise
+			642 menu
+				643 menu item Work Hub
+					644 text Work Hub
+				645 menu item Gate Ops
+					646 text Gate Ops
+				647 menu item Vendor Dashboard
+					648 text Vendor Dashboard
+				649 menu item Vendor Profile
+					650 text Vendor Profile
+				651 menu item Services & Rates
+					652 text Services & Rates
+				653 menu item Employees
+					654 text Employees
+				655 menu item Mapping
+					656 text Mapping
+				657 menu item Ticket Tracking
+					658 text Ticket Tracking
+				659 menu item Billing & Payroll
+					660 text Billing & Payroll
+				661 menu item Analytics
+					662 text Analytics
+				663 menu item Import & Export
+					664 text Import & Export
+				665 menu item Reports
+					666 text Reports
+				667 menu item Sign Out
+					668 text Sign Out
+				669 scroll bar (settable, float) Value: 0 ID: VerticalScrollBar
+					670 button ID: ScrollBefore
+					671 thumb
+					672 button ID: ScrollAfter
+				673 scroll bar (disabled) Value: 0 ID: HorizontalScrollBar
+		449 pane
+			450 pane
+				451 group
+					521 pane
+						522 text Admin
+						523 text MidCon Solutions operations
+						547 text Workday
+						548 text Shift: On shift
+						549 button
+							550 text Open Work Hub shift controls
+						551 text Tracking Status
+						552 text Gate Locations 4
+						561 text Open Tickets (8)
+						562 button Work Offered: 2 tickets
+							563 text Work Offered
+							564 text 2
+						565 button Active Work: 6 tickets
+							566 text Active Work
+							567 text 6
+						568 button Landman Review: 0 tickets
+							569 text Landman Review
+							570 text 0
+						571 button Finance Review: 0 tickets
+							572 text Finance Review
+							573 text 0
+						574 button Kicked Back: 0 tickets
+							575 text Kicked Back
+							576 text 0
+						577 button Payment: 0 tickets
+							578 text Payment
+							579 text 0
+						580 button Stale Active Work: 1 ticket
+							581 text Stale Active Work
+							582 text 1
+						583 button Recent History: 0 tickets
+							584 text Recent History
+							585 text 0
+						587 text Safety
+						588 button
+							589 text Library
+						590 text Safety Score
+						591 text 100
+						592 text Days without recordable
+						593 text 365
+						594 text Open events
+						595 text 0
+						596 text Open HiPo
+						597 text 0
+						598 button
+							599 text Review Certifications
+						554 text Hotlist
+						555 checkbox (check box) Show all jobs
+							556 text Show all jobs
+						557 text Open jobs near you
+						586 text No open jobs match your services and operating area.
+						559 text Recent Activity
+						600 text Longhorn Superior 420
+						601 text Gatekeeping
+						602 text initiated · 11/27/2026
+						603 button
+							604 text Open ticket
+						605 text Longhorn Superior 420
+						606 text Gatekeeping
+						607 text initiated · 11/20/2026
+						608 button
+							609 text Open ticket
+						610 text Longhorn Superior 420
+						611 text Gatekeeping
+						612 text initiated · 11/20/2026
+						613 button
+							614 text Open ticket
+						615 text Longhorn Superior 420
+						616 text Gatekeeping
+						617 text initiated · 11/18/2026
+						618 button
+							619 text Open ticket
+						620 text Longhorn Superior 420
+						621 text Gatekeeping
+						622 text initiated · 11/18/2026
+						623 button
+							624 text Open ticket
+						625 text Precision 550
+						626 text Gatekeeping
+						627 text awaiting acceptance · 11/13/2026
+						628 button
+							629 text Open ticket
+						630 text Cactus 152
+						631 text Gatekeeping
+						632 text awaiting acceptance · 11/13/2026
+						633 button
+							634 text Open ticket
+						635 text San Roman Completions
+						636 text Gatekeeping
+						637 text initiated · 11/4/2026
+						638 button
+							639 text Open ticket
+						640 text Needs attention
+		293 image ID: CompanyLogo
+		294 text MidCon Solutions ID: CompanyName
+		295 button Toggle AskV conversation Description: Toggle AskV conversation ID: ShowAssistant
+			296 text Ask V
+		297 button YouTube Description: YouTube ID: WorkspaceYouTube
+			298 text YouTube
+		299 button Spotify Description: Spotify ID: WorkspaceSpotify
+			300 text Spotify
+		301 button New chat Description: New chat ID: AskVNewConversation
+		302 combo box Archived chats Description: Archived chats ID: AskVArchiveList
+		303 button Archive current chat Description: Archive current chat ID: AskVArchive
+		304 button Download conversation as PDF Description: Download PDF ID: AskVSavePdf
+		305 text Consult V
+		306 pane AskV transcript ID: TranscriptScroll
+			307 scroll bar (disabled) Value: 0 ID: VerticalScrollBar
+			308 scroll bar (disabled) Value: 0 ID: HorizontalScrollBar
+		309 text ID: TranscriptStatus
+		310 button V/WIN 2026.12.06.7 — up to date. Click to check again Description: V/WIN 2026.12.06.7 — up to date. Click to check again ID: VwinUpdateButton
+		311 button Speak to AskV Description: Speak to AskV ID: Voice
+		312 text field (edit) (settable, string) AskV request Description: Enter to send. Shift+Enter for a new line. ID: AskText
+			313 scroll bar (disabled) Value: 0 ID: VerticalScrollBar
+			314 scroll bar (disabled) Value: 0 ID: HorizontalScrollBar
+		315 button Send ID: Send
+			316 text Send
+		55 button 6 · Missed calls
+			56 text 6 · Missed calls
+		57 button 0 · Unread chats
+			58 text 0 · Unread chats
+		59 button 1 · Unheard voicemail
+			60 text 1 · Unheard voicemail
+		61 button 0 · Tickets pending approval
+			62 text 0 · Tickets pending approval
+		63 button 0 · Overdue invoices
+			64 text 0 · Overdue invoices
+		37 pane ID: WorkspaceProjectionScroll
+			38 scroll bar (disabled) Value: 0 ID: VerticalScrollBar
+			39 scroll bar (disabled) Value: 0 ID: HorizontalScrollBar
+		317 button Close workspace page Description: Close workspace page ID: CloseEmbeddedWorkspace
+		318 button Admin pages ID: CalendarWorkHubPages
+			319 text Admin pages ▾
+		320 button Communications ID: OpenCommunications
+			321 text Communications
+		322 button Calendar ID: HeaderCalendarShortcut
+			323 text Calendar
+		46 button Work Hub ID: OfficeWorkspaceShortcut
+			47 text Work Hub
+		48 button Gate ID: GateWorkspaceShortcut
+			49 text Gate
+		50 button Back Description: Back ID: WorkspaceBack
+		51 text Admin ID: DeskTitle
+		52 text ID: CalendarHeading
+		324 text ID: DeskStatus
+		70 pane
+			71 text VNDRLY React Native Admin
+		329 image ID: PART_image
+		325 button Sign out Description: Sign out ID: SignOut
+		326 button Minimize Description: Minimize ID: MinimizeButton
+		327 button Exit fullscreen Description: Exit fullscreen (Esc) ID: FullscreenButton
+		328 button Close Description: Close (Alt+F4) ID: CloseButton
+
+The focused UI element is 312 text field (edit) (settable, string) AskV request Description: Enter to send. Shift+Enter for a new line. ID: AskText.

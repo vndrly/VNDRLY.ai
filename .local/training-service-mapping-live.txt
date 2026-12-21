@@ -1,0 +1,555 @@
+- complementary:
+  - img "FleetGo Logo"
+  - paragraph: Vendor Portal
+  - button "Notifications":
+    - generic: "74"
+  - paragraph: FleetGo
+  - paragraph: Curtis Lyle
+  - navigation:
+    - link "Return to Gate":
+      - /url: /gate/change-over
+      - text: Return to Gate
+    - generic "Work Hub navigation":
+      - link "Work Hub":
+        - /url: /work-hub
+        - generic: Work Hub
+      - link "Calendar":
+        - /url: /work-hub/calendar
+        - generic: Calendar
+      - link "Groups":
+        - /url: /work-hub/channels
+        - generic: Groups
+      - link "Conversations":
+        - /url: /work-hub/chat
+        - generic: Conversations
+      - link "Calls":
+        - /url: /work-hub/calls
+        - generic: Calls
+      - link "Files & Notes":
+        - /url: /work-hub/files
+        - generic: Files & Notes
+      - link "AskV":
+        - /url: /work-hub/askv
+        - generic: AskV
+      - button "Go to Admin":
+        - text: Go to Admin
+      - button "More":
+        - text: More
+      - text: Sign Out
+- button "Open Ask V":
+  - generic: ask V
+- generic "Start AskV voice":
+  - switch "AskV is Muted"
+- region "Energy market prices":
+  - generic "DOW · E-mini Dow futures settlement · 2026-10-30":
+    - strong: DOW
+    - generic: 51,918.00
+    - generic: −594.00 (−1.13%)
+  - generic "NASDAQ · Massive daily close · 2026-10-30":
+    - strong: NASDAQ
+    - generic: 25,437.00
+    - generic: −747.73 (−2.86%)
+  - generic "WTI · EIA daily spot · 2026-10-27":
+    - strong: Light Sweet
+    - generic: $103.37/bbl
+    - generic: −$1.88 (−1.79%)
+  - generic "BRENT · EIA daily spot · 2026-10-27":
+    - strong: Brent
+    - generic: $123.10/bbl
+    - generic: −$5.02 (−3.92%)
+  - generic "WCS · Weekly WCS benchmark":
+    - strong: Heavy Crude
+    - generic: $74.37/bbl
+    - generic: −$0.40 (−0.50%)
+  - strong: DOW
+  - generic: 51,918.00
+  - generic: −594.00 (−1.13%)
+  - strong: NASDAQ
+  - generic: 25,437.00
+  - generic: −747.73 (−2.86%)
+  - strong: Light Sweet
+  - generic: $103.37/bbl
+  - generic: −$1.88 (−1.79%)
+  - strong: Brent
+  - generic: $123.10/bbl
+  - generic: −$5.02 (−3.92%)
+  - strong: Heavy Crude
+  - generic: $74.37/bbl
+  - generic: −$0.40 (−0.50%)
+- button "…powered by VNDRLY.ai":
+  - generic: …powered by
+  - img "VNDRLY.ai"
+- main:
+  - button "Back"
+  - heading "Manage Forms, Policies, Polls & Training" [level=1]
+  - heading "C02 — Induction, orientation and understandable communication" [level=2]:
+    - text: C02 — Induction, orientation and understandable communication
+  - paragraph: Published · Version 1
+  - paragraph: Complete original VNDRLY C02 guided training with six taught lessons, two worked cases and 26 individually answered questions.
+  - button "Create new version":
+    - generic: Create new version
+  - button "Archive":
+    - generic: Archive
+  - button "Assignments":
+    - generic: Assignments
+  - heading "Training Policy" [level=2]
+  - paragraph: VNDRLY service and role requirements form the scoring baseline. Company-added training can be assigned in addition and is tracked separately.
+  - button "View service and role mappings" [active]:
+    - generic: View service and role mappings
+  - heading "Services linked to C02" [level=3]
+  - textbox "Search the master service catalog"
+  - button "Search services":
+    - generic: Search services
+  - paragraph: 963 matching services in the 963-service master
+  - paragraph: Courses apply to the stated roles and actual duties. A related service does not require every course for every worker. Specialist qualifications remain separate.
+  - article:
+    - heading "2D / 3D / 4D Seismic Data Acquisition Services" [level=4]
+    - paragraph: All assigned workers
+    - paragraph: Relevant company/office awareness; site-specific content only before actual site work
+    - paragraph: Workers need understood induction, reporting, safe intervention, ergonomic/housekeeping awareness and applicable emergency actions.
+    - paragraph: Visiting or field-assigned staff
+    - paragraph: Conditional on the actual duties and service scope
+    - paragraph: Actual field visit or operational-site work by otherwise desk-only personnel
+    - paragraph: A source engineering/consultancy title does not itself make the worker an operator.
+    - generic "Additional specialist training and qualifications"
+    - link "Scope source 1":
+      - /url: https://www.achilles.com/app/uploads/2023/06/Global-Energy-Product-Codes-Guide.pdf
+  - article:
+    - heading "2D / 3D / 4D Seismic Data Interpretation Services" [level=4]
+    - paragraph: All assigned workers
+    - paragraph: Relevant company/office awareness; site-specific content only before actual site work
+    - paragraph: Workers need understood induction, reporting, safe intervention, ergonomic/housekeeping awareness and applicable emergency actions.
+    - paragraph: Visiting or field-assigned staff
+    - paragraph: Conditional on the actual duties and service scope
+    - paragraph: Actual field visit or operational-site work by otherwise desk-only personnel
+    - paragraph: A source engineering/consultancy title does not itself make the worker an operator.
+    - paragraph: Office/desk is the source-based default, not a claim the company never visits sites. Actual field tasks activate conditional requirements.
+    - generic "Additional specialist training and qualifications"
+    - link "Scope source 1":
+      - /url: https://www.achilles.com/app/uploads/2023/06/Global-Energy-Product-Codes-Guide.pdf
+  - article:
+    - heading "2D / 3D / 4D Seismic Data Processing Services" [level=4]
+    - paragraph: All assigned workers
+    - paragraph: Relevant company/office awareness; site-specific content only before actual site work
+    - paragraph: Workers need understood induction, reporting, safe intervention, ergonomic/housekeeping awareness and applicable emergency actions.
+    - paragraph: Visiting or field-assigned staff
+    - paragraph: Conditional on the actual duties and service scope
+    - paragraph: Actual field visit or operational-site work by otherwise desk-only personnel
+    - paragraph: A source engineering/consultancy title does not itself make the worker an operator.
+    - paragraph: Office/desk is the source-based default, not a claim the company never visits sites. Actual field tasks activate conditional requirements.
+    - generic "Additional specialist training and qualifications"
+    - link "Scope source 1":
+      - /url: https://www.achilles.com/app/uploads/2023/06/Global-Energy-Product-Codes-Guide.pdf
+  - article:
+    - heading "AC ducting services" [level=4]
+    - paragraph: All assigned workers
+    - paragraph: Relevant company/office awareness; site-specific content only before actual site work
+    - paragraph: Workers need understood induction, reporting, safe intervention, ergonomic/housekeeping awareness and applicable emergency actions.
+    - paragraph: Visiting or field-assigned staff
+    - paragraph: Conditional on the actual duties and service scope
+    - paragraph: Actual field visit or operational-site work by otherwise desk-only personnel
+    - paragraph: A source engineering/consultancy title does not itself make the worker an operator.
+    - link "Scope source 1":
+      - /url: https://www.bharatpetroleum.in/pdf/vendor/JobCategory_other_than_Refinery.doc
+  - article:
+    - heading "Access Control services" [level=4]
+    - paragraph: All assigned workers
+    - paragraph: Relevant company/office awareness; site-specific content only before actual site work
+    - paragraph: Workers need understood induction, reporting, safe intervention, ergonomic/housekeeping awareness and applicable emergency actions.
+    - paragraph: Visiting or field-assigned staff
+    - paragraph: Conditional on the actual duties and service scope
+    - paragraph: Actual field visit or operational-site work by otherwise desk-only personnel
+    - paragraph: A source engineering/consultancy title does not itself make the worker an operator.
+    - paragraph: Original BPCL category is instrumentation > PC/IT equipment repair and original label Access Control works. Treat as access-control systems work, not automatically a security-guard service.
+    - generic "Additional specialist training and qualifications"
+    - link "Scope source 1":
+      - /url: https://www.bharatpetroleum.in/pdf/vendor/JobCategory_other_than_Refinery.doc
+  - article:
+    - heading "Access Management Services" [level=4]
+    - paragraph: All assigned workers
+    - paragraph: Relevant company/office awareness; site-specific content only before actual site work
+    - paragraph: Workers need understood induction, reporting, safe intervention, ergonomic/housekeeping awareness and applicable emergency actions.
+    - paragraph: Visiting or field-assigned staff
+    - paragraph: Conditional on the actual duties and service scope
+    - paragraph: Actual field visit or operational-site work by otherwise desk-only personnel
+    - paragraph: A source engineering/consultancy title does not itself make the worker an operator.
+    - paragraph: Office/desk is the source-based default, not a claim the company never visits sites. Actual field tasks activate conditional requirements.
+    - link "Scope source 1":
+      - /url: https://www.sequal.co.uk/wp-content/uploads/2025/03/SEQual-Product-and-Service-Codes-V6-2022-11.pdf
+  - article:
+    - heading "Accounting Services" [level=4]
+    - paragraph: All assigned workers
+    - paragraph: Relevant company/office awareness; site-specific content only before actual site work
+    - paragraph: Workers need understood induction, reporting, safe intervention, ergonomic/housekeeping awareness and applicable emergency actions.
+    - paragraph: Visiting or field-assigned staff
+    - paragraph: Conditional on the actual duties and service scope
+    - paragraph: Actual field visit or operational-site work by otherwise desk-only personnel
+    - paragraph: A source engineering/consultancy title does not itself make the worker an operator.
+    - paragraph: Office/desk is the source-based default, not a claim the company never visits sites. Actual field tasks activate conditional requirements.
+    - link "Scope source 1":
+      - /url: https://www.achilles.com/app/uploads/2023/06/Global-Energy-Product-Codes-Guide.pdf
+    - link "Scope source 2":
+      - /url: https://www.sequal.co.uk/wp-content/uploads/2025/03/SEQual-Product-and-Service-Codes-V6-2022-11.pdf
+  - article:
+    - heading "Accounting Audit Services" [level=4]
+    - paragraph: All assigned workers
+    - paragraph: Relevant company/office awareness; site-specific content only before actual site work
+    - paragraph: Workers need understood induction, reporting, safe intervention, ergonomic/housekeeping awareness and applicable emergency actions.
+    - paragraph: Visiting or field-assigned staff
+    - paragraph: Conditional on the actual duties and service scope
+    - paragraph: Actual field visit or operational-site work by otherwise desk-only personnel
+    - paragraph: A source engineering/consultancy title does not itself make the worker an operator.
+    - paragraph: Office/desk is the source-based default, not a claim the company never visits sites. Actual field tasks activate conditional requirements.
+    - link "Scope source 1":
+      - /url: https://www.achilles.com/app/uploads/2023/06/Global-Energy-Product-Codes-Guide.pdf
+    - link "Scope source 2":
+      - /url: https://www.sequal.co.uk/wp-content/uploads/2025/03/SEQual-Product-and-Service-Codes-V6-2022-11.pdf
+  - article:
+    - heading "Accumulator hire" [level=4]
+    - paragraph: All assigned workers
+    - paragraph: Relevant company/office awareness; site-specific content only before actual site work
+    - paragraph: Workers need understood induction, reporting, safe intervention, ergonomic/housekeeping awareness and applicable emergency actions.
+    - paragraph: Visiting or field-assigned staff
+    - paragraph: Conditional on the actual duties and service scope
+    - paragraph: Actual field visit or operational-site work by otherwise desk-only personnel
+    - paragraph: A source engineering/consultancy title does not itself make the worker an operator.
+    - paragraph: Source says hire/rental and does not establish an included operator or crew. Supply/inspection/delivery and customer operation are distinct role bundles; add execution only if contracted and performed.
+    - link "Scope source 1":
+      - /url: https://wtdrilling.com/rates/
+  - article:
+    - heading "Acoustical and Insulation Services" [level=4]
+    - paragraph: All assigned workers
+    - paragraph: Relevant company/office awareness; site-specific content only before actual site work
+    - paragraph: Workers need understood induction, reporting, safe intervention, ergonomic/housekeeping awareness and applicable emergency actions.
+    - paragraph: Visiting or field-assigned staff
+    - paragraph: Conditional on the actual duties and service scope
+    - paragraph: Actual field visit or operational-site work by otherwise desk-only personnel
+    - paragraph: A source engineering/consultancy title does not itself make the worker an operator.
+    - link "Scope source 1":
+      - /url: https://www.sequal.co.uk/wp-content/uploads/2025/03/SEQual-Product-and-Service-Codes-V6-2022-11.pdf
+  - article:
+    - heading "Advertising services" [level=4]
+    - paragraph: All assigned workers
+    - paragraph: Relevant company/office awareness; site-specific content only before actual site work
+    - paragraph: Workers need understood induction, reporting, safe intervention, ergonomic/housekeeping awareness and applicable emergency actions.
+    - paragraph: Visiting or field-assigned staff
+    - paragraph: Conditional on the actual duties and service scope
+    - paragraph: Actual field visit or operational-site work by otherwise desk-only personnel
+    - paragraph: A source engineering/consultancy title does not itself make the worker an operator.
+    - paragraph: Office/desk is the source-based default, not a claim the company never visits sites. Actual field tasks activate conditional requirements.
+    - link "Scope source 1":
+      - /url: https://www.bharatpetroleum.in/pdf/vendor/JobCategory_other_than_Refinery.doc
+    - link "Scope source 2":
+      - /url: https://www.bharatpetroleum.in/pdf/vendor/Job_category_Registration_Refinery.doc
+  - article:
+    - heading "Advertising / Public Affairs / Public Relations Consultancy" [level=4]
+    - paragraph: All assigned workers
+    - paragraph: Relevant company/office awareness; site-specific content only before actual site work
+    - paragraph: Workers need understood induction, reporting, safe intervention, ergonomic/housekeeping awareness and applicable emergency actions.
+    - paragraph: Visiting or field-assigned staff
+    - paragraph: Conditional on the actual duties and service scope
+    - paragraph: Actual field visit or operational-site work by otherwise desk-only personnel
+    - paragraph: A source engineering/consultancy title does not itself make the worker an operator.
+    - paragraph: Office/desk is the source-based default, not a claim the company never visits sites. Actual field tasks activate conditional requirements.
+    - link "Scope source 1":
+      - /url: https://www.achilles.com/app/uploads/2023/06/Global-Energy-Product-Codes-Guide.pdf
+  - article:
+    - heading "Aeronautical Engineering" [level=4]
+    - paragraph: All assigned workers
+    - paragraph: Relevant company/office awareness; site-specific content only before actual site work
+    - paragraph: Workers need understood induction, reporting, safe intervention, ergonomic/housekeeping awareness and applicable emergency actions.
+    - paragraph: Visiting or field-assigned staff
+    - paragraph: Conditional on the actual duties and service scope
+    - paragraph: Actual field visit or operational-site work by otherwise desk-only personnel
+    - paragraph: A source engineering/consultancy title does not itself make the worker an operator.
+    - paragraph: Office/desk is the source-based default, not a claim the company never visits sites. Actual field tasks activate conditional requirements.
+    - generic "Additional specialist training and qualifications"
+    - link "Scope source 1":
+      - /url: https://www.sequal.co.uk/wp-content/uploads/2025/03/SEQual-Product-and-Service-Codes-V6-2022-11.pdf
+  - article:
+    - heading "Aid Financing" [level=4]
+    - paragraph: All assigned workers
+    - paragraph: Relevant company/office awareness; site-specific content only before actual site work
+    - paragraph: Workers need understood induction, reporting, safe intervention, ergonomic/housekeeping awareness and applicable emergency actions.
+    - paragraph: Visiting or field-assigned staff
+    - paragraph: Conditional on the actual duties and service scope
+    - paragraph: Actual field visit or operational-site work by otherwise desk-only personnel
+    - paragraph: A source engineering/consultancy title does not itself make the worker an operator.
+    - paragraph: Office/desk is the source-based default, not a claim the company never visits sites. Actual field tasks activate conditional requirements.
+    - link "Scope source 1":
+      - /url: https://www.sequal.co.uk/wp-content/uploads/2025/03/SEQual-Product-and-Service-Codes-V6-2022-11.pdf
+  - article:
+    - heading "Air compressor rental" [level=4]
+    - paragraph: All assigned workers
+    - paragraph: Relevant company/office awareness; site-specific content only before actual site work
+    - paragraph: Workers need understood induction, reporting, safe intervention, ergonomic/housekeeping awareness and applicable emergency actions.
+    - paragraph: Visiting or field-assigned staff
+    - paragraph: Conditional on the actual duties and service scope
+    - paragraph: Actual field visit or operational-site work by otherwise desk-only personnel
+    - paragraph: A source engineering/consultancy title does not itself make the worker an operator.
+    - paragraph: Source says hire/rental and does not establish an included operator or crew. Supply/inspection/delivery and customer operation are distinct role bundles; add execution only if contracted and performed.
+    - link "Scope source 1":
+      - /url: https://www.bharatpetroleum.in/pdf/vendor/Job_category_Registration_Refinery.doc
+  - article:
+    - heading "Air Compressor Rental and Maintenance Service" [level=4]
+    - paragraph: All assigned workers
+    - paragraph: Relevant company/office awareness; site-specific content only before actual site work
+    - paragraph: Workers need understood induction, reporting, safe intervention, ergonomic/housekeeping awareness and applicable emergency actions.
+    - paragraph: Visiting or field-assigned staff
+    - paragraph: Conditional on the actual duties and service scope
+    - paragraph: Actual field visit or operational-site work by otherwise desk-only personnel
+    - paragraph: A source engineering/consultancy title does not itself make the worker an operator.
+    - link "Scope source 1":
+      - /url: https://www.sequal.co.uk/wp-content/uploads/2025/03/SEQual-Product-and-Service-Codes-V6-2022-11.pdf
+  - article:
+    - heading "Air compressor work" [level=4]
+    - paragraph: All assigned workers
+    - paragraph: Relevant company/office awareness; site-specific content only before actual site work
+    - paragraph: Workers need understood induction, reporting, safe intervention, ergonomic/housekeeping awareness and applicable emergency actions.
+    - paragraph: Visiting or field-assigned staff
+    - paragraph: Conditional on the actual duties and service scope
+    - paragraph: Actual field visit or operational-site work by otherwise desk-only personnel
+    - paragraph: A source engineering/consultancy title does not itself make the worker an operator.
+    - link "Scope source 1":
+      - /url: https://www.bharatpetroleum.in/pdf/vendor/JobCategory_other_than_Refinery.doc
+  - article:
+    - heading "Air conditioner work" [level=4]
+    - paragraph: All assigned workers
+    - paragraph: Relevant company/office awareness; site-specific content only before actual site work
+    - paragraph: Workers need understood induction, reporting, safe intervention, ergonomic/housekeeping awareness and applicable emergency actions.
+    - paragraph: Visiting or field-assigned staff
+    - paragraph: Conditional on the actual duties and service scope
+    - paragraph: Actual field visit or operational-site work by otherwise desk-only personnel
+    - paragraph: A source engineering/consultancy title does not itself make the worker an operator.
+    - generic "Additional specialist training and qualifications"
+    - link "Scope source 1":
+      - /url: https://www.bharatpetroleum.in/pdf/vendor/JobCategory_other_than_Refinery.doc
+  - article:
+    - heading "Air conditioning/refrigeration services/ducting services" [level=4]
+    - paragraph: All assigned workers
+    - paragraph: Relevant company/office awareness; site-specific content only before actual site work
+    - paragraph: Workers need understood induction, reporting, safe intervention, ergonomic/housekeeping awareness and applicable emergency actions.
+    - paragraph: Visiting or field-assigned staff
+    - paragraph: Conditional on the actual duties and service scope
+    - paragraph: Actual field visit or operational-site work by otherwise desk-only personnel
+    - paragraph: A source engineering/consultancy title does not itself make the worker an operator.
+    - generic "Additional specialist training and qualifications"
+    - link "Scope source 1":
+      - /url: https://www.bharatpetroleum.in/pdf/vendor/Job_category_Registration_Refinery.doc
+  - article:
+    - heading "Air freight services" [level=4]
+    - paragraph: All assigned workers
+    - paragraph: Relevant company/office awareness; site-specific content only before actual site work
+    - paragraph: Workers need understood induction, reporting, safe intervention, ergonomic/housekeeping awareness and applicable emergency actions.
+    - paragraph: Visiting or field-assigned staff
+    - paragraph: Conditional on the actual duties and service scope
+    - paragraph: Actual field visit or operational-site work by otherwise desk-only personnel
+    - paragraph: A source engineering/consultancy title does not itself make the worker an operator.
+    - generic "Additional specialist training and qualifications"
+    - link "Scope source 1":
+      - /url: https://www.bharatpetroleum.in/pdf/vendor/JobCategory_other_than_Refinery.doc
+    - link "Scope source 2":
+      - /url: https://www.sequal.co.uk/wp-content/uploads/2025/03/SEQual-Product-and-Service-Codes-V6-2022-11.pdf
+  - button "Previous services" [disabled]:
+    - generic: Previous services
+  - button "Next services":
+    - generic: Next services
+  - text: Title
+  - textbox "Title": C02 — Induction, orientation and understandable communication
+  - text: Description
+  - textbox "Description": Complete original VNDRLY C02 guided training with six taught lessons, two worked cases and 26 individually answered questions.
+  - text: Purpose of this training
+  - textbox "Purpose of this training": Ensure workers understand hazards, reporting and emergency arrangements.
+  - group "Required positions":
+    - generic: Required positions
+    - paragraph: Choose the positions that require this training. Position changes are checked against the current company role list.
+    - checkbox "Billing"
+    - generic: Billing
+    - checkbox "CDL Driver"
+    - generic: CDL Driver
+    - checkbox "Dispatch (operational role)"
+    - generic: Dispatch (operational role)
+    - checkbox "Dispatcher"
+    - generic: Dispatcher
+    - checkbox "Driver (operational role)"
+    - generic: Driver (operational role)
+    - checkbox "field (operational role)"
+    - generic: field (operational role)
+    - checkbox "field_employee (operational role)"
+    - generic: field_employee (operational role)
+    - checkbox "Fleet Manager"
+    - generic: Fleet Manager
+    - checkbox "office (operational role)"
+    - generic: office (operational role)
+    - checkbox "Office Staff (operational role)"
+    - generic: Office Staff (operational role)
+    - checkbox "Owner"
+    - generic: Owner
+    - checkbox "Shop Mechanic"
+    - generic: Shop Mechanic
+  - group "Required individuals":
+    - generic: Required individuals
+    - checkbox "Curtis Lyle"
+    - generic: Curtis Lyle
+    - checkbox "Tanya Brooks"
+    - generic: Tanya Brooks
+    - checkbox "Javier Soto"
+    - generic: Javier Soto
+    - checkbox "Monica Reyes"
+    - generic: Monica Reyes
+    - checkbox "Dale Hutchins"
+    - generic: Dale Hutchins
+    - checkbox "Bobby Jenkins"
+    - generic: Bobby Jenkins
+    - checkbox "Ray Alvarado"
+    - generic: Ray Alvarado
+    - checkbox "Kenny Watts"
+    - generic: Kenny Watts
+    - checkbox "Omar Haddad"
+    - generic: Omar Haddad
+    - checkbox "Shane McBride"
+    - generic: Shane McBride
+    - checkbox "Victor Pena"
+    - generic: Victor Pena
+    - checkbox "Trent Dawson"
+    - generic: Trent Dawson
+    - checkbox "Alicia Romero"
+    - generic: Alicia Romero
+    - checkbox "Go Reviewer"
+    - generic: Go Reviewer
+  - group "Required groups":
+    - generic: Required groups
+    - checkbox "FleetGo — All Hands"
+    - generic: FleetGo — All Hands
+    - checkbox "FleetGo — Dispatch Board"
+    - generic: FleetGo — Dispatch Board
+    - checkbox "FleetGo — Shop & Maintenance"
+    - generic: FleetGo — Shop & Maintenance
+  - checkbox "Automatically assign to new hires in the selected scope"
+  - generic: Automatically assign to new hires in the selected scope
+  - checkbox "Automatically assign when someone holds or changes into a required position"
+  - generic: Automatically assign when someone holds or changes into a required position
+  - paragraph: These rules assign the linked training course. Existing completions are reused for the same current course version; previous records remain available.
+  - group "Supporting documents and PDFs":
+    - generic: Supporting documents and PDFs
+    - paragraph: Choose existing company Library files. Supporting documents supplement the course.
+  - text: Supporting links
+  - 'textbox "Supporting links Use one link per line: Title | https://address"'
+  - text: "Use one link per line: Title | https://address"
+  - button "Save policy":
+    - generic: Save policy
+  - button "Save and review assignment":
+    - generic: Save and review assignment
+  - status: Training policy saved.
+  - 'heading "VNDRLY C02 — Induction, orientation and understandable communication: policy" [level=3]'
+  - paragraph:
+    - strong: "Resource:"
+    - text: VNDRLY-C02-POLICY ·
+    - strong: "Version:"
+    - text: 1.0 ·
+    - strong: "Authored:"
+    - text: 2026-10-31
+  - paragraph:
+    - strong: "Category:"
+    - text: Competence and authorization (20% fixed category share).
+    - strong: "Applicability:"
+    - text: Common company induction; Partner adds site orientation.
+    - strong: "Inventory priority:"
+    - text: P0.
+  - paragraph:
+    - text: Policy
+    - link "https://vndrly.ai/work-hub/library/ec4e5224-f200-4ba9-859a-e27bda910b6f":
+      - /url: https://vndrly.ai/work-hub/library/ec4e5224-f200-4ba9-859a-e27bda910b6f
+    - text: · Form
+    - link "https://vndrly.ai/work-hub/library/5bfdb3a6-94d6-4ba1-8589-b4e12c5619a8":
+      - /url: https://vndrly.ai/work-hub/library/5bfdb3a6-94d6-4ba1-8589-b4e12c5619a8
+    - text: · Training
+    - link "https://vndrly.ai/work-hub/library/23575620-50d7-435a-83aa-e87bd70818dd":
+      - /url: https://vndrly.ai/work-hub/library/23575620-50d7-435a-83aa-e87bd70818dd
+    - text: · Evidence examples
+    - link "https://vndrly.ai/work-hub/library/429a520c-070b-4bca-89b4-28ada7f2609f":
+      - /url: https://vndrly.ai/work-hub/library/429a520c-070b-4bca-89b4-28ada7f2609f
+    - text: · Program rules
+  - blockquote: Authored company-program policy for adoption and adaptation. It is not an operational permit, engineering design, medical instruction or competency certificate. Apply the approved task/site procedure and governing requirements before hazardous work.
+  - heading "Purpose and commitment" [level=3]
+  - paragraph: Ensure workers understand hazards, reporting and emergency arrangements. The adopting Vendor will implement the controls below for its actual scope and provide evidence that they are used. Paperwork alone does not authorize work.
+  - heading "Responsibilities" [level=3]
+  - list:
+    - listitem: "Company leader: approve this policy, provide resources and resolve escalated gaps."
+    - listitem: "Program owner/supervisor: translate it into applicable work instructions, verify prerequisites and keep records current."
+    - listitem: "Workers: follow assessed limits, report concerns and stop when required controls are absent or uncertain."
+    - listitem: "Competent technical persons: approve specialist methods, assess performance and make technical decisions only within their qualifications."
+    - listitem: "VNDRLY reviewer: assess company evidence and record a scope-specific decision. Partner: separately verify job/site conditions and authorizations."
+  - heading "Required practice" [level=3]
+  - list:
+    - strong: "Control 1:"
+    - text: Provide company induction before independent work and arrange required Partner/site orientation before site access.
+    - strong: "Control 2:"
+    - text: Cover actual hazards, stop work, reporting, emergency actions, role limits and local interfaces.
+    - strong: "Control 3:"
+    - text: Use language and delivery the worker understands, with accessible alternatives where needed.
+    - strong: "Control 4:"
+    - text: Check understanding through explanation or demonstration and address incorrect responses before release.
+    - strong: "Control 5:"
+    - text: Repeat relevant induction when role, site, risks or instructions change; keep current version and completion evidence.
+  - heading "Before starting, during work and after work" [level=3]
+  - paragraph: Before the activity, the supervisor confirms applicability, current instructions, capable people and the required controls using the linked form. During the activity, workers monitor the controls and stop or escalate changes. After the activity, the owner records results and defects, verifies any required handback, and routes unresolved findings to an accountable person with a due date and interim controls.
+  - heading "Stop and escalation case" [level=3]
+  - paragraph:
+    - text: A worker signs an English induction sheet but cannot explain the site alarm instructions.
+    - strong: "Required response:"
+    - text: Do not treat the signature as understood induction; provide suitable language support and verify the worker’s response. Record the condition and the decision. Only the designated operating/site authority may authorize restart after the relevant safeguards are verified. A company maturity review does not clear this hold.
+  - heading "Competence and implementation" [level=3]
+  - paragraph: Explain stop work, reporting and emergency actions in understood language; comprehension check. Use the linked lesson for understanding and the assessment record for task-specific evaluation. Provide external qualified training or licensing when the role requires it.
+  - heading "Records, assurance and improvement" [level=3]
+  - paragraph: Induction syllabus, attendance and comprehension samples; Partner site acceptance kept separate. Use the form to capture actual results, not predicted results. Preserve originals and version history, protect confidential information, and follow the retention schedule established from legal, contractual and risk requirements. Do not invent a retention period.
+  - paragraph: The program owner samples implementation after introduction, after material change or failure, and on the scheduled risk-based review. A suitable reviewer checks records and/or observes relevant work. Later follow-up must address the effectiveness question, not just whether an action was marked complete. Review sampling is proportionate to scope and cannot hide an unsampled high-risk activity.
+  - heading "Adoption record" [level=3]
+  - table:
+    - rowgroup:
+      - row "Approval item Vendor completion":
+        - columnheader "Approval item"
+        - columnheader "Vendor completion"
+    - rowgroup:
+      - row "Adopting legal entity and service/jurisdiction scope Enter entity and bounded scope":
+        - cell "Adopting legal entity and service/jurisdiction scope"
+        - cell "Enter entity and bounded scope"
+      - row "Accountable owner and deputy Enter named roles/people":
+        - cell "Accountable owner and deputy"
+        - cell "Enter named roles/people"
+      - row "Competent technical review where required Enter reviewer, competence and decision":
+        - cell "Competent technical review where required"
+        - cell "Enter reviewer, competence and decision"
+      - row "Governing/site instructions mapped and conflicts resolved Enter references and resolutions":
+        - cell "Governing/site instructions mapped and conflicts resolved"
+        - cell "Enter references and resolutions"
+      - row "Approval and effective date Enter authorized approval and date":
+        - cell "Approval and effective date"
+        - cell "Enter authorized approval and date"
+      - row "Worker communication and comprehension check Enter evidence reference":
+        - cell "Worker communication and comprehension check"
+        - cell "Enter evidence reference"
+      - row "Review date/triggers and retention basis Enter justified schedule and sources":
+        - cell "Review date/triggers and retention basis"
+        - cell "Enter justified schedule and sources"
+  - paragraph: Adoption is incomplete until the relevant entries and supporting decisions are made. This blank adoption block is a working control, not evidence of a signature or approval.
+  - heading "Research traceability" [level=3]
+  - paragraph: This resource is original VNDRLY writing, informed by the following research references. It does not reproduce their manuals or claim their endorsement. Company-specific limits were not adopted as universal technical rules.
+  - list:
+    - listitem: "S28: Bechtel National / UPF — ES&H Orientation, Training, and Development UPF-CP-102"
+  - paragraph:
+    - link "https://www.y12.doe.gov/sites/default/files/2026-08/UPF-CP-102-training.pdf.":
+      - /url: https://www.y12.doe.gov/sites/default/files/2026-08/UPF-CP-102-training.pdf.
+    - text: "Evidence classification: Prescribed company training procedure."
+  - list:
+    - listitem: "S38: Marathon Petroleum Detroit — Onboarding Guideline RSW-SAF-084-DT"
+  - paragraph:
+    - link "https://www.marathonrefinerycontractor.com/content/documents/Refinery_Contractor/Detroit/Detroit_Safety_Documents/Other_Procedures/Misc_Procedures/202_2542_9.pdf.":
+      - /url: https://www.marathonrefinerycontractor.com/content/documents/Refinery_Contractor/Detroit/Detroit_Safety_Documents/Other_Procedures/Misc_Procedures/202_2542_9.pdf.
+    - text: "Evidence classification: Historical site procedure."
+  - paragraph: Source date, scope, access depth, reuse limits and public-evidence gaps remain recorded in the research source register. These references explain provenance; they do not confer reuse rights on external materials.
+  - paragraph: Version history
+  - button "C02 — Induction, orientation and understandable communication · 1":
+    - generic: C02 — Induction, orientation and understandable communication · 1
+- region "Notifications (F8)":
+  - list

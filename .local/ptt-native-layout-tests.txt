@@ -1,0 +1,54 @@
+
+ RUN  v4.1.4 C:/Users/JohnElerick/DEV/VNDRLY.ai/artifacts/vndrly-mobile
+
+ ❯ components/gate/GateAskVStatus.test.tsx (24 tests | 2 failed) 1695ms
+   × collapses Close without muting or clearing the conversation 39ms
+   × keeps the last result after sending and places logo left of PTT at the right edge 26ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  components/gate/GateAskVStatus.test.tsx > collapses Close without muting or clearing the conversation
+AssertionError: expected '' to be '1' // Object.is equality
+
+- Expected
++ Received
+
+- 1
+
+ ❯ components/gate/GateAskVStatus.test.tsx:158:76
+    156|  screen.rerender(<GateAskVStatus gatePage={false} pagePath="/work-hub/…
+    157|  expect(screen.getByTestId("gate-askv-status")).toBeTruthy();
+    158|  expect(screen.getByTestId("askv-compact-dialogue").style.whiteSpace).…
+       |                                                                            ^
+    159|  expect(screen.getByTestId("askv-ptt")).toBeTruthy();
+    160|  expect(voice.assistant.messages[0].content).toBe("Review this crossin…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  components/gate/GateAskVStatus.test.tsx > keeps the last result after sending and places logo left of PTT at the right edge
+AssertionError: expected '' to be '1' // Object.is equality
+
+- Expected
++ Received
+
+- 1
+
+ ❯ components/gate/GateAskVStatus.test.tsx:244:74
+    242|  fireEvent.click(view.getByText("Close"));
+    243|  expect(view.getByTestId("askv-compact-dialogue").textContent).toBe("M…
+    244|  expect(view.getByTestId("askv-compact-dialogue").style.whiteSpace).to…
+       |                                                                          ^
+    245|  fireEvent.click(view.getByText("More"));
+    246|  expect(view.getByTestId("v-dialogue")).toBeTruthy();
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+ Test Files  1 failed | 2 passed (3)
+      Tests  2 failed | 115 passed (117)
+   Start at  16:06:29
+   Duration  30.36s (transform 1.29s, setup 316ms, import 8.76s, tests 3.59s, environment 15.99s)
+
+undefined
+C:\Users\JohnElerick\DEV\VNDRLY.ai\artifacts\vndrly-mobile:
+ ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL  Command failed with exit code 1: vitest run components/gate/GateHeaderActions.test.tsx components/gate/GateAskVStatus.test.tsx hooks/askv-sdk-session.test.tsx --maxWorkers=1

@@ -1,0 +1,68 @@
+
+SiteCom
+
+14
+
+SiteCom
+
+Report incident
+Site | Gate
+Synthetic smoke site | Outer smoke gate
+
+
+Connected — live processing
+
+
+Check-ins
+
+
+
+
+Read plate
+
+Vehicle photo
+Vehicle plate *
+Select Issuing State *
+State
+
+First name *
+Last name *
+Company
+Expected destination
+No destination specified
+
+Notes
+Assume Watch
+Prepare Handoff
+Reset
+Start Check-in
+
+Map
+Live
+
+Day of
+12/20/26, 12:10:15 AM CT
+
+
+© Mapbox © OpenStreetMap
+
+
+
+
+󱋼
+
+
+
+
+
+Work Hub
+
+SiteCom
+
+VNDRLY/U
+
+Equipment & Tracking
+
+Workflows
+
+Admin

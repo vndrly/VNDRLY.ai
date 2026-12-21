@@ -1,0 +1,1316 @@
+
+ RUN  v4.1.4 C:/Users/JohnElerick/DEV/VNDRLY.ai/artifacts/vndrly-mobile
+
+ ❯ components/gate/GateAskVStatus.test.tsx (25 tests | 11 failed) 1297ms
+   × renders tables and tool-backed comparisons inside the top pane 65ms
+   × hides an unfinished check-in when disengaged and preserves the review 13ms
+   × shows the check-in in review order and confirms the displayed draft on tap 10ms
+   × pauses and resumes V from the check-in card, and keeps a paused check-in on screen before anything is filled 120ms
+   × offers Pause beside Stop V, and Resume once V is paused 30ms
+   × confirms the server-bound readback and always lets the operator stop V 53ms
+   × keeps connecting and Stop V in one compact row 33ms
+   × keeps listening and Stop V in one compact row 24ms
+   × keeps thinking and Stop V in one compact row 22ms
+   × disengages when closed and stays closed across navigation until re-engaged 27ms
+   × closes her panel while V sleeps after a save 12ms
+
+⎯⎯⎯⎯⎯⎯ Failed Tests 11 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  components/gate/GateAskVStatus.test.tsx > renders tables and tool-backed comparisons inside the top pane
+TestingLibraryElementError: Unable to find an element with the text: Visits. This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to make your matcher more flexible.
+
+Ignored nodes: comments, script, style
+<body>
+  <div>
+    <div
+      class="css-view-g5y9jx"
+      data-testid="gate-askv-status"
+      style="background-color: rgb(36, 36, 38); padding: 6px 12px; border-bottom-width: 1px; border-bottom-color: rgb(0, 168, 184);"
+    >
+      <div
+        class="css-view-g5y9jx"
+        style="flex-direction: row; align-items: center;"
+      >
+        <button
+          aria-label="Tap to speak to V"
+          class="css-view-g5y9jx r-cursor-1loqt21 r-touchAction-1otgn73"
+          role="button"
+          style="min-width: 44px; min-height: 44px; justify-content: center; align-items: center;"
+          tabindex="0"
+          type="button"
+        >
+          <div
+            class="css-view-g5y9jx r-flexBasis-1mlwlqe r-overflow-1udh08x r-zIndex-417010"
+            style="width: 40px; height: 20px;"
+          >
+            <div
+              class="css-view-g5y9jx r-backgroundColor-1niwhzg r-backgroundPosition-vvn4in r-backgroundRepeat-u6sd8q r-bottom-1p0dtai r-height-1pi2tsx r-left-1d2f490 r-position-u8s1d r-right-zchlnj r-top-ipm5af r-width-13qz1uu r-zIndex-1wyyakw r-backgroundSize-ehq7j7"
+              style="background-image: url(\"C:UsersJohnElerickÞVVNDRLY.ai\\artifactsvndrly-mobile\\assets\\askv\\askV_VNDRLY_Grey_v2.png\");"
+            />
+            <img
+              alt=""
+              class="css-accessibilityImage-9pa8cd"
+              draggable="false"
+              src="C:\\Users\\JohnElerick\\DEV\\VNDRLY.ai\\artifacts\\vndrly-mobile\\assets\\askv\\AskV_VNDRLY_Grey_v2.png"
+            />
+          </div>
+        </button>
+        <button
+          aria-label="Tap to speak to V"
+          class="css-view-g5y9jx r-cursor-1loqt21 r-touchAction-1otgn73"
+          data-testid="askv-ptt"
+          role="button"
+          style="min-width: 44px; min-height: 44px; align-items: center; justify-content: center; flex-direction: row; gap: 4px;"
+          tabindex="0"
+          type="button"
+        >
+          <span
+            aria-hidden="true"
+            data-icon="mic"
+          />
+          <div
+            class="css-text-146c3p1"
+            dir="auto"
+            style="color: rgb(0, 168, 184); font-size: 12px;"
+          >
+            PTT
+          </div>
+        </button>
+      </div>
+      <div
+        class="css-view-g5y9jx r-WebkitOverflowScrolling-150rngu r-flexDirection-eqz5dr r-flexGrow-16y2uox r-flexShrink-1wbh5a2 r-overflowX-11yh6sk r-overflowY-1rnoaur r-transform-agouwx"
+        style="max-height: 80px;"
+      >
+        <div
+          class="css-view-g5y9jx"
+        >
+          <div
+            class="css-view-g5y9jx"
+            style="flex-direction: row; align-items: center;"
+          >
+            <button
+              aria-label="Tap to speak to V"
+              class="css-view-g5y9jx r-cursor-1loqt21 r-touchAction-1otgn73"
+              role="button"
+              style="min-width: 44px; min-height: 44px; justify-content: center; align-items: center;"
+              tabindex="0"
+              type="button"
+            >
+              <div
+                class="css-view-g5y9jx r-flexBasis-1mlwlqe r-overflow-1udh08x r-zIndex-417010"
+                style="width: 40px; height: 20px;"
+              >
+                <div
+                  class="css-view-g5y9jx r-backgroundColor-1niwhzg r-backgroundPosition-vvn4in r-backgroundRepeat-u6sd8q r-bottom-1p0dtai r-height-1pi2tsx r-left-1d2f490 r-position-u8s1d r-right-zchlnj r-top-ipm5af r-width-13qz1uu r-zIndex-1wyyakw r-backgroundSize-ehq7j7"
+                  style="background-image: url(\"C:UsersJohnElerickÞVVNDRLY.ai\\artifactsvndrly-mobile\\assets\\askv\\askV_VNDRLY_Grey_v2.png\");"
+                />
+                <img
+                  alt=""
+                  class="css-accessibilityImage-9pa8cd"
+                  draggable="false"
+                  src="C:\\Users\\JohnElerick\\DEV\\VNDRLY.ai\\artifacts\\vndrly-mobile\\assets\\askv\\AskV_VNDRLY_Grey_v2.png"
+                />
+              </div>
+            </button>
+            <button
+              aria-label="Tap to speak to V"
+              class="css-view-g5y9jx r-cursor-1loqt21 r-touchAction-1otgn73"
+              data-testid="askv-ptt"
+              role="button"
+              style="min-width: 44px; min-height: 44px; align-items: center; justify-content: center; flex-direction: row; gap: 4px;"
+              tabindex="0"
+              type="button"
+            >
+              <span
+                aria-hidden="true"
+                data-icon="mic"
+              />
+              <div
+                class="css-text-146c3p1"
+                dir="auto"
+                style="color: rgb(0, 168, 184); font-size: 12px;"
+              >
+                PTT
+              </div>
+            </button>
+          </div>
+          <div
+            class="css-text-146c3p1 r-WebkitBoxOrient-8akbws r-display-krxsd3 r-maxWidth-dnmrzs r-overflow-1qsk4np r-textOverflow-1udbk01"
+            dir="auto"
+            style="-webkit-line-clamp: 4; color: rgb(245, 245, 245); font-size: 14px;"
+          >
+            | Site | Visits |
+| --- | --- |
+| North | 12 |
+          </div>
+          <section
+            aria-label="...
+ ❯ Object.getElementError ../../node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ ../../node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ❯ ../../node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ ../../node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ components/gate/GateAskVStatus.test.tsx:60:14
+
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/11]⎯
+
+ FAIL  components/gate/GateAskVStatus.test.tsx > hides an unfinished check-in when disengaged and preserves the review
+AssertionError: expected <div class="css-view-g5y9jx" …(2)>…(3)</div> to be null
+
+- Expected:
+null
+
++ Received:
+<div
+  class="css-view-g5y9jx"
+  data-testid="gate-askv-check-in"
+  style="background-color: rgb(36, 36, 38); padding: 8px 12px; border-bottom-width: 1px; border-bottom-color: rgb(0, 168, 184); gap: 4px;"
+>
+  <div
+    class="css-text-146c3p1"
+    dir="auto"
+    style="color: rgb(245, 245, 245); font-size: 14px; font-weight: 600;"
+  >
+    Check in:
+  </div>
+  <div
+    aria-live="polite"
+    class="css-view-g5y9jx"
+    style="gap: 2px;"
+  >
+    <div
+      class="css-text-146c3p1"
+      dir="auto"
+      style="color: rgb(245, 245, 245); font-size: 14px;"
+    >
+      Jo Perez
+    </div>
+    <div
+      class="css-text-146c3p1"
+      dir="auto"
+      style="color: rgb(245, 245, 245); font-size: 14px;"
+    >
+      Example
+    </div>
+    <div
+      class="css-text-146c3p1"
+      dir="auto"
+      style="color: rgb(245, 245, 245); font-size: 14px;"
+    >
+      OK ABC123
+    </div>
+  </div>
+  <div
+    class="css-view-g5y9jx"
+    style="flex-direction: row; align-items: center; gap: 20px;"
+  >
+    <button
+      class="css-view-g5y9jx r-cursor-1loqt21 r-touchAction-1otgn73"
+      role="button"
+      style="min-height: 44px; justify-content: center; opacity: 1;"
+      tabindex="0"
+      type="button"
+    >
+      <div
+        class="css-text-146c3p1"
+        dir="auto"
+        style="color: rgb(0, 168, 184); text-decoration: underline;"
+      >
+        Confirm?
+      </div>
+    </button>
+  </div>
+</div>
+
+ ❯ components/gate/GateAskVStatus.test.tsx:68:51
+     66|  expect(view.queryByLabelText("Gate details or correction")).toBeNull(…
+     67|  voice.muted=true; view.rerender(<GateAskVStatus/>);
+     68|  expect(view.queryByTestId("gate-askv-check-in")).toBeNull();
+       |                                                   ^
+     69|  voice.muted=false; view.rerender(<GateAskVStatus/>);
+     70|  expect(view.getByTestId("gate-askv-check-in")).toBeTruthy();
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/11]⎯
+
+ FAIL  components/gate/GateAskVStatus.test.tsx > shows the check-in in review order and confirms the displayed draft on tap
+AssertionError: expected 'Check in:John EllerykJohn\'s Trucking…' to be 'Check in:John EllerykJohn\'s Trucking…' // Object.is equality
+
+Expected: "Check in:John EllerykJohn's TruckingOK ABC123Confirm?Pause"
+Received: "Check in:John EllerykJohn's TruckingOK ABC123Confirm?"
+
+ ❯ components/gate/GateAskVStatus.test.tsx:97:64
+
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/11]⎯
+
+ FAIL  components/gate/GateAskVStatus.test.tsx > pauses and resumes V from the check-in card, and keeps a paused check-in on screen before anything is filled
+TestingLibraryElementError: Unable to find an accessible element with the role "button" and name "Pause"
+
+Here are the accessible roles:
+
+  button:
+
+  Name "Confirm?":
+  <button
+    class="css-view-g5y9jx r-cursor-1loqt21 r-touchAction-1otgn73"
+    role="button"
+    style="min-height: 44px; justify-content: center; opacity: 1;"
+    tabindex="0"
+    type="button"
+  />
+
+  --------------------------------------------------
+
+Ignored nodes: comments, script, style
+<body>
+  <div>
+    <div
+      class="css-view-g5y9jx"
+      data-testid="gate-askv-check-in"
+      style="background-color: rgb(36, 36, 38); padding: 8px 12px; border-bottom-width: 1px; border-bottom-color: rgb(0, 168, 184); gap: 4px;"
+    >
+      <div
+        class="css-text-146c3p1"
+        dir="auto"
+        style="color: rgb(245, 245, 245); font-size: 14px; font-weight: 600;"
+      >
+        Check in:
+      </div>
+      <div
+        aria-live="polite"
+        class="css-view-g5y9jx"
+        style="gap: 2px;"
+      >
+        <div
+          class="css-text-146c3p1"
+          dir="auto"
+          style="color: rgb(245, 245, 245); font-size: 14px;"
+        >
+          John
+        </div>
+        <div
+          class="css-text-146c3p1"
+          data-testid="gate-askv-check-in-status"
+          dir="auto"
+          style="color: rgb(245, 245, 245); font-size: 14px;"
+        >
+          Missing: last name, company, tag, state.
+        </div>
+      </div>
+      <div
+        class="css-view-g5y9jx"
+        style="flex-direction: row; align-items: center; gap: 20px;"
+      >
+        <button
+          class="css-view-g5y9jx r-cursor-1loqt21 r-touchAction-1otgn73"
+          role="button"
+          style="min-height: 44px; justify-content: center; opacity: 1;"
+          tabindex="0"
+          type="button"
+        >
+          <div
+            class="css-text-146c3p1"
+            dir="auto"
+            style="color: rgb(0, 168, 184); text-decoration: underline;"
+          >
+            Confirm?
+          </div>
+        </button>
+      </div>
+    </div>
+  </div>
+</body>
+ ❯ Object.getElementError ../../node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ ../../node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ❯ ../../node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ ../../node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ components/gate/GateAskVStatus.test.tsx:131:26
+
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/11]⎯
+
+ FAIL  components/gate/GateAskVStatus.test.tsx > offers Pause beside Stop V, and Resume once V is paused
+TestingLibraryElementError: Unable to find an element with the text: V is listening.. This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to make your matcher more flexible.
+
+Ignored nodes: comments, script, style
+<body>
+  <div>
+    <div
+      class="css-view-g5y9jx"
+      data-testid="gate-askv-status"
+      style="background-color: rgb(36, 36, 38); padding-right: 12px; padding-left: 12px; padding-top: 0px; border-bottom-width: 1px; border-bottom-color: rgb(0, 168, 184); flex-direction: row; align-items: center; gap: 8px;"
+    >
+      <div
+        class="css-view-g5y9jx"
+        style="flex-direction: row; align-items: center;"
+      >
+        <button
+          aria-label="Tap to speak to V"
+          class="css-view-g5y9jx r-cursor-1loqt21 r-touchAction-1otgn73"
+          role="button"
+          style="min-width: 44px; min-height: 44px; justify-content: center; align-items: center;"
+          tabindex="0"
+          type="button"
+        >
+          <div
+            class="css-view-g5y9jx r-flexBasis-1mlwlqe r-overflow-1udh08x r-zIndex-417010"
+            style="width: 40px; height: 20px;"
+          >
+            <div
+              class="css-view-g5y9jx r-backgroundColor-1niwhzg r-backgroundPosition-vvn4in r-backgroundRepeat-u6sd8q r-bottom-1p0dtai r-height-1pi2tsx r-left-1d2f490 r-position-u8s1d r-right-zchlnj r-top-ipm5af r-width-13qz1uu r-zIndex-1wyyakw r-backgroundSize-ehq7j7"
+              style="background-image: url(\"C:UsersJohnElerickÞVVNDRLY.ai\\artifactsvndrly-mobile\\assets\\askv\\askV_VNDRLY_Grey_v2.png\");"
+            />
+            <img
+              alt=""
+              class="css-accessibilityImage-9pa8cd"
+              draggable="false"
+              src="C:\\Users\\JohnElerick\\DEV\\VNDRLY.ai\\artifacts\\vndrly-mobile\\assets\\askv\\AskV_VNDRLY_Grey_v2.png"
+            />
+          </div>
+        </button>
+        <button
+          aria-label="Tap to speak to V"
+          class="css-view-g5y9jx r-cursor-1loqt21 r-touchAction-1otgn73"
+          data-testid="askv-ptt"
+          role="button"
+          style="min-width: 44px; min-height: 44px; align-items: center; justify-content: center; flex-direction: row; gap: 4px;"
+          tabindex="0"
+          type="button"
+        >
+          <span
+            aria-hidden="true"
+            data-icon="mic"
+          />
+          <div
+            class="css-text-146c3p1"
+            dir="auto"
+            style="color: rgb(0, 168, 184); font-size: 12px;"
+          >
+            PTT
+          </div>
+        </button>
+      </div>
+      <div
+        aria-live="polite"
+        class="css-text-146c3p1 r-WebkitBoxOrient-8akbws r-display-krxsd3 r-maxWidth-dnmrzs r-overflow-1qsk4np r-textOverflow-1udbk01"
+        dir="auto"
+        style="-webkit-line-clamp: 4; flex: 1 1 0%; min-width: 0px; color: rgb(245, 245, 245); font-size: 14px;"
+      />
+      <div
+        class="css-view-g5y9jx"
+        style="flex-direction: row; gap: 12px;"
+      >
+        <button
+          class="css-view-g5y9jx r-cursor-1loqt21 r-touchAction-1otgn73"
+          role="button"
+          style="min-height: 44px; justify-content: center;"
+          tabindex="0"
+          type="button"
+        >
+          <div
+            class="css-text-146c3p1"
+            dir="auto"
+            style="color: rgb(0, 168, 184);"
+          >
+            More
+          </div>
+        </button>
+        <button
+          class="css-view-g5y9jx r-cursor-1loqt21 r-touchAction-1otgn73"
+          role="button"
+          style="min-height: 44px; justify-content: center; flex-shrink: 0;"
+          tabindex="0"
+          type="button"
+        >
+          <div
+            class="css-text-146c3p1"
+            dir="auto"
+            style="color: rgb(0, 168, 184);"
+          >
+            Close
+          </div>
+        </button>
+      </div>
+    </div>
+    <div
+      class="css-view-g5y9jx"
+      style="background-color: rgb(36, 36, 38); padding-right: 12px; padding-left: 12px; border-bottom-width: 1px; border-bottom-color: rgb(0, 168, 184);"
+    >
+      <div
+        class="css-view-g5y9jx"
+        style="flex-direction: row; align-items: center; gap: 8px; padding-top: 4px; padding-bottom: 4px;"
+      >
+        <input
+          aria-label="Ask V on this page"
+          autocapitalize="sentences"
+          autocomplete="on"
+          autocorrect="on"
+          class="css-textinput-11aywtz r-placeholderTextColor-6taxm2"
+          dir="auto"
+          enterkeyhint="send"
+          placeholder="Ask V…"
+          rows="1"
+          spellcheck="true"
+          style="--placeholderTextColor: #b8b8b8; flex: 1 1 0%; min-width: 0px; min-height: 40px; color: rgb(245, 245, 245); border-top-width: 1px; border-right-width: 1px; border-bottom-width: 1px; border-left-width: 1px; border-top-color: rgb(0, 168, 184); border-right-color: rgb(0, 168, 184); border-bottom-color: rgb(0, 168, 184); border-left-color: rgb(0, 168, 184); border-top-left-radius: 8px; border-top-right-radius: 8px; border-bottom-right-radius: 8px; border-bottom-left-radius: 8px; padding-right: 10px; padding-left: 10px;"
+          value=""
+          virtualkeyboardpolicy="auto"
+        />
+        <button
+          aria-disabled="true"
+          aria-label="Send to V"
+          class="css-view-g5y9jx r-pointerEvents-12vffkv"
+          disabled=""
+          role="button"
+          style="min-height: 40px; justify-content: center; padding-right: 8px; padding-left: 8px; opacity: 0.5;"
+          tabindex="-1"
+          type="button"
+        >
+          <div
+            class="css-text-146c3p1"
+            dir="auto"
+            style="color: rgb(0, 168, 184);"
+          >
+            Send
+          </div>
+        </button>
+      </div>
+    </div>
+  </div>
+</body>
+ ❯ Object.getElementError ../../node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ ../../node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ❯ ../../node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ ../../node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ components/gate/GateAskVStatus.test.tsx:144:17
+    142|   voice.assistant.messages = [];
+    143|   const screen = render(<GateAskVStatus gatePage={false} />);
+    144|   expect(screen.getByText("V is listening.")).toBeTruthy();
+       |                 ^
+    145|   fireEvent.click(screen.getByText("Pause"));
+    146|   expect(voice.setPaused).toHaveBeenCalledExactlyOnceWith(true);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/11]⎯
+
+ FAIL  components/gate/GateAskVStatus.test.tsx > confirms the server-bound readback and always lets the operator stop V
+TestingLibraryElementError: Unable to find an element with the text: Stop V. This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to make your matcher more flexible.
+
+Ignored nodes: comments, script, style
+<body>
+  <div>
+    <div
+      class="css-view-g5y9jx"
+      data-testid="gate-askv-status"
+      style="background-color: rgb(36, 36, 38); padding: 6px 12px; border-bottom-width: 1px; border-bottom-color: rgb(0, 168, 184);"
+    >
+      <div
+        class="css-view-g5y9jx"
+        style="flex-direction: row; align-items: center;"
+      >
+        <button
+          aria-label="Tap to speak to V"
+          class="css-view-g5y9jx r-cursor-1loqt21 r-touchAction-1otgn73"
+          role="button"
+          style="min-width: 44px; min-height: 44px; justify-content: center; align-items: center;"
+          tabindex="0"
+          type="button"
+        >
+          <div
+            class="css-view-g5y9jx r-flexBasis-1mlwlqe r-overflow-1udh08x r-zIndex-417010"
+            style="width: 40px; height: 20px;"
+          >
+            <div
+              class="css-view-g5y9jx r-backgroundColor-1niwhzg r-backgroundPosition-vvn4in r-backgroundRepeat-u6sd8q r-bottom-1p0dtai r-height-1pi2tsx r-left-1d2f490 r-position-u8s1d r-right-zchlnj r-top-ipm5af r-width-13qz1uu r-zIndex-1wyyakw r-backgroundSize-ehq7j7"
+              style="background-image: url(\"C:UsersJohnElerickÞVVNDRLY.ai\\artifactsvndrly-mobile\\assets\\askv\\askV_VNDRLY_Grey_v2.png\");"
+            />
+            <img
+              alt=""
+              class="css-accessibilityImage-9pa8cd"
+              draggable="false"
+              src="C:\\Users\\JohnElerick\\DEV\\VNDRLY.ai\\artifacts\\vndrly-mobile\\assets\\askv\\AskV_VNDRLY_Grey_v2.png"
+            />
+          </div>
+        </button>
+        <button
+          aria-label="Tap to speak to V"
+          class="css-view-g5y9jx r-cursor-1loqt21 r-touchAction-1otgn73"
+          data-testid="askv-ptt"
+          role="button"
+          style="min-width: 44px; min-height: 44px; align-items: center; justify-content: center; flex-direction: row; gap: 4px;"
+          tabindex="0"
+          type="button"
+        >
+          <span
+            aria-hidden="true"
+            data-icon="mic"
+          />
+          <div
+            class="css-text-146c3p1"
+            dir="auto"
+            style="color: rgb(0, 168, 184); font-size: 12px;"
+          >
+            PTT
+          </div>
+        </button>
+      </div>
+      <div
+        class="css-view-g5y9jx r-WebkitOverflowScrolling-150rngu r-flexDirection-eqz5dr r-flexGrow-16y2uox r-flexShrink-1wbh5a2 r-overflowX-11yh6sk r-overflowY-1rnoaur r-transform-agouwx"
+        style="max-height: 80px;"
+      >
+        <div
+          class="css-view-g5y9jx"
+        >
+          <div
+            class="css-view-g5y9jx"
+            style="flex-direction: row; align-items: center;"
+          >
+            <button
+              aria-label="Tap to speak to V"
+              class="css-view-g5y9jx r-cursor-1loqt21 r-touchAction-1otgn73"
+              role="button"
+              style="min-width: 44px; min-height: 44px; justify-content: center; align-items: center;"
+              tabindex="0"
+              type="button"
+            >
+              <div
+                class="css-view-g5y9jx r-flexBasis-1mlwlqe r-overflow-1udh08x r-zIndex-417010"
+                style="width: 40px; height: 20px;"
+              >
+                <div
+                  class="css-view-g5y9jx r-backgroundColor-1niwhzg r-backgroundPosition-vvn4in r-backgroundRepeat-u6sd8q r-bottom-1p0dtai r-height-1pi2tsx r-left-1d2f490 r-position-u8s1d r-right-zchlnj r-top-ipm5af r-width-13qz1uu r-zIndex-1wyyakw r-backgroundSize-ehq7j7"
+                  style="background-image: url(\"C:UsersJohnElerickÞVVNDRLY.ai\\artifactsvndrly-mobile\\assets\\askv\\askV_VNDRLY_Grey_v2.png\");"
+                />
+                <img
+                  alt=""
+                  class="css-accessibilityImage-9pa8cd"
+                  draggable="false"
+                  src="C:\\Users\\JohnElerick\\DEV\\VNDRLY.ai\\artifacts\\vndrly-mobile\\assets\\askv\\AskV_VNDRLY_Grey_v2.png"
+                />
+              </div>
+            </button>
+            <button
+              aria-label="Tap to speak to V"
+              class="css-view-g5y9jx r-cursor-1loqt21 r-touchAction-1otgn73"
+              data-testid="askv-ptt"
+              role="button"
+              style="min-width: 44px; min-height: 44px; align-items: center; justify-content: center; flex-direction: row; gap: 4px;"
+              tabindex="0"
+              type="button"
+            >
+              <span
+                aria-hidden="true"
+                data-icon="mic"
+              />
+              <div
+                class="css-text-146c3p1"
+                dir="auto"
+                style="color: rgb(0, 168, 184); font-size: 12px;"
+              >
+                PTT
+              </div>
+            </button>
+          </div>
+          <div
+            class="css-text-146c3p1 r-WebkitBoxOrient-8akbws r-display-krxsd3 r-maxWidth-dnmrzs r-overflow-1qsk4np r-textOverflow-1udbk01"
+            dir="auto"
+            style="-webkit-line-clamp: 4; color: rgb(245, 245, 245); font-size: 14px;"
+          >
+            Review this crossing
+          </div>
+        </div>
+      </div>
+      <div
+        class="css-view-g5y9jx"
+        style="flex-direction: row; align-items: center; gap: 8px; padding-top: 4px; padding-bottom: 4px;"
+      >
+        <input
+          aria-label="Ask V on this page"
+          autocapitalize="sentences"
+          autocomplete="on"
+          autocorrect="on"
+          class="css-textinput-11aywtz r-placeholderTextColor-6taxm2"
+          dir="auto"
+          enterkeyhint="send"
+          placeholder="Ask V…"
+          rows="1"
+          spellcheck="true"
+          style="--placeholderTextColor: #b8b8b8; flex: 1 1 0%; min-width: 0px; min-height: 40px; color: rgb(245, 245, 245); border-top-width: 1px; border-right-width: 1px; border-bottom-width: 1px; border-left-width: 1px; border-top-color: rgb(0, 168, 184); border-right-color: rgb(0, 168, 184); border-bottom-color: rgb(0, 168, 184); border-left-color: rgb(0, 168, 184); border-top-left-radius: 8px; border-top-right-radius: 8px; border-bottom-right-radius: 8px; border-bottom-left-radius: 8px; padding-right: 10px; padding-left: 10px;"
+          value=""
+          virtualkeyboardpolicy="auto"
+        />
+        <button
+          aria-disabled="true"
+          aria-label="Send to V"
+          class="css-view-g5y9jx r-pointerEvents-12vffkv"
+          disabled=""
+          role="button"
+          style="min-height: 40px; justify-content: center; padding-right: 8px; padding-left: 8px; opacity: 0.5;"
+          tabindex="-1"
+          type="button"
+        >
+          <div
+            class="css-text-146c3p1"
+            dir="auto"
+            style="color: rgb(0, 168, 184);"
+          >
+            Send
+          </div>
+        </button>
+      </div>
+      <div
+        class="css-view-g5y9jx"
+        style="flex-direction: row; justify-content: space-between; gap: 8px;"
+      >
+        <div
+          class="css-view-g5y9jx"
+          style="flex-direction: row; gap: 16px;"
+        />
+        <div
+          class="css-view-g5y9jx"
+          style="flex-direction: row; gap: 12px;"
+        >
+          <button
+            class="css-view-g5y9jx r-cursor-1loqt21 r-touchAction-1otgn73"
+            role="button"
+            style="min-height: 44px; justify-content: center;"
+            tabindex="0"
+            type="button"
+          >
+            <div
+              class="css-text-146c3p1"
+              dir="auto"
+              style="color: rgb(0, 168, 184);"
+            >
+              More
+            </div>
+          </button>
+          <button
+            class="css-view-g5y9jx r-cursor-1loqt21 r-touchAction-1otgn73"
+            role="button"
+            style="min-height: 44px; justify-content: center; flex-shrink: 0;"
+            tabindex="0"
+            type="button"
+          >
+            <div
+              class="css-text-146c3p1"
+              dir="auto"
+              style="color: rgb(0, 168, 184);"
+            >
+              Close
+            </div>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+ ❯ Object.getElementError ../../node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ ../../node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ❯ ../../node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ ../../node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ components/gate/GateAskVStatus.test.tsx:159:26
+    157|   fireEvent.click(screen.getByText("Submit", { exact: true }));
+    158|   expect(voice.assistant.send).toHaveBeenCalledWith("Confirmed", "ios_…
+    159|   fireEvent.click(screen.getByText("Stop V"));
+       |                          ^
+    160|   expect(voice.setMuted).toHaveBeenCalledWith(true);
+    161|   voice.assistant.streaming = true;
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/11]⎯
+
+ FAIL  components/gate/GateAskVStatus.test.tsx > keeps connecting and Stop V in one compact row
+TestingLibraryElementError: Unable to find an element with the text: Connecting to V…. This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to make your matcher more flexible.
+
+Ignored nodes: comments, script, style
+<body>
+  <div>
+    <div
+      class="css-view-g5y9jx"
+      data-testid="gate-askv-status"
+      style="background-color: rgb(36, 36, 38); padding-right: 12px; padding-left: 12px; padding-top: 0px; border-bottom-width: 1px; border-bottom-color: rgb(0, 168, 184); flex-direction: row; align-items: center; gap: 8px;"
+    >
+      <div
+        class="css-view-g5y9jx"
+        style="flex-direction: row; align-items: center;"
+      >
+        <button
+          aria-disabled="true"
+          aria-label="Tap to speak to V"
+          class="css-view-g5y9jx r-pointerEvents-12vffkv"
+          disabled=""
+          role="button"
+          style="min-width: 44px; min-height: 44px; justify-content: center; align-items: center;"
+          tabindex="-1"
+          type="button"
+        >
+          <div
+            class="css-view-g5y9jx r-flexBasis-1mlwlqe r-overflow-1udh08x r-zIndex-417010"
+            style="width: 40px; height: 20px;"
+          >
+            <div
+              class="css-view-g5y9jx r-backgroundColor-1niwhzg r-backgroundPosition-vvn4in r-backgroundRepeat-u6sd8q r-bottom-1p0dtai r-height-1pi2tsx r-left-1d2f490 r-position-u8s1d r-right-zchlnj r-top-ipm5af r-width-13qz1uu r-zIndex-1wyyakw r-backgroundSize-ehq7j7"
+              style="background-image: url(\"C:UsersJohnElerickÞVVNDRLY.ai\\artifactsvndrly-mobile\\assets\\askv\\askV_VNDRLY_Grey_v2.png\");"
+            />
+            <img
+              alt=""
+              class="css-accessibilityImage-9pa8cd"
+              draggable="false"
+              src="C:\\Users\\JohnElerick\\DEV\\VNDRLY.ai\\artifacts\\vndrly-mobile\\assets\\askv\\AskV_VNDRLY_Grey_v2.png"
+            />
+          </div>
+        </button>
+        <button
+          aria-disabled="true"
+          aria-label="Tap to speak to V"
+          class="css-view-g5y9jx r-pointerEvents-12vffkv"
+          data-testid="askv-ptt"
+          disabled=""
+          role="button"
+          style="min-width: 44px; min-height: 44px; align-items: center; justify-content: center; flex-direction: row; gap: 4px;"
+          tabindex="-1"
+          type="button"
+        >
+          <span
+            aria-hidden="true"
+            data-icon="mic"
+          />
+          <div
+            class="css-text-146c3p1"
+            dir="auto"
+            style="color: rgb(0, 168, 184); font-size: 12px;"
+          >
+            PTT
+          </div>
+        </button>
+      </div>
+      <div
+        aria-live="polite"
+        class="css-text-146c3p1 r-WebkitBoxOrient-8akbws r-display-krxsd3 r-maxWidth-dnmrzs r-overflow-1qsk4np r-textOverflow-1udbk01"
+        dir="auto"
+        style="-webkit-line-clamp: 4; flex: 1 1 0%; min-width: 0px; color: rgb(245, 245, 245); font-size: 14px;"
+      />
+      <div
+        class="css-view-g5y9jx"
+        style="flex-direction: row; gap: 12px;"
+      >
+        <button
+          class="css-view-g5y9jx r-cursor-1loqt21 r-touchAction-1otgn73"
+          role="button"
+          style="min-height: 44px; justify-content: center;"
+          tabindex="0"
+          type="button"
+        >
+          <div
+            class="css-text-146c3p1"
+            dir="auto"
+            style="color: rgb(0, 168, 184);"
+          >
+            More
+          </div>
+        </button>
+        <button
+          class="css-view-g5y9jx r-cursor-1loqt21 r-touchAction-1otgn73"
+          role="button"
+          style="min-height: 44px; justify-content: center; flex-shrink: 0;"
+          tabindex="0"
+          type="button"
+        >
+          <div
+            class="css-text-146c3p1"
+            dir="auto"
+            style="color: rgb(0, 168, 184);"
+          >
+            Close
+          </div>
+        </button>
+      </div>
+    </div>
+    <div
+      class="css-view-g5y9jx"
+      style="background-color: rgb(36, 36, 38); padding-right: 12px; padding-left: 12px; border-bottom-width: 1px; border-bottom-color: rgb(0, 168, 184);"
+    >
+      <div
+        class="css-view-g5y9jx"
+        style="flex-direction: row; align-items: center; gap: 8px; padding-top: 4px; padding-bottom: 4px;"
+      >
+        <input
+          aria-label="Ask V on this page"
+          autocapitalize="sentences"
+          autocomplete="on"
+          autocorrect="on"
+          class="css-textinput-11aywtz r-placeholderTextColor-6taxm2"
+          dir="auto"
+          enterkeyhint="send"
+          placeholder="Ask V…"
+          rows="1"
+          spellcheck="true"
+          style="--placeholderTextColor: #b8b8b8; flex: 1 1 0%; min-width: 0px; min-height: 40px; color: rgb(245, 245, 245); border-top-width: 1px; border-right-width: 1px; border-bottom-width: 1px; border-left-width: 1px; border-top-color: rgb(0, 168, 184); border-right-color: rgb(0, 168, 184); border-bottom-color: rgb(0, 168, 184); border-left-color: rgb(0, 168, 184); border-top-left-radius: 8px; border-top-right-radius: 8px; border-bottom-right-radius: 8px; border-bottom-left-radius: 8px; padding-right: 10px; padding-left: 10px;"
+          value=""
+          virtualkeyboardpolicy="auto"
+        />
+        <button
+          aria-disabled="true"
+          aria-label="Send to V"
+          class="css-view-g5y9jx r-pointerEvents-12vffkv"
+          disabled=""
+          role="button"
+          style="min-height: 40px; justify-content: center; padding-right: 8px; padding-left: 8px; opacity: 0.5;"
+          tabindex="-1"
+          type="button"
+        >
+          <div
+            class="css-text-146c3p1"
+            dir="auto"
+            style="color: rgb(0, 168, 184);"
+          >
+            Send
+          </div>
+        </button>
+      </div>
+    </div>
+  </div>
+</body>
+ ❯ Object.getElementError ../../node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ ../../node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ❯ ../../node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ ../../node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ components/gate/GateAskVStatus.test.tsx:176:17
+    174|   const row = screen.getByTestId("gate-askv-status");
+    175|   expect(row.style.flexDirection).toBe("row");
+    176|   expect(screen.getByText(state === "connecting" ? "Connecting to V…" …
+       |                 ^
+    177|   fireEvent.click(screen.getByText("Stop V"));
+    178|   expect(voice.setMuted).toHaveBeenCalledWith(true);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/11]⎯
+
+ FAIL  components/gate/GateAskVStatus.test.tsx > keeps listening and Stop V in one compact row
+TestingLibraryElementError: Unable to find an element with the text: V is listening.. This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to make your matcher more flexible.
+
+Ignored nodes: comments, script, style
+<body>
+  <div>
+    <div
+      class="css-view-g5y9jx"
+      data-testid="gate-askv-status"
+      style="background-color: rgb(36, 36, 38); padding-right: 12px; padding-left: 12px; padding-top: 0px; border-bottom-width: 1px; border-bottom-color: rgb(0, 168, 184); flex-direction: row; align-items: center; gap: 8px;"
+    >
+      <div
+        class="css-view-g5y9jx"
+        style="flex-direction: row; align-items: center;"
+      >
+        <button
+          aria-label="Tap to speak to V"
+          class="css-view-g5y9jx r-cursor-1loqt21 r-touchAction-1otgn73"
+          role="button"
+          style="min-width: 44px; min-height: 44px; justify-content: center; align-items: center;"
+          tabindex="0"
+          type="button"
+        >
+          <div
+            class="css-view-g5y9jx r-flexBasis-1mlwlqe r-overflow-1udh08x r-zIndex-417010"
+            style="width: 40px; height: 20px;"
+          >
+            <div
+              class="css-view-g5y9jx r-backgroundColor-1niwhzg r-backgroundPosition-vvn4in r-backgroundRepeat-u6sd8q r-bottom-1p0dtai r-height-1pi2tsx r-left-1d2f490 r-position-u8s1d r-right-zchlnj r-top-ipm5af r-width-13qz1uu r-zIndex-1wyyakw r-backgroundSize-ehq7j7"
+              style="background-image: url(\"C:UsersJohnElerickÞVVNDRLY.ai\\artifactsvndrly-mobile\\assets\\askv\\askV_VNDRLY_Grey_v2.png\");"
+            />
+            <img
+              alt=""
+              class="css-accessibilityImage-9pa8cd"
+              draggable="false"
+              src="C:\\Users\\JohnElerick\\DEV\\VNDRLY.ai\\artifacts\\vndrly-mobile\\assets\\askv\\AskV_VNDRLY_Grey_v2.png"
+            />
+          </div>
+        </button>
+        <button
+          aria-label="Tap to speak to V"
+          class="css-view-g5y9jx r-cursor-1loqt21 r-touchAction-1otgn73"
+          data-testid="askv-ptt"
+          role="button"
+          style="min-width: 44px; min-height: 44px; align-items: center; justify-content: center; flex-direction: row; gap: 4px;"
+          tabindex="0"
+          type="button"
+        >
+          <span
+            aria-hidden="true"
+            data-icon="mic"
+          />
+          <div
+            class="css-text-146c3p1"
+            dir="auto"
+            style="color: rgb(0, 168, 184); font-size: 12px;"
+          >
+            PTT
+          </div>
+        </button>
+      </div>
+      <div
+        aria-live="polite"
+        class="css-text-146c3p1 r-WebkitBoxOrient-8akbws r-display-krxsd3 r-maxWidth-dnmrzs r-overflow-1qsk4np r-textOverflow-1udbk01"
+        dir="auto"
+        style="-webkit-line-clamp: 4; flex: 1 1 0%; min-width: 0px; color: rgb(245, 245, 245); font-size: 14px;"
+      />
+      <div
+        class="css-view-g5y9jx"
+        style="flex-direction: row; gap: 12px;"
+      >
+        <button
+          class="css-view-g5y9jx r-cursor-1loqt21 r-touchAction-1otgn73"
+          role="button"
+          style="min-height: 44px; justify-content: center;"
+          tabindex="0"
+          type="button"
+        >
+          <div
+            class="css-text-146c3p1"
+            dir="auto"
+            style="color: rgb(0, 168, 184);"
+          >
+            More
+          </div>
+        </button>
+        <button
+          class="css-view-g5y9jx r-cursor-1loqt21 r-touchAction-1otgn73"
+          role="button"
+          style="min-height: 44px; justify-content: center; flex-shrink: 0;"
+          tabindex="0"
+          type="button"
+        >
+          <div
+            class="css-text-146c3p1"
+            dir="auto"
+            style="color: rgb(0, 168, 184);"
+          >
+            Close
+          </div>
+        </button>
+      </div>
+    </div>
+    <div
+      class="css-view-g5y9jx"
+      style="background-color: rgb(36, 36, 38); padding-right: 12px; padding-left: 12px; border-bottom-width: 1px; border-bottom-color: rgb(0, 168, 184);"
+    >
+      <div
+        class="css-view-g5y9jx"
+        style="flex-direction: row; align-items: center; gap: 8px; padding-top: 4px; padding-bottom: 4px;"
+      >
+        <input
+          aria-label="Ask V on this page"
+          autocapitalize="sentences"
+          autocomplete="on"
+          autocorrect="on"
+          class="css-textinput-11aywtz r-placeholderTextColor-6taxm2"
+          dir="auto"
+          enterkeyhint="send"
+          placeholder="Ask V…"
+          rows="1"
+          spellcheck="true"
+          style="--placeholderTextColor: #b8b8b8; flex: 1 1 0%; min-width: 0px; min-height: 40px; color: rgb(245, 245, 245); border-top-width: 1px; border-right-width: 1px; border-bottom-width: 1px; border-left-width: 1px; border-top-color: rgb(0, 168, 184); border-right-color: rgb(0, 168, 184); border-bottom-color: rgb(0, 168, 184); border-left-color: rgb(0, 168, 184); border-top-left-radius: 8px; border-top-right-radius: 8px; border-bottom-right-radius: 8px; border-bottom-left-radius: 8px; padding-right: 10px; padding-left: 10px;"
+          value=""
+          virtualkeyboardpolicy="auto"
+        />
+        <button
+          aria-disabled="true"
+          aria-label="Send to V"
+          class="css-view-g5y9jx r-pointerEvents-12vffkv"
+          disabled=""
+          role="button"
+          style="min-height: 40px; justify-content: center; padding-right: 8px; padding-left: 8px; opacity: 0.5;"
+          tabindex="-1"
+          type="button"
+        >
+          <div
+            class="css-text-146c3p1"
+            dir="auto"
+            style="color: rgb(0, 168, 184);"
+          >
+            Send
+          </div>
+        </button>
+      </div>
+    </div>
+  </div>
+</body>
+ ❯ Object.getElementError ../../node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ ../../node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ❯ ../../node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ ../../node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ components/gate/GateAskVStatus.test.tsx:176:17
+    174|   const row = screen.getByTestId("gate-askv-status");
+    175|   expect(row.style.flexDirection).toBe("row");
+    176|   expect(screen.getByText(state === "connecting" ? "Connecting to V…" …
+       |                 ^
+    177|   fireEvent.click(screen.getByText("Stop V"));
+    178|   expect(voice.setMuted).toHaveBeenCalledWith(true);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/11]⎯
+
+ FAIL  components/gate/GateAskVStatus.test.tsx > keeps thinking and Stop V in one compact row
+TestingLibraryElementError: Unable to find an element with the text: V is thinking…. This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to make your matcher more flexible.
+
+Ignored nodes: comments, script, style
+<body>
+  <div>
+    <div
+      class="css-view-g5y9jx"
+      data-testid="gate-askv-status"
+      style="background-color: rgb(36, 36, 38); padding-right: 12px; padding-left: 12px; padding-top: 0px; border-bottom-width: 1px; border-bottom-color: rgb(0, 168, 184); flex-direction: row; align-items: center; gap: 8px;"
+    >
+      <div
+        class="css-view-g5y9jx"
+        style="flex-direction: row; align-items: center;"
+      >
+        <button
+          aria-disabled="true"
+          aria-label="Tap to speak to V"
+          class="css-view-g5y9jx r-pointerEvents-12vffkv"
+          disabled=""
+          role="button"
+          style="min-width: 44px; min-height: 44px; justify-content: center; align-items: center;"
+          tabindex="-1"
+          type="button"
+        >
+          <div
+            class="css-view-g5y9jx r-flexBasis-1mlwlqe r-overflow-1udh08x r-zIndex-417010"
+            style="width: 40px; height: 20px;"
+          >
+            <div
+              class="css-view-g5y9jx r-backgroundColor-1niwhzg r-backgroundPosition-vvn4in r-backgroundRepeat-u6sd8q r-bottom-1p0dtai r-height-1pi2tsx r-left-1d2f490 r-position-u8s1d r-right-zchlnj r-top-ipm5af r-width-13qz1uu r-zIndex-1wyyakw r-backgroundSize-ehq7j7"
+              style="background-image: url(\"C:UsersJohnElerickÞVVNDRLY.ai\\artifactsvndrly-mobile\\assets\\askv\\askV_VNDRLY_Grey_v2.png\");"
+            />
+            <img
+              alt=""
+              class="css-accessibilityImage-9pa8cd"
+              draggable="false"
+              src="C:\\Users\\JohnElerick\\DEV\\VNDRLY.ai\\artifacts\\vndrly-mobile\\assets\\askv\\AskV_VNDRLY_Grey_v2.png"
+            />
+          </div>
+        </button>
+        <button
+          aria-disabled="true"
+          aria-label="Tap to speak to V"
+          class="css-view-g5y9jx r-pointerEvents-12vffkv"
+          data-testid="askv-ptt"
+          disabled=""
+          role="button"
+          style="min-width: 44px; min-height: 44px; align-items: center; justify-content: center; flex-direction: row; gap: 4px;"
+          tabindex="-1"
+          type="button"
+        >
+          <span
+            aria-hidden="true"
+            data-icon="mic"
+          />
+          <div
+            class="css-text-146c3p1"
+            dir="auto"
+            style="color: rgb(0, 168, 184); font-size: 12px;"
+          >
+            PTT
+          </div>
+        </button>
+      </div>
+      <div
+        aria-live="polite"
+        class="css-text-146c3p1 r-WebkitBoxOrient-8akbws r-display-krxsd3 r-maxWidth-dnmrzs r-overflow-1qsk4np r-textOverflow-1udbk01"
+        dir="auto"
+        style="-webkit-line-clamp: 4; flex: 1 1 0%; min-width: 0px; color: rgb(245, 245, 245); font-size: 14px;"
+      >
+        V is sending your request
+      </div>
+      <div
+        class="css-view-g5y9jx"
+        style="flex-direction: row; gap: 12px;"
+      >
+        <button
+          class="css-view-g5y9jx r-cursor-1loqt21 r-touchAction-1otgn73"
+          role="button"
+          style="min-height: 44px; justify-content: center;"
+          tabindex="0"
+          type="button"
+        >
+          <div
+            class="css-text-146c3p1"
+            dir="auto"
+            style="color: rgb(0, 168, 184);"
+          >
+            More
+          </div>
+        </button>
+        <button
+          class="css-view-g5y9jx r-cursor-1loqt21 r-touchAction-1otgn73"
+          role="button"
+          style="min-height: 44px; justify-content: center; flex-shrink: 0;"
+          tabindex="0"
+          type="button"
+        >
+          <div
+            class="css-text-146c3p1"
+            dir="auto"
+            style="color: rgb(0, 168, 184);"
+          >
+            Close
+          </div>
+        </button>
+      </div>
+    </div>
+    <div
+      class="css-view-g5y9jx"
+      style="background-color: rgb(36, 36, 38); padding-right: 12px; padding-left: 12px; border-bottom-width: 1px; border-bottom-color: rgb(0, 168, 184);"
+    >
+      <div
+        class="css-view-g5y9jx"
+        style="flex-direction: row; align-items: center; gap: 8px; padding-top: 4px; padding-bottom: 4px;"
+      >
+        <input
+          aria-label="Ask V on this page"
+          autocapitalize="sentences"
+          autocomplete="on"
+          autocorrect="on"
+          class="css-textinput-11aywtz r-placeholderTextColor-6taxm2"
+          dir="auto"
+          enterkeyhint="send"
+          placeholder="Ask V…"
+          rows="1"
+          spellcheck="true"
+          style="--placeholderTextColor: #b8b8b8; flex: 1 1 0%; min-width: 0px; min-height: 40px; color: rgb(245, 245, 245); border-top-width: 1px; border-right-width: 1px; border-bottom-width: 1px; border-left-width: 1px; border-top-color: rgb(0, 168, 184); border-right-color: rgb(0, 168, 184); border-bottom-color: rgb(0, 168, 184); border-left-color: rgb(0, 168, 184); border-top-left-radius: 8px; border-top-right-radius: 8px; border-bottom-right-radius: 8px; border-bottom-left-radius: 8px; padding-right: 10px; padding-left: 10px;"
+          value=""
+          virtualkeyboardpolicy="auto"
+        />
+        <button
+          aria-disabled="true"
+          aria-label="Send to V"
+          class="css-view-g5y9jx r-pointerEvents-12vffkv"
+          disabled=""
+          role="button"
+          style="min-height: 40px; justify-content: center; padding-right: 8px; padding-left: 8px; opacity: 0.5;"
+          tabindex="-1"
+          type="button"
+        >
+          <div
+            class="css-text-146c3p1"
+            dir="auto"
+            style="color: rgb(0, 168, 184);"
+          >
+            Send
+          </div>
+        </button>
+      </div>
+    </div>
+  </div>
+</body>
+ ❯ Object.getElementError ../../node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ ../../node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ❯ ../../node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ ../../node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ components/gate/GateAskVStatus.test.tsx:176:17
+    174|   const row = screen.getByTestId("gate-askv-status");
+    175|   expect(row.style.flexDirection).toBe("row");
+    176|   expect(screen.getByText(state === "connecting" ? "Connecting to V…" …
+       |                 ^
+    177|   fireEvent.click(screen.getByText("Stop V"));
+    178|   expect(voice.setMuted).toHaveBeenCalledWith(true);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[9/11]⎯
+
+ FAIL  components/gate/GateAskVStatus.test.tsx > disengages when closed and stays closed across navigation until re-engaged
+AssertionError: expected "vi.fn()" to be called with arguments: [ true ]
+
+Number of calls: 0
+
+ ❯ components/gate/GateAskVStatus.test.tsx:184:25
+    182|  const screen = render(<GateAskVStatus pagePath="/gate" />);
+    183|  fireEvent.click(screen.getByText("Close"));
+    184|  expect(voice.setMuted).toHaveBeenCalledWith(true);
+       |                         ^
+    185|  voice.muted = true;
+    186|  screen.rerender(<GateAskVStatus gatePage={false} pagePath="/work-hub/…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[10/11]⎯
+
+ FAIL  components/gate/GateAskVStatus.test.tsx > closes her panel while V sleeps after a save
+AssertionError: expected <div class="css-view-g5y9jx" …(2)>…(3)</div> to be null
+
+- Expected:
+null
+
++ Received:
+<div
+  class="css-view-g5y9jx"
+  data-testid="gate-askv-check-in"
+  style="background-color: rgb(36, 36, 38); padding: 8px 12px; border-bottom-width: 1px; border-bottom-color: rgb(0, 168, 184); gap: 4px;"
+>
+  <div
+    class="css-text-146c3p1"
+    dir="auto"
+    style="color: rgb(245, 245, 245); font-size: 14px; font-weight: 600;"
+  >
+    Check in:
+  </div>
+  <div
+    aria-live="polite"
+    class="css-view-g5y9jx"
+    style="gap: 2px;"
+  >
+    <div
+      class="css-text-146c3p1"
+      dir="auto"
+      style="color: rgb(245, 245, 245); font-size: 14px;"
+    >
+      John
+    </div>
+    <div
+      class="css-text-146c3p1"
+      dir="auto"
+      style="color: rgb(245, 245, 245); font-size: 14px;"
+    />
+    <div
+      class="css-text-146c3p1"
+      data-testid="gate-askv-check-in-status"
+      dir="auto"
+      style="color: rgb(245, 245, 245); font-size: 14px;"
+    >
+      Missing: first name, last name, company, tag, state.
+    </div>
+  </div>
+  <div
+    class="css-view-g5y9jx"
+    style="flex-direction: row; align-items: center; gap: 20px;"
+  >
+    <button
+      class="css-view-g5y9jx r-cursor-1loqt21 r-touchAction-1otgn73"
+      role="button"
+      style="min-height: 44px; justify-content: center; opacity: 1;"
+      tabindex="0"
+      type="button"
+    >
+      <div
+        class="css-text-146c3p1"
+        dir="auto"
+        style="color: rgb(0, 168, 184); text-decoration: underline;"
+      >
+        Confirm?
+      </div>
+    </button>
+  </div>
+</div>
+
+ ❯ components/gate/GateAskVStatus.test.tsx:246:54
+    244|   expect(screen.getByTestId("gate-askv-check-in")).toBeTruthy();
+    245|   voice.asleep = true; voice.paused = true; screen.rerender(<GateAskVS…
+    246|   expect(screen.queryByTestId("gate-askv-check-in")).toBeNull();
+       |                                                      ^
+    247|   expect(screen.queryByTestId("gate-askv-status")).toBeNull();
+    248| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[11/11]⎯
+
+
+ Test Files  1 failed | 2 passed (3)
+      Tests  11 failed | 106 passed (117)
+   Start at  15:53:38
+   Duration  17.67s (transform 1.05s, setup 235ms, import 5.80s, tests 2.46s, environment 7.92s)
+
+undefined
+C:\Users\JohnElerick\DEV\VNDRLY.ai\artifacts\vndrly-mobile:
+ ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL  Command failed with exit code 1: vitest run hooks/askv-sdk-session.test.tsx components/gate/GateHeaderActions.test.tsx components/gate/GateAskVStatus.test.tsx --maxWorkers=1

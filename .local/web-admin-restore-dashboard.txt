@@ -1,0 +1,263 @@
+Window: "V/WIN Desktop Widget", App: GlassWidget.exe.
+	0 window V/WIN Desktop Widget Secondary Actions: Raise
+		68 pane VNDRLY — Connected Field Operations
+			69 pane (disabled)
+			70 pane (region) VNDRLY — Connected Field Operations - Web content
+				71 pane (region)
+					72 pane (region)
+					73 pane (region)
+						74 pane (region)
+							178 document VNDRLY — Connected Field Operations Value: https://vndrly.ai/ ID: RootWebArea
+								179 group ID: root
+									182 group (main)
+										183 hyperlink (link) Back Value: https://vndrly.ai/
+										184 text (heading) Vendor Dashboard
+										185 text MidCon Solutions Operations
+										189 group (region) Workday
+											190 button (switch) (settable, string) Shift
+											191 button (switch) (settable, string) On Call
+										192 text Ticket Status
+										200 text (heading) Open tickets 8
+										201 group (details)
+											202 button (disclosure triangle) Offered · Awaiting acceptance 2
+												203 text Offered · Awaiting acceptance
+												204 text 2
+										205 group (details)
+											206 button (disclosure triangle) Accepted / Working 6
+												207 text Accepted / Working
+												208 text 6
+										209 group (details)
+											210 button (disclosure triangle) Awaiting landman verification 0
+												211 text Awaiting landman verification
+												212 text 0
+										213 group (details)
+											214 button (disclosure triangle) Awaiting financial approval 0
+												215 text Awaiting financial approval
+												216 text 0
+										217 group (details)
+											218 button (disclosure triangle) Kicked back · Needs correction 0
+												219 text Kicked back · Needs correction
+												220 text 0
+										221 group (details)
+											222 button (disclosure triangle) Approved · Awaiting payment 0
+												223 text Approved · Awaiting payment
+												224 text 0
+										225 group (details)
+											226 button (disclosure triangle) Stale Active Work 1
+												227 text Stale Active Work
+												228 text 1
+										229 group (details)
+											230 button (disclosure triangle) History · Last 30 days MORE 0
+												231 text History · Last 30 days
+												232 hyperlink (link) MORE Value: https://vndrly.ai/tickets
+												233 text 0
+										234 text Safety program
+										235 hyperlink (link) Library Value: https://vndrly.ai/work-hub/library
+										236 button VNDRLY Safety Program 0 Assessment Incomplete
+										237 text Days without recordable
+										238 text 365
+										239 button Open events 0
+										240 text Open HiPo
+										241 text 0
+										242 text Improve your safety score
+										243 hyperlink (link) Safety Rubric Value: https://vndrly.ai/safety-rubric
+										244 hyperlink (link) Complete C01 — Role/task competence matrix and authorization 1 outstanding staff requirements. Score impact needs assessment. Value: https://vndrly.ai/work-hub/library/42dcc1ab-a688-5864-9e70-a005e49a1d92
+										245 hyperlink (link) Complete C02 — Induction, orientation and understandable communication 9 outstanding staff requirements. Score impact needs assessment. Value: https://vndrly.ai/work-hub/library/422a6743-dcbc-5e4b-a70e-f13a53c05776
+										246 hyperlink (link) Complete C03 — Short-service workers and supervision 3 outstanding staff requirements. Score impact needs assessment. Value: https://vndrly.ai/work-hub/library/94334e58-7dd6-5c20-b071-57791c9a7672
+										195 text Hotlist
+										196 status bar (status)
+											197 text Live
+										247 button (toggle button) Filtered by your services
+										248 button (toggle button) Show all
+										198 text Open jobs within 1000 miles
+										249 text No open jobs right now.
+										199 text Recent Activity
+										250 hyperlink (link) Tracking #1870000783 11/27/2026, 12:48:10 PM Field employee has not arrived yet Longhorn Superior 420 | MidCon Solutions Gatekeeping Value: https://vndrly.ai/tickets/1870000783
+											251 status bar (status)
+											252 status bar (status) Field employee has not arrived yet Description: Field employee has not arrived yet
+										253 hyperlink (link) Tracking #1870000710 11/20/2026, 10:07:44 AM Field employee has not arrived yet Longhorn Superior 420 | MidCon Solutions Gatekeeping Value: https://vndrly.ai/tickets/1870000710
+											254 status bar (status)
+											255 status bar (status) Field employee has not arrived yet Description: Field employee has not arrived yet
+										256 hyperlink (link) Tracking #1870000709 11/20/2026, 10:07:30 AM Field employee has not arrived yet Longhorn Superior 420 | MidCon Solutions Gatekeeping Value: https://vndrly.ai/tickets/1870000709
+											257 status bar (status)
+											258 status bar (status) Field employee has not arrived yet Description: Field employee has not arrived yet
+										259 hyperlink (link) Tracking #1870000708 11/18/2026, 3:31:48 PM Field employee has not arrived yet Longhorn Superior 420 | MidCon Solutions Gatekeeping Value: https://vndrly.ai/tickets/1870000708
+											260 status bar (status)
+											261 status bar (status) Field employee has not arrived yet Description: Field employee has not arrived yet
+										262 hyperlink (link) Tracking #1870000707 11/18/2026, 4:16:35 AM Field employee has not arrived yet Longhorn Superior 420 | MidCon Solutions Gatekeeping Value: https://vndrly.ai/tickets/1870000707
+											263 status bar (status)
+											264 status bar (status) Field employee has not arrived yet Description: Field employee has not arrived yet
+										265 hyperlink (link) Tracking #1870000274 11/13/2026, 1:44:01 PM Field employee has not arrived yet Precision 550 | MidCon Solutions Gatekeeping Value: https://vndrly.ai/tickets/1870000274
+											266 status bar (status)
+											267 status bar (status) Field employee has not arrived yet Description: Field employee has not arrived yet
+										268 hyperlink (link) Tracking #1870000273 11/13/2026, 1:44:00 PM Field employee has not arrived yet Cactus 152 | MidCon Solutions Gatekeeping Value: https://vndrly.ai/tickets/1870000273
+											269 status bar (status)
+											270 status bar (status) Field employee has not arrived yet Description: Field employee has not arrived yet
+										271 hyperlink (link) Tracking #1870000248 11/4/2026, 1:19:22 PM Field employee has not arrived yet San Roman Completions | MidCon Solutions Gatekeeping Value: https://vndrly.ai/tickets/1870000248
+											272 status bar (status)
+											273 status bar (status) Field employee has not arrived yet Description: Field employee has not arrived yet
+										274 text ⚠ Needs attention
+									180 group (region) Notifications (F8)
+										181 list
+							75 pane (region)
+		275 image ID: CompanyLogo
+		276 text MidCon Solutions ID: CompanyName
+		277 button Toggle AskV conversation Description: Toggle AskV conversation ID: ShowAssistant
+			278 text Ask V
+		279 button YouTube Description: YouTube ID: WorkspaceYouTube
+			280 text YouTube
+		281 button Spotify Description: Spotify ID: WorkspaceSpotify
+			282 text Spotify
+		283 button New chat Description: New chat ID: AskVNewConversation
+		284 combo box Archived chats Description: Archived chats ID: AskVArchiveList
+		285 button Archive current chat Description: Archive current chat ID: AskVArchive
+		286 button Download conversation as PDF Description: Download PDF ID: AskVSavePdf
+		287 text Consult V
+		288 pane AskV transcript ID: TranscriptScroll
+			289 scroll bar (disabled) Value: 0 ID: VerticalScrollBar
+			290 scroll bar (disabled) Value: 0 ID: HorizontalScrollBar
+		291 text ID: TranscriptStatus
+		292 button V/WIN 2026.12.06.8 — up to date. Click to check again Description: V/WIN 2026.12.06.8 — up to date. Click to check again ID: VwinUpdateButton
+		293 button Speak to AskV Description: Speak to AskV ID: Voice
+		294 text field (edit) (settable, string) AskV request Description: Enter to send. Shift+Enter for a new line. ID: AskText
+			295 scroll bar (disabled) Value: 0 ID: VerticalScrollBar
+			296 scroll bar (disabled) Value: 0 ID: HorizontalScrollBar
+		297 button Send ID: Send
+			298 text Send
+		58 button 6 · Missed calls
+			59 text 6 · Missed calls
+		60 button 0 · Unread chats
+			61 text 0 · Unread chats
+		62 button 1 · Unheard voicemail
+			63 text 1 · Unheard voicemail
+		64 button 0 · Tickets pending approval
+			65 text 0 · Tickets pending approval
+		66 button 0 · Overdue invoices
+			67 text 0 · Overdue invoices
+		42 pane ID: WorkspaceProjectionScroll
+			43 scroll bar (disabled) Value: 0 ID: VerticalScrollBar
+			44 scroll bar (disabled) Value: 0 ID: HorizontalScrollBar
+		299 button Close workspace page Description: Close workspace page ID: CloseEmbeddedWorkspace
+		300 button Admin pages ID: CalendarWorkHubPages
+			301 text Admin pages ▾
+		302 button Communications ID: OpenCommunications
+			303 text Communications
+		304 button Calendar ID: HeaderCalendarShortcut
+			305 text Calendar
+		51 button Work Hub ID: OfficeWorkspaceShortcut
+			52 text Work Hub
+		53 button Gate ID: GateWorkspaceShortcut
+			54 text Gate
+		55 button Back Description: Back ID: WorkspaceBack
+		56 text Admin ID: DeskTitle
+		57 text ID: CalendarHeading
+		306 text ID: DeskStatus
+		77 image ID: PART_image
+		307 button Sign out Description: Sign out ID: SignOut
+		308 button Minimize Description: Minimize ID: MinimizeButton
+		309 button Exit fullscreen Description: Exit fullscreen (Esc) ID: FullscreenButton
+		310 button Close Description: Close (Alt+F4) ID: CloseButton
+
+Document text: ```
+Back
+Vendor Dashboard
+MidCon Solutions Operations
+Shift
+On Call
+Ticket Status
+Open tickets
+8
+Offered · Awaiting acceptance
+2
+Accepted / Working
+6
+Awaiting landman verification
+0
+Awaiting financial approval
+0
+Kicked back · Needs correction
+0
+Approved · Awaiting payment
+0
+Stale Active Work
+1
+History · Last 30 days
+MORE
+0
+Safety program
+Library
+VNDRLY Safety Program
+0
+Assessment Incomplete
+Days without recordable
+365
+Open events
+0
+Open HiPo
+0
+Improve your safety score
+Safety Rubric
+Complete C01 — Role/task competence matrix and authorization
+1 outstanding staff requirements. Score impact needs assessment.
+Complete C02 — Induction, orientation and understandable communication
+9 outstanding staff requirements. Score impact needs assessment.
+Complete C03 — Short-service workers and supervision
+3 outstanding staff requirements. Score impact needs assessment.
+Hotlist
+Live
+Filtered by your services
+Show all
+Open jobs within 1000 miles
+No open jobs right now.
+Recent Activity
+Tracking #1870000783
+11/27/2026, 12:48:10 PM
+Initiated
+Pending Arrival
+Longhorn Superior 420 | MidCon Solutions
+Gatekeeping
+Tracking #1870000710
+11/20/2026, 10:07:44 AM
+Initiated
+Pending Arrival
+Longhorn Superior 420 | MidCon Solutions
+Gatekeeping
+Tracking #1870000709
+11/20/2026, 10:07:30 AM
+Initiated
+Pending Arrival
+Longhorn Superior 420 | MidCon Solutions
+Gatekeeping
+Tracking #1870000708
+11/18/2026, 3:31:48 PM
+Initiated
+Pending Arrival
+Longhorn Superior 420 | MidCon Solutions
+Gatekeeping
+Tracking #1870000707
+11/18/2026, 4:16:35 AM
+Initiated
+Pending Arrival
+Longhorn Superior 420 | MidCon Solutions
+Gatekeeping
+Tracking #1870000274
+11/13/2026, 1:44:01 PM
+Awaiting Acceptance
+Pending Arrival
+Precision 550 | MidCon Solutions
+Gatekeeping
+Tracking #1870000273
+11/13/2026, 1:44:00 PM
+Awaiting Acceptance
+Pending Arrival
+Cactus 152 | MidCon Solutions
+Gatekeeping
+Tracking #1870000248
+11/4/2026, 1:19:22 PM
+Initiated
+Pending Arrival
+San Roman Completions | MidCon Solutions
+Gatekeeping
+⚠ Needs attention
+￼
+```

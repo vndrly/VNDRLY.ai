@@ -1,0 +1,107 @@
+- complementary:
+  - img "FleetGo Logo"
+  - paragraph: Vendor Portal
+  - button "Notifications":
+  - paragraph: FleetGo
+  - paragraph: Curtis Lyle
+  - navigation:
+    - link "Return to Gate":
+      - /url: /gate/change-over
+      - text: Return to Gate
+    - generic "Work Hub navigation":
+      - link "Work Hub":
+        - /url: /work-hub
+        - generic: Work Hub
+      - link "Calendar":
+        - /url: /work-hub/calendar
+        - generic: Calendar
+      - link "Groups":
+        - /url: /work-hub/channels
+        - generic: Groups
+      - link "Conversations":
+        - /url: /work-hub/chat
+        - generic: Conversations
+      - link "Calls":
+        - /url: /work-hub/calls
+        - generic: Calls
+      - link "Files & Notes":
+        - /url: /work-hub/files
+        - generic: Files & Notes
+      - link "AskV":
+        - /url: /work-hub/askv
+        - generic: AskV
+      - button "Go to Admin":
+        - text: Go to Admin
+      - button "More":
+        - text: More
+      - text: Sign Out
+- button "Open Ask V":
+  - generic: ask V
+- generic "Start AskV voice":
+  - switch "AskV is Muted"
+- region "Energy market prices":
+  - generic "DOW · E-mini Dow futures settlement · 2026-10-30":
+    - strong: DOW
+    - generic: 51,918.00
+    - generic: −594.00 (−1.13%)
+  - generic "NASDAQ · Massive daily close · 2026-10-30":
+    - strong: NASDAQ
+    - generic: 25,437.00
+    - generic: −747.73 (−2.86%)
+  - generic "WTI · EIA daily spot · 2026-10-27":
+    - strong: Light Sweet
+    - generic: $103.37/bbl
+    - generic: −$1.88 (−1.79%)
+  - generic "BRENT · EIA daily spot · 2026-10-27":
+    - strong: Brent
+    - generic: $123.10/bbl
+    - generic: −$5.02 (−3.92%)
+  - generic "WCS · Weekly WCS benchmark":
+    - strong: Heavy Crude
+    - generic: $74.37/bbl
+    - generic: −$0.40 (−0.50%)
+  - strong: DOW
+  - generic: 51,918.00
+  - generic: −594.00 (−1.13%)
+  - strong: NASDAQ
+  - generic: 25,437.00
+  - generic: −747.73 (−2.86%)
+  - strong: Light Sweet
+  - generic: $103.37/bbl
+  - generic: −$1.88 (−1.79%)
+  - strong: Brent
+  - generic: $123.10/bbl
+  - generic: −$5.02 (−3.92%)
+  - strong: Heavy Crude
+  - generic: $74.37/bbl
+  - generic: −$0.40 (−0.50%)
+- button "…powered by VNDRLY.ai":
+  - generic: …powered by
+  - img "VNDRLY.ai"
+- main:
+  - button "Back"
+  - heading "Assigned work" [level=1]
+  - heading "VNDRLY Energy Safety Core" [level=2]
+  - paragraph: Section 1 of 14
+  - article:
+    - 'heading "Start here: learning, examination and qualification" [level=3]'
+    - paragraph: Welcome to VNDRLY Energy Safety Core. This is a complete English-language onshore energy safety knowledge course. It teaches how to recognize exposures, make protective decisions, communicate uncertainty and identify the additional competence required for specialist work. Read each lesson and its worked scenarios, answer each knowledge check and review any correction. The learning system records the first answer and any explicitly acknowledged remediation separately. You must answer or remediate every learning check before completing the learning component.
+    - paragraph: After learning completion, a separate certification examination draws forty questions, four from each of ten domains, from a distinct assessment bank. Answers save individually, can be changed before submission, and are marked only when you explicitly submit the complete attempt. The provisional VNDRLY passing threshold is 80 percent. A failed submitted attempt stays recorded; a retake draws a new form which can overlap the previous form. Review feedback is available after submission. Passing is recorded as a VNDRLY internal course credential. This account-authenticated examination is not independently proctored; third-party assessment validation and operator acceptance are still pending. The threshold, question quality and retest arrangements require independent review. Remediating learning checks cannot change a certification exam result.
+    - paragraph: This release does not issue a PEC, SafeLandUSA, SafeGulf, IADC, OSHA Outreach or H2S Clear credential. It does not claim external accreditation, universal partner acceptance or a validated eight-hour duration. The existing public PEC Basic Orientation 7.0 objectives are used for an author-prepared knowledge crosswalk, not a copied curriculum or proof of endorsement. The onshore core does not include an offshore endorsement or the separate Core Compliance curriculum. Read the benchmark, OSHA coverage and independent-review sections at the end; they identify exact remaining requirements.
+    - paragraph: OSHA requirements depend on the actual industry, task, equipment, exposure and jurisdiction. General-industry and construction rules are not interchangeable, and some standards exclude particular oil/gas well activities. A course card does not replace an employer program, workplace instruction, required medical or fit arrangements, a competent/qualified person, observed practical performance or work authorization. The OSHA register records knowledge coverage and unresolved workplace duties rather than marking every rule complied with. If the instruction does not match your equipment or site, pause the exposure and obtain the applicable procedure from the responsible person.
+    - paragraph: A knowledge credential belongs to the named learner. VNDRLY records a passed examination against that learner, the exact course source hash and version. The learner can access their own passed Energy Safety Core credential across company-context changes in VNDRLY. Only the limited personal credential projection transfers; the previous employer's work permits, medical information and operational records do not. The new employer/site must still verify relevant task-specific training, practical capability, changed conditions and authorization. A previous employer's permission to operate equipment is not portable merely because your knowledge record is portable.
+    - paragraph: The course is self-paced. Study at a pace that allows you to explain each decision in your own words. Take breaks away from exposure, use the actual safe work environment, and ask your supervisor for understandable instruction or accessibility/language support if needed. Do not use a live hazardous operation as an exercise for this course. All scenarios are fictional learning cases.
+    - list:
+      - link "Scope source 1":
+        - /url: https://www.osha.gov/workers
+      - link "Scope source 2":
+        - /url: https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.21
+    - button "Continue to next section":
+      - generic: Continue to next section
+  - region "Certification exam":
+    - heading "Separate certification exam" [level=3]
+    - paragraph: 40 questions · Pass threshold 80%. The threshold is provisional pending independent assessment review.
+    - paragraph: This unproctored assessment records a VNDRLY internal course credential only. It is not an accredited or externally recognized certification; independent review, employer acceptance and practical evaluation remain separate.
+    - paragraph: Complete every learning section before starting the exam.
+- region "Notifications (F8)":
+  - list

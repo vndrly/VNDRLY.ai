@@ -1,0 +1,356 @@
+{"controls":256,"web":151,"mobile":105}
+[
+  {
+    "file": "artifacts/vndrly/src/components/content-pane-back-link.tsx",
+    "line": 28,
+    "tag": "button",
+    "onClick": "{onClick}",
+    "aria-label": "{ariaLabel}",
+    "data-testid": "{testId}",
+    "text": " "
+  },
+  {
+    "file": "artifacts/vndrly/src/components/demo-guide.tsx",
+    "line": 25,
+    "tag": "PngPillButton",
+    "onClick": "{()=>change(index-1)}",
+    "text": "Back"
+  },
+  {
+    "file": "artifacts/vndrly/src/components/gate-history-card.tsx",
+    "line": 234,
+    "tag": "button",
+    "aria-label": "{c(\"Previous records\", \"Registros anteriores\")}",
+    "onClick": "{() => setPage(currentPage - 1)}",
+    "text": ""
+  },
+  {
+    "file": "artifacts/vndrly/src/components/gate-history-card.tsx",
+    "line": 236,
+    "tag": "button",
+    "aria-label": "{c(\"Next records\", \"Registros siguientes\")}",
+    "onClick": "{() => setPage(currentPage + 1)}",
+    "text": ""
+  },
+  {
+    "file": "artifacts/vndrly/src/components/gate-report.tsx",
+    "line": 83,
+    "tag": "button",
+    "title": "{label(\"previous\")}",
+    "aria-label": "{label(\"previous\")}",
+    "onClick": "{() => setPage(value => value - 1)}",
+    "text": ""
+  },
+  {
+    "file": "artifacts/vndrly/src/components/layout.tsx",
+    "line": 436,
+    "tag": "Link",
+    "href": "\"/gate/change-over\"",
+    "onClick": "{() => setSidebarOpen(false)}",
+    "text": ""
+  },
+  {
+    "file": "artifacts/vndrly/src/components/login-home-link.tsx",
+    "line": 10,
+    "tag": "a",
+    "href": "{import.meta.env.BASE_URL}",
+    "aria-label": "{t(\"login.learnMoreVndrly\")}",
+    "data-testid": "\"login-home-link\"",
+    "text": "  "
+  },
+  {
+    "file": "artifacts/vndrly/src/components/meeting-workspace.tsx",
+    "line": 217,
+    "tag": "button",
+    "onClick": "{() => setRecipient(null)}",
+    "text": ""
+  },
+  {
+    "file": "artifacts/vndrly/src/components/mobile-page-header.tsx",
+    "line": 104,
+    "tag": "button",
+    "onClick": "{onToggleMenu}",
+    "aria-label": "{t(\"nav.vndrlyMenu\", { defaultValue: \"VNDRLY Menu\" })}",
+    "data-testid": "\"button-phone-menu\"",
+    "text": " "
+  },
+  {
+    "file": "artifacts/vndrly/src/components/next-steps.tsx",
+    "line": 432,
+    "tag": "button",
+    "title": "{inModal ? \"Close this form before choosing another helper.\" : undefined}",
+    "onClick": "{state.show}",
+    "text": "All Next Steps"
+  },
+  {
+    "file": "artifacts/vndrly/src/components/onboarding-brand-header.tsx",
+    "line": 35,
+    "tag": "button",
+    "onClick": "{onBack}",
+    "aria-label": "\"Back\"",
+    "data-testid": "\"button-back\"",
+    "text": " "
+  },
+  {
+    "file": "artifacts/vndrly/src/components/onboarding-stepper.tsx",
+    "line": 102,
+    "tag": "button",
+    "aria-label": "\"Previous step\"",
+    "onClick": "{previous.onClick}",
+    "text": " "
+  },
+  {
+    "file": "artifacts/vndrly/src/components/work-hub/calendar-views.tsx",
+    "line": 40,
+    "tag": "button",
+    "aria-label": "{`Previous ${view}`}",
+    "onClick": "{() => {\r\n              const next = new Date(`${selectedDay}T12:00:00`);\r\n              next.setDate(next.getDate() - (view === \"week\" ? 7 : 1));\r\n              onSelectDay(localDateKey(next));\r\n            }}",
+    "text": " "
+  },
+  {
+    "file": "artifacts/vndrly/src/components/work-hub/calendar-views.tsx",
+    "line": 58,
+    "tag": "button",
+    "aria-label": "{`Next ${view}`}",
+    "onClick": "{() => {\r\n              const next = new Date(`${selectedDay}T12:00:00`);\r\n              next.setDate(next.getDate() + (view === \"week\" ? 7 : 1));\r\n              onSelectDay(localDateKey(next));\r\n            }}",
+    "text": " "
+  },
+  {
+    "file": "artifacts/vndrly/src/components/work-hub/collaboration.tsx",
+    "line": 493,
+    "tag": "button",
+    "aria-label": "{controlsExpanded ? \"Collapse conversation controls\" : \"Expand conversation controls\"}",
+    "title": "{controlsExpanded ? \"Collapse conversation controls\" : \"Expand conversation controls\"}",
+    "onClick": "{() => {\r\n              setTab(\"conversation\");\r\n              setCreateOpen(false);\r\n              setChooserOpen(!controlsExpanded);\r\n              setControlsExpanded((expanded) => !expanded);\r\n            }}",
+    "text": " "
+  },
+  {
+    "file": "artifacts/vndrly/src/components/work-hub/collaboration.tsx",
+    "line": 1000,
+    "tag": "BrandPillButton",
+    "onClick": "{() => setThread(null)}",
+    "text": "Back to conversation"
+  },
+  {
+    "file": "artifacts/vndrly/src/components/work-hub/navigation.tsx",
+    "line": 153,
+    "tag": "Link",
+    "href": "\"/\"",
+    "onClick": "{onNavigate}",
+    "data-testid": "\"nav-go-to-admin\"",
+    "text": " "
+  },
+  {
+    "file": "artifacts/vndrly/src/components/work-hub/shift-assignments.tsx",
+    "line": 120,
+    "tag": "PngPillButton",
+    "onClick": "{() => setReview(false)}",
+    "text": "Back to editing"
+  },
+  {
+    "file": "artifacts/vndrly/src/components/work-hub/travel-desk.tsx",
+    "line": 347,
+    "tag": "button",
+    "onClick": "{onBack}",
+    "text": "Back to Travel"
+  },
+  {
+    "file": "artifacts/vndrly/src/components/work-hub/work-calendar.tsx",
+    "line": 48,
+    "tag": "button",
+    "aria-label": "\"Previous month\"",
+    "onClick": "{() => move(-1)}",
+    "text": ""
+  },
+  {
+    "file": "artifacts/vndrly/src/components/work-hub/work-calendar.tsx",
+    "line": 50,
+    "tag": "button",
+    "aria-label": "\"Next month\"",
+    "onClick": "{() => move(1)}",
+    "text": ""
+  },
+  {
+    "file": "artifacts/vndrly/src/pages/dashboard.tsx",
+    "line": 771,
+    "tag": "LightGreyRedButton",
+    "onClick": "{() => setPassDialogId(null)}",
+    "data-testid": "\"button-pass-dialog-cancel\"",
+    "text": " "
+  },
+  {
+    "file": "artifacts/vndrly/src/pages/field-employee-detail.tsx",
+    "line": 354,
+    "tag": "a",
+    "href": "\"#\"",
+    "onClick": "{(e) => {\n            e.preventDefault();\n            if (confirmLeave()) navigateBackInApp(navigate, \"/field-employees\");\n          }}",
+    "text": " "
+  },
+  {
+    "file": "artifacts/vndrly/src/pages/gate-map.tsx",
+    "line": 13,
+    "tag": "ContentPaneBackLink",
+    "href": "\"/gate/change-over\"",
+    "onClick": "{close}",
+    "ariaLabel": "{close ? t(\"common.close\", { defaultValue: \"Close expanded map\" }) : t(\"common.back\", { defaultValue: \"Back\" })}",
+    "text": ""
+  },
+  {
+    "file": "artifacts/vndrly/src/pages/gatekeeper.tsx",
+    "line": 1368,
+    "tag": "button",
+    "data-testid": "{visibleCard === card ? \"gate-card-switch\" : undefined}",
+    "aria-label": "{card === \"entry\" ? (i18n?.language?.startsWith(\"es\") ? \"Ver actividad del acceso\" : \"Show gate activity\") : (i18n?.language?.startsWith(\"es\") ? \"Volver a entrada / salida\" : \"Show check in / out\")}",
+    "onClick": "{() => {\r\n      if (card === \"entry\" && expectedAreaDepartures > 0) setPresenceView(\"departures\");\r\n      else if (card === \"entry\" && approachingArrivals > 0) setPresenceView(\"arrivals\");\r\n      setVisibleCard(card === \"entry\" ? \"activity\" : \"entry\");\r\n    }}",
+    "text": "  "
+  },
+  {
+    "file": "artifacts/vndrly/src/pages/notification-preferences.tsx",
+    "line": 131,
+    "tag": "button",
+    "aria-label": "\"Back\"",
+    "data-testid": "\"button-back\"",
+    "onClick": "{() => notificationsModal?.openNotifications()}",
+    "text": " "
+  },
+  {
+    "file": "artifacts/vndrly/src/pages/onboarding-field.tsx",
+    "line": 477,
+    "tag": "PillButton",
+    "onClick": "{() => setStepIndex((i) => Math.max(0, i - 1))}",
+    "data-testid": "\"button-back\"",
+    "text": " "
+  },
+  {
+    "file": "artifacts/vndrly/src/pages/onboarding-partner.tsx",
+    "line": 629,
+    "tag": "OnboardingBrandHeader",
+    "title": "\"Partner Onboarding\"",
+    "onBack": "{() => (stepIndex === 0 ? navigateBackInApp(navigate, \"/signup\") : prevStep())}",
+    "text": ""
+  },
+  {
+    "file": "artifacts/vndrly/src/pages/onboarding-vendor.tsx",
+    "line": 762,
+    "tag": "OnboardingBrandHeader",
+    "title": "\"Onboarding\"",
+    "onBack": "{() => (stepIndex === 0 ? navigateBackInApp(navigate, \"/signup\") : prevStep())}",
+    "text": ""
+  },
+  {
+    "file": "artifacts/vndrly/src/pages/portal.tsx",
+    "line": 536,
+    "tag": "button",
+    "onClick": "{() => { setView(\"main\"); setSelectedTicketId(null); }}",
+    "text": " Back to Tickets"
+  },
+  {
+    "file": "artifacts/vndrly/src/pages/portal.tsx",
+    "line": 711,
+    "tag": "PngPillButton",
+    "onClick": "{() => setCheckoutConfirmOpen(false)}",
+    "data-testid": "\"button-checkout-cancel\"",
+    "text": "No, Go Back"
+  },
+  {
+    "file": "artifacts/vndrly/src/pages/portal.tsx",
+    "line": 843,
+    "tag": "PngPillButton",
+    "onClick": "{() => setView(\"main\")}",
+    "data-testid": "\"button-cancel-new\"",
+    "text": "Back"
+  },
+  {
+    "file": "artifacts/vndrly/src/pages/reports.tsx",
+    "line": 8256,
+    "tag": "AlertDialogAction",
+    "onClick": "{(e) => {\n                        e.preventDefault();\n                        void runBackfill();\n                      }}",
+    "data-testid": "\"button-backfill-confirm\"",
+    "text": "  "
+  },
+  {
+    "file": "artifacts/vndrly-mobile/components/FleetInventory.tsx",
+    "line": 113,
+    "tag": "SphereBackButton",
+    "accessibilityLabel": "{c.back}",
+    "onPress": "{() => { setAssetId(\"\"); setDetail(null); }}",
+    "text": ""
+  },
+  {
+    "file": "artifacts/vndrly-mobile/components/FleetLegacyWorkspace.tsx",
+    "line": 439,
+    "tag": "WorkHubPageTitle",
+    "title": "{title}",
+    "onBack": "{onBack}",
+    "text": ""
+  },
+  {
+    "file": "artifacts/vndrly-mobile/components/gate/GateShiftEditor.tsx",
+    "line": 122,
+    "tag": "TogglePillButton",
+    "onPress": "{() => setReview(null)}",
+    "text": " "
+  },
+  {
+    "file": "artifacts/vndrly-mobile/components/GateHistoryCalendar.tsx",
+    "line": 9,
+    "tag": "SphereBackButton",
+    "accessibilityLabel": "\"Previous month\"",
+    "onPress": "{()=>setMonth(new Date(month.getFullYear(),month.getMonth()-1,1))}",
+    "text": ""
+  },
+  {
+    "file": "artifacts/vndrly-mobile/components/GateHistoryCalendar.tsx",
+    "line": 9,
+    "tag": "SphereBackButton",
+    "accessibilityLabel": "\"Next month\"",
+    "onPress": "{()=>setMonth(new Date(month.getFullYear(),month.getMonth()+1,1))}",
+    "text": ""
+  },
+  {
+    "file": "artifacts/vndrly-mobile/components/meeting-workspace.tsx",
+    "line": 302,
+    "tag": "Pressable",
+    "onPress": "{() => workspace.selectRecipient(null)}",
+    "text": " "
+  },
+  {
+    "file": "artifacts/vndrly-mobile/components/profile/GateLocationsCard.tsx",
+    "line": 331,
+    "tag": "TogglePillButton",
+    "onPress": "{() => setReview(null)}",
+    "text": " "
+  },
+  {
+    "file": "artifacts/vndrly-mobile/components/SphereBackButton.tsx",
+    "line": 32,
+    "tag": "Pressable",
+    "onPress": "{onPress}",
+    "accessibilityLabel": "{accessibilityLabel}",
+    "testID": "{testID ?? \"sphere-back-button\"}",
+    "text": " "
+  },
+  {
+    "file": "artifacts/vndrly-mobile/components/UnifiedWorkCalendar.tsx",
+    "line": 278,
+    "tag": "SphereBackButton",
+    "accessibilityLabel": "\"Previous month\"",
+    "onPress": "{() =>\r\n            setDay(new Date(day.getFullYear(), day.getMonth() - 1, 1))\r\n          }",
+    "text": ""
+  },
+  {
+    "file": "artifacts/vndrly-mobile/components/UnifiedWorkCalendar.tsx",
+    "line": 294,
+    "tag": "SphereBackButton",
+    "accessibilityLabel": "\"Next month\"",
+    "onPress": "{() =>\r\n            setDay(new Date(day.getFullYear(), day.getMonth() + 1, 1))\r\n          }",
+    "text": ""
+  },
+  {
+    "file": "artifacts/vndrly-mobile/components/WorkHubConversation.tsx",
+    "line": 62,
+    "tag": "Pressable",
+    "onPress": "{onClose}",
+    "text": ""
+  }
+]

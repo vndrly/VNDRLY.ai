@@ -1,0 +1,145 @@
+- complementary:
+  - img "FleetGo Logo"
+  - paragraph: Vendor Portal
+  - button "Notifications":
+    - generic: "76"
+  - paragraph: FleetGo
+  - paragraph: Curtis Lyle
+  - navigation:
+    - link "Return to Gate":
+      - /url: /gate/change-over
+      - text: Return to Gate
+    - generic "Work Hub navigation":
+      - link "Work Hub":
+        - /url: /work-hub
+        - generic: Work Hub
+      - link "Calendar":
+        - /url: /work-hub/calendar
+        - generic: Calendar
+      - link "Groups":
+        - /url: /work-hub/channels
+        - generic: Groups
+      - link "Conversations":
+        - /url: /work-hub/chat
+        - generic: Conversations
+      - link "Calls":
+        - /url: /work-hub/calls
+        - generic: Calls
+      - link "Files & Notes":
+        - /url: /work-hub/files
+        - generic: Files & Notes
+      - link "AskV":
+        - /url: /work-hub/askv
+        - generic: AskV
+      - button "Go to Admin":
+        - text: Go to Admin
+      - button "More":
+        - text: More
+      - text: Sign Out
+- button "Open Ask V":
+  - generic: ask V
+- generic "Start AskV voice":
+  - switch "AskV is Muted"
+- region "Energy market prices":
+  - generic "DOW · E-mini Dow futures settlement · 2026-10-30":
+    - strong: DOW
+    - generic: 51,918.00
+    - generic: −594.00 (−1.13%)
+  - generic "NASDAQ · Massive daily close · 2026-10-30":
+    - strong: NASDAQ
+    - generic: 25,437.00
+    - generic: −747.73 (−2.86%)
+  - generic "WTI · EIA daily spot · 2026-10-27":
+    - strong: Light Sweet
+    - generic: $103.37/bbl
+    - generic: −$1.88 (−1.79%)
+  - generic "BRENT · EIA daily spot · 2026-10-27":
+    - strong: Brent
+    - generic: $123.10/bbl
+    - generic: −$5.02 (−3.92%)
+  - generic "WCS · Weekly WCS benchmark":
+    - strong: Heavy Crude
+    - generic: $74.37/bbl
+    - generic: −$0.40 (−0.50%)
+  - strong: DOW
+  - generic: 51,918.00
+  - generic: −594.00 (−1.13%)
+  - strong: NASDAQ
+  - generic: 25,437.00
+  - generic: −747.73 (−2.86%)
+  - strong: Light Sweet
+  - generic: $103.37/bbl
+  - generic: −$1.88 (−1.79%)
+  - strong: Brent
+  - generic: $123.10/bbl
+  - generic: −$5.02 (−3.92%)
+  - strong: Heavy Crude
+  - generic: $74.37/bbl
+  - generic: −$0.40 (−0.50%)
+- button "…powered by VNDRLY.ai":
+  - generic: …powered by
+  - img "VNDRLY.ai"
+- main:
+  - button "Back"
+  - heading "Assigned work" [level=1]
+  - heading "VNDRLY Energy Safety Core" [level=2]
+  - paragraph: Section 6 of 14
+  - paragraph: "Original score (before remediation): 18/48 (37.5%)"
+  - paragraph: "Score after remediation: 19/48 (39.6%)"
+  - paragraph: "Acknowledged corrections: 1"
+  - article:
+    - heading "Chemical information, H2S, atmosphere alarms, and respiratory boundaries" [level=3]
+    - heading "Learning objectives" [level=3]
+    - list:
+      - listitem: Use labels and SDS sections to identify task-specific chemical questions.
+      - listitem: Recognize H2S and other atmosphere hazards without relying on odor.
+      - listitem: Explain detector limitations and follow alarm, escape, and reentry arrangements.
+      - listitem: Distinguish awareness from employer exposure evaluation, medical evaluation, fit testing, and respirator authorization.
+    - paragraph: Chemicals create several exposure paths A chemical can harm through inhalation, skin or eye contact, ingestion from contaminated hands, or injection from a high-pressure release. Some effects are immediate; others develop after repeated exposure or a delay. A clear liquid may be corrosive or flammable. A familiar product can create a different hazard when heated, sprayed, mixed, or used in a poorly ventilated location. Begin by identifying the exact product and task. Do not substitute a similar product name or rely on container color. If a label is missing or does not match the work instruction, isolate the uncertainty through your supervisor before use.
+    - paragraph: Read a label as a decision aid Under 1910.1200(f), shipped-container information includes product identification, signal word, hazard statements, pictograms, precautionary statements, and supplier information. Workplace labeling arrangements can differ under the written program. Learn the site's system and do not assume every workplace container uses the full shipped label. A pictogram groups hazards; it does not tell you every condition for safe use. “Danger” and “Warning” indicate different relative severity categories within the labeling system, not a complete ranking across every chemical. Read the actual hazard and precaution statements. Do not remove or obscure a label. An exception for certain portable containers under the immediate-use provision is narrow, not permission to leave unidentified chemicals for the next person.
+    - paragraph: Find information before the emergency The employer's hazard communication program must address chemical information and training. Safety data sheets must be readily accessible during the shift; know the backup arrangement if an electronic system is unavailable. Construction 1926.59 incorporates the same hazard communication requirements as 1910.1200. An SDS supports a task assessment but does not itself authorize the work or select the complete site control system. Match its product identifier to the container and check that it is the relevant supplier document. Tell the responsible person if information is missing, conflicting, or difficult to understand.
+    - paragraph: Use the SDS sections efficiently Section 1 identifies the product and supplier; Section 2 summarizes hazards. Section 4 addresses first aid, 5 firefighting, and 6 accidental release. Section 7 covers handling and storage; Section 8 addresses exposure controls and personal protection. Sections 9 and 10 help identify properties and dangerous reactions. Section 11 addresses toxicological information, and Section 16 includes preparation or revision information. The standardized format has 16 sections; OSHA does not enforce the content of Sections 12 through 15. Read the sections needed for the decision rather than searching only for a glove recommendation. For example, storage incompatibility can make a perfectly fitted glove irrelevant to a reaction between two materials.
+    - paragraph: Translate information into the actual task Consider amount, concentration, temperature, duration, application method, ventilation, and nearby people. Brushing a small quantity outdoors and spraying the same product inside a tank are different exposures. Check that selected gloves resist the actual chemical for the expected contact, rather than choosing gloves because they look thick. Eye and face protection, clothing, ventilation, and hygiene must address the identified routes together. Do not mix products unless the authorized procedure explicitly calls for it. Keep food and drink out of contaminated work areas and wash before eating. A general worker should identify a discrepancy and obtain the employer's assessment instead of inventing compatibility or exposure limits.
+    - paragraph: Recognize hydrogen sulfide without using smell Hydrogen sulfide, H2S, can occur in oil and gas operations, wastewater, and other processes. It is toxic and flammable and can accumulate in low or poorly ventilated areas. Odor is unreliable because smell can fatigue or be lost; at dangerous concentrations a person can be overcome rapidly. Never approach a release to smell-test it. Symptoms, absence of odor, and the fact that another person is still standing are not safe-air measurements. Learn the facility's alarm signals, escape routes, wind indicators, muster locations, and accountability process before entering a designated area. These arrangements must reflect the actual process and possible release paths.
+    - paragraph: Testing is a defined responsibility The employer must evaluate atmospheric hazards and arrange suitable monitoring, controls, and trained personnel for the work. A personal detector is not a universal clearance instrument. Know which gases its sensors detect, the alarm response, where it must be worn, and the pre-use checks required by the manufacturer's instructions and employer procedure. Bump testing checks sensor and alarm response; calibration adjusts instrument response using the prescribed method. A powered display alone establishes neither. Only trained authorized personnel should interpret task-clearance measurements or change settings. Oxygen, flammable gas, and toxic contaminants are separate concerns; a reading for one does not establish the others. Unknown conditions require the prescribed safe response, not a guess at what the detector would have shown.
+    - paragraph: Respond to alarms and suspected releases On an alarm or suspected hazardous atmosphere, stop exposed activity and follow the emergency plan to a safe location, avoiding the plume and low areas. Use the designated escape route and wind guidance, and report to muster for accountability. Warn others from safety and provide the location, observed conditions, and missing-person information to responders. Do not investigate the source or reenter because the alarm becomes quiet. Only the responsible team can authorize reentry after appropriate evaluation. If someone collapses near a suspected release, raise the alarm; do not enter without the required rescue capability and authorization. Escape equipment, where provided, is for its designated escape function and does not turn the wearer into a rescuer.
+    - paragraph: Respiratory protection is an employer program Where required, 1910.134(c)-(f) requires a written, worksite-specific program administered by a qualified person, hazard-based respirator selection, a medical evaluation before required use or fit testing, and fit testing for tight-fitting facepieces before use, at least annually, and when specified changes occur. Required protection, training, and medical evaluations are provided without employee cost. A user seal check each donning is separate from a fit test. Facial hair cannot interfere with the seal or valve function. The employer must address maintenance, cartridge service life, training, and program effectiveness. An air-purifying respirator does not supply oxygen and is not suitable for an oxygen-deficient or unknown atmosphere. IDLH entry requires the specified atmosphere-supplying protection and arrangements. Construction 1926.103 incorporates 1910.134. This course provides recognition, not medical clearance, a fit test, respirator selection, or rescue qualification.
+    - paragraph: "Worked scenario: the unmarked wash bottle A new worker, Jalen, is handed a reused beverage bottle containing a clear liquid for cleaning a part. A coworker says it is the same solvent used every week. Jalen sets it down safely without opening it and reports the missing identification. The supervisor traces the material to its original container and supplier SDS, arranges appropriate labeled equipment, and reviews the cleaning task. The SDS indicates flammability and splash concerns, while the proposed work area has a nearby ignition source. The team selects an authorized cleaning location and controls, confirms suitable gloves and eye protection, and explains disposal and spill arrangements. Jalen does not identify the material by smelling it or pouring a sample. The lesson is that the label problem revealed a broader task-assessment gap; merely writing “solvent” on the bottle would not resolve the exposure."
+    - paragraph: "Worked scenario: a detector alarm near a low point Rosa is walking a designated route beside a process area when her assigned detector alarms near a depressed drain area. Another worker suggests that the instrument is oversensitive because nobody smells anything. Rosa follows the site's alarm response, moves by the planned safe route away from the affected area, warns nearby people from safety, and reports at muster. She gives responders the location and alarm information without claiming she knows the leak source. A coworker left tools behind, but retrieving them is deferred. The response team evaluates the atmosphere and process using its authorized procedure. Workers remain out until the responsible authority communicates reentry conditions. Rosa's detector helped trigger evacuation; it did not authorize her to investigate or prove that adjacent low spots were safe."
+    - paragraph: "Worked scenario: a borrowed respirator A task leader asks Ben to wear a coworker's half-mask for a dusty task. Ben has completed this awareness course but has not received the required medical evaluation or fit test for that facepiece. He explains the missing prerequisites and does not begin the exposure. The employer reviews whether the task can be controlled by another method and, if respirator use remains required, supplies the appropriate program steps and equipment. Ben cannot solve the problem by tightening the straps or performing a seal check alone. The correct response connects the identified hazard to the employer's protection process rather than treating a respirator as ordinary shared clothing."
+    - paragraph: "Source notes: 1910.1200(e)-(h), especially (f)(1), (f)(6), (f)(8), and (g)(8); OSHA Safety Data Sheets brief; OSHA H2S Hazards and Evaluating and Controlling Exposure guidance; 1910.134(c)-(k), especially (d), (e), (f), and (g); 1926.59 and 1926.103. The scenarios are original. Product-specific SDS information, employer exposure evaluation, medical clearance, fit testing, instrument training, and emergency arrangements remain separate requirements."
+    - list:
+      - link "Scope source 1":
+        - /url: https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.1200
+      - link "Scope source 2":
+        - /url: https://www.osha.gov/sites/default/files/publications/OSHA3514.pdf
+      - link "Scope source 3":
+        - /url: https://www.osha.gov/hydrogen-sulfide/hazards
+      - link "Scope source 4":
+        - /url: https://www.osha.gov/hydrogen-sulfide/evaluating-controlling-exposure
+      - link "Scope source 5":
+        - /url: https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.134
+      - link "Scope source 6":
+        - /url: https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.59
+      - link "Scope source 7":
+        - /url: https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.103
+    - group "A clear cleaning liquid arrives in an unidentified bottle. What should you do?":
+      - generic: A clear cleaning liquid arrives in an unidentified bottle. What should you do?
+      - radio "Smell it to confirm the usual solvent."
+      - generic: Smell it to confirm the usual solvent.
+      - radio "Use it outdoors so identification is unnecessary."
+      - generic: Use it outdoors so identification is unnecessary.
+      - radio "Stop use and have the exact product and appropriate labeling established."
+      - generic: Stop use and have the exact product and appropriate labeling established.
+      - radio "Write cleaner on it and continue."
+      - generic: Write cleaner on it and continue.
+      - button "Submit answer" [disabled]:
+        - generic: Submit answer
+  - region "Certification exam":
+    - heading "Separate certification exam" [level=3]
+    - paragraph: 40 questions · Pass threshold 80%. The threshold is provisional pending independent assessment review.
+    - paragraph: This unproctored assessment records a VNDRLY internal course credential only. It is not an accredited or externally recognized certification; independent review, employer acceptance and practical evaluation remain separate.
+    - paragraph: Complete every learning section before starting the exam.
+  - generic "Your original and corrected answers"
+- region "Notifications (F8)":
+  - list

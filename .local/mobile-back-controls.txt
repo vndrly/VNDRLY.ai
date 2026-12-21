@@ -1,0 +1,56 @@
+artifacts/vndrly-mobile/app\fleet-agreements.tsx:6: return <View style={{flex:1,backgroundColor:colors.background}}><InPageHeader title={es?"Acuerdos de transporte":"Transport agreements"} onBack={()=>router.back()}/><ScrollView contentContainerStyle={{padding:16,gap:12}}>{!partnerId?<Text style={{color:colors.text}}>{es?"Se requiere contexto del socio":"Partner context required"}</Text>:<>{services.map(s=><TogglePillButton key={s.id} solid={s.id===service} onPress={()=>void read(s.id)}>{s.name}</TogglePillButton>)}{service&&offers.map(o=><View key={`${service}-${o.vendorId}-${o.approvedAt}`}><Text style={{color:colors.text}}>{o.vendorName}</Text><FleetAgreementEditor partnerId={partnerId} vendorId={o.vendorId} serviceId={service} revision={o.approvedAt} agreement={o.fleetAgreement} onSaved={()=>void read(service)}/></View>)}</>}<Text style={{color:colors.text}}>{message}</Text></ScrollView></View>;
+artifacts/vndrly-mobile/app\gate-billing.tsx:10:import SphereBackButton from "@/components/SphereBackButton";
+artifacts/vndrly-mobile/app\gate-billing.tsx:27:          <SphereBackButton
+artifacts/vndrly-mobile/components\AskVConversation.tsx:2:import { pageBack } from "@/lib/page-back";
+artifacts/vndrly-mobile/components\AskVConversation.tsx:37:import SphereBackButton from "@/components/SphereBackButton";
+artifacts/vndrly-mobile/components\AskVConversation.tsx:419:            <SphereBackButton
+artifacts/vndrly-mobile/components\AskVConversation.tsx:420:              onPress={() => { if (embedded) onClose?.(); else pageBack(); }}
+artifacts/vndrly-mobile/app\(tabs)\gate.tsx:2:import { pageBack } from "@/lib/page-back";
+artifacts/vndrly-mobile/app\(tabs)\gate.tsx:41:import SphereBackButton from "@/components/SphereBackButton";
+artifacts/vndrly-mobile/app\(tabs)\gate.tsx:1410:              <SphereBackButton
+artifacts/vndrly-mobile/app\(tabs)\gate.tsx:1411:                onPress={() => pageBack()}
+artifacts/vndrly-mobile/app\safety-my-reports.tsx:50:      <InPageHeader title={t(openOnly ? "safety.scoreDetails.openIncidents" : "safety.myReportsTitle")} onBack={() => router.back()} />
+artifacts/vndrly-mobile/app\safety-event\[id].tsx:25:        <InPageHeader title={t("safety.details")} onBack={() => router.back()} />
+artifacts/vndrly-mobile/app\safety-event\[id].tsx:33:      <InPageHeader title={String(event.eventNumber ?? t("safety.details"))} onBack={() => router.back()} />
+artifacts/vndrly-mobile/app\safety-training.tsx:52:      <InPageHeader title={t("safety.trainingPageTitle")} onBack={() => router.back()} />
+artifacts/vndrly-mobile/components\FleetInventory.tsx:9:import SphereBackButton from "@/components/SphereBackButton";
+artifacts/vndrly-mobile/components\FleetInventory.tsx:113:    <View style={{ flexDirection: "row", gap: 10, alignItems: "center" }}>{!!assetId && <SphereBackButton accessibilityLabel={c.back} onPress={() => { setAssetId(""); setDetail(null); }} />}<Text accessibilityRole="header" style={{ color: colors.text, fontSize: 20, fontWeight: "700", flex: 1 }}>{detail?.asset.name ?? c.title}</Text><TogglePillButton compactOnTablet disabled={loading} onPress={() => void load()}>{c.refresh}</TogglePillButton></View>
+artifacts/vndrly-mobile/components\FleetLegacyWorkspace.tsx:431:    const page = (title: string, content: React.ReactNode, onBack?: () => void, beforeTitle?: React.ReactNode) => embedded
+artifacts/vndrly-mobile/components\FleetLegacyWorkspace.tsx:433:          {onBack && <View style={{ gap: 10 }}>
+artifacts/vndrly-mobile/components\FleetLegacyWorkspace.tsx:434:            <TogglePillButton color="blue" onPress={onBack} accessibilityLabel={`${copy("Back to")} ${copy(initialTitle)}`}>{`${copy("Back to")} ${copy(initialTitle)}`}</TogglePillButton>
+artifacts/vndrly-mobile/components\FleetLegacyWorkspace.tsx:439:      : <ScreenSafeArea><ScrollView testID="fleet-legacy-scroll" contentContainerStyle={{ padding: 16, gap: 16 }}><WorkHubPageTitle title={title} onBack={onBack} afterTitle={beforeTitle}/>{content}</ScrollView></ScreenSafeArea>;
+artifacts/vndrly-mobile/components\gate\GateChrome.tsx:2:import { pageBack } from "@/lib/page-back";
+artifacts/vndrly-mobile/components\gate\GateChrome.tsx:19:import SphereBackButton from "@/components/SphereBackButton";
+artifacts/vndrly-mobile/components\gate\GateChrome.tsx:48:              <SphereBackButton
+artifacts/vndrly-mobile/components\gate\GateChrome.tsx:50:                onPress={() => pageBack()}
+artifacts/vndrly-mobile/components\GateChangeOver.tsx:2:import { pageBack } from "@/lib/page-back";
+artifacts/vndrly-mobile/components\GateChangeOver.tsx:41:import SphereBackButton from "@/components/SphereBackButton";
+artifacts/vndrly-mobile/components\GateChangeOver.tsx:792:            <SphereBackButton
+artifacts/vndrly-mobile/components\GateChangeOver.tsx:793:              onPress={() => pageBack()}
+artifacts/vndrly-mobile/components\GateHistoryCalendar.tsx:2:import SphereBackButton from "./SphereBackButton";
+artifacts/vndrly-mobile/components\GateHistoryCalendar.tsx:9: return <View style={{gap:8,maxWidth:360}}><View style={{flexDirection:"row",justifyContent:"space-between",alignItems:"center"}}><SphereBackButton accessibilityLabel="Previous month" onPress={()=>setMonth(new Date(month.getFullYear(),month.getMonth()-1,1))}/><Text style={{color:colors.foreground,fontFamily:"Inter_700Bold",fontSize:20,fontWeight:"700"}}>{month.toLocaleDateString(undefined,{month:"long",year:"numeric"})}</Text><SphereBackButton direction="right" accessibilityLabel="Next month" onPress={()=>setMonth(new Date(month.getFullYear(),month.getMonth()+1,1))}/></View><View style={{flexDirection:"row",flexWrap:"wrap"}}>{["Su","Mo","Tu","We","Th","Fr","Sa"].map(day=><Text key={day} style={{width:"14.285%",textAlign:"center",color:colors.mutedForeground,paddingVertical:6}}>{day}</Text>)}{cells.map((day,i)=>{const date=new Date(month.getFullYear(),month.getMonth(),day),key=month.getFullYear()+"-"+String(month.getMonth()+1).padStart(2,"0")+"-"+String(day).padStart(2,"0"),valid=day>=1&&day<=days;return <Pressable key={i} accessibilityRole="button" accessibilityLabel={valid?date.toLocaleDateString():""} disabled={!valid||date>today} accessibilityState={{selected:value===key}} onPress={()=>onChange(key)} style={{width:"14.285%",paddingVertical:10,borderRadius:8,backgroundColor:value===key?colors.primary:undefined,opacity:date>today?0.35:1}}><Text style={{textAlign:"center",color:value===key?"#fff":colors.foreground}}>{valid?day:""}</Text></Pressable>})}</View></View>;
+artifacts/vndrly-mobile/components\GateHistory.tsx:2:import { pageBack } from "@/lib/page-back";
+artifacts/vndrly-mobile/components\GateHistory.tsx:21:import SphereBackButton from "@/components/SphereBackButton";
+artifacts/vndrly-mobile/components\GateHistory.tsx:121:        <SphereBackButton
+artifacts/vndrly-mobile/components\GateHistory.tsx:122:          onPress={() => pageBack()}
+artifacts/vndrly-mobile/components\GateWebPage.tsx:3:import { pageBack } from "@/lib/page-back";
+artifacts/vndrly-mobile/components\GateWebPage.tsx:103:        if (path !== "/gate/header" && new URL(event.nativeEvent.url).origin === url.origin && new URL(event.nativeEvent.url).pathname === path && message.type === "gate-page-back" && message.channel === voiceChannel) { pageBack(); return; }
+artifacts/vndrly-mobile/components\GateWebPage.web.tsx:2:import { pageBack } from "@/lib/page-back";
+artifacts/vndrly-mobile/components\GateWebPage.web.tsx:75:      if (path !== "/gate/header" && event.data?.type === "gate-page-back" && event.data.channel === voiceChannel) { pageBack(); return; }
+artifacts/vndrly-mobile/components\InPageHeader.tsx:6:import SphereBackButton from "@/components/SphereBackButton";
+artifacts/vndrly-mobile/components\InPageHeader.tsx:16:  onBack?: () => void;
+artifacts/vndrly-mobile/components\InPageHeader.tsx:39:  onBack,
+artifacts/vndrly-mobile/components\InPageHeader.tsx:49:    if (onBack) {
+artifacts/vndrly-mobile/components\InPageHeader.tsx:50:      onBack();
+artifacts/vndrly-mobile/components\InPageHeader.tsx:77:        <SphereBackButton
+artifacts/vndrly-mobile/components\LiveLocationStatusPill.tsx:162:      "liveLocation.reasonBackgroundPermission",
+artifacts/vndrly-mobile/components\PortalPageHeader.tsx:7:import SphereBackButton from "@/components/SphereBackButton";
+artifacts/vndrly-mobile/components\PortalPageHeader.tsx:44:          <SphereBackButton
+artifacts/vndrly-mobile/components\SphereBackButton.tsx:21:export default function SphereBackButton({
+artifacts/vndrly-mobile/components\UnifiedWorkCalendar.tsx:6:import SphereBackButton from "./SphereBackButton";
+artifacts/vndrly-mobile/components\UnifiedWorkCalendar.tsx:278:        <SphereBackButton
+artifacts/vndrly-mobile/components\UnifiedWorkCalendar.tsx:294:        <SphereBackButton
+artifacts/vndrly-mobile/components\WorkHubPageTitle.tsx:7:import SphereBackButton from "@/components/SphereBackButton";
+artifacts/vndrly-mobile/components\WorkHubPageTitle.tsx:11:export default function WorkHubPageTitle({ title, onBack, beforeTitle, afterTitle }: { title: string; onBack?: () => void; beforeTitle?: React.ReactNode; afterTitle?: React.ReactNode }) {
+artifacts/vndrly-mobile/components\WorkHubPageTitle.tsx:19:          <SphereBackButton
+artifacts/vndrly-mobile/components\WorkHubPageTitle.tsx:20:            onPress={onBack ?? (() => { if (router.canGoBack()) router.back(); })}

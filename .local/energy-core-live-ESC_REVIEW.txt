@@ -1,0 +1,130 @@
+- complementary:
+  - img "FleetGo Logo"
+  - paragraph: Vendor Portal
+  - button "Notifications":
+    - generic: "76"
+  - paragraph: FleetGo
+  - paragraph: Curtis Lyle
+  - navigation:
+    - link "Return to Gate":
+      - /url: /gate/change-over
+      - text: Return to Gate
+    - generic "Work Hub navigation":
+      - link "Work Hub":
+        - /url: /work-hub
+        - generic: Work Hub
+      - link "Calendar":
+        - /url: /work-hub/calendar
+        - generic: Calendar
+      - link "Groups":
+        - /url: /work-hub/channels
+        - generic: Groups
+      - link "Conversations":
+        - /url: /work-hub/chat
+        - generic: Conversations
+      - link "Calls":
+        - /url: /work-hub/calls
+        - generic: Calls
+      - link "Files & Notes":
+        - /url: /work-hub/files
+        - generic: Files & Notes
+      - link "AskV":
+        - /url: /work-hub/askv
+        - generic: AskV
+      - button "Go to Admin":
+        - text: Go to Admin
+      - button "More":
+        - text: More
+      - text: Sign Out
+- button "Open Ask V":
+  - generic: ask V
+- generic "Start AskV voice":
+  - switch "AskV is Muted"
+- region "Energy market prices":
+  - generic "DOW · E-mini Dow futures settlement · 2026-10-30":
+    - strong: DOW
+    - generic: 51,918.00
+    - generic: −594.00 (−1.13%)
+  - generic "NASDAQ · Massive daily close · 2026-10-30":
+    - strong: NASDAQ
+    - generic: 25,437.00
+    - generic: −747.73 (−2.86%)
+  - generic "WTI · EIA daily spot · 2026-10-27":
+    - strong: Light Sweet
+    - generic: $103.37/bbl
+    - generic: −$1.88 (−1.79%)
+  - generic "BRENT · EIA daily spot · 2026-10-27":
+    - strong: Brent
+    - generic: $123.10/bbl
+    - generic: −$5.02 (−3.92%)
+  - generic "WCS · Weekly WCS benchmark":
+    - strong: Heavy Crude
+    - generic: $74.37/bbl
+    - generic: −$0.40 (−0.50%)
+  - strong: DOW
+  - generic: 51,918.00
+  - generic: −594.00 (−1.13%)
+  - strong: NASDAQ
+  - generic: 25,437.00
+  - generic: −747.73 (−2.86%)
+  - strong: Light Sweet
+  - generic: $103.37/bbl
+  - generic: −$1.88 (−1.79%)
+  - strong: Brent
+  - generic: $123.10/bbl
+  - generic: −$5.02 (−3.92%)
+  - strong: Heavy Crude
+  - generic: $74.37/bbl
+  - generic: −$0.40 (−0.50%)
+- button "…powered by VNDRLY.ai":
+  - generic: …powered by
+  - img "VNDRLY.ai"
+- main:
+  - button "Back"
+  - heading "Assigned work" [level=1]
+  - heading "VNDRLY Energy Safety Core" [level=2]
+  - paragraph: Section 14 of 14
+  - paragraph: "Original score (before remediation): 46/48 (95.8%)"
+  - paragraph: "Score after remediation: 48/48 (100.0%)"
+  - paragraph: "Acknowledged corrections: 2"
+  - article:
+    - heading "Independent review, practical evidence and partner acceptance" [level=3]
+    - heading "What is finished and what remains open" [level=3]
+    - paragraph: The actual lessons, worked cases, learning checks and separate VNDRLY examination are available in this course. The following external and employer duties have not been completed by authoring or publication. Every item below is OPEN. A course exam pass does not close any of them.
+    - 'heading "IR01: Independent occupational safety reviewer" [level=3]'
+    - paragraph: "Check all 42 benchmark mappings against actual lesson paragraphs, scenarios and assessment coverage, document omissions and resolve them before any external equivalence claim. Status: OPEN."
+    - 'heading "IR02: Qualified regulatory reviewers for actual industry/jurisdiction" [level=3]'
+    - paragraph: "Validate applicability, current federal/state requirements and task exclusions in every OSHA row; review actual employer/site evidence. This is an author-prepared coverage register, not a compliance determination. Status: OPEN."
+    - 'heading "IR03: Assessment specialist independent of course sales" [level=3]'
+    - paragraph: "Job/knowledge analysis, examination blueprint and item review, defensible passing standard, accessibility/fairness, item statistics, retest exposure and retention study. Current 80% threshold is provisional VNDRLY policy. Status: OPEN."
+    - 'heading "IR04: Qualified instructors and learner pilot reviewers" [level=3]'
+    - paragraph: "Evaluate teaching accuracy, comprehension, learner duration, accessibility and delivery. Self-paced publication is not evidence of eight instructional hours or equivalence to instructor-led delivery. Status: OPEN."
+    - 'heading "IR05: VNDRLY credential governance and independent auditor" [level=3]'
+    - paragraph: "Validate identity assurance/proctoring, security, privacy, records, complaints/appeals, conflicts of interest, version changes, suspension/revocation and any chosen accreditation route. Current exam is account-authenticated, not independently proctored. Status: OPEN."
+    - 'heading "IR06: Each accepting partner/operator" [level=3]'
+    - paragraph: "Written acceptance naming the VNDRLY course/version, delivery method, assessment, location/service/role, required additions and validity. No PEC/SafeLand/SafeGulf/IADC approval or universal partner acceptance is claimed. Status: OPEN."
+    - 'heading "IR07: Accrediting body if accreditation is pursued" [level=3]'
+    - paragraph: "External application, curriculum/delivery/instructor audits and formal approval. Published objective coverage does not grant accreditation or permission to issue another organization’s credential. Status: OPEN."
+    - 'heading "IR08: Qualified practical assessors and responsible employer" [level=3]'
+    - paragraph: "Observe actual applicable PPE, vehicle/equipment, isolation, gas testing, rescue and other task skills; identify worker/assessor/competence basis/equipment/method/criteria/result/date/limitations/reassessment, then employer authorization. Status: OPEN."
+    - 'heading "IR09: Qualified language/accessibility reviewers" [level=3]'
+    - paragraph: "This release is English. Validate translations and alternative accessible instruction/assessment for learners needing them; do not treat English completion as proof of understanding in another language. Status: OPEN."
+    - heading "Record a defensible practical evaluation" [level=3]
+    - paragraph: Identify the worker; task, equipment and method; the applicable safe arrangement; assessor identity and competence basis; observed criteria; actual results and any failed criteria; date; restrictions and corrective instruction; reassessment triggers; and the responsible employer's authorization decision. Do not mark physical performance observed because a learner answered an online question or acknowledged a displayed correction.
+    - heading "Partner acceptance" [level=3]
+    - paragraph: Until the accepting partner records written approval for this exact version and delivery, treat the credential as VNDRLY internal knowledge evidence. A partner's general wording allowing an equivalent course is an invitation to evaluate evidence, not an approval of this course. Retain required third-party credentials when a contract or site still requires them. No partner acceptance, accreditation or practical observation is manufactured by the course.
+    - list:
+      - link "Scope source 1":
+        - /url: https://anab.ansi.org/accreds/personnel-credentialing/
+      - link "Scope source 2":
+        - /url: https://www.devonenergy.com/sustainability/safety-security/workforcesafety
+    - button "Complete course":
+      - generic: Complete course
+  - region "Certification exam":
+    - heading "Separate certification exam" [level=3]
+    - paragraph: 40 questions · Pass threshold 80%. The threshold is provisional pending independent assessment review.
+    - paragraph: This unproctored assessment records a VNDRLY internal course credential only. It is not an accredited or externally recognized certification; independent review, employer acceptance and practical evaluation remain separate.
+    - paragraph: Complete every learning section before starting the exam.
+  - generic "Your original and corrected answers"
+- region "Notifications (F8)":
+  - list

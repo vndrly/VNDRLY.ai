@@ -1,0 +1,253 @@
+Window: "V/WIN Desktop Widget", App: GlassWidget.exe.
+	0 window V/WIN Desktop Widget Secondary Actions: Raise
+		108 pane VNDRLY — Connected Field Operations
+			109 pane (disabled)
+			110 pane (region) VNDRLY — Connected Field Operations - Web content
+				111 pane (region)
+					112 pane (region)
+					113 pane (region)
+						114 pane (region)
+							119 document VNDRLY — Connected Field Operations Value: https://vndrly.ai/field-employees ID: RootWebArea
+								124 group
+									120 group ID: root
+										123 group (main)
+											125 group (section header)
+												126 hyperlink (link) Back Value: https://vndrly.ai/
+												127 text (heading) Employees
+												128 text Status
+												129 combo box (settable, string) Status Value: All ID: status-filter
+													130 group
+														131 text All
+												132 button Bulk Upload Logins
+											133 text Compliance Risk
+											134 text Credential health
+											135 text Current, 90-day warning, and expired
+											136 text Review role-required certifications
+											137 text Define Roles
+											156 button Add/Edit Roles
+											157 group (details)
+												158 button (disclosure triangle) Staff positions (38)
+													159 text Staff positions (
+													160 text 38
+													161 text )
+											188 group (details)
+												189 button (disclosure triangle) VNDRLY operational roles (2)
+													190 text VNDRLY operational roles (
+													191 text 2
+													192 text )
+											203 text Finance role assignments
+											204 button (disabled) Save finance roles
+											205 text Company member
+											206 combo box (settable, string) Company member Value: Select member
+											207 text Assign explicit payroll permissions independently of company administration. Saving replaces this person's finance assignments.
+											208 checkbox (check box) (settable, string) billing manager
+											209 checkbox (check box) (settable, string) payroll approver
+											210 checkbox (check box) (settable, string) payroll preparer
+											211 checkbox (check box) (settable, string) payroll viewer
+											138 text MidCon Solutions
+											139 text Staffing
+											140 text Administrative Team
+											141 button Add Team Member
+											142 button Administrative Team (8)
+											143 text Staff Positions
+											144 button Add Office Staff
+											145 button Staff Positions (7)
+											193 text Gate Supervisors
+											194 button Add Gate Supervisor
+											195 button Gate Supervisors (0)
+											196 text Gatekeepers
+											197 button Add Gatekeeper
+											198 button Gatekeepers (2)
+											146 text Vendor Managed
+											147 button Add Contractor
+											148 button Vendor Managed (4)
+											186 text (heading) Subcontractor hours
+											187 text Scheduled, accrued, and approved hours for outside payroll reporting.
+											212 text Scheduled
+											213 text 0.00
+											214 text hrs
+											215 text Accrued
+											216 text 0.00
+											217 text hrs
+											218 text Approved
+											219 text 0.00
+											220 text hrs
+											221 button Approve hours
+											222 button Email Hours Report
+											223 button Download PDF
+											149 group (region) Subscriptions ID: employee-subscriptions
+												162 text (heading) Subscriptions
+												163 button Add subscription
+												164 text field (edit) (settable, string) Search subscriptions Description: Search subscriptions
+												165 combo box (settable, string) Filter by employee Value: All employees
+												166 combo box (settable, string) Filter by category Value: All categories
+												167 combo box (settable, string) Filter by status Value: Active
+												168 group Filtered cost totals
+													169 text 1
+													170 text 
+													171 text subscriptions
+													172 text Monthly equivalent
+													173 text :
+													174 text $199.00
+													175 text 
+													176 text USD
+												177 list
+													178 list item ChatGPTJohn ElerickSoftwareWeb and iOS Development$199.00 USD / monthActiveEdit
+														179 text ChatGPT
+														180 text John Elerick
+														181 text Software
+														182 text Web and iOS Development
+														183 status bar (status)
+															184 text Active
+														185 button Edit ChatGPT
+											152 group (region) Manage groups ID: manage-groups
+												153 text (heading) Manage Groups
+												154 text field (edit) (settable, string) New group name Description: New group name
+												155 button (disabled) Create Group
+												199 button Edit Staff
+												200 button Edit Gate
+												201 button Edit Midcon (All)
+												202 button Edit Admin
+										121 group (region) Notifications (F8)
+											122 list
+							116 pane (region)
+		65 image ID: CompanyLogo
+		66 text MidCon Solutions ID: CompanyName
+		67 button Toggle AskV conversation Description: Toggle AskV conversation ID: ShowAssistant
+			68 text Ask V
+		69 button YouTube Description: YouTube ID: WorkspaceYouTube
+			70 text YouTube
+		71 button Spotify Description: Spotify ID: WorkspaceSpotify
+			72 text Spotify
+		73 button New chat Description: New chat ID: AskVNewConversation
+		74 combo box Archived chats Description: Archived chats ID: AskVArchiveList
+		75 button Archive current chat Description: Archive current chat ID: AskVArchive
+		76 button Download conversation as PDF Description: Download PDF ID: AskVSavePdf
+		77 text Consult V
+		78 pane AskV transcript ID: TranscriptScroll
+			79 text You · typed
+			80 text Open employees
+			81 text AskV
+			82 text Opened MidCon Solutions Staffing with 8 direct profiles and 4 managed contractors.
+			104 text You · typed
+			105 text Open employees
+			117 text AskV
+			118 text Opened Employees in Admin.
+			83 scroll bar (disabled) Value: 0 ID: VerticalScrollBar
+			84 scroll bar (disabled) Value: 0 ID: HorizontalScrollBar
+		85 text ID: TranscriptStatus
+		86 button V/WIN 2026.12.06.9 — up to date. Click to check again Description: V/WIN 2026.12.06.9 — up to date. Click to check again ID: VwinUpdateButton
+		87 button Speak to AskV Description: Speak to AskV ID: Voice
+		88 text field (edit) (settable, string) AskV request Description: Enter to send. Shift+Enter for a new line. ID: AskText
+			89 scroll bar (disabled) Value: 0 ID: VerticalScrollBar
+			90 scroll bar (disabled) Value: 0 ID: HorizontalScrollBar
+		91 button Send ID: Send
+			92 text Send
+		55 button 6 · Missed calls
+			56 text 6 · Missed calls
+		57 button 0 · Unread chats
+			58 text 0 · Unread chats
+		59 button 1 · Unheard voicemail
+			60 text 1 · Unheard voicemail
+		61 button 0 · Tickets pending approval
+			62 text 0 · Tickets pending approval
+		63 button 0 · Overdue invoices
+			64 text 0 · Overdue invoices
+		36 pane ID: WorkspaceProjectionScroll
+			37 scroll bar (disabled) Value: 0 ID: VerticalScrollBar
+			38 scroll bar (disabled) Value: 0 ID: HorizontalScrollBar
+		106 button Close workspace page Description: Close workspace page ID: CloseEmbeddedWorkspace
+		93 button Admin pages ID: CalendarWorkHubPages
+			94 text Admin pages ▾
+		95 button Communications ID: OpenCommunications
+			96 text Communications
+		97 button Calendar ID: HeaderCalendarShortcut
+			98 text Calendar
+		45 button Work Hub ID: OfficeWorkspaceShortcut
+			46 text Work Hub
+		47 button Gate ID: GateWorkspaceShortcut
+			48 text Gate
+		49 button Back Description: Back ID: WorkspaceBack
+		50 text Admin ID: DeskTitle
+		51 text ID: CalendarHeading
+		99 text AskV is interpreting your request… ID: DeskStatus
+		107 image ID: PART_image
+		100 button Sign out Description: Sign out ID: SignOut
+		101 button Minimize Description: Minimize ID: MinimizeButton
+		102 button Exit fullscreen Description: Exit fullscreen (Esc) ID: FullscreenButton
+		103 button Close Description: Close (Alt+F4) ID: CloseButton
+
+Document text: ```
+Back
+Employees
+Status
+All
+Bulk Upload Logins
+Compliance Risk
+Credential health
+Current, 90-day warning, and expired
+Review role-required certifications
+Define Roles
+Add/Edit Roles
+Staff positions (38)
+VNDRLY operational roles (2)
+Finance role assignments
+Save finance roles
+Company member
+￼
+Assign explicit payroll permissions independently of company administration. Saving replaces this person's finance assignments.
+￼
+￼
+￼
+￼
+MidCon Solutions Staffing
+Administrative Team
+Add Team Member
+(8)
+Staff Positions
+Add Office Staff
+(7)
+Gate Supervisors
+Add Gate Supervisor
+(0)
+Gatekeepers
+Add Gatekeeper
+(2)
+Vendor Managed
+Add Contractor
+(4)
+Subcontractor hours
+Scheduled, accrued, and approved hours for outside payroll reporting.
+Scheduled
+0.00 hrs
+Accrued
+0.00 hrs
+Approved
+0.00 hrs
+Approve hours
+Email Hours Report
+Download PDF
+Subscriptions
+Add subscription
+Search subscriptions
+Filter by employee
+Filter by category
+Filter by status
+1 subscriptions
+Monthly equivalent: $199.00 USD
+ChatGPT
+John Elerick
+Software
+Web and iOS Development
+$199.00 USD / month
+Active
+Edit
+Manage Groups
+New group name
+Create Group
+Staff
+Gate
+Midcon (All)
+Admin
+￼
+```

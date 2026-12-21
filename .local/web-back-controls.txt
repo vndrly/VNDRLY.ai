@@ -1,0 +1,228 @@
+artifacts/vndrly/src\pages\accessibility.tsx:4:import SphereBackButton from "@/components/sphere-back-button";
+artifacts/vndrly/src\pages\accessibility.tsx:36:          <SphereBackButton size={32} />{backLabel}
+artifacts/vndrly/src\pages\accessibility.tsx:90:            <SphereBackButton size={32} />{backLabel}
+artifacts/vndrly/src\pages\account-location.tsx:6:import SphereBackButton from "@/components/sphere-back-button";
+artifacts/vndrly/src\pages\account-location.tsx:22:  const backHref = isForemanPersona(user) ? "/foreman" : "/field";
+artifacts/vndrly/src\pages\account-location.tsx:69:            href={backHref}
+artifacts/vndrly/src\pages\account-location.tsx:71:            aria-label="Back"
+artifacts/vndrly/src\pages\account-location.tsx:74:            <SphereBackButton size={32} />
+artifacts/vndrly/src\pages\admin-1099-transmitter.tsx:30:import ContentPaneBackLink from "@/components/content-pane-back-link";
+artifacts/vndrly/src\pages\admin-1099-transmitter.tsx:166:        <ContentPaneBackLink href="/" />
+artifacts/vndrly/src\pages\admin-askv-audit.tsx:7:import ContentPaneBackLink from "@/components/content-pane-back-link";
+artifacts/vndrly/src\pages\admin-askv-audit.tsx:222:          <ContentPaneBackLink href="/" />
+artifacts/vndrly/src\components\assistant-panel.tsx:6:import SphereBackButton from "@/components/sphere-back-button";
+artifacts/vndrly/src\components\assistant-panel.tsx:1302:                <SphereBackButton size={40} direction="up" />
+artifacts/vndrly/src\pages\admin-communications-health.tsx:5:import ContentPaneBackLink from "@/components/content-pane-back-link";
+artifacts/vndrly/src\pages\admin-communications-health.tsx:168:          <ContentPaneBackLink href="/" />
+artifacts/vndrly/src\pages\admin-rate-limits.tsx:40:import ContentPaneBackLink from "@/components/content-pane-back-link";
+artifacts/vndrly/src\pages\admin-rate-limits.tsx:374:          <ContentPaneBackLink href="/" />
+artifacts/vndrly/src\pages\admin-removed-comments.tsx:48:import ContentPaneBackLink from "@/components/content-pane-back-link";
+artifacts/vndrly/src\pages\admin-removed-comments.tsx:146:          <ContentPaneBackLink href="/" />
+artifacts/vndrly/src\components\content-pane-back-link.tsx:3:import SphereBackButton from "@/components/sphere-back-button";
+artifacts/vndrly/src\components\content-pane-back-link.tsx:5:interface ContentPaneBackLinkProps {
+artifacts/vndrly/src\components\content-pane-back-link.tsx:16:export default function ContentPaneBackLink({
+artifacts/vndrly/src\components\content-pane-back-link.tsx:23:}: ContentPaneBackLinkProps) {
+artifacts/vndrly/src\components\content-pane-back-link.tsx:36:        <SphereBackButton size={size} />
+artifacts/vndrly/src\components\content-pane-back-link.tsx:49:      <SphereBackButton size={size} />
+artifacts/vndrly/src\pages\admin-vndrly.tsx:28:import ContentPaneBackLink from "@/components/content-pane-back-link";
+artifacts/vndrly/src\pages\admin-vndrly.tsx:308:        <ContentPaneBackLink href="/" />
+artifacts/vndrly/src\pages\billing-settings.tsx:18:import SphereBackButton from "@/components/sphere-back-button";
+artifacts/vndrly/src\pages\billing-settings.tsx:287:  const backHref = `/vendors/${vendorId}`;
+artifacts/vndrly/src\pages\billing-settings.tsx:294:            href={backHref}
+artifacts/vndrly/src\pages\billing-settings.tsx:297:            aria-label="Back"
+artifacts/vndrly/src\pages\billing-settings.tsx:299:            <SphereBackButton size={32} />
+artifacts/vndrly/src\pages\bills-to-pay.tsx:7:import SphereBackButton from "@/components/sphere-back-button";
+artifacts/vndrly/src\pages\bills-to-pay.tsx:252:        <PageHistoryLink href="/" className="group inline-flex items-center" aria-label="Back" data-testid="button-back"><SphereBackButton size={40} /></PageHistoryLink>
+artifacts/vndrly/src\pages\camera-center.tsx:6:import ContentPaneBackLink from "@/components/content-pane-back-link";
+artifacts/vndrly/src\pages\camera-center.tsx:72:        <ContentPaneBackLink href={`/mapping/sites/${siteId}`} />
+artifacts/vndrly/src\pages\catalog-health.tsx:6:import ContentPaneBackLink from "@/components/content-pane-back-link";
+artifacts/vndrly/src\pages\catalog-health.tsx:66:        <ContentPaneBackLink href="/catalog" />
+artifacts/vndrly/src\pages\catalog-health.tsx:148:            {t("catalogHealth.backToCatalog")}
+artifacts/vndrly/src\pages\crew-map.tsx:5:import SphereBackButton from "@/components/sphere-back-button";
+artifacts/vndrly/src\pages\crew-map.tsx:911:          <PageHistoryLink href={isForemanPortal ? "/foreman" : "/"} className="group inline-flex items-center" aria-label="Back" data-testid="button-back"><SphereBackButton size={40} /></PageHistoryLink>
+artifacts/vndrly/src\pages\catalog.tsx:22:import ContentPaneBackLink from "@/components/content-pane-back-link";
+artifacts/vndrly/src\pages\catalog.tsx:1008:          <ContentPaneBackLink href="/" />
+artifacts/vndrly/src\pages\crew-replay.tsx:12:import SphereBackButton from "@/components/sphere-back-button";
+artifacts/vndrly/src\pages\crew-replay.tsx:114:          <SphereBackButton size={24} /> {t("nav.mapping")}
+artifacts/vndrly/src\pages\field-compliance.tsx:4:import ContentPaneBackLink from "@/components/content-pane-back-link";
+artifacts/vndrly/src\pages\field-compliance.tsx:116:        <ContentPaneBackLink
+artifacts/vndrly/src\pages\dashboard.tsx:62:import ContentPaneBackLink from "@/components/content-pane-back-link";
+artifacts/vndrly/src\pages\dashboard.tsx:654:        <ContentPaneBackLink href="/" />
+artifacts/vndrly/src\pages\field-crew.tsx:5:import ContentPaneBackLink from "@/components/content-pane-back-link";
+artifacts/vndrly/src\pages\field-crew.tsx:123:        <ContentPaneBackLink
+artifacts/vndrly/src\pages\field-employee-detail.tsx:26:import SphereBackButton from "@/components/sphere-back-button";
+artifacts/vndrly/src\pages\field-employee-detail.tsx:361:          <span className="group inline-flex items-center" aria-label={t("fieldEmployeeDetail.back")} data-testid="button-back"><SphereBackButton size={40} /></span>
+artifacts/vndrly/src\pages\field-edit-profile.tsx:8:import ContentPaneBackLink from "@/components/content-pane-back-link";
+artifacts/vndrly/src\pages\field-edit-profile.tsx:194:        <ContentPaneBackLink
+artifacts/vndrly/src\pages\field-home.tsx:9:import ContentPaneBackLink from "@/components/content-pane-back-link";
+artifacts/vndrly/src\pages\field-home.tsx:89:        <ContentPaneBackLink href={portalBase} />
+artifacts/vndrly/src\pages\field-profile.tsx:12:import ContentPaneBackLink from "@/components/content-pane-back-link";
+artifacts/vndrly/src\pages\field-profile.tsx:74:        <ContentPaneBackLink href={portalBase} ariaLabel={t("common.back")} />
+artifacts/vndrly/src\pages\field-new-ticket.tsx:3:import ContentPaneBackLink from "@/components/content-pane-back-link";
+artifacts/vndrly/src\pages\field-new-ticket.tsx:112:        <ContentPaneBackLink href={portalBase} ariaLabel={t("fieldNewTicket.back")} testId="button-back" />
+artifacts/vndrly/src\pages\field-schedule.tsx:12:import ContentPaneBackLink from "@/components/content-pane-back-link";
+artifacts/vndrly/src\pages\field-schedule.tsx:172:        <ContentPaneBackLink href={portalBase} />
+artifacts/vndrly/src\pages\fleet.tsx:91:  if(location==="/fleet/compliance")return <main className="fleet-workspace space-y-4 p-4 md:p-6"><header className="flex items-center gap-3"><PageBackButton fallbackHref="/fleet"/><h1 className="text-2xl font-semibold">{fleetCopy(i18n.language).compliance}</h1></header><FleetComplianceRegister companyId={user.vendorId??undefined} key={`${user.userId}:${user.activeMembershipId}:${user.vendorId}`} identity={`${user.userId}:${user.activeMembershipId}:${user.vendorId}`}/></main>;
+artifacts/vndrly/src\pages\fleet.tsx:665:              fallbackHref={routeRunId ? "/fleet/runs" : "/fleet"}
+artifacts/vndrly/src\pages\foreman-analytics.tsx:14:import ContentPaneBackLink from "@/components/content-pane-back-link";
+artifacts/vndrly/src\pages\foreman-analytics.tsx:67:        <ContentPaneBackLink href={portalBase} />
+artifacts/vndrly/src\pages\foreman-analytics.tsx:88:      <ContentPaneBackLink href={portalBase} />
+artifacts/vndrly/src\pages\field-employees.tsx:45:import ContentPaneBackLink from "@/components/content-pane-back-link";
+artifacts/vndrly/src\pages\field-employees.tsx:572:          <ContentPaneBackLink href="/" />
+artifacts/vndrly/src\pages\foreman-crews.tsx:9:import ContentPaneBackLink from "@/components/content-pane-back-link";
+artifacts/vndrly/src\pages\foreman-crews.tsx:187:        <ContentPaneBackLink href="/foreman" />
+artifacts/vndrly/src\pages\foreman-home.tsx:12:import ContentPaneBackLink from "@/components/content-pane-back-link";
+artifacts/vndrly/src\pages\foreman-home.tsx:116:        <ContentPaneBackLink href={portalBase} />
+artifacts/vndrly/src\pages\gate-change-over.tsx:35:import ContentPaneBackLink from "@/components/content-pane-back-link";
+artifacts/vndrly/src\pages\gate-change-over.tsx:488:          ? <ContentPaneBackLink href="/gate/change-over" ariaLabel={t("common.back")} testId="button-back" />
+artifacts/vndrly/src\pages\gate-change-over.tsx:489:          : <ContentPaneBackLink href="/work-hub" ariaLabel={t("common.back")} testId="button-back" className="h-11" />}
+artifacts/vndrly/src\pages\gate-locations.tsx:4:import ContentPaneBackLink from "@/components/content-pane-back-link";
+artifacts/vndrly/src\pages\gate-locations.tsx:15:    <div className="flex items-center gap-3"><ContentPaneBackLink href="/" ariaLabel="Dashboard" testId="button-back" /><div><h1 className="text-2xl font-bold tracking-tight">{es ? "Mapeo" : "Mapping"}</h1><p className="text-sm text-muted-foreground">{es ? "Sitios, accesos, personal y equipo." : "Sites, gates, staff, and equipment."}</p></div></div>
+artifacts/vndrly/src\pages\gate-daily-billing.tsx:13:        <PageBackButton fallbackHref="/gate/history" />
+artifacts/vndrly/src\pages\gate-log.tsx:69:          <PageBackButton fallbackHref="/" />
+artifacts/vndrly/src\pages\gate-map.tsx:4:import ContentPaneBackLink from "@/components/content-pane-back-link";
+artifacts/vndrly/src\pages\gate-map.tsx:13:    <ContentPaneBackLink href="/gate/change-over" onClick={close} ariaLabel={close ? t("common.close", { defaultValue: "Close expanded map" }) : t("common.back", { defaultValue: "Back" })} testId={close ? "button-close-expanded-map" : "button-back"} />
+artifacts/vndrly/src\pages\gate-profile.tsx:7:import ContentPaneBackLink from "@/components/content-pane-back-link";
+artifacts/vndrly/src\pages\gate-profile.tsx:40:    <div className="flex items-center gap-3 mb-4"><ContentPaneBackLink href="/gate" ariaLabel={c("Back", "Atrás")} /><h1 className="text-xl font-bold">{c("My Profile", "Mi perfil")}</h1></div>
+artifacts/vndrly/src\components\fleet-destinations.tsx:125:        <PageBackButton fallbackHref="/fleet" />
+artifacts/vndrly/src\pages\gatekeeper.tsx:24:import SphereBackButton from "@/components/sphere-back-button";
+artifacts/vndrly/src\pages\gatekeeper.tsx:48:import ContentPaneBackLink from "@/components/content-pane-back-link";
+artifacts/vndrly/src\pages\gatekeeper.tsx:1378:    <SphereBackButton size={40} overlay={<RefreshCw aria-hidden="true" />} />
+artifacts/vndrly/src\pages\gatekeeper.tsx:1388:          <ContentPaneBackLink href="/gate/change-over" ariaLabel={t("nav.dashboard")} testId="button-back" />
+artifacts/vndrly/src\pages\invoices.tsx:32:import SphereBackButton from "@/components/sphere-back-button";
+artifacts/vndrly/src\pages\invoices.tsx:404:            <SphereBackButton size={40} />
+artifacts/vndrly/src\pages\invoice-detail.tsx:50:import SphereBackButton from "@/components/sphere-back-button";
+artifacts/vndrly/src\pages\invoice-detail.tsx:982:            aria-label="Back to invoices"
+artifacts/vndrly/src\pages\invoice-detail.tsx:984:            <SphereBackButton size={32} />
+artifacts/vndrly/src\pages\not-found.tsx:3:import ContentPaneBackLink from "@/components/content-pane-back-link";
+artifacts/vndrly/src\pages\not-found.tsx:11:            <ContentPaneBackLink href="/" />
+artifacts/vndrly/src\pages\notification-preferences.tsx:25:import SphereBackButton from "@/components/sphere-back-button";
+artifacts/vndrly/src\pages\notification-preferences.tsx:134:          aria-label="Back"
+artifacts/vndrly/src\pages\notification-preferences.tsx:138:          <SphereBackButton size={32} />
+artifacts/vndrly/src\components\fleet-inventory.tsx:38:    <header className="flex flex-wrap items-center justify-between gap-3"><div className="flex items-center gap-3"><PageBackButton fallbackHref={assetId ? "/fleet/equipment" : "/fleet"} ariaLabel={c.back} /><div><h1 className="text-2xl font-semibold">{assetId && detail.data ? detail.data.asset.name : c.title}</h1><p className="text-sm text-muted-foreground">{c.subtitle}</p></div></div><PngPillButton onClick={() => void refresh()}>{c.refresh}</PngPillButton></header>
+artifacts/vndrly/src\pages\onboarding-field.tsx:315:          <PillButton color="image" className="mt-6" onClick={() => navigate("/")}>{t("fieldOnboarding.backToSignIn")}</PillButton>
+artifacts/vndrly/src\pages\onboarding-partner.tsx:628:        <OnboardingBrandHeader title="Partner Onboarding" subtitle="Get your team set up in 5 quick steps." preview={brandPreview} onBack={() => (stepIndex === 0 ? navigate("/signup") : prevStep())} />
+artifacts/vndrly/src\pages\onboarding-vendor.tsx:766:          onBack={() => (stepIndex === 0 ? navigate("/signup") : prevStep())}
+artifacts/vndrly/src\pages\partner-analytics.tsx:24:import SphereBackButton from "@/components/sphere-back-button";
+artifacts/vndrly/src\pages\partner-analytics.tsx:205:        {!isOwnPartner && <PageHistoryLink href={`/partners/${partnerId}`} className="group inline-flex items-center" aria-label="Back"><SphereBackButton size={40} /></PageHistoryLink>}
+artifacts/vndrly/src\pages\partner-catalog.tsx:35:        <PageBackButton fallbackHref="/partners" />
+artifacts/vndrly/src\pages\partner-detail.tsx:62:import SphereBackButton from "@/components/sphere-back-button";
+artifacts/vndrly/src\pages\partner-detail.tsx:1761:        <PageHistoryLink href={authUser?.role === "vendor" && authUser.vendorId ? `/vendors/${authUser.vendorId}` : "/partners"} className="group inline-flex items-center gap-2" aria-label="Back" data-testid="button-back"><SphereBackButton size={40} /></PageHistoryLink>
+artifacts/vndrly/src\pages\partners.tsx:13:import SphereBackButton from "@/components/sphere-back-button";
+artifacts/vndrly/src\pages\partners.tsx:221:          <PageHistoryLink href="/" className="group inline-flex items-center" aria-label="Back" data-testid="button-back"><SphereBackButton size={40} /></PageHistoryLink>
+artifacts/vndrly/src\pages\platform-eula.tsx:4:import SphereBackButton from "@/components/sphere-back-button";
+artifacts/vndrly/src\pages\platform-eula.tsx:38:          <SphereBackButton size={32} />{backLabel}
+artifacts/vndrly/src\pages\platform-eula.tsx:92:            <SphereBackButton size={32} />{backLabel}
+artifacts/vndrly/src\pages\portal.tsx:37:import SphereBackButton from "@/components/sphere-back-button";
+artifacts/vndrly/src\pages\portal.tsx:542:              <SphereBackButton size={24} />Back to Tickets
+artifacts/vndrly/src\pages\reports.tsx:124:import SphereBackButton from "@/components/sphere-back-button";
+artifacts/vndrly/src\pages\reports.tsx:293:  const fallbackHref = `${API_BASE}/invoices?invoiceNumber=${encodeURIComponent(invoiceNumber)}`;
+artifacts/vndrly/src\pages\reports.tsx:305:          : fallbackHref;
+artifacts/vndrly/src\pages\reports.tsx:313:      if (target) target.location.href = fallbackHref;
+artifacts/vndrly/src\pages\reports.tsx:9875:        <PageHistoryLink href="/" className="group inline-flex items-center" aria-label="Back" data-testid="button-back"><SphereBackButton size={40} /></PageHistoryLink>
+artifacts/vndrly/src\pages\safety-training.tsx:7:import SphereBackButton from "@/components/sphere-back-button";
+artifacts/vndrly/src\pages\safety-training.tsx:44:        <PageHistoryLink href="/" className="group inline-flex items-center" aria-label="Back">
+artifacts/vndrly/src\pages\safety-training.tsx:45:          <SphereBackButton size={40} />
+artifacts/vndrly/src\pages\safety-report.tsx:7:import SphereBackButton from "@/components/sphere-back-button";
+artifacts/vndrly/src\pages\safety-report.tsx:102:        <PageHistoryLink href={safetyBase} className="group inline-flex items-center" aria-label="Back">
+artifacts/vndrly/src\pages\safety-report.tsx:103:          <SphereBackButton size={40} />
+artifacts/vndrly/src\pages\signup-partner.tsx:171:              <PageBackButton fallbackHref="/signup" />
+artifacts/vndrly/src\pages\signup-vendor.tsx:171:              <PageBackButton fallbackHref="/signup" />
+artifacts/vndrly/src\pages\signup.tsx:5:import SphereBackButton from "@/components/sphere-back-button";
+artifacts/vndrly/src\pages\signup.tsx:46:              aria-label="Back"
+artifacts/vndrly/src\pages\signup.tsx:49:              <SphereBackButton size={40} />
+artifacts/vndrly/src\pages\site-location-detail.tsx:50:import SphereBackButton from "@/components/sphere-back-button";
+artifacts/vndrly/src\pages\site-location-detail.tsx:756:        <PageHistoryLink href="/mapping" className="group inline-flex items-center" aria-label="Back" data-testid="button-back"><SphereBackButton size={40} /></PageHistoryLink>
+artifacts/vndrly/src\pages\site-locations.tsx:10:import SphereBackButton from "@/components/sphere-back-button";
+artifacts/vndrly/src\pages\site-locations.tsx:428:          <PageHistoryLink href="/" className="group inline-flex items-center" aria-label="Back" data-testid="button-back"><SphereBackButton size={40} /></PageHistoryLink>
+artifacts/vndrly/src\pages\site-map.tsx:6:import SphereBackButton from "@/components/sphere-back-button";
+artifacts/vndrly/src\pages\site-map.tsx:531:          <PageHistoryLink href="/" className="group inline-flex items-center" aria-label="Back" data-testid="button-back"><SphereBackButton size={40} /></PageHistoryLink>
+artifacts/vndrly/src\pages\safety-event-detail.tsx:86:        ← {t("safety.backToInbox")}
+artifacts/vndrly/src\pages\ticket-detail.tsx:80:import SphereBackButton from "@/components/sphere-back-button";
+artifacts/vndrly/src\pages\ticket-detail.tsx:1389:        <PageHistoryLink href="/tickets" className="group inline-flex items-center gap-2" aria-label={t("ticketDetail.backAlt")} data-testid="button-back"><SphereBackButton size={40} /></PageHistoryLink>
+artifacts/vndrly/src\pages\tickets.tsx:41:import ContentPaneBackLink from "@/components/content-pane-back-link";
+artifacts/vndrly/src\pages\tickets.tsx:1309:          <ContentPaneBackLink href="/" className="mt-0.5" />
+artifacts/vndrly/src\pages\vendor-analytics.tsx:172:        <PageBackButton fallbackHref={isOwnVendor ? "/" : `/vendors/${vendorId}`} />
+artifacts/vndrly/src\pages\vendor-catalog.tsx:424:        <PageBackButton fallbackHref="/" />
+artifacts/vndrly/src\pages\vendor-detail.tsx:60:import SphereBackButton from "@/components/sphere-back-button";
+artifacts/vndrly/src\pages\vendor-detail.tsx:433:          <PageHistoryLink href="/vendors" className="group inline-flex items-center gap-2" aria-label="Back" data-testid="button-back"><SphereBackButton size={40} /></PageHistoryLink>
+artifacts/vndrly/src\pages\vendor-detail.tsx:435:          <PageBackButton fallbackHref="/vendors" />
+artifacts/vndrly/src\pages\statement.tsx:13:import SphereBackButton from "@/components/sphere-back-button";
+artifacts/vndrly/src\pages\statement.tsx:308:          <PageHistoryLink href="/" className="group inline-flex items-center" aria-label="Back" data-testid="button-back"><SphereBackButton size={40} /></PageHistoryLink>
+artifacts/vndrly/src\pages\vendors.tsx:15:import SphereBackButton from "@/components/sphere-back-button";
+artifacts/vndrly/src\pages\vendors.tsx:398:          <PageHistoryLink href="/" className="group inline-flex items-center" aria-label="Back" data-testid="button-back"><SphereBackButton size={40} /></PageHistoryLink>
+artifacts/vndrly/src\pages\visit-detail.tsx:14:import SphereBackButton from "@/components/sphere-back-button";
+artifacts/vndrly/src\pages\visit-detail.tsx:139:          site-location-detail, field-employee-detail): SphereBackButton
+artifacts/vndrly/src\pages\visit-detail.tsx:150:            <SphereBackButton size={40} />
+artifacts/vndrly/src\pages\visit-public.tsx:32:import SphereBackButton from "@/components/sphere-back-button";
+artifacts/vndrly/src\pages\visit-public.tsx:452:                <SphereBackButton size={40} />
+artifacts/vndrly/src\pages\visitor-entry.tsx:100:                  <PageBackButton fallbackHref="/login" ariaLabel={t("common.back") as string} />
+artifacts/vndrly/src\pages\visitors.tsx:18:import SphereBackButton from "@/components/sphere-back-button";
+artifacts/vndrly/src\pages\visitors.tsx:132:          <SphereBackButton size={40} />
+artifacts/vndrly/src\components\gate-history-card.tsx:13:import ContentPaneBackLink from "@/components/content-pane-back-link";
+artifacts/vndrly/src\components\gate-history-card.tsx:14:import SphereBackButton from "@/components/sphere-back-button";
+artifacts/vndrly/src\components\gate-history-card.tsx:168:        <ContentPaneBackLink href="/gate/change-over" ariaLabel={t("gatekeeper.backToGate")} testId="button-back" />
+artifacts/vndrly/src\components\gate-history-card.tsx:234:            <button type="button" className="group inline-flex disabled:cursor-default disabled:opacity-35" aria-label={c("Previous records", "Registros anteriores")} disabled={currentPage === 0} onClick={() => setPage(currentPage - 1)}><SphereBackButton direction="left" size={32} /></button>
+artifacts/vndrly/src\components\gate-history-card.tsx:236:            <button type="button" className="group inline-flex disabled:cursor-default disabled:opacity-35" aria-label={c("Next records", "Registros siguientes")} disabled={currentPage === lastPage} onClick={() => setPage(currentPage + 1)}><SphereBackButton direction="right" size={32} /></button>
+artifacts/vndrly/src\components\gate-portal-layout.tsx:15:import { ArrowLeft, History, MapPin, Mic, Shield, User } from "lucide-react";
+artifacts/vndrly/src\components\gate-portal-layout.tsx:32:    icon: ArrowLeft,
+artifacts/vndrly/src\components\gate-portal-layout.tsx:106:            icon: ArrowLeft,
+artifacts/vndrly/src\components\gate-report.tsx:4:import { ChevronLeft, ChevronRight, Loader2, Printer, Search } from "lucide-react";
+artifacts/vndrly/src\components\gate-report.tsx:83:      <div className="flex items-center justify-end gap-3 print:hidden"><button type="button" title={label("previous")} aria-label={label("previous")} disabled={page === 0} onClick={() => setPage(value => value - 1)} className="h-9 w-9 disabled:opacity-40"><ChevronLeft /></button><span>{page + 1} / {Math.max(1, Math.ceil(report.rows.length / 50))}</span><button type="button" title={label("next")} aria-label={label("next")} disabled={(page + 1) * 50 >= report.rows.length} onClick={() => setPage(value => value + 1)} className="h-9 w-9 disabled:opacity-40"><ChevronRight /></button></div>
+artifacts/vndrly/src\components\gate-shift-notes-list.tsx:10:import ContentPaneBackLink from "./content-pane-back-link";
+artifacts/vndrly/src\components\gate-shift-notes-list.tsx:99:    <div className="flex items-center gap-3"><ContentPaneBackLink href={selectedGate ? `/gate/change-over?${new URLSearchParams({ siteId: String(selectedGate.siteId), stationId: selectedGate.id })}` : "/gate/change-over"} ariaLabel={es ? "Panel" : "Dashboard"} /><ClipboardList aria-hidden="true" className="h-5 w-5 text-[var(--brand-primary)]" /><h1 className="text-2xl font-bold">{es ? "Notas de turno" : "Shift Notes"}</h1></div>
+artifacts/vndrly/src\components\layout.tsx:39:  ArrowLeft,
+artifacts/vndrly/src\components\layout.tsx:436:          {inWorkHub && <Link href="/gate/change-over" onClick={() => setSidebarOpen(false)}><SidebarButton isActive={false} activeOnHover testId="nav-return-to-gate" branded={branded} brandPrimary={brand.primary} brandAccent={brand.accent}><ArrowLeft className="h-4 w-4"/>{t("gateNav.returnToGate")}</SidebarButton></Link>}
+artifacts/vndrly/src\components\legal-document-page.tsx:4:import SphereBackButton from "@/components/sphere-back-button";
+artifacts/vndrly/src\components\legal-document-page.tsx:34:        <PageHistoryLink href="/login" className="group mb-6 inline-flex items-center gap-2 font-semibold text-amber-400"><SphereBackButton size={32} />Back to sign in</PageHistoryLink>
+artifacts/vndrly/src\components\login-home-link.tsx:2:import SphereBackButton from "@/components/sphere-back-button";
+artifacts/vndrly/src\components\login-home-link.tsx:17:      <SphereBackButton size={40} />
+artifacts/vndrly/src\components\mobile-page-header.tsx:7:import SphereBackButton from "./sphere-back-button";
+artifacts/vndrly/src\components\mobile-page-header.tsx:112:      <SphereBackButton size={40} overlay={<Menu className="h-6 w-6" />} />
+artifacts/vndrly/src\components\mobile-page-header.tsx:126:        <PageBackButton fallbackHref="/" testId="button-phone-back" />
+artifacts/vndrly/src\components\next-steps.tsx:7:import { ArrowLeft, ArrowRight, ListTodo, X } from "lucide-react";
+artifacts/vndrly/src\components\next-steps.tsx:432:    <button type="button" className="next-steps-back" disabled={inModal} title={inModal ? "Close this form before choosing another helper." : undefined} onClick={state.show}><ArrowLeft aria-hidden="true" />All Next Steps</button>
+artifacts/vndrly/src\components\onboarding-brand-header.tsx:1:import SphereBackButton from "@/components/sphere-back-button";
+artifacts/vndrly/src\components\onboarding-brand-header.tsx:18:  onBack: () => void;
+artifacts/vndrly/src\components\onboarding-brand-header.tsx:26:  onBack,
+artifacts/vndrly/src\components\onboarding-brand-header.tsx:37:        onClick={onBack}
+artifacts/vndrly/src\components\onboarding-brand-header.tsx:39:        aria-label="Back"
+artifacts/vndrly/src\components\onboarding-brand-header.tsx:42:        <SphereBackButton size={40} />
+artifacts/vndrly/src\components\onboarding-stepper.tsx:1:import { ArrowLeft, ArrowRight, Check } from "lucide-react";
+artifacts/vndrly/src\components\onboarding-stepper.tsx:105:                  <ArrowLeft aria-hidden="true" className="size-3.5" strokeWidth={3} />
+artifacts/vndrly/src\components\page-back-button.tsx:3:import SphereBackButton from "@/components/sphere-back-button";
+artifacts/vndrly/src\components\page-back-button.tsx:8:  fallbackHref: string;
+artifacts/vndrly/src\components\page-back-button.tsx:16:  fallbackHref,
+artifacts/vndrly/src\components\page-back-button.tsx:26:      onClick={() => navigateBackInApp(navigate, fallbackHref)}
+artifacts/vndrly/src\components\page-back-button.tsx:32:      <SphereBackButton size={size} />
+artifacts/vndrly/src\components\sidebar-button.tsx:27:function NavPaneButtonBackdrop({ theme }: { theme: "dark" | "light" }) {
+artifacts/vndrly/src\components\sidebar-button.tsx:178:        <NavPaneButtonBackdrop theme={theme} />
+artifacts/vndrly/src\components\sidebar-button.tsx:247:      <NavPaneButtonBackdrop theme={theme} />
+artifacts/vndrly/src\components\sphere-back-button.tsx:22:interface SphereBackButtonProps {
+artifacts/vndrly/src\components\sphere-back-button.tsx:29:export default function SphereBackButton({
+artifacts/vndrly/src\components\sphere-back-button.tsx:34:}: SphereBackButtonProps) {
+artifacts/vndrly/src\components\ui\calendar.tsx:3:import SphereBackButton from "@/components/sphere-back-button"
+artifacts/vndrly/src\components\ui\calendar.tsx:140:            return <SphereBackButton size={28} direction={orientation} className={cn("rtl:rotate-180", className)} />
+artifacts/vndrly/src\components\ui\carousel.tsx:5:import { ArrowLeft, ArrowRight } from "lucide-react"
+artifacts/vndrly/src\components\ui\carousel.tsx:88:        if (event.key === "ArrowLeft") {
+artifacts/vndrly/src\components\ui\carousel.tsx:217:      <ArrowLeft className="h-4 w-4" />
+artifacts/vndrly/src\components\work-hub\calendar-views.tsx:4:import SphereBackButton from "@/components/sphere-back-button";
+artifacts/vndrly/src\components\work-hub\calendar-views.tsx:50:            <SphereBackButton size={40} direction="left" />
+artifacts/vndrly/src\components\work-hub\calendar-views.tsx:68:            <SphereBackButton size={40} direction="right" />
+artifacts/vndrly/src\components\work-hub\chrome.tsx:32:  backFallbackHref = "/work-hub",
+artifacts/vndrly/src\components\work-hub\chrome.tsx:40:  backFallbackHref?: string;
+artifacts/vndrly/src\components\work-hub\chrome.tsx:46:        <PageBackButton fallbackHref={backFallbackHref} />
+artifacts/vndrly/src\components\work-hub\collaboration.tsx:33:import SphereBackButton from "@/components/sphere-back-button";
+artifacts/vndrly/src\components\work-hub\collaboration.tsx:506:            <SphereBackButton size={40} overlay={<Layers3 className="lucide-layers-3 h-5 w-5" />} />
+artifacts/vndrly/src\components\ui\pagination.tsx:2:import { ChevronLeft, ChevronRight, MoreHorizontal } from "lucide-react"
+artifacts/vndrly/src\components\ui\pagination.tsx:72:    <ChevronLeft className="h-4 w-4" />
+artifacts/vndrly/src\components\work-hub\home.tsx:76:    <WorkHubPageHeading module="activity" title="Work Hub" backFallbackHref="/" compact />
+artifacts/vndrly/src\components\work-hub\navigation.tsx:6:import { ArrowLeft, Pin, ArrowUp, ArrowDown, MoreHorizontal, BookOpen } from "lucide-react";
+artifacts/vndrly/src\components\work-hub\navigation.tsx:154:        <SidebarButton isActive={false}><ArrowLeft className="h-4 w-4" />{t("gateNav.returnToAdmin")}</SidebarButton>
+artifacts/vndrly/src\components\work-hub\travel-desk.tsx:223:          onBack={() => setSelected(null)}
+artifacts/vndrly/src\components\work-hub\travel-desk.tsx:298:  onBack,
+artifacts/vndrly/src\components\work-hub\travel-desk.tsx:301:  onBack: () => void;
+artifacts/vndrly/src\components\work-hub\travel-desk.tsx:347:        <button className="repo-action" onClick={onBack}>
+artifacts/vndrly/src\components\work-hub\work-calendar.tsx:4:import SphereBackButton from "@/components/sphere-back-button";
+artifacts/vndrly/src\components\work-hub\work-calendar.tsx:48:      <button type="button" className="group inline-flex min-h-11 min-w-11 items-center justify-center justify-self-start rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-primary)]" aria-label="Previous month" onClick={() => move(-1)}><SphereBackButton size={40} direction="left" /></button>
+artifacts/vndrly/src\components\work-hub\work-calendar.tsx:50:      <button type="button" className="group inline-flex min-h-11 min-w-11 items-center justify-center justify-self-end rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-primary)]" aria-label="Next month" onClick={() => move(1)}><SphereBackButton size={40} direction="right" /></button>

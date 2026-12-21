@@ -1,0 +1,50 @@
+
+ RUN  v4.1.4 C:/Users/JohnElerick/DEV/VNDRLY.ai/artifacts/vndrly
+
+ ❯ src/components/assistant-panel.microphone.test.tsx (15 tests | 1 failed) 2012ms
+   × omits settings and shows New, Archived, archive-current and PDF controls 160ms
+ ❯ src/components/field-ops-portal-shell.test.tsx (6 tests | 1 failed) 759ms
+     × mirrors vendor portal chrome: AskV pane, nav sign-out, star rating 451ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/components/assistant-panel.microphone.test.tsx > omits settings and shows New, Archived, archive-current and PDF controls
+AssertionError: expected [ <button …(5)>…(2)</button>, …(1) ] to have a length of 1 but got 2
+
+- Expected
++ Received
+
+- 1
++ 2
+
+ ❯ src/components/assistant-panel.microphone.test.tsx:186:76
+    184|   expect(screen.getByRole('button', {name: 'Archive current conversati…
+    185|   expect(screen.getByRole('button', {name: 'Download conversation PDF'…
+    186|   expect(screen.getAllByRole('button', { name: 'Start recording for V'…
+       |                                                                            ^
+    187|   expect(within(screen.getByTestId('assistant-brand-controls')).getAll…
+    188| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  src/components/field-ops-portal-shell.test.tsx > FieldOpsPortalShell > mirrors vendor portal chrome: AskV pane, nav sign-out, star rating
+ReferenceError: fireEvent is not defined
+ ❯ src/components/field-ops-portal-shell.test.tsx:168:40
+    166|     expect(voiceButtons).toHaveLength(2);
+    167|     for (const button of voiceButtons) expect(button.closest('[data-te…
+    168|     for (const button of voiceButtons) fireEvent.click(button);
+       |                                        ^
+    169|     expect(mockState.toggleRecording).toHaveBeenCalledTimes(2);
+    170|     expect(screen.getByTestId("button-askv-pane-refer-to-vndrly")).toB…
+
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+ Test Files  2 failed | 3 passed (5)
+      Tests  2 failed | 37 passed (39)
+   Start at  16:34:03
+   Duration  66.60s (transform 16.62s, setup 3.59s, import 37.06s, tests 6.84s, environment 16.62s)
+
+undefined
+C:\Users\JohnElerick\DEV\VNDRLY.ai\artifacts\vndrly:
+ ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL  Command failed with exit code 1: vitest run src/components/askv-status-indicator.test.tsx src/components/askv-pane-controls.test.tsx src/components/assistant-panel.microphone.test.tsx src/components/field-ops-portal-shell.test.tsx src/pages/gatekeeper.voice.test.tsx --maxWorkers=1

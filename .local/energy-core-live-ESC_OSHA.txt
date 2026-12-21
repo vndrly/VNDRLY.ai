@@ -1,0 +1,452 @@
+- complementary:
+  - img "FleetGo Logo"
+  - paragraph: Vendor Portal
+  - button "Notifications":
+    - generic: "76"
+  - paragraph: FleetGo
+  - paragraph: Curtis Lyle
+  - navigation:
+    - link "Return to Gate":
+      - /url: /gate/change-over
+      - text: Return to Gate
+    - generic "Work Hub navigation":
+      - link "Work Hub":
+        - /url: /work-hub
+        - generic: Work Hub
+      - link "Calendar":
+        - /url: /work-hub/calendar
+        - generic: Calendar
+      - link "Groups":
+        - /url: /work-hub/channels
+        - generic: Groups
+      - link "Conversations":
+        - /url: /work-hub/chat
+        - generic: Conversations
+      - link "Calls":
+        - /url: /work-hub/calls
+        - generic: Calls
+      - link "Files & Notes":
+        - /url: /work-hub/files
+        - generic: Files & Notes
+      - link "AskV":
+        - /url: /work-hub/askv
+        - generic: AskV
+      - button "Go to Admin":
+        - text: Go to Admin
+      - button "More":
+        - text: More
+      - text: Sign Out
+- button "Open Ask V":
+  - generic: ask V
+- generic "Start AskV voice":
+  - switch "AskV is Muted"
+- region "Energy market prices":
+  - generic "DOW · E-mini Dow futures settlement · 2026-10-30":
+    - strong: DOW
+    - generic: 51,918.00
+    - generic: −594.00 (−1.13%)
+  - generic "NASDAQ · Massive daily close · 2026-10-30":
+    - strong: NASDAQ
+    - generic: 25,437.00
+    - generic: −747.73 (−2.86%)
+  - generic "WTI · EIA daily spot · 2026-10-27":
+    - strong: Light Sweet
+    - generic: $103.37/bbl
+    - generic: −$1.88 (−1.79%)
+  - generic "BRENT · EIA daily spot · 2026-10-27":
+    - strong: Brent
+    - generic: $123.10/bbl
+    - generic: −$5.02 (−3.92%)
+  - generic "WCS · Weekly WCS benchmark":
+    - strong: Heavy Crude
+    - generic: $74.37/bbl
+    - generic: −$0.40 (−0.50%)
+  - strong: DOW
+  - generic: 51,918.00
+  - generic: −594.00 (−1.13%)
+  - strong: NASDAQ
+  - generic: 25,437.00
+  - generic: −747.73 (−2.86%)
+  - strong: Light Sweet
+  - generic: $103.37/bbl
+  - generic: −$1.88 (−1.79%)
+  - strong: Brent
+  - generic: $123.10/bbl
+  - generic: −$5.02 (−3.92%)
+  - strong: Heavy Crude
+  - generic: $74.37/bbl
+  - generic: −$0.40 (−0.50%)
+- button "…powered by VNDRLY.ai":
+  - generic: …powered by
+  - img "VNDRLY.ai"
+- main:
+  - button "Back"
+  - heading "Assigned work" [level=1]
+  - heading "VNDRLY Energy Safety Core" [level=2]
+  - paragraph: Section 13 of 14
+  - paragraph: "Original score (before remediation): 46/48 (95.8%)"
+  - paragraph: "Score after remediation: 48/48 (100.0%)"
+  - paragraph: "Acknowledged corrections: 2"
+  - article:
+    - 'heading "OSHA coverage: remaining employer and practical requirements" [level=3]'
+    - heading "Coverage is not workplace compliance" [level=3]
+    - paragraph: This register covers 68 OSHA and related applicability topics for the defined onshore knowledge scope. Each row identifies the rule or boundary, who it can affect, the course knowledge connection and what still needs evidence. No row is automatically satisfied by completing this course. An employer and qualified reviewers must determine the actual applicable rules, including state-plan additions and specialist regimes. OSHA's older training-requirements publication is an index, not a substitute for current regulations. The course cannot enumerate every possible task in every industry or complete workplace duties through a general exam.
+    - 'heading "OSHA_01: Injury reporting and non-deterrence" [level=3]'
+    - paragraph:
+      - text: "Reference: 1904.35(b)(1). Applies to: Covered employer reporting procedures. Core connection: ESC01, ESC10. Knowledge and scenario decisions only. Still required: Reasonable actual reporting procedure, worker information and non-retaliation practice. Practical evidence: Not satisfied by online completion; observe/demonstrate actual skills where the cited requirement or task requires them. Review: Employer applicability and independent review remain open. Source:"
+      - link "https://www.osha.gov/laws-regs/regulations/standardnumber/1904/1904.35":
+        - /url: https://www.osha.gov/laws-regs/regulations/standardnumber/1904/1904.35
+    - 'heading "OSHA_02: Duties, protected reporting and worker rights" [level=3]'
+    - paragraph:
+      - text: "Reference: OSH Act sections 5 and 11(c). Applies to: Workers and covered employers; refusal rights have specific conditions. Core connection: ESC01. Knowledge and scenario decisions only. Still required: Actual complaint/reporting access and employer training; no unconditional legal right to refuse every disputed task is asserted. Practical evidence: Not satisfied by online completion; observe/demonstrate actual skills where the cited requirement or task requires them. Review: Employer applicability and independent review remain open. Source:"
+      - link "https://www.osha.gov/workers":
+        - /url: https://www.osha.gov/workers
+    - 'heading "OSHA_03: Construction hazard recognition and education" [level=3]'
+    - paragraph:
+      - text: "Reference: 1926.21(b)(2)-(5). Applies to: Employees doing covered construction work. Core connection: ESC02, ESC05, ESC06. Knowledge and scenario decisions only. Still required: Instruction on actual site conditions, harmful substances, plants/animals and flammable/toxic materials; task applicability. Practical evidence: Not satisfied by online completion; observe/demonstrate actual skills where the cited requirement or task requires them. Review: Employer applicability and independent review remain open. Source:"
+      - link "https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.21":
+        - /url: https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.21
+    - 'heading "OSHA_04: Construction safety program and inspections" [level=3]'
+    - paragraph:
+      - text: "Reference: 1926.20(b). Applies to: Construction employer and designated competent personnel. Core connection: ESC02, ESC10. Knowledge and scenario decisions only. Still required: Actual accident-prevention program, regular inspections and assigned competent-person capability. Practical evidence: Not satisfied by online completion; observe/demonstrate actual skills where the cited requirement or task requires them. Review: Employer applicability and independent review remain open. Source:"
+      - link "https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.20":
+        - /url: https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.20
+    - 'heading "OSHA_05: Process safety training and contractor interface" [level=3]'
+    - paragraph:
+      - text: "Reference: 1910.119(g),(h). Applies to: Covered processes and employees/contractors performing covered duties; determine exclusions under (a)(2), including oil/gas well drilling/servicing and normally unoccupied remote facilities. Core connection: ESC03, ESC10. Knowledge and scenario decisions only. Still required: Covered-process determination, operating/emergency procedures, contractor hazard information, understanding records and required refresher evaluation. Practical evidence: Not satisfied by online completion; observe/demonstrate actual skills where the cited requirement or task requires them. Review: Employer applicability and independent review remain open. Source:"
+      - link "https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.119":
+        - /url: https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.119
+    - 'heading "OSHA_06: Authorized, affected and other employee energy training" [level=3]'
+    - paragraph:
+      - text: "Reference: 1910.147(c)(7). Applies to: Covered general-industry servicing; this standard excludes construction and oil/gas well drilling and servicing. Core connection: ESC03. Knowledge and scenario decisions only. Still required: Equipment-specific procedures, assigned role training, isolation skills, retraining and employer certification; determine the correct regime for excluded activities. Practical evidence: Not satisfied by online completion; observe/demonstrate actual skills where the cited requirement or task requires them. Review: Employer applicability and independent review remain open. Source:"
+      - link "https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.147":
+        - /url: https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.147
+    - 'heading "OSHA_07: Construction circuit controls" [level=3]'
+    - paragraph:
+      - text: "Reference: 1926.417. Applies to: Construction electrical circuit work. Core connection: ESC03. Knowledge and scenario decisions only. Still required: Actual circuit identification, de-energization/lock/tag controls and qualified role procedures. Practical evidence: Not satisfied by online completion; observe/demonstrate actual skills where the cited requirement or task requires them. Review: Employer applicability and independent review remain open. Source:"
+      - link "https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.417":
+        - /url: https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.417
+    - 'heading "OSHA_08: Electrical qualified/nonqualified instruction" [level=3]'
+    - paragraph:
+      - text: "Reference: 1910.332(b). Applies to: Employees facing electrical risk within this standard scope. Core connection: ESC03. Knowledge and scenario decisions only. Still required: Actual job risks and qualified-person knowledge/skills; this core does not establish qualified electrical status. Practical evidence: Not satisfied by online completion; observe/demonstrate actual skills where the cited requirement or task requires them. Review: Employer applicability and independent review remain open. Source:"
+      - link "https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.332":
+        - /url: https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.332
+    - 'heading "OSHA_09: Electrical work practices" [level=3]'
+    - paragraph:
+      - text: "Reference: 1910.333. Applies to: Covered electrical work. Core connection: ESC03. Knowledge and scenario decisions only. Still required: Qualified assessment of electrical hazards, de-energization verification, applicable procedures and equipment. Practical evidence: Not satisfied by online completion; observe/demonstrate actual skills where the cited requirement or task requires them. Review: Employer applicability and independent review remain open. Source:"
+      - link "https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.333":
+        - /url: https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.333
+    - 'heading "OSHA_10: Electrical protective equipment and safeguards" [level=3]'
+    - paragraph:
+      - text: "Reference: 1910.335. Applies to: Electrical exposure work. Core connection: ESC03, ESC08. Knowledge and scenario decisions only. Still required: Task-appropriate protective equipment, inspection and use skills; no universal arc-flash rating supplied. Practical evidence: Not satisfied by online completion; observe/demonstrate actual skills where the cited requirement or task requires them. Review: Employer applicability and independent review remain open. Source:"
+      - link "https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.335":
+        - /url: https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.335
+    - 'heading "OSHA_11: Permit-space duties and rescue" [level=3]'
+    - paragraph:
+      - text: "Reference: 1910.146(g),(k). Applies to: Covered general-industry permit spaces. Core connection: ESC04, ESC09. Knowledge and scenario decisions only. Still required: Actual spaces, permit program, entrant/attendant/supervisor training certification, rescue capability, practice and required medical/first-aid capability. Practical evidence: Not satisfied by online completion; observe/demonstrate actual skills where the cited requirement or task requires them. Review: Employer applicability and independent review remain open. Source:"
+      - link "https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.146":
+        - /url: https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.146
+    - 'heading "OSHA_12: Construction confined-space training" [level=3]'
+    - paragraph:
+      - text: "Reference: 1926.1207. Applies to: Covered construction spaces and assigned personnel. Core connection: ESC04, ESC09. Knowledge and scenario decisions only. Still required: Understandable actual duty training and proficiency records; entry and rescue arrangements under construction rules. Practical evidence: Not satisfied by online completion; observe/demonstrate actual skills where the cited requirement or task requires them. Review: Employer applicability and independent review remain open. Source:"
+      - link "https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.1207":
+        - /url: https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.1207
+    - 'heading "OSHA_13: Welding and cutting fire/exposure controls" [level=3]'
+    - paragraph:
+      - text: "Reference: 1910.252. Applies to: Covered general-industry hot work. Core connection: ESC04. Knowledge and scenario decisions only. Still required: Actual combustibles, atmosphere, ventilation, fire prevention/watch and equipment-specific welding/cutting instruction. Practical evidence: Not satisfied by online completion; observe/demonstrate actual skills where the cited requirement or task requires them. Review: Employer applicability and independent review remain open. Source:"
+      - link "https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.252":
+        - /url: https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.252
+    - 'heading "OSHA_14: Construction welding and cutting" [level=3]'
+    - paragraph:
+      - text: "Reference: 1926.350-.354. Applies to: Construction welding, cutting and related operations. Core connection: ESC04. Knowledge and scenario decisions only. Still required: Actual cylinders, equipment, fire protection, ventilation and coating exposure controls; trained designated roles. Practical evidence: Not satisfied by online completion; observe/demonstrate actual skills where the cited requirement or task requires them. Review: Employer applicability and independent review remain open. Source:"
+      - link "https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.352":
+        - /url: https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.352
+    - 'heading "OSHA_15: Fall and equipment training" [level=3]'
+    - paragraph:
+      - text: "Reference: 1910.30(a),(b). Applies to: Employees exposed to covered general-industry falls/equipment. Core connection: ESC04, ESC08. Knowledge and scenario decisions only. Still required: Qualified-person training for actual hazards, protection systems, use/inspection and retraining triggers. Practical evidence: Not satisfied by online completion; observe/demonstrate actual skills where the cited requirement or task requires them. Review: Employer applicability and independent review remain open. Source:"
+      - link "https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.30":
+        - /url: https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.30
+    - 'heading "OSHA_16: General-industry fall systems" [level=3]'
+    - paragraph:
+      - text: "Reference: 1910.28-.29. Applies to: Actual general-industry fall exposures. Core connection: ESC04, ESC08. Knowledge and scenario decisions only. Still required: Correct system selection, competent installation, safe access, actual fall protection and rescue. Practical evidence: Not satisfied by online completion; observe/demonstrate actual skills where the cited requirement or task requires them. Review: Employer applicability and independent review remain open. Source:"
+      - link "https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.28":
+        - /url: https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.28
+    - 'heading "OSHA_17: Construction fall training" [level=3]'
+    - paragraph:
+      - text: "Reference: 1926.503. Applies to: Construction workers exposed to fall hazards. Core connection: ESC04. Knowledge and scenario decisions only. Still required: Competent-person instruction, actual system limitations/use and written training certification. Practical evidence: Not satisfied by online completion; observe/demonstrate actual skills where the cited requirement or task requires them. Review: Employer applicability and independent review remain open. Source:"
+      - link "https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.503":
+        - /url: https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.503
+    - 'heading "OSHA_18: Scaffold training" [level=3]'
+    - paragraph:
+      - text: "Reference: 1926.454. Applies to: Scaffold users and persons erecting/dismantling/altering scaffolds. Core connection: ESC04. Knowledge and scenario decisions only. Still required: Role-specific qualified/competent-person training, scaffold hazard instruction and actual task skills. Practical evidence: Not satisfied by online completion; observe/demonstrate actual skills where the cited requirement or task requires them. Review: Employer applicability and independent review remain open. Source:"
+      - link "https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.454":
+        - /url: https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.454
+    - 'heading "OSHA_19: Excavation inspection and protection" [level=3]'
+    - paragraph:
+      - text: "Reference: 1926.651-.652. Applies to: Construction excavation/trench work. Core connection: ESC04. Knowledge and scenario decisions only. Still required: Competent-person inspections, utility assessment, applicable protective system/access and actual changing-condition evaluation. Practical evidence: Not satisfied by online completion; observe/demonstrate actual skills where the cited requirement or task requires them. Review: Employer applicability and independent review remain open. Source:"
+      - link "https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.651":
+        - /url: https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.651
+    - 'heading "OSHA_20: Hoists, overhead cranes and slings" [level=3]'
+    - paragraph:
+      - text: "Reference: 1910.179,1910.184. Applies to: Actual lifting equipment and assigned general-industry roles. Core connection: ESC04. Knowledge and scenario decisions only. Still required: Equipment inspection, load/rigging planning and applicable operator/rigger capability and authorization. Practical evidence: Not satisfied by online completion; observe/demonstrate actual skills where the cited requirement or task requires them. Review: Employer applicability and independent review remain open. Source:"
+      - link "https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.184":
+        - /url: https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.184
+    - 'heading "OSHA_21: Construction crane operators" [level=3]'
+    - paragraph:
+      - text: "Reference: 1926.1427. Applies to: Operators of equipment covered by construction crane rules. Core connection: ESC04, ESC07. Knowledge and scenario decisions only. Still required: Applicable operator certification/licensing, training and employer evaluation; no replacement by core exam. Practical evidence: Not satisfied by online completion; observe/demonstrate actual skills where the cited requirement or task requires them. Review: Employer applicability and independent review remain open. Source:"
+      - link "https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.1427":
+        - /url: https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.1427
+    - 'heading "OSHA_22: Signalpersons and crane-related training" [level=3]'
+    - paragraph:
+      - text: "Reference: 1926.1428,1926.1430. Applies to: Assigned signalpersons, riggers and affected construction crane workers. Core connection: ESC04. Knowledge and scenario decisions only. Still required: Role-specific qualification documentation and required training/demonstration. Practical evidence: Not satisfied by online completion; observe/demonstrate actual skills where the cited requirement or task requires them. Review: Employer applicability and independent review remain open. Source:"
+      - link "https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.1430":
+        - /url: https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.1430
+    - 'heading "OSHA_23: Workplace Hazard Communication" [level=3]'
+    - paragraph:
+      - text: "Reference: 1910.1200(h). Applies to: Employees exposed to hazardous workplace chemicals. Core connection: ESC05. Knowledge and scenario decisions only. Still required: Actual chemical hazards, labels/SDS access, detection methods, program location, protective measures and understandable initial/new-hazard instruction. Practical evidence: Not satisfied by online completion; observe/demonstrate actual skills where the cited requirement or task requires them. Review: Employer applicability and independent review remain open. Source:"
+      - link "https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.1200":
+        - /url: https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.1200
+    - 'heading "OSHA_24: Construction Hazard Communication" [level=3]'
+    - paragraph:
+      - text: "Reference: 1926.59. Applies to: Construction chemical exposures. Core connection: ESC05. Knowledge and scenario decisions only. Still required: Apply the incorporated HazCom requirements to actual materials and workplace arrangements. Practical evidence: Not satisfied by online completion; observe/demonstrate actual skills where the cited requirement or task requires them. Review: Employer applicability and independent review remain open. Source:"
+      - link "https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.59":
+        - /url: https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.59
+    - 'heading "OSHA_25: Respirator training and program" [level=3]'
+    - paragraph:
+      - text: "Reference: 1910.134(k). Applies to: Required respirator users and applicable voluntary-use arrangements. Core connection: ESC05. Knowledge and scenario decisions only. Still required: Actual respirator selection, medical evaluation, fit testing when required, use/care instruction, annual retraining and program evaluation. Practical evidence: Not satisfied by online completion; observe/demonstrate actual skills where the cited requirement or task requires them. Review: Employer applicability and independent review remain open. Source:"
+      - link "https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.134":
+        - /url: https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.134
+    - 'heading "OSHA_26: Air contaminants and exposure controls" [level=3]'
+    - paragraph:
+      - text: "Reference: 1910.1000. Applies to: Covered airborne exposures. Core connection: ESC05, ESC06. Knowledge and scenario decisions only. Still required: Actual exposure assessment, applicable limits, engineering/work-practice controls and verification; no guessed safe concentration. Practical evidence: Not satisfied by online completion; observe/demonstrate actual skills where the cited requirement or task requires them. Review: Employer applicability and independent review remain open. Source:"
+      - link "https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.1000":
+        - /url: https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.1000
+    - 'heading "OSHA_27: General-industry silica information/training" [level=3]'
+    - paragraph:
+      - text: "Reference: 1910.1053(j). Applies to: Workers under covered respirable crystalline silica exposure. Core connection: ESC06. Knowledge and scenario decisions only. Still required: Task exposure assessment, written control plan, competent implementation, respiratory/medical measures and actual hazard training. Practical evidence: Not satisfied by online completion; observe/demonstrate actual skills where the cited requirement or task requires them. Review: Employer applicability and independent review remain open. Source:"
+      - link "https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.1053":
+        - /url: https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.1053
+    - 'heading "OSHA_28: Construction silica information/training" [level=3]'
+    - paragraph:
+      - text: "Reference: 1926.1153(i). Applies to: Covered construction silica work. Core connection: ESC06. Knowledge and scenario decisions only. Still required: Actual task/Table1 or assessment route, competent person, controls, respiratory measures and medical arrangements as applicable. Practical evidence: Not satisfied by online completion; observe/demonstrate actual skills where the cited requirement or task requires them. Review: Employer applicability and independent review remain open. Source:"
+      - link "https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.1153":
+        - /url: https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.1153
+    - 'heading "OSHA_29: General-industry asbestos information/training" [level=3]'
+    - paragraph:
+      - text: "Reference: 1910.1001(j). Applies to: Covered asbestos work/exposure. Core connection: ESC06. Knowledge and scenario decisions only. Still required: Material identification, actual exposure class/task, required specialized instruction and medical/control arrangements. Practical evidence: Not satisfied by online completion; observe/demonstrate actual skills where the cited requirement or task requires them. Review: Employer applicability and independent review remain open. Source:"
+      - link "https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.1001":
+        - /url: https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.1001
+    - 'heading "OSHA_30: Construction asbestos training" [level=3]'
+    - paragraph:
+      - text: "Reference: 1926.1101(k)(9). Applies to: Covered asbestos construction work and exposure classes. Core connection: ESC06. Knowledge and scenario decisions only. Still required: Exact work class, required licensed/accredited instruction where applicable and observed actual task competence. Practical evidence: Not satisfied by online completion; observe/demonstrate actual skills where the cited requirement or task requires them. Review: Employer applicability and independent review remain open. Source:"
+      - link "https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.1101":
+        - /url: https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.1101
+    - 'heading "OSHA_31: General-industry lead information/training" [level=3]'
+    - paragraph:
+      - text: "Reference: 1910.1025(l). Applies to: Covered lead exposure. Core connection: ESC06. Knowledge and scenario decisions only. Still required: Actual lead risk, exposure monitoring, controls, hygiene and medical surveillance/removal arrangements as applicable. Practical evidence: Not satisfied by online completion; observe/demonstrate actual skills where the cited requirement or task requires them. Review: Employer applicability and independent review remain open. Source:"
+      - link "https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.1025":
+        - /url: https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.1025
+    - 'heading "OSHA_32: Construction lead training" [level=3]'
+    - paragraph:
+      - text: "Reference: 1926.62(l). Applies to: Covered construction lead exposure. Core connection: ESC06. Knowledge and scenario decisions only. Still required: Task/material exposure assessment, applicable initial protection, program and specialized instruction. Practical evidence: Not satisfied by online completion; observe/demonstrate actual skills where the cited requirement or task requires them. Review: Employer applicability and independent review remain open. Source:"
+      - link "https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.62":
+        - /url: https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.62
+    - 'heading "OSHA_33: Hexavalent chromium" [level=3]'
+    - paragraph:
+      - text: "Reference: 1910.1026(l). Applies to: Covered chromium exposure including relevant welding/coating tasks. Core connection: ESC06. Knowledge and scenario decisions only. Still required: Actual material/exposure identification, controls and required hazard communication and medical measures. Practical evidence: Not satisfied by online completion; observe/demonstrate actual skills where the cited requirement or task requires them. Review: Employer applicability and independent review remain open. Source:"
+      - link "https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.1026":
+        - /url: https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.1026
+    - 'heading "OSHA_34: Hearing conservation" [level=3]'
+    - paragraph:
+      - text: "Reference: 1910.95(k). Applies to: Employees in applicable hearing-conservation program; (o) excludes oil/gas well drilling and servicing from (c)-(n), but applicable noise protection and other duties still require evaluation. Core connection: ESC06. Knowledge and scenario decisions only. Still required: Actual noise assessment, suitable protection and use training, audiometry, annual instruction and records. Practical evidence: Not satisfied by online completion; observe/demonstrate actual skills where the cited requirement or task requires them. Review: Employer applicability and independent review remain open. Source:"
+      - link "https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.95":
+        - /url: https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.95
+    - 'heading "OSHA_35: Bloodborne-pathogen information/training" [level=3]'
+    - paragraph:
+      - text: "Reference: 1910.1030(g)(2). Applies to: Occupational exposure roles, not automatically every employee. Core connection: ESC06, ESC09. Knowledge and scenario decisions only. Still required: Interactive accessible initial/annual role training, actual exposure-control plan, vaccine offer, PPE and confidential post-exposure process. Practical evidence: Not satisfied by online completion; observe/demonstrate actual skills where the cited requirement or task requires them. Review: Employer applicability and independent review remain open. Source:"
+      - link "https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.1030":
+        - /url: https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.1030
+    - 'heading "OSHA_36: Access to exposure/medical records" [level=3]'
+    - paragraph:
+      - text: "Reference: 1910.1020(g). Applies to: Employees subject to covered records. Core connection: ESC06. Knowledge and scenario decisions only. Still required: Actual employer records access notice/procedure, required availability and privacy-preserving record handling. Practical evidence: Not satisfied by online completion; observe/demonstrate actual skills where the cited requirement or task requires them. Review: Employer applicability and independent review remain open. Source:"
+      - link "https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.1020":
+        - /url: https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.1020
+    - 'heading "OSHA_37: Ionizing radiation instruction" [level=3]'
+    - paragraph:
+      - text: "Reference: 1910.1096(i). Applies to: Covered radiation exposure roles. Core connection: ESC06. Knowledge and scenario decisions only. Still required: Actual radiation program, dosimetry/areas and specialized instruction; NORM awareness is not source-handling authorization. Practical evidence: Not satisfied by online completion; observe/demonstrate actual skills where the cited requirement or task requires them. Review: Employer applicability and independent review remain open. Source:"
+      - link "https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.1096":
+        - /url: https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.1096
+    - 'heading "OSHA_38: Heat, cold and severe weather" [level=3]'
+    - paragraph:
+      - text: "Reference: General Duty Clause / state heat rules. Applies to: Actual climate/workload; state-plan obligations may exceed federal rules. Core connection: ESC06. Knowledge and scenario decisions only. Still required: Site prevention/acclimatization, water/rest/shade/cooling, emergency arrangements and applicable state requirements. Federal heat rulemaking is not treated as a final universal rule. Practical evidence: Not satisfied by online completion; observe/demonstrate actual skills where the cited requirement or task requires them. Review: Employer applicability and independent review remain open. Source:"
+      - link "https://www.osha.gov/heat-exposure":
+        - /url: https://www.osha.gov/heat-exposure
+    - 'heading "OSHA_39: Sanitation and hygiene" [level=3]'
+    - paragraph:
+      - text: "Reference: 1910.141. Applies to: Covered workplaces. Core connection: ESC06, ESC10. Knowledge and scenario decisions only. Still required: Actual potable water, washing, sanitation and hygiene facilities/arrangements. Practical evidence: Not satisfied by online completion; observe/demonstrate actual skills where the cited requirement or task requires them. Review: Employer applicability and independent review remain open. Source:"
+      - link "https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.141":
+        - /url: https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.141
+    - 'heading "OSHA_40: Powered industrial trucks" [level=3]'
+    - paragraph:
+      - text: "Reference: 1910.178(l). Applies to: Assigned forklift/PIT operators in covered workplaces. Core connection: ESC07. Knowledge and scenario decisions only. Still required: Formal instruction plus trainer demonstration, trainee practical exercises, workplace evaluation, employer certification and required reevaluation/refresher. Practical evidence: Not satisfied by online completion; observe/demonstrate actual skills where the cited requirement or task requires them. Review: Employer applicability and independent review remain open. Source:"
+      - link "https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.178":
+        - /url: https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.178
+    - 'heading "OSHA_41: Construction PIT operators" [level=3]'
+    - paragraph:
+      - text: "Reference: 1926.602(d). Applies to: Covered construction PIT operation. Core connection: ESC07. Knowledge and scenario decisions only. Still required: Applicable incorporated operator training and evaluation for actual trucks and workplace. Practical evidence: Not satisfied by online completion; observe/demonstrate actual skills where the cited requirement or task requires them. Review: Employer applicability and independent review remain open. Source:"
+      - link "https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.602":
+        - /url: https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.602
+    - 'heading "OSHA_42: Construction motor vehicles" [level=3]'
+    - paragraph:
+      - text: "Reference: 1926.601(b). Applies to: Vehicles within construction motor-vehicle scope. Core connection: ESC07. Knowledge and scenario decisions only. Still required: Actual equipment inspection, passenger/driver/visibility controls and applicable job instructions; on-road DOT rules are separate. Practical evidence: Not satisfied by online completion; observe/demonstrate actual skills where the cited requirement or task requires them. Review: Employer applicability and independent review remain open. Source:"
+      - link "https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.601":
+        - /url: https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.601
+    - 'heading "OSHA_43: Construction signaling" [level=3]'
+    - paragraph:
+      - text: "Reference: 1926.201(a). Applies to: Workers controlling covered construction traffic. Core connection: ESC07. Knowledge and scenario decisions only. Still required: Actual flagging/signaling arrangements, training and applicable traffic-control standards. Practical evidence: Not satisfied by online completion; observe/demonstrate actual skills where the cited requirement or task requires them. Review: Employer applicability and independent review remain open. Source:"
+      - link "https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.201":
+        - /url: https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.201
+    - 'heading "OSHA_44: PPE understanding and ability" [level=3]'
+    - paragraph:
+      - text: "Reference: 1910.132(f). Applies to: Employees required to use PPE. Core connection: ESC08. Knowledge and scenario decisions only. Still required: Hazard assessment and selection, fit/use/limitations/care instruction, demonstration of understanding/ability, retraining when needed. Practical evidence: Not satisfied by online completion; observe/demonstrate actual skills where the cited requirement or task requires them. Review: Employer applicability and independent review remain open. Source:"
+      - link "https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.132":
+        - /url: https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.132
+    - 'heading "OSHA_45: Task-specific PPE" [level=3]'
+    - paragraph:
+      - text: "Reference: 1910.133-.138. Applies to: Applicable eye/face/head/foot/electrical/hand/respiratory exposures. Core connection: ESC05, ESC08. Knowledge and scenario decisions only. Still required: Actual selected protective equipment and task-specific competence; generic PPE receipt is insufficient. Practical evidence: Not satisfied by online completion; observe/demonstrate actual skills where the cited requirement or task requires them. Review: Employer applicability and independent review remain open. Source:"
+      - link "https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.133":
+        - /url: https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.133
+    - 'heading "OSHA_46: Construction PPE" [level=3]'
+    - paragraph:
+      - text: "Reference: 1926.95-.106. Applies to: Applicable construction personal protection including water exposure. Core connection: ESC08. Knowledge and scenario decisions only. Still required: Actual suitable fitting equipment, task instruction and applicable lifesaving arrangements. Practical evidence: Not satisfied by online completion; observe/demonstrate actual skills where the cited requirement or task requires them. Review: Employer applicability and independent review remain open. Source:"
+      - link "https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.95":
+        - /url: https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.95
+    - 'heading "OSHA_47: Machine guarding" [level=3]'
+    - paragraph:
+      - text: "Reference: 1910.212. Applies to: Covered machinery exposure. Core connection: ESC08. Knowledge and scenario decisions only. Still required: Actual guarding/hazard assessment, safe methods, maintenance and authorized personnel; no improvised bypass. Practical evidence: Not satisfied by online completion; observe/demonstrate actual skills where the cited requirement or task requires them. Review: Employer applicability and independent review remain open. Source:"
+      - link "https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.212":
+        - /url: https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.212
+    - 'heading "OSHA_48: Abrasive wheels" [level=3]'
+    - paragraph:
+      - text: "Reference: 1910.215. Applies to: Abrasive-wheel machinery/tasks. Core connection: ESC08. Knowledge and scenario decisions only. Still required: Correct actual wheel/machine compatibility, guards, inspection, setup and trained operator practices. Practical evidence: Not satisfied by online completion; observe/demonstrate actual skills where the cited requirement or task requires them. Review: Employer applicability and independent review remain open. Source:"
+      - link "https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.215":
+        - /url: https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.215
+    - 'heading "OSHA_49: Hand/portable powered tools" [level=3]'
+    - paragraph:
+      - text: "Reference: 1910.242-.243. Applies to: Applicable hand/powered tool use. Core connection: ESC08. Knowledge and scenario decisions only. Still required: Actual tool condition, guards, source energy, intended use, exposure controls and task instruction. Practical evidence: Not satisfied by online completion; observe/demonstrate actual skills where the cited requirement or task requires them. Review: Employer applicability and independent review remain open. Source:"
+      - link "https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.243":
+        - /url: https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.243
+    - 'heading "OSHA_50: Construction tools" [level=3]'
+    - paragraph:
+      - text: "Reference: 1926.300-.307. Applies to: Applicable construction tool operations. Core connection: ESC08. Knowledge and scenario decisions only. Still required: Actual tool-specific instruction, guards, protective equipment, qualified operation where required. Practical evidence: Not satisfied by online completion; observe/demonstrate actual skills where the cited requirement or task requires them. Review: Employer applicability and independent review remain open. Source:"
+      - link "https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.300":
+        - /url: https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.300
+    - 'heading "OSHA_51: Walking surfaces and ladders" [level=3]'
+    - paragraph:
+      - text: "Reference: 1910.22-.23. Applies to: Covered general-industry walking surfaces/ladders. Core connection: ESC08. Knowledge and scenario decisions only. Still required: Actual inspections, safe condition, load/access suitability and use instruction. Practical evidence: Not satisfied by online completion; observe/demonstrate actual skills where the cited requirement or task requires them. Review: Employer applicability and independent review remain open. Source:"
+      - link "https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.23":
+        - /url: https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.23
+    - 'heading "OSHA_52: Construction stairway/ladder training" [level=3]'
+    - paragraph:
+      - text: "Reference: 1926.1060. Applies to: Construction employees using covered stairs/ladders. Core connection: ESC08. Knowledge and scenario decisions only. Still required: Competent-person instruction on actual fall hazards, correct use, placement and limitations. Practical evidence: Not satisfied by online completion; observe/demonstrate actual skills where the cited requirement or task requires them. Review: Employer applicability and independent review remain open. Source:"
+      - link "https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.1060":
+        - /url: https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.1060
+    - 'heading "OSHA_53: Emergency action plan review" [level=3]'
+    - paragraph:
+      - text: "Reference: 1910.38(e),(f). Applies to: Workplaces requiring an emergency action plan under applicable standards. Core connection: ESC09. Knowledge and scenario decisions only. Still required: Actual alarm/reporting/evacuation/accountability procedures, designated evacuation assistants and review at assignment/change. Practical evidence: Not satisfied by online completion; observe/demonstrate actual skills where the cited requirement or task requires them. Review: Employer applicability and independent review remain open. Source:"
+      - link "https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.38":
+        - /url: https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.38
+    - 'heading "OSHA_54: Fire-prevention plan information" [level=3]'
+    - paragraph:
+      - text: "Reference: 1910.39(d). Applies to: Workplaces requiring a fire-prevention plan. Core connection: ESC09. Knowledge and scenario decisions only. Still required: Actual fire hazards and the assigned duties in the workplace plan. Practical evidence: Not satisfied by online completion; observe/demonstrate actual skills where the cited requirement or task requires them. Review: Employer applicability and independent review remain open. Source:"
+      - link "https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.39":
+        - /url: https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.39
+    - 'heading "OSHA_55: Exit routes" [level=3]'
+    - paragraph:
+      - text: "Reference: 1910.36-.37. Applies to: Applicable workplaces. Core connection: ESC08, ESC09. Knowledge and scenario decisions only. Still required: Actual clear, suitable exit routes, maintenance, signs and emergency safeguards. Practical evidence: Not satisfied by online completion; observe/demonstrate actual skills where the cited requirement or task requires them. Review: Employer applicability and independent review remain open. Source:"
+      - link "https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.37":
+        - /url: https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.37
+    - 'heading "OSHA_56: Extinguisher education and designated-user training" [level=3]'
+    - paragraph:
+      - text: "Reference: 1910.157(g). Applies to: Depending on employer extinguisher-use/evacuation policy. Core connection: ESC09. Knowledge and scenario decisions only. Still required: Actual policy determines education/training and annual duties; designated-user instruction and safe demonstration as required by task. Practical evidence: Not satisfied by online completion; observe/demonstrate actual skills where the cited requirement or task requires them. Review: Employer applicability and independent review remain open. Source:"
+      - link "https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.157":
+        - /url: https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.157
+    - 'heading "OSHA_57: Medical services and first aid" [level=3]'
+    - paragraph:
+      - text: "Reference: 1910.151. Applies to: Actual workplace medical/first-aid arrangements. Core connection: ESC09. Knowledge and scenario decisions only. Still required: Suitable availability and trained first aiders when required; corrosive exposure flushing facilities; recognized practical first-aid/CPR training separately. Practical evidence: Not satisfied by online completion; observe/demonstrate actual skills where the cited requirement or task requires them. Review: Employer applicability and independent review remain open. Source:"
+      - link "https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.151":
+        - /url: https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.151
+    - 'heading "OSHA_58: Construction medical/first aid" [level=3]'
+    - paragraph:
+      - text: "Reference: 1926.50. Applies to: Construction workplace arrangements. Core connection: ESC09. Knowledge and scenario decisions only. Still required: Actual response arrangements, first-aid personnel/certificates where required, supplies and emergency communication. Practical evidence: Not satisfied by online completion; observe/demonstrate actual skills where the cited requirement or task requires them. Review: Employer applicability and independent review remain open. Source:"
+      - link "https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.50":
+        - /url: https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.50
+    - 'heading "OSHA_59: Hazardous waste and emergency-response roles" [level=3]'
+    - paragraph:
+      - text: "Reference: 1910.120(e),(q)(6). Applies to: Only applicable operations and assigned response levels. Core connection: ESC09. Knowledge and scenario decisions only. Still required: Correct role/operation classification, specified training/hours/field experience, annual competencies and employer certification; this core is not HAZWOPER qualification. Practical evidence: Not satisfied by online completion; observe/demonstrate actual skills where the cited requirement or task requires them. Review: Employer applicability and independent review remain open. Source:"
+      - link "https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.120":
+        - /url: https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.120
+    - 'heading "OSHA_60: Construction hazardous waste/emergency response" [level=3]'
+    - paragraph:
+      - text: "Reference: 1926.65. Applies to: Covered construction hazardous-waste/response activities. Core connection: ESC09. Knowledge and scenario decisions only. Still required: Actual applicable HAZWOPER arrangements, role-specific instruction, field experience and certification. Practical evidence: Not satisfied by online completion; observe/demonstrate actual skills where the cited requirement or task requires them. Review: Employer applicability and independent review remain open. Source:"
+      - link "https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.65":
+        - /url: https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.65
+    - 'heading "OSHA_61: Flammable and compressed materials" [level=3]'
+    - paragraph:
+      - text: "Reference: 1910.106,1910.101. Applies to: Actual flammable-liquid or compressed-gas duties. Core connection: ESC04, ESC05, ESC09. Knowledge and scenario decisions only. Still required: Actual storage/handling/process instructions, equipment compatibility, fire and pressure controls. Practical evidence: Not satisfied by online completion; observe/demonstrate actual skills where the cited requirement or task requires them. Review: Employer applicability and independent review remain open. Source:"
+      - link "https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.106":
+        - /url: https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.106
+    - 'heading "OSHA_62: Explosives" [level=3]'
+    - paragraph:
+      - text: "Reference: 1910.109. Applies to: Actual explosives handling/use. Core connection: ESC04, ESC10. Scope boundary and referral only; specialist instruction and qualification are not delivered by this core. Still required: Specialist licensing/qualification, storage and operational procedures; core awareness grants no explosives authority. Practical evidence: Not satisfied by online completion; observe/demonstrate actual skills where the cited requirement or task requires them. Review: Employer applicability and independent review remain open. Source:"
+      - link "https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.109":
+        - /url: https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.109
+    - 'heading "OSHA_63: Electric power work" [level=3]'
+    - paragraph:
+      - text: "Reference: 1910.269 / 1926 Subpart V. Applies to: Covered generation/transmission/distribution or construction power work. Core connection: ESC03. Scope boundary and referral only; specialist instruction and qualification are not delivered by this core. Still required: Specialized job/role training and demonstrated proficiency in the applicable power-work regime. Practical evidence: Not satisfied by online completion; observe/demonstrate actual skills where the cited requirement or task requires them. Review: Employer applicability and independent review remain open. Source:"
+      - link "https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.269":
+        - /url: https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.269
+    - 'heading "OSHA_64: Commercial diving" [level=3]'
+    - paragraph:
+      - text: "Reference: 1910 Subpart T. Applies to: Actual covered commercial diving. Core connection: ESC04, ESC09. Scope boundary and referral only; specialist instruction and qualification are not delivered by this core. Still required: Qualified dive team, safe-practices manual and actual medical/equipment/emergency competence; no core diving credential. Practical evidence: Not satisfied by online completion; observe/demonstrate actual skills where the cited requirement or task requires them. Review: Employer applicability and independent review remain open. Source:"
+      - link "https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.410":
+        - /url: https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.410
+    - 'heading "OSHA_65: Maritime work regimes" [level=3]'
+    - paragraph:
+      - text: "Reference: 1915 / 1917 / 1918. Applies to: Actual shipyard/marine-terminal/longshoring work; identify correct jurisdiction. Core connection: ESC04, ESC09. Scope boundary and referral only; specialist instruction and qualification are not delivered by this core. Still required: Separate current maritime duty-by-duty review and specialist training; neither SafeGulf nor maritime competence claimed by this onshore core. Practical evidence: Not satisfied by online completion; observe/demonstrate actual skills where the cited requirement or task requires them. Review: Employer applicability and independent review remain open. Source:"
+      - link "https://www.osha.gov/maritime/standards":
+        - /url: https://www.osha.gov/maritime/standards
+    - 'heading "OSHA_66: Agricultural work regime" [level=3]'
+    - paragraph:
+      - text: "Reference: 1928. Applies to: Actual covered agriculture rather than assumed oilfield classification. Core connection: ESC02, ESC07. Scope boundary and referral only; specialist instruction and qualification are not delivered by this core. Still required: Separate agriculture applicability review and equipment/task instruction when the service actually enters this scope. Practical evidence: Not satisfied by online completion; observe/demonstrate actual skills where the cited requirement or task requires them. Review: Employer applicability and independent review remain open. Source:"
+      - link "https://www.osha.gov/laws-regs/regulations/standardnumber/1928":
+        - /url: https://www.osha.gov/laws-regs/regulations/standardnumber/1928
+    - 'heading "OSHA_67: State-specific requirements" [level=3]'
+    - paragraph:
+      - text: "Reference: OSHA State Plans. Applies to: The worker’s actual state, industry and coverage. Core connection: ESC01, ESC06. Scope boundary and referral only; specialist instruction and qualification are not delivered by this core. Still required: Jurisdiction review, additional heat/violence/other training requirements and approved state rules; no national blanket completion. Practical evidence: Not satisfied by online completion; observe/demonstrate actual skills where the cited requirement or task requires them. Review: Employer applicability and independent review remain open. Source:"
+      - link "https://www.osha.gov/stateplans":
+        - /url: https://www.osha.gov/stateplans
+    - 'heading "OSHA_68: Transport, offshore, mine, aviation and licensed duties" [level=3]'
+    - paragraph:
+      - text: "Reference: Non-OSHA authorities. Applies to: Actual DOT/PHMSA/FMCSA/BSEE/USCG/MSHA/FAA and licensed work. Core connection: ESC04, ESC07, ESC09. Scope boundary and referral only; specialist instruction and qualification are not delivered by this core. Still required: Separate regulator/operator requirements, licenses, OQ, H2S specialty standards and accredited courses as actually required. Practical evidence: Not satisfied by online completion; observe/demonstrate actual skills where the cited requirement or task requires them. Review: Employer applicability and independent review remain open. Source:"
+      - link "https://www.osha.gov/oil-and-gas-extraction/standards":
+        - /url: https://www.osha.gov/oil-and-gas-extraction/standards
+    - heading "Required task handoff" [level=3]
+    - paragraph: Before assigning actual work, determine the task and jurisdiction, identify the applicable standard, document the site's procedure and hazards, provide understandable job-specific instruction, obtain the required demonstration/evaluation and records, and authorize the worker within stated limits. Track refreshers, changed-equipment/task triggers and current validity separately. Do not ask an unqualified person to invent a missing procedure or perform a hazardous practical evaluation without a safe approved arrangement.
+    - list:
+      - link "Scope source 1":
+        - /url: https://www.osha.gov/laws-regs/regulations/standardnumber
+      - link "Scope source 2":
+        - /url: https://www.osha.gov/stateplans
+      - link "Scope source 3":
+        - /url: https://www.osha.gov/sites/default/files/publications/osha2254.pdf
+    - button "Continue to next section":
+      - generic: Continue to next section
+  - region "Certification exam":
+    - heading "Separate certification exam" [level=3]
+    - paragraph: 40 questions · Pass threshold 80%. The threshold is provisional pending independent assessment review.
+    - paragraph: This unproctored assessment records a VNDRLY internal course credential only. It is not an accredited or externally recognized certification; independent review, employer acceptance and practical evaluation remain separate.
+    - paragraph: Complete every learning section before starting the exam.
+  - generic "Your original and corrected answers"
+- region "Notifications (F8)":
+  - list

@@ -1,0 +1,158 @@
+- complementary:
+  - img "FleetGo Logo"
+  - paragraph: Vendor Portal
+  - button "Notifications":
+    - generic: "76"
+  - paragraph: FleetGo
+  - paragraph: Curtis Lyle
+  - navigation:
+    - link "Return to Gate":
+      - /url: /gate/change-over
+      - text: Return to Gate
+    - generic "Work Hub navigation":
+      - link "Work Hub":
+        - /url: /work-hub
+        - generic: Work Hub
+      - link "Calendar":
+        - /url: /work-hub/calendar
+        - generic: Calendar
+      - link "Groups":
+        - /url: /work-hub/channels
+        - generic: Groups
+      - link "Conversations":
+        - /url: /work-hub/chat
+        - generic: Conversations
+      - link "Calls":
+        - /url: /work-hub/calls
+        - generic: Calls
+      - link "Files & Notes":
+        - /url: /work-hub/files
+        - generic: Files & Notes
+      - link "AskV":
+        - /url: /work-hub/askv
+        - generic: AskV
+      - button "Go to Admin":
+        - text: Go to Admin
+      - button "More":
+        - text: More
+      - text: Sign Out
+- button "Open Ask V":
+  - generic: ask V
+- generic "Start AskV voice":
+  - switch "AskV is Muted"
+- region "Energy market prices":
+  - generic "DOW · E-mini Dow futures settlement · 2026-10-30":
+    - strong: DOW
+    - generic: 51,918.00
+    - generic: −594.00 (−1.13%)
+  - generic "NASDAQ · Massive daily close · 2026-10-30":
+    - strong: NASDAQ
+    - generic: 25,437.00
+    - generic: −747.73 (−2.86%)
+  - generic "WTI · EIA daily spot · 2026-10-27":
+    - strong: Light Sweet
+    - generic: $103.37/bbl
+    - generic: −$1.88 (−1.79%)
+  - generic "BRENT · EIA daily spot · 2026-10-27":
+    - strong: Brent
+    - generic: $123.10/bbl
+    - generic: −$5.02 (−3.92%)
+  - generic "WCS · Weekly WCS benchmark":
+    - strong: Heavy Crude
+    - generic: $74.37/bbl
+    - generic: −$0.40 (−0.50%)
+  - strong: DOW
+  - generic: 51,918.00
+  - generic: −594.00 (−1.13%)
+  - strong: NASDAQ
+  - generic: 25,437.00
+  - generic: −747.73 (−2.86%)
+  - strong: Light Sweet
+  - generic: $103.37/bbl
+  - generic: −$1.88 (−1.79%)
+  - strong: Brent
+  - generic: $123.10/bbl
+  - generic: −$5.02 (−3.92%)
+  - strong: Heavy Crude
+  - generic: $74.37/bbl
+  - generic: −$0.40 (−0.50%)
+- button "…powered by VNDRLY.ai":
+  - generic: …powered by
+  - img "VNDRLY.ai"
+- main:
+  - button "Back"
+  - heading "Assigned work" [level=1]
+  - heading "VNDRLY Energy Safety Core" [level=2]
+  - paragraph: Section 11 of 14
+  - paragraph: "Original score (before remediation): 40/48 (83.3%)"
+  - paragraph: "Score after remediation: 42/48 (87.5%)"
+  - paragraph: "Acknowledged corrections: 2"
+  - article:
+    - heading "Organizational safety, personal readiness, and integrated jobsite decisions" [level=3]
+    - heading "Learning objectives" [level=3]
+    - list:
+      - listitem: Apply employer policies without confusing policy with universal law.
+      - listitem: Recognize impairment, violence, stress, and short-service-worker vulnerabilities.
+      - listitem: Report incidents and near misses with factual, useful information.
+      - listitem: Integrate planning, boundaries, emergency decisions, and corrective-action verification in complete jobsite scenarios.
+    - heading "Culture becomes visible in work decisions" [level=3]
+    - paragraph: A safety program works when workers can identify a problem, obtain help, and pause unsafe work without being pressured to hide it. Written rules matter, but scheduling, supervision, equipment availability, and responses to concerns show whether the rules can be followed. Before starting at a new employer or location, learn reporting channels, stop-work expectations, prohibited conduct, fitness requirements, emergency arrangements, and contractor coordination. Ask how to report if the immediate supervisor is involved in the concern. Do not let a missing signature or an unfamiliar reporting application delay protection from an immediate hazard.
+    - paragraph: Company requirements, client rules, manufacturer instructions, and law are different sources of obligations. An employer may set a stricter phone rule, vehicle restriction, or drug policy than a general regulation. Explain it as a policy unless an applicable legal requirement has been established. Federal OSHA general-industry and construction rules depend on the work; state-plan requirements and transportation or environmental rules may also apply. This lesson is awareness education, not legal advice, a PEC credential, or an independent authorization to perform regulated work.
+    - heading "Drugs, alcohol, and work readiness" [level=3]
+    - paragraph: Arrive capable of performing the assigned task safely. Alcohol, illicit drugs, misuse of medication, and some properly used medications can impair coordination, attention, and judgment. Fatigue, illness, and emotional distress can create similar signs, so workers should report observed behavior rather than diagnose a coworker as intoxicated. If a person cannot safely operate equipment, stop the exposure and contact the designated supervisor or fitness resource. Do not hand them vehicle keys or tell them to drive home as a solution.
+    - paragraph: Learn the employer's possession, use, testing, disclosure, and return-to-duty policies and the procedures that apply to your role. Requirements can vary; this course does not claim a single universal testing schedule, automatic dismissal rule, or statutory waiting period after drinking. For work-relevant medication concerns, use the confidential occupational-health process and provide required functional restrictions. Do not stop prescribed treatment without medical advice or share medication with a coworker. A lawful prescription does not guarantee safe operation for every task.
+    - paragraph: A concern about fitness should produce an immediate safe work arrangement and a fair, confidential assessment. Avoid public accusations, searches, threats, or amateur sobriety tests. Document what you directly observed, such as stumbling at a ladder, delayed responses, or an admission of inadequate sleep, and when it occurred. Follow the designated process for transportation and supervision. Privacy does not mean concealing a serious immediate hazard; share necessary information with the appropriate people rather than the entire crew.
+    - heading "Respectful work and violence prevention" [level=3]
+    - paragraph: Harassment, bullying, discriminatory behavior, threats, and intimidation undermine communication and can escalate. Treat questions and stop-work concerns respectfully, including from contractors, new workers, and workers communicating in another language. Report threatening messages, stalking, physical aggression, or coercion through the established channel. If there is immediate danger, move to safety and activate emergency help. Do not attempt to settle an escalating confrontation by blocking exits, touching the person, or matching their aggression.
+    - paragraph: For an active assailant or active-shooter event, follow the site emergency plan and responder directions. If a safe escape is available, leave the danger area, warn others when safe, and contact emergency services from safety. If escape is unsafe, use a suitable secure hiding location under the plan, reduce visibility and sound, and avoid exposing yourself to investigate. Physical resistance is a last-resort survival action when facing imminent harm, not a workplace intervention assignment. This course does not teach tactical response or authorize weapon use. Keep hands visible when encountering police and do not run toward responders carrying objects that may be misinterpreted.
+    - paragraph: Prevention includes controlled access, visitor management, clear reporting, supportive supervision, and a plan for credible threats. Do not dismiss threats as jokes because you know the speaker. Equally, avoid labeling a distressed person as violent merely because they seek mental-health support. Report specific conduct and immediate risk, not stereotypes. The responsible employer and appropriate professionals assess and respond. Save relevant messages through the approved process without circulating them as entertainment.
+    - heading "Stress, mental wellbeing, and short-service workers" [level=3]
+    - paragraph: Stress can reduce concentration, sleep, patience, and willingness to speak up. Long shifts, uncertainty, isolation, family concerns, and repeated exposure to difficult events can accumulate. Check in respectfully when a coworker's behavior changes. Ask whether they need support, help them reach the employer's assistance resources, and adjust immediate safety-critical duties through the supervisor where needed. Do not promise secrecy when there is an immediate risk of harm. If someone expresses an immediate intent to harm themselves or others, activate emergency assistance and remain engaged only as safely appropriate; do not leave the situation to an untrained coworker.
+    - paragraph: Wellbeing support complements changes to work. Repeated overtime, poor staffing, unclear instructions, and harassment cannot be corrected solely by telling people to be resilient. Report patterns so the organization can address them. Use recovery time and available support without treating symptoms as a personal failure. Supervisors should make expectations clear and give workers realistic routes to raise concerns. This awareness lesson cannot diagnose illness or replace professional mental-health care.
+    - paragraph: A short-service worker may be new to the industry, employer, task, or location despite extensive experience elsewhere. Identify the employer's mentoring and supervision arrangements. A helmet sticker or roster designation is a communication aid, not proof of competence. The mentor should demonstrate the task, explain hazards, observe performance, and confirm understanding through teach-back. Provide language support where needed. Do not assign a new worker alone to recognize unfamiliar alarms, operate equipment, or manage permits simply because orientation is complete.
+    - paragraph: "The learner also has an active role: identify limits, ask before changing methods, and report uncertainty. If the mentor is unavailable, pause tasks requiring that supervision and obtain an authorized replacement. A successful short-service period depends on demonstrated capability under the employer's process, not only elapsed days. No fixed universal mentoring duration is invented here. Every worker remains entitled and expected to raise a hazard after the introductory period ends."
+    - heading "Reporting, investigation, and corrective action" [level=3]
+    - paragraph: Report injuries, illnesses, exposures, property damage, releases, and near misses promptly using the established channel. A near miss is useful evidence that a person reached danger without the worst outcome. First protect people and activate emergency arrangements, then preserve the scene where safe and as instructed. Do not move damaged equipment to recreate the event, delete messages, or alter a guard to make the setup look compliant. Obtain consent and follow privacy rules for photographs; never delay aid to take a picture.
+    - paragraph: Separate observation from interpretation. Record time, location, task, people present, equipment identification, conditions, what changed, existing barriers, immediate actions, and witnesses. Write that a truck moved while a worker was in the marked route rather than asserting the driver was careless without evidence. A worker's report is not the same as the employer's OSHA recordkeeping or external-reporting determination. Responsible personnel evaluate those obligations; workers should not suppress an event because they assume it is not recordable.
+    - paragraph: Effective investigations look at equipment, procedures, training, layout, communication, staffing, and organizational pressures alongside individual actions. Corrective actions need an owner, due date, interim protection, and verification of effectiveness. Telling everyone to be careful is weak if the path still crosses reversing vehicles. Verify in the actual work that the revised layout or control functions and has not created another hazard. Share applicable learning across shifts and contractors and update the task plan before repetition. Closing an electronic item without checking the field condition does not establish control.
+    - 'heading "Integrated worked scenario: first morning on a repair crew" [level=3]'
+    - paragraph: Noah joins a pad-maintenance crew as a short-service worker. The planned task is replacing an external bracket beside a pump, with a delivery arriving that morning. At the briefing, his mentor confirms the equipment boundary, work authorization, energy-control roles, walking route, eye and hand protection, alarm, muster, and the unloading exclusion area. Noah repeats the limits back. His mentor notices he has not used this grinder model, so a qualified worker demonstrates the setup rather than assigning independent use.
+    - paragraph: During staging, Noah sees a delivery truck begin backing while a hose blocks the pedestrian detour. He uses the agreed stop signal and stays outside the travel path. The operator stops; nobody tries to squeeze between the truck and the pump. The receiver clears and protects the walking route and reestablishes the unloading boundary. Before bracket work starts, the authorized worker verifies the specified isolation and the tool guard and accessory are checked. A delay is accepted to restore the controls.
+    - paragraph: The near miss is reported even though nobody was struck. The record identifies the obstructed detour, simultaneous delivery, briefing arrangement, and stopped movement. Investigation finds the staging plan allowed hoses in the only protected path. The corrective action moves staging and introduces a receiving check before vehicle entry, with a named owner. The next shift walks the revised route during a delivery and confirms separation works. Noah's intervention becomes a learning example without portraying him as qualified to operate the truck or isolate the pump.
+    - 'heading "Integrated worked scenario: late shift, leak, and pressure to finish" [level=3]'
+    - paragraph: A crew is preparing to leave after a long troubleshooting shift. Rina reports fatigue before the return drive. At the same time, a container near the work area leaks and an argument starts when someone calls the reporting worker weak. The supervisor first stops unsafe departures and separates the verbal conflict without confrontation. A relief transport arrangement is requested. Reporting fatigue is handled as useful safety information, and the disrespect concern goes through the proper channel.
+    - paragraph: The liquid is unfamiliar and moving toward a drain, so the crew activates the site response and withdraws rather than assigning the newest worker to place absorbent. From a safe position, they report container location, visible markings, migration, and nearby ignition sources. Accountability confirms everyone has moved clear. Authorized responders control the release and determine cleanup and environmental notifications. Only designated personnel approve reentry.
+    - paragraph: After immediate protection, the incident report connects the leaking container, overtime, vehicle plans, and communication breakdown without claiming they share one proven cause. Review identifies damaged storage protection and an unrealistic end-of-shift transport assumption. Actions include a protected storage arrangement, an earlier journey-fitness decision, and supervisor follow-up on respectful reporting. Each action has an owner and verification date. The job is not declared safely complete merely because the spill disappears; the crew verifies the area, restores equipment status, and completes a safe journey under the revised plan.
+    - 'heading "Prohibited items and searches: understand the actual policy" [level=3]'
+    - paragraph: At induction, obtain the employer and host site's rules for weapons, alcohol, drugs, unauthorized ignition sources, cameras, and other restricted items. Restrictions vary by location and applicable law; do not assume an item allowed at one facility is allowed at another. Ask how restricted items must be declared, stored, or left outside the site before bringing them through access control. Learn the written search policy, who may conduct an authorized search, what process applies, and where questions or complaints go. This lesson does not assert a universal employer right to search every person or possession, require workers to surrender legal rights, or authorize peers to search each other. If an access issue arises, stay out of the operating area and obtain the designated security or management decision without confrontation. Where a weapon or threat creates immediate danger, use emergency protective actions rather than attempting a search or seizure.
+    - list:
+      - link "Scope source 1":
+        - /url: https://www.osha.gov/workplace-violence
+      - link "Scope source 2":
+        - /url: https://www.osha.gov/workplace-stress
+      - link "Scope source 3":
+        - /url: https://www.osha.gov/safety-management/worker-participation
+      - link "Scope source 4":
+        - /url: https://www.osha.gov/safety-management/hazard-Identification
+      - link "Scope source 5":
+        - /url: https://www.osha.gov/incident-investigation
+    - group "A coworker appears unsteady before driving. What is the best response?":
+      - generic: A coworker appears unsteady before driving. What is the best response?
+      - radio "Publicly accuse them of illegal drug use."
+      - generic: Publicly accuse them of illegal drug use.
+      - radio "Stop the driving exposure and report observed behavior through the fitness process."
+      - generic: Stop the driving exposure and report observed behavior through the fitness process.
+      - radio "Tell them to drive home before anyone notices."
+      - generic: Tell them to drive home before anyone notices.
+      - radio "Require them to stop prescribed medication immediately."
+      - generic: Require them to stop prescribed medication immediately.
+      - button "Submit answer" [disabled]:
+        - generic: Submit answer
+  - region "Certification exam":
+    - heading "Separate certification exam" [level=3]
+    - paragraph: 40 questions · Pass threshold 80%. The threshold is provisional pending independent assessment review.
+    - paragraph: This unproctored assessment records a VNDRLY internal course credential only. It is not an accredited or externally recognized certification; independent review, employer acceptance and practical evaluation remain separate.
+    - paragraph: Complete every learning section before starting the exam.
+  - generic "Your original and corrected answers"
+- region "Notifications (F8)":
+  - list

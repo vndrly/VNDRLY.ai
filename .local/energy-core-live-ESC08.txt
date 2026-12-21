@@ -1,0 +1,157 @@
+- complementary:
+  - img "FleetGo Logo"
+  - paragraph: Vendor Portal
+  - button "Notifications":
+    - generic: "76"
+  - paragraph: FleetGo
+  - paragraph: Curtis Lyle
+  - navigation:
+    - link "Return to Gate":
+      - /url: /gate/change-over
+      - text: Return to Gate
+    - generic "Work Hub navigation":
+      - link "Work Hub":
+        - /url: /work-hub
+        - generic: Work Hub
+      - link "Calendar":
+        - /url: /work-hub/calendar
+        - generic: Calendar
+      - link "Groups":
+        - /url: /work-hub/channels
+        - generic: Groups
+      - link "Conversations":
+        - /url: /work-hub/chat
+        - generic: Conversations
+      - link "Calls":
+        - /url: /work-hub/calls
+        - generic: Calls
+      - link "Files & Notes":
+        - /url: /work-hub/files
+        - generic: Files & Notes
+      - link "AskV":
+        - /url: /work-hub/askv
+        - generic: AskV
+      - button "Go to Admin":
+        - text: Go to Admin
+      - button "More":
+        - text: More
+      - text: Sign Out
+- button "Open Ask V":
+  - generic: ask V
+- generic "Start AskV voice":
+  - switch "AskV is Muted"
+- region "Energy market prices":
+  - generic "DOW · E-mini Dow futures settlement · 2026-10-30":
+    - strong: DOW
+    - generic: 51,918.00
+    - generic: −594.00 (−1.13%)
+  - generic "NASDAQ · Massive daily close · 2026-10-30":
+    - strong: NASDAQ
+    - generic: 25,437.00
+    - generic: −747.73 (−2.86%)
+  - generic "WTI · EIA daily spot · 2026-10-27":
+    - strong: Light Sweet
+    - generic: $103.37/bbl
+    - generic: −$1.88 (−1.79%)
+  - generic "BRENT · EIA daily spot · 2026-10-27":
+    - strong: Brent
+    - generic: $123.10/bbl
+    - generic: −$5.02 (−3.92%)
+  - generic "WCS · Weekly WCS benchmark":
+    - strong: Heavy Crude
+    - generic: $74.37/bbl
+    - generic: −$0.40 (−0.50%)
+  - strong: DOW
+  - generic: 51,918.00
+  - generic: −594.00 (−1.13%)
+  - strong: NASDAQ
+  - generic: 25,437.00
+  - generic: −747.73 (−2.86%)
+  - strong: Light Sweet
+  - generic: $103.37/bbl
+  - generic: −$1.88 (−1.79%)
+  - strong: Brent
+  - generic: $123.10/bbl
+  - generic: −$5.02 (−3.92%)
+  - strong: Heavy Crude
+  - generic: $74.37/bbl
+  - generic: −$0.40 (−0.50%)
+- button "…powered by VNDRLY.ai":
+  - generic: …powered by
+  - img "VNDRLY.ai"
+- main:
+  - button "Back"
+  - heading "Assigned work" [level=1]
+  - heading "VNDRLY Energy Safety Core" [level=2]
+  - paragraph: Section 9 of 14
+  - paragraph: "Original score (before remediation): 31/48 (64.6%)"
+  - paragraph: "Score after remediation: 33/48 (68.8%)"
+  - paragraph: "Acknowledged corrections: 2"
+  - article:
+    - heading "Tools, guarding, PPE, and walking-working surfaces" [level=3]
+    - heading "Learning objectives" [level=3]
+    - list:
+      - listitem: Inspect tools and PPE for task suitability, condition, and limitations.
+      - listitem: Recognize guarding, energy-control, and entanglement boundaries.
+      - listitem: Control housekeeping and walking-surface hazards before exposure.
+      - listitem: Apply defect reporting and stop-work decisions in worked situations.
+    - heading "Select the method before picking up the tool" [level=3]
+    - paragraph: An ordinary hand tool can become a high-energy hazard when it slips, breaks, or contacts energized equipment. A powered tool adds rotation, flying material, electricity, pressure, heat, and noise. Before work, confirm what the task requires, what energy or material is present, and whether you are authorized to perform it. Choose the right tool, accessory, capacity, and work position. If the proposed method requires a missing guard, an improvised extension, or placing a hand in a pinch point, the method needs to change before work begins.
+    - paragraph: Read and follow manufacturer instructions together with the employer's task procedure. Check the work area for flammable atmosphere, combustible material, nearby people, overhead work, and hidden services. A grinder can create an ignition source even when the job is called cold maintenance. A battery-powered device can still create sparks and stored-energy hazards. Tools used in classified areas must have the required suitability; an ordinary label or your own tape does not make a tool approved. Obtain the applicable authorization rather than assuming portability means unrestricted use.
+    - heading "Inspect and control defects" [level=3]
+    - paragraph: Inspect hand tools for cracked handles, loose heads, mushroomed striking surfaces, damaged grips, worn jaws, and incorrect size. Use a wrench that fits; do not add a pipe to obtain more leverage unless the equipment and procedure specifically permit it. Do not strike a tool that is not designed for striking. Cut away from the body with a suitable controlled blade and secure the work. Keep fingers outside the path that a slipping blade or wrench would travel. Never use a screwdriver as a substitute chisel or pry bar just because it fits a gap.
+    - paragraph: For power tools, inspect housings, switches, cords, plugs, battery packs, guards, and accessories before use. Match accessories to the manufacturer's specifications, including size and speed rating. A damaged abrasive wheel or incompatible attachment can fail violently. Check pneumatic hoses, fittings, and retention devices; secure connections using the specified system. Do not carry a tool by its hose or cord. Protect leads and hoses from sharp edges, traffic, heat, and pinch points. Use the electrical protection required for the environment and applicable rules.
+    - paragraph: When a defect affects safety, stop using the equipment and prevent inadvertent reuse. Tag and segregate it through the site's process, tell the responsible person, and obtain a suitable replacement. A tag without physical control may leave the item available to the next shift. Tape over damaged insulation is not an authorized repair by itself. Do not bypass an interlock to test whether the machine still works. Repairs and return to service require authorized personnel and the applicable inspection. Record the observed defect accurately rather than declaring an untested cause.
+    - heading "Guarding and energy control" [level=3]
+    - paragraph: Machine guards separate people from points of operation, rotating parts, nip points, belts, chains, and flying material. A guard must protect without introducing a new hazard. Know the safe operating position and keep hands outside hazardous areas. Gloves, loose sleeves, jewelry, and unsecured long hair can be drawn into rotation; follow the task's entanglement controls. A glove may protect against a sharp edge while being unsuitable near rotating machinery. PPE selection must consider both hazards rather than treating more equipment as automatically safer.
+    - paragraph: An emergency stop is not the same as energy isolation. A machine can restart, coast, fall, release pressure, or move from stored energy after its normal switch is turned off. Clearing jams, changing certain components, cleaning inside guards, or servicing may require the employer's hazardous-energy-control procedure. Only authorized workers perform the isolation and verification for their role. Do not reach through or remove a guard because a machine appears idle. If your role is affected employee, recognize the boundary and contact the authorized person rather than removing another worker's lock.
+    - paragraph: General-industry guarding provisions include 1910.212 and power-tool rules such as 1910.243. Construction has different provisions including 1926.300. The applicable rule depends on the activity and equipment; not every oilfield task is construction. This lesson provides recognition and decision skills, not authorization to service equipment, perform electrical work, or certify guards. Ask for the task-specific demonstration before using unfamiliar equipment and stop if instructions conflict with the physical arrangement.
+    - heading "PPE as a fitted, maintained barrier" [level=3]
+    - paragraph: The hazard assessment determines the needed eye, face, head, hand, foot, body, hearing, and respiratory protection. Select the specified type and size and inspect it before use. Safety glasses and a face shield have different functions; a shield normally supplements the required primary eye protection for flying-particle tasks. Chemical splash, grinding fragments, arc hazards, and optical radiation need different protective selections. Ordinary sunglasses do not substitute for the required eye protection. Do not enter a task relying on an unidentified lens or damaged shell.
+    - paragraph: Inspect straps, soles, lenses, seams, fasteners, and contamination. A hard hat with damage or unauthorized alterations needs evaluation under the manufacturer's requirements. Chemical-resistant gloves must match the substance and anticipated contact, not simply be thick. Replace damaged PPE through the designated process and store it away from damaging sunlight, chemicals, and heat. Share reusable items only under the approved cleaning and fit arrangements. PPE that prevents a reliable grip or impairs communication requires reassessment, not silent adaptation.
+    - paragraph: Required respirator use ordinarily brings program requirements such as selection, medical evaluation, fit testing for tight-fitting models, training, and maintenance under 1910.134. A seal check at each use is not a substitute for fit testing. Facial hair or other interference can defeat the seal. Do not borrow a respirator and assume it is suitable. Fall-protection equipment likewise requires task-specific selection, inspection, anchorage, rescue planning, and practical training beyond this lesson. Completion here does not prove any hands-on competency.
+    - heading "Housekeeping and walking-working surfaces" [level=3]
+    - paragraph: Keep work areas orderly as the task progresses. Store materials so they cannot fall, roll, obstruct access, or block fire and emergency equipment. Control sharp waste and protrusions; arrange disposal rather than leaving scraps for the end of a shift. Route hoses and cords away from walking paths or use approved protection and crossings. A housekeeping problem often indicates poor work layout, not simply an untidy worker. Plan staging areas and removal intervals so cleanliness can be maintained without entering operating equipment zones.
+    - paragraph: Inspect the route for oil, mud, ice, loose gravel, holes, changes in elevation, damaged grating, unsupported covers, and inadequate lighting. Stop and protect an unsafe route until it is repaired or a safe alternative established. Do not place an unmarked scrap plate over an opening and assume it is a suitable cover. Report missing rails and damaged stairs. Use handrails, keep sight of the route, and carry items so you can maintain balance. Suitable footwear helps but does not make a contaminated surface safe.
+    - paragraph: Choose an appropriate ladder or access system instead of a bucket, pallet, or equipment guard. Inspect ladders and set them up under their instructions and the applicable procedure. Maintain secure contact and do not overreach sideways or carry a load that defeats safe climbing. Elevated work requires the relevant fall-protection controls; do not infer that a short task is exempt. A mobile access platform has operator and equipment requirements separate from ladder use. Wet boots, gloves, and poor lighting can combine with an otherwise acceptable access method to create a fall.
+    - 'heading "Worked scenario: a grinder and a tight deadline" [level=3]'
+    - paragraph: A technician finds the correct-size grinder has a cracked guard. Another grinder has an intact guard but an accessory of uncertain rating. The crew is waiting to fit a replacement bracket. The technician rejects both as currently presented, tags and separates the damaged tool, and asks for an approved combination. The supervisor confirms the work authorization, nearby combustibles, suitable accessory, secure workholding, and eye, face, hearing, and other specified protection.
+    - paragraph: Before starting, they notice the power lead would cross a busy walkway. They reroute and protect it rather than telling pedestrians to step over it. The authorized technician completes the work using the intact guard and safe operating position. The damaged grinder remains out of service for repair. A replacement tool alone would not have corrected the trip hazard or ignition-source question, so the whole setup needed review.
+    - 'heading "Worked scenario: a stopped conveyor and oily access" [level=3]'
+    - paragraph: At a service yard, Dana sees a small jam on a conveyor and a puddle at its access stair. A coworker offers to hold the stop button while Dana removes the obstruction. Dana refuses to reach inside because stopping does not establish isolation. She prevents access to the affected area and contacts the authorized maintenance worker. The worker follows the specific energy-control procedure, including stored-energy checks and verification before exposure.
+    - paragraph: Separately, the supervisor arranges safe leak control and cleanup and checks whether the stair surface needs repair. Dana does not spread absorbent into a moving mechanism or step through the puddle to reach a better handhold. The crew records both hazards and verifies the guard, work area, and access are restored before authorized restart. Treating the jam and the walking route as separate controls prevents one correction from concealing another unresolved risk.
+    - list:
+      - link "Scope source 1":
+        - /url: https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.212
+      - link "Scope source 2":
+        - /url: https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.243
+      - link "Scope source 3":
+        - /url: https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.300
+      - link "Scope source 4":
+        - /url: https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.132
+      - link "Scope source 5":
+        - /url: https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.134
+      - link "Scope source 6":
+        - /url: https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.147
+      - link "Scope source 7":
+        - /url: https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.22
+    - group "A machine is stopped but a jam requires reaching through its guard. What is the correct decision?":
+      - generic: A machine is stopped but a jam requires reaching through its guard. What is the correct decision?
+      - radio "Have a coworker hold the stop button."
+      - generic: Have a coworker hold the stop button.
+      - radio "Reach in quickly while the motor is quiet."
+      - generic: Reach in quickly while the motor is quiet.
+      - radio "Keep clear and obtain the applicable authorized energy-control procedure."
+      - generic: Keep clear and obtain the applicable authorized energy-control procedure.
+      - radio "Use thicker gloves to make reaching safe."
+      - generic: Use thicker gloves to make reaching safe.
+      - button "Submit answer" [disabled]:
+        - generic: Submit answer
+  - region "Certification exam":
+    - heading "Separate certification exam" [level=3]
+    - paragraph: 40 questions · Pass threshold 80%. The threshold is provisional pending independent assessment review.
+    - paragraph: This unproctored assessment records a VNDRLY internal course credential only. It is not an accredited or externally recognized certification; independent review, employer acceptance and practical evaluation remain separate.
+    - paragraph: Complete every learning section before starting the exam.
+  - generic "Your original and corrected answers"
+- region "Notifications (F8)":
+  - list

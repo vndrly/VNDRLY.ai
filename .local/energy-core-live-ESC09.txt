@@ -1,0 +1,162 @@
+- complementary:
+  - img "FleetGo Logo"
+  - paragraph: Vendor Portal
+  - button "Notifications":
+    - generic: "76"
+  - paragraph: FleetGo
+  - paragraph: Curtis Lyle
+  - navigation:
+    - link "Return to Gate":
+      - /url: /gate/change-over
+      - text: Return to Gate
+    - generic "Work Hub navigation":
+      - link "Work Hub":
+        - /url: /work-hub
+        - generic: Work Hub
+      - link "Calendar":
+        - /url: /work-hub/calendar
+        - generic: Calendar
+      - link "Groups":
+        - /url: /work-hub/channels
+        - generic: Groups
+      - link "Conversations":
+        - /url: /work-hub/chat
+        - generic: Conversations
+      - link "Calls":
+        - /url: /work-hub/calls
+        - generic: Calls
+      - link "Files & Notes":
+        - /url: /work-hub/files
+        - generic: Files & Notes
+      - link "AskV":
+        - /url: /work-hub/askv
+        - generic: AskV
+      - button "Go to Admin":
+        - text: Go to Admin
+      - button "More":
+        - text: More
+      - text: Sign Out
+- button "Open Ask V":
+  - generic: ask V
+- generic "Start AskV voice":
+  - switch "AskV is Muted"
+- region "Energy market prices":
+  - generic "DOW · E-mini Dow futures settlement · 2026-10-30":
+    - strong: DOW
+    - generic: 51,918.00
+    - generic: −594.00 (−1.13%)
+  - generic "NASDAQ · Massive daily close · 2026-10-30":
+    - strong: NASDAQ
+    - generic: 25,437.00
+    - generic: −747.73 (−2.86%)
+  - generic "WTI · EIA daily spot · 2026-10-27":
+    - strong: Light Sweet
+    - generic: $103.37/bbl
+    - generic: −$1.88 (−1.79%)
+  - generic "BRENT · EIA daily spot · 2026-10-27":
+    - strong: Brent
+    - generic: $123.10/bbl
+    - generic: −$5.02 (−3.92%)
+  - generic "WCS · Weekly WCS benchmark":
+    - strong: Heavy Crude
+    - generic: $74.37/bbl
+    - generic: −$0.40 (−0.50%)
+  - strong: DOW
+  - generic: 51,918.00
+  - generic: −594.00 (−1.13%)
+  - strong: NASDAQ
+  - generic: 25,437.00
+  - generic: −747.73 (−2.86%)
+  - strong: Light Sweet
+  - generic: $103.37/bbl
+  - generic: −$1.88 (−1.79%)
+  - strong: Brent
+  - generic: $123.10/bbl
+  - generic: −$5.02 (−3.92%)
+  - strong: Heavy Crude
+  - generic: $74.37/bbl
+  - generic: −$0.40 (−0.50%)
+- button "…powered by VNDRLY.ai":
+  - generic: …powered by
+  - img "VNDRLY.ai"
+- main:
+  - button "Back"
+  - heading "Assigned work" [level=1]
+  - heading "VNDRLY Energy Safety Core" [level=2]
+  - paragraph: Section 10 of 14
+  - paragraph: "Original score (before remediation): 36/48 (75.0%)"
+  - paragraph: "Score after remediation: 38/48 (79.2%)"
+  - paragraph: "Acknowledged corrections: 2"
+  - article:
+    - heading "Emergency action, first aid, fire, and spill boundaries" [level=3]
+    - heading "Learning objectives" [level=3]
+    - list:
+      - listitem: Use the site emergency plan to alarm, evacuate, account, and communicate.
+      - listitem: Distinguish trained first aid from unsafe rescue and unqualified medical treatment.
+      - listitem: Recognize bloodborne-exposure precautions and prompt reporting.
+      - listitem: Determine when fire or spill conditions require withdrawal and specialist response.
+    - heading "Learn the plan before an alarm" [level=3]
+    - paragraph: An emergency is a poor time to discover the address, radio channel, or assembly location. At orientation, learn how the site reports emergencies, what alarms mean, where primary and alternate exits lead, and how accountability works. Identify who contacts public responders and who meets them at a safe access point. Know the location's name, entrance, coordinates or address, and any access restrictions. A remote pad may need a gate opened and a guide positioned far from the hazard; provide this information through the plan rather than assuming a dispatcher recognizes the lease name.
+    - paragraph: The emergency action plan identifies evacuation arrangements and any designated roles such as shutdown, rescue, medical response, or accounting for personnel. Do not assign yourself a special role during an incident. General-industry 1910.38 applies when another standard requires an emergency action plan; construction includes 1926.35. Not every provision applies identically to every site. Regardless of classification, understand the actual site instructions before work. A plan on a wall is not sufficient if contract crews cannot recognize the alarm or find a safe route.
+    - heading "Alarm, move, and account" [level=3]
+    - paragraph: When you discover an emergency, protect yourself first, alert others using the established signal, and notify the emergency contact. Give location, what happened, hazards observed, number of people affected if known, and a safe approach direction. Avoid unsupported claims such as declaring an atmosphere safe because nobody smells gas. Follow the evacuation or shelter instructions for the event. A gas release, lightning, severe weather, or security threat may require different protective actions. Do not automatically use the nearest enclosed room for every hazard.
+    - paragraph: Move by a safe route away from the hazard and follow the designated assembly process. Consider wind indicators and site instructions for releases, but do not cross a visible plume to reach a preferred muster sign. If the primary route is blocked, use the identified alternate and report your location. Leave possessions behind when retrieving them delays escape. Do not drive a vehicle through a release or bring an ignition source into a suspect atmosphere. Keep access clear for responders and do not crowd the boundary to watch.
+    - paragraph: At assembly, report to the designated accountability person. Tell them if someone was last seen elsewhere, including the exact location and time, without claiming the person is definitely trapped. Do not leave without being accounted for and released under the plan. A missing person triggers the planned response; it does not authorize spontaneous search teams. Reentry requires the authorized all-clear. An alarm stopping, a supervisor arriving, or equipment becoming quiet does not independently prove the hazard has ended.
+    - heading "Medical first aid and rescue limits" [level=3]
+    - paragraph: Assess scene safety before approaching an injured person. Traffic, electricity, pressure, unstable equipment, toxic gas, fire, and confined spaces can create additional casualties. Call for trained help and use only the assistance within your training and authorization. Know where the first-aid equipment, AED, emergency shower, and eyewash are located, and keep access open. Online awareness does not supply the practical skills or certification for CPR, AED use, emergency medical care, or rescue.
+    - paragraph: For a suspected life-threatening event, activate emergency services promptly. Follow dispatcher instructions while staying within a safe scene and your ability. Do not move an injured person unnecessarily where movement could worsen injury, unless immediate danger requires a trained emergency action. Do not give food, drink, medication, or a ride to an impaired person as an improvised substitute for the medical response. Tell responders what happened, known exposures, and care already provided. Do not publicly speculate about a person's diagnosis.
+    - paragraph: A collapsed worker inside a tank, pit, vessel, or suspected hazardous atmosphere needs a planned rescue response. Do not enter, lean into the opening, or follow a second person who attempts rescue. A harness and a rope alone do not create a rescue system. Alert the designated rescue service and isolate the area from a safe position. Only trained, equipped, authorized responders use the applicable rescue plan. Many fatal events involve would-be rescuers; urgency increases the need to preserve the entry boundary.
+    - heading "Bloodborne pathogens" [level=3]
+    - paragraph: Treat blood and designated potentially infectious materials as requiring appropriate precautions. Exposure can occur through a needlestick, cut, splash to eyes or mouth, or contact with nonintact skin. Use the employer's response arrangements and trained personnel. Appropriate gloves and other protection help prevent contact, but gloves can be punctured or transfer contamination during removal. Do not handle broken contaminated glass or sharps by hand, compress waste bags, or put a used needle into ordinary trash.
+    - paragraph: If exposure occurs, perform the relevant immediate washing or flushing, notify the designated contact promptly, and obtain urgent confidential medical evaluation through the employer's procedure. Do not use bleach on skin, squeeze a wound aggressively, or delay reporting until symptoms appear. Record the route and circumstances accurately while protecting personal information. Under 1910.1030, occupational exposure determinations drive requirements such as an exposure-control plan, training, hepatitis B vaccination offers, and post-exposure evaluation. This is not a claim that every employee has the same occupational exposure classification.
+    - heading "Fire prevention and extinguisher decisions" [level=3]
+    - paragraph: Keep ignition sources and combustibles controlled through the work plan, including smoking locations, hot-work authorization, electrical suitability, waste storage, and bonding or grounding where required. Do not defeat a fire door, obstruct an extinguisher, or use fire equipment as ordinary storage space. Learn whether the employer requires full evacuation or permits designated workers to use extinguishers. Having an extinguisher nearby does not create a duty for every worker to fight a fire.
+    - paragraph: Only attempt an incipient-stage fire response if the employer permits it, you have the required training, the correct extinguisher is available, the alarm and emergency notification are made, and a reliable escape path remains behind you. If conditions grow, smoke impairs visibility, the fuel is unknown, a pressurized system is involved, or you doubt control, withdraw. Ordinary extinguishers cannot make an uncontrolled gas release safe. Do not extinguish a gas flame and leave an unisolated escaping fuel source without the incident command's specialist direction.
+    - paragraph: Extinguisher classes correspond to the fuel and hazard; water can be dangerous on energized electrical equipment and incompatible materials. Check the label and site training rather than relying on cylinder color. The familiar pull, aim, squeeze, sweep sequence is a memory aid, not practical qualification or a universal tactic. Inspection, maintenance, selection, and training provisions under 1910.157 depend on the employer's fire-response arrangements. Construction fire-protection provisions differ. Never delay evacuation to search for an extinguisher.
+    - heading "Spills and environmental interfaces" [level=3]
+    - paragraph: An incidental release is one that trained personnel can safely control using the available resources without a significant emergency hazard. A spreading unknown substance, dangerous vapor, fire potential, uncontrolled source, or threat beyond local capability demands withdrawal, isolation, and the emergency plan. Do not classify a spill solely by gallons. A small release can create a dangerous atmosphere; a familiar product may still be unsafe in a poorly ventilated area.
+    - paragraph: Awareness-level workers recognize, protect themselves, notify, and keep others clear. Do not plug a leak, enter a vapor area, place absorbent, or operate a valve unless trained, equipped, authorized, and safe under the actual response procedure. HAZWOPER 1910.120 has specific scope and responder levels; this core course does not confer them. From a safe location, report product identity if known, migration direction, drains, soil or water threatened, and ignition sources. Authorized environmental personnel determine regulatory notifications and disposal. Do not wash a spill into a drain or conceal it under soil.
+    - 'heading "Worked scenario: a collapsed tank worker" [level=3]'
+    - paragraph: During a delivery, Elena sees a person motionless at a tank access opening. A coworker starts climbing toward them with a rope. Elena calls the established emergency contact, gives the tank identification and location, and warns the coworker to stop. She recognizes a possible atmospheric emergency, keeps others away, and moves to the safe reporting position identified by the site plan. She does not put her head through the opening to check breathing.
+    - paragraph: The trained rescue service is activated and receives the last known location and possible hazards. At muster, Elena reports both the casualty and the coworker's location so accountability is accurate. Nobody reenters because the alarm becomes quiet. Rescue and any medical assistance proceed under qualified direction. The correct outcome for an awareness worker is effective notification and prevention of additional victims, not an improvised entry.
+    - 'heading "Worked scenario: a leak, injured hand, and approaching traffic" [level=3]'
+    - paragraph: A forklift strikes a chemical container near a loading area. There is a sharp odor, liquid moving toward a drain, and a worker with a bleeding hand. The receiver stops nearby traffic from a safe position, sounds the alarm, and reports the container identification and drain location without walking through the liquid to read a label. Workers withdraw by the safe route, keeping clear of vapors and ignition sources.
+    - paragraph: A trained first aider attends the injured person only after reaching a safe area, using the appropriate blood-contact precautions. Any splash or blood exposure is reported for prompt evaluation. The receiver does not cover the drain personally while the atmosphere and chemical remain uncertain. Authorized responders identify the substance, control the source and migration, and arrange cleanup and environmental notifications. The event is closed only after medical follow-up, safe reentry authorization, and review of why vehicle separation failed.
+    - heading "Waste prevention and fire classifications" [level=3]
+    - paragraph: Reduce waste at the planning stage by ordering suitable quantities, preventing contamination and choosing approved reusable equipment where compatible. Keep identified waste streams separate under the site plan; never mix materials merely to reduce container count. Mark containers, use the designated storage and disposal routes, and stop if identity or compatibility is uncertain. A drain is an environmental pathway, not a disposal instruction. Report a release promptly so the designated personnel can meet actual containment, cleanup and external-notification duties.
+    - paragraph: At recognition level, Class A concerns ordinary combustibles such as wood/paper; B concerns flammable liquids and related fuels; C indicates energized electrical involvement; D concerns combustible metals; and K concerns cooking oils/fats. Read the approved extinguisher markings and actual plan rather than choosing from color or a remembered label. The categories help explain why the wrong agent can worsen an event; they do not assign an untrained worker firefighting duties or establish compatibility with every chemical. Evacuate when the plan requires it, the conditions exceed your trained role, or escape could be lost. A trained designated user still needs the actual equipment instruction and safe practical competence.
+    - list:
+      - link "Scope source 1":
+        - /url: https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.38
+      - link "Scope source 2":
+        - /url: https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.35
+      - link "Scope source 3":
+        - /url: https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.151
+      - link "Scope source 4":
+        - /url: https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.1030
+      - link "Scope source 5":
+        - /url: https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.157
+      - link "Scope source 6":
+        - /url: https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.120
+      - link "Scope source 7":
+        - /url: https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.146
+    - group "A worker collapses inside a tank. What is the awareness-trained coworker's appropriate action?":
+      - generic: A worker collapses inside a tank. What is the awareness-trained coworker's appropriate action?
+      - radio "Enter with a rope because speed matters most."
+      - generic: Enter with a rope because speed matters most.
+      - radio "Lean inside to test whether the air smells normal."
+      - generic: Lean inside to test whether the air smells normal.
+      - radio "Wait until someone else enters first."
+      - generic: Wait until someone else enters first.
+      - radio "Activate the planned rescue response, keep others clear, and report location and hazards."
+      - generic: Activate the planned rescue response, keep others clear, and report location and hazards.
+      - button "Submit answer" [disabled]:
+        - generic: Submit answer
+  - region "Certification exam":
+    - heading "Separate certification exam" [level=3]
+    - paragraph: 40 questions · Pass threshold 80%. The threshold is provisional pending independent assessment review.
+    - paragraph: This unproctored assessment records a VNDRLY internal course credential only. It is not an accredited or externally recognized certification; independent review, employer acceptance and practical evaluation remain separate.
+    - paragraph: Complete every learning section before starting the exam.
+  - generic "Your original and corrected answers"
+- region "Notifications (F8)":
+  - list

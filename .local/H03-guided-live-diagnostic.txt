@@ -1,0 +1,7 @@
+Create PIN
+
+Choose four digits for Go to Admin.
+
+Create PIN
+Confirm PIN
+Save PIN

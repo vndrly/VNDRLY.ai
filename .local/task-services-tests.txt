@@ -1,0 +1,9 @@
+
+ RUN  v4.1.4 C:/Users/JohnElerick/DEV/VNDRLY.ai/artifacts/api-server
+
+
+ Test Files  3 passed (3)
+      Tests  84 passed (84)
+   Start at  02:34:54
+   Duration  25.39s (transform 10.20s, setup 293ms, import 23.61s, tests 155ms, environment 0ms)
+

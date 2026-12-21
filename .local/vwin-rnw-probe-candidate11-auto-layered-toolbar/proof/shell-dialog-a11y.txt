@@ -1,0 +1,83 @@
+Window: "V/Win .7 React Native Admin · isolated fixture probe", App: ReactNativeSurfaceProbe.exe.
+	0 window V/Win .7 React Native Admin · isolated fixture probe Secondary Actions: Raise
+		120 window V/Win fixture shell dialog Secondary Actions: Raise
+			121 title bar (settable, string) Value: V/Win fixture shell dialog
+				122 menu bar System ID: MenuBar
+					123 menu item System
+				124 button Minimize
+				125 button Maximize
+				126 button Close
+			127 text Harmless owned WPF dialog. No data is saved.
+			128 button Close fixture dialog
+				129 text Close fixture dialog
+		1 pane (disabled)
+			2 pane
+				3 group (disabled)
+					4 pane
+						5 text Fixture Field Services
+						6 text Vendor Information
+						7 text Vendor since 12/31/2019
+						8 text Physical Address: 123 Fixture Road
+						9 text Billing Address: PO Box 42
+						10 text Business Phone: (405) 555-0100
+						11 text Hours of Operation: —
+						12 text State Tax ID: —
+						13 text Federal Tax ID: —
+						14 text About Us
+						15 text Field services for regional operations. Safety, reliability and clear documentation.
+						16 text Operating Radius
+						17 button
+							18 text Not set
+						19 button
+							20 text View Platform Agreement
+						21 button
+							22 text Edit
+						23 button
+							24 text Connect
+							25 text Teams
+						26 button
+							27 text Connect
+							28 text Slack
+						29 text Ratings & Reviews
+						30 text ★★★★★
+						31 text 4.5 · 1 ratings
+						32 button
+							33 text Reviews (1)
+						34 text Company transcription policy
+						35 text Authorize transcription for all company employees in internal calls, meetings and voicemail without individual prompts. Guests and external participants require separate authorization. A persistent transcription notice is shown to participants. Microphone permissions and audio controls still apply.
+						36 text Company transcription: Disabled
+						37 text Transcription is unavailable in this environment.
+						38 button
+							39 text Enable transcription
+						40 button
+							41 text Refresh
+						42 text Partner Approvals (1)
+						43 text Search partners
+						44 text field (edit) (settable, string) Search partners
+						45 text Current Partners
+						46 text Fixture Energy
+						47 text approved
+						48 button
+							49 text Partner details
+						50 button
+							51 text Billing
+						52 text Fixture relationship
+						53 text Former Partners
+						54 button
+							55 text Show former partners
+						56 text Services & Pricing (1)
+						57 button
+							58 text Add/Update Services/Prices
+						59 text General services
+						60 text Pump maintenance
+						61 text Rate: Not set
+						62 button
+							63 text Edit price
+		64 button Fixture shell menu
+			65 text Fixture shell menu
+		66 button Fixture shell dialog
+			67 text Fixture shell dialog
+		68 pane
+			69 text VNDRLY React Native Admin
+
+The focused UI element is 120 window V/Win fixture shell dialog Secondary Actions: Raise.

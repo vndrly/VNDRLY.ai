@@ -1,0 +1,146 @@
+L01: 
+L02: 
+L03: 
+L04: 
+H01: 
+H03: 
+H04: 
+H05: H05_lesson6 Each role requires task-specific skills, practical evaluation and employer designation.
+H06: H06_lesson6 Welding, testing, fire watch and permit roles require their own task-specific practical evaluation and designation.
+H07: 
+H08: H08_lesson6 Practical evaluation must cover the actual equipment and task, including fitting, connections, movement and emergency actions.
+H11: 
+H12: 
+H13: 
+H14: H14_lesson6 A safe practical demonstration uses an appropriate simulation or controlled authorized task, not deliberate chemical exposure.
+H15: H15_lesson6 A useful field record is specific: A verified emergency arrangement and safe practical demonstration of assigned withdrawal and alarm actions.
+H15_lesson6 After a failed practical demonstration, the worker receives equipment-specific instruction and another safe assessment before assignment.
+H15_scenarios Workers demonstrate inspection, donning, required seal check and withdrawal through safe practical evaluation.
+H16: H16_lesson2 The competent assessor determines applicable exposure requirements and evaluation methods.
+H17: 
+H18: H18_lesson6 Practical evaluation can safely demonstrate the notification, relief and shelter arrangements.
+H19: 
+H20: H20_lesson6 Practical assessment should include safe positioning, a lost-communication stop, visitor handover and escalation under queue pressure in a controlled exercise.
+H21: 
+H22: H22_lesson6 Practical evaluation should demonstrate the aid, route, positioning and communication through a safe representative task.
+H23: H23_lesson6 Practical evaluation must address the actual equipment, setup, pre-use checks, safe operation, stopping and defect reporting.
+H23_lesson6 An equipment-specific practical assessment should make the worker explain their permitted scope and demonstrate the safe setup, checks, use, stopping and defect response.
+H24: 
+C01: C01_lesson1 A worker marked operator is assigned equipment outside the scope of the recorded practical assessment.
+C01_lesson2 For each task identify required knowledge, practical assessment, licenses where applicable and site conditions.
+C01_lesson2 If the task requires relevant knowledge, practical evaluation and a legal credential, one strong record does not compensate for a missing different prerequisite.
+C01_lesson2 A supervisor has course attendance evidence but no practical assessment required for the planned equipment task. The decision is to obtain the required practical evaluation or assign a person already authorized for that task.
+C01_scenarios A worker marked operator is assigned equipment outside the scope of the recorded practical assessment.
+C02: C02_lesson4 This knowledge check does not replace a separate technical practical assessment.
+C03: 
+C04: C04_lesson4 The decision is to retain the quiz as knowledge evidence and arrange the required genuine practical evaluation.
+C04_scenarios The first response is: Retain the quiz as knowledge evidence and arrange the required genuine practical evaluation.
+C05: 
+C06: 
+C07: C07_lesson2 Practical assessment must use a competent assessor and safe conditions.
+C07_lesson2 The decision is to verify relevant practical assessment and employer/site authorization before assigning isolator duties.
+C08: C08_lesson2 Use appropriately qualified providers and practical assessment for the duties assigned.
+E02: E02_lesson6 Practical evaluation uses the actual equipment or a safe representative item with known conditions.
+E02_lesson6 Practical evaluation can use safe representative defects and decision exercises.
+E03: E03_lesson1 Practical assessment must include these transitions, not only driving once the combination is connected.
+E03_lesson6 Practical assessment should include decisions as well as steering skill: recognizing an unsuitable combination, refusing an unverified load and calling for qualified recovery are successful safety behaviors.
+E04: 
+E05: 
+E06: E06_lesson6 In practical evaluation, ask the learner to explain the item’s function, identify applicable criteria, perform safe checks and make the correct hold or escalation decision.
+E07: E07_lesson6 Specialist protective systems have their own prerequisites and practical evaluations.
+E08: 
+E09: E09_lesson6 Operators require task- and equipment-specific training, practical assessment and authorization.
+E09_lesson6 The operator's practical assessment should cover the equipment and assigned method under safe controlled conditions.
+I02: 
+I03: 
+I04: 
+R01: 
+R02: R02_lesson6 A dummy, simulated atmosphere and controlled test structure can support learning, while the qualified authority decides what technical practical evaluation is necessary.
+R03: 
+R04: 
+R05: 
+R06: R06_lesson4 A new control system is commissioned before night operators receive instruction or practical assessment.
+G02: G02_lesson3 Suit use, respiratory protection, communications, decontamination, emergency actions and team performance need the appropriate training and practical evaluation.
+G02_lesson6 Record the actual course and version, original and remediated results, site-specific briefing, practical assessment and any separately required qualification.
+G03: G03_lesson2 Training should address the actual procedure and verify understanding, with separate practical evaluation and authorization.
+G04: 
+G05: 
+G06: 
+G15: 
+G21: 
+G23: G23_lesson6 A new display, alarm presentation or access method may require updated instruction and practical assessment.
+G23_cases The night team receives current instructions and the appropriate safe role-specific learning and practical assessment for the changed interface.
+G50: G50_lesson3 The practical assessor must later observe the actual assigned method under controlled conditions, using the relevant package and tools.
+G51: G51_lesson3 For each proposed person, list the assigned duty, required program evidence, available evidence, practical assessment and any limitation.
+G53: G53_lesson3 Practical assessment should include recognizing that a barrier is unsuitable and obtaining the proper replacement.
+G54: G54_lesson1 The exercise teaches pathway recognition; the practical assessor must still observe the real station, equipment and worker sequence.
+G54_lesson4 Correct probe placement, instrument suitability and verification need practical demonstration with the equipment used.
+G54_lesson6 The practical assessment should observe the complete route from station readiness to receiving handoff, because a safe kitchen step alone cannot prove the entire meal service.
+G55: G55_lesson1 Practical assessment should observe labeling and record transitions at the point they occur, not just inspect a tidy final report.
+G55_lesson6 The practical assessment then checks the actual method performance and interpretation with a competent laboratory assessor, rather than treating a tidy final report as proof of every skill.
+G55_cases The practical assessment should observe both honest data interpretation and the actual method-specific handling skills without introducing a hazardous fault for demonstration.
+G56: 
+G57: G57_cases The later practical assessment observes real preparation and required skills in an authorized controlled setting.
+G58: G58_lesson5 The later practical assessment must observe actual rule application, communication and assigned role performance through the qualified railroad/employer program.
+G58_cases The practical assessment can simulate conflicting status messages with harmless cards and then observe the actual employee's assigned railroad communication skills through the qualified program.
+G59: G59_lesson4 Actual practical assessment must observe the relevant licensed method and radiation-protection skills with suitable controlled arrangements.
+G60: G60_lesson3 Practical assessment later observes the actual employee's authorized identification and communication skills under the real power program, without manufacturing live hazards.
+G60_lesson6 The practical assessment must observe actual role proficiency through a competent power-program assessor and safe controlled conditions.
+G61: G61_lesson2 Practical assessment later uses the actual approved arrangement with a competent assessor and controlled conditions.
+G62: G62_lesson4 Actual practical assessment must test the assigned access-control and communication duties safely and separately from specialist execution skills.
+G62_lesson6 Actual shot-firing, well-perforating, transport and abnormal-recovery skills require their separate method-specific qualification and competent practical assessment.
+G63: G63_lesson3 Actual simulator and practical assessment must establish the role's required detection, decision and equipment-response skills through the qualified well-control program.
+G63_cases Safe simulator or controlled practical assessment can test role-specific decisions and actual equipment skills.
+G64: G64_lesson5 The practical assessment must demonstrate the actual record, access and material-handling process.
+G65: 
+G67: 
+G68: G68_lesson6 A practical assessment must be planned and observed by someone with relevant competence under a safe arrangement. An assessor must not ask an unqualified learner to connect to a charged circuit merely to test confidence.
+G68_case1 Next, vendor evidence is reviewed.
+G69: G69_lesson1 The useful result is a clear allocation of actual duties before credentials and practical assessments are selected.
+G69_lesson6 Practical assessment for assigned aviation roles must be performed through the applicable qualified program under safe conditions. The assessor must not create uncontrolled proximity to running aircraft to test confidence.
+G70: G70_lesson6 Actual method competence requires the relevant training, experience and observed practical evaluation under the adopted program. The assessor must have the appropriate method and assessment scope.
+G71: G71_lesson6 Practical assessment is different: a competent assessor must observe the actual instrument/method skills under a safe approved arrangement.
+G72: G72_lesson1 Actual craft performance and safe equipment use require method-specific instruction and qualified practical assessment.
+G72_lesson6 Practical craft assessment requires an appropriately qualified assessor and safe planned conditions suited to the actual method.
+G72_case1 Practical assessments and job authorization are arranged for the actual workers.
+G73: G73_lesson6 Actual practical assessment must use qualified assessors and a safe approved arrangement appropriate to the assigned method.
+G74: G74_lesson6 The assessor must have relevant technical and assessment competence for the specific duty.
+G74_lesson6 Practical assessment must be arranged under a qualified safe program.
+G75: G75_lesson6 Actual practical assessment must be arranged by qualified people under a safe approved program.
+G76: G76_lesson6 Practical assessment requires a qualified safe arrangement suited to the actual role.
+G77: G77_lesson1 A learner must retain actual equipment, jurisdiction and role scope before selecting practical assessment.
+G77_lesson6 The assessor must have relevant technical and assessment competence for the duty.
+G77_lesson6 Practical assessment must use a qualified safe arrangement under the actual program.
+G78: G78_lesson6 Practical assessment should identify the assessor's relevant scope, conditions, criteria, outcome and limitations.
+G78_lesson6 Actual practical assessment must use an appropriately qualified safe arrangement for the real method.
+G79: G79_lesson6 Practical assessment should be planned by a competent assessor for the actual duties.
+G79_case2 The practical assessment is planned safely.
+G80: G80_lesson6 Practical assessment should identify assessor scope, safe conditions, criteria, outcome and limitations.
+G80_lesson6 Actual practical assessment must be arranged under a qualified safe program for the task.
+G80_case2 In the fictional resolution, task owners define separate supported workflows, applicable instruction and practical assessment.
+G81: G81_lesson6 The practical assessment for a real technical role must be planned by relevant qualified personnel using an approved safe environment.
+G82: G82_lesson1 A person who can explain a method but has never demonstrated it may need supervised practice and practical assessment, not another awareness quiz.
+G82_lesson2 Rewrite the online objective as recognition/planning knowledge and identify a separate appropriately qualified practical assessment for operation.
+G82_lesson4 Practical conditions, equipment, assessor basis and unassessed limitations must be recorded.
+G82_lesson6 If it later supplies delivery or practical assessment, those duties need named subject competence and applicable approval.
+G82_case1 The program needs the actual subject expert and qualified practical assessor under the applicable requirements.
+G82_case1 Exact residuals are subject-specific instructor competence, qualified practical assessment, applicable provider/credential approval and actual work authorization.
+G86: 
+G87: G87_lesson6 Qualified safe practical assessment remains essential for those duties.
+G87_case2 A separate safe practical evaluation is needed for actual entry roles and rescue duties.
+G88: 
+G89: 
+G90: G90_lesson3 A practical assessment may demonstrate a limited task without supplying a required legal credential.
+G90_case1 Qualified instruction and practical evaluation must address actual operation under the applicable program.
+G90_case2 They need strong coordination competence, while driving, lifting, trade execution and practical assessment remain with the people actually assigned and qualified for those duties.
+G91: 
+G93: G93_case2 The competent assessor must decide what those facts mean for readiness.
+G95: G95_lesson1 The employer must determine actual familiarization, instruction and practical evaluation requirements.
+G95_lesson2 An employer practical assessment can demonstrate a defined skill without replacing a required license.
+G95_lesson4 Actual loading and securement competence must be observed safely by qualified assessors.
+G96: 
+G97: G97_lesson3 The worked review retains that useful awareness result and identifies which duty-specific training, safe practical assessment and applicable prerequisites remain open.
+G97_lesson5 This is useful training governance because it protects the credibility of actual practical assessments as well as the value of safe desk learning.
+G97_case1 Qualified practical assessment and actual program authority must establish the real hazardous capability before the organization relies on it.
+G98: G98_lesson4 The technical assessor must determine the actual test required.
+G99: ESC07 This online lesson cannot provide the practical evaluation, license, or task authorization.

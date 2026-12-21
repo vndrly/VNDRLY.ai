@@ -1,0 +1,73 @@
+artifacts/api-server/src\data\online-certifications.json:16:      "id": "VUC116-GATEKEEPING",
+artifacts/api-server/src\data\online-certifications.json:17:      "title": "Gatekeeping",
+artifacts/api-server/src\data\online-certifications.json:23:      "description": "Gatekeeping component of VNDRLY/U Site Security."
+artifacts/api-server/src\lib\company-required-training.ts:116:  // Gatekeeper onboarding uses the catalog Gatekeeping component, not inferred safety families.
+artifacts/api-server/src\work-hub\required-training.ts:1:import {ensureGatekeepingTraining} from './gatekeeping-training';
+artifacts/api-server/src\work-hub\required-training.ts:11: const gatekeepingChanges=await ensureGatekeepingTraining(tx,owner,onlyUserId);
+artifacts/api-server/src\work-hub\required-training.ts:21: let assigned=gatekeepingChanges;
+artifacts/api-server/src\lib\ticket-staff-eligibility.ts:6:    (lower(w.name)='gatekeeping' OR lower(w.category)='gate') AS "isGate"
+artifacts/api-server/src\work-hub\gatekeeping-training.ts:6:export const GATEKEEPING_PROGRAM = 'VUC116-GATEKEEPING';
+artifacts/api-server/src\work-hub\gatekeeping-training.ts:7:export const GATEKEEPING_COURSE = 'VUC116-C01';
+artifacts/api-server/src\work-hub\gatekeeping-training.ts:10:export async function ensureGatekeepingTraining(tx: LibraryTx, owner: WorkHubOwner, userId?: number) {
+artifacts/api-server/src\work-hub\gatekeeping-training.ts:23:      VALUES(${randomUUID()},'vendor',${owner.id},${id},${GATEKEEPING_COURSE},${JSON.stringify([GATEKEEPING_PROGRAM])}::jsonb,${id})
+artifacts/api-server/src\work-hub\gatekeeping-training.ts:32:        'reason','Replaced inferred gatekeeper training with catalog Gatekeeping component',
+artifacts/api-server/src\assistant\__evals__\marketplace-tool-use.eval.ts:69:            name: "Gatekeeping",
+artifacts/api-server/src\assistant\__evals__\marketplace-tool-use.eval.ts:79:      title: "Gatekeeping",
+artifacts/api-server/src\work-hub\catalog-training.ts:2:import {GATEKEEPING_COURSE,GATEKEEPING_PROGRAM} from './gatekeeping-training';
+artifacts/api-server/src\work-hub\catalog-training.ts:41:   throw new LibraryError('Complete Gatekeeping and the other Site Security components before the final examination',409);
+artifacts/api-server/src\work-hub\catalog-training.ts:90:  if(courseId===GATEKEEPING_COURSE && completedCatalogInstruction(courseId,next.progress)) {
+artifacts/api-server/src\work-hub\catalog-training.ts:91:   const award={attempts:[],credential:{id:randomUUID(),awardedAt:next.progress.updatedAt,programId:GATEKEEPING_PROGRAM}};
+artifacts/api-server/src\work-hub\catalog-training.ts:93:    VALUES(${randomUUID()},${owner.type},${owner.id},${actor.userId},${GATEKEEPING_PROGRAM},${JSON.stringify(award)}::jsonb)
+artifacts/api-server/src\work-hub\catalog-training.ts:126: const programs=vndrlyUCatalog.programs.filter(p=>courses.some(c=>c.sources.includes(p.id)) || p.id===GATEKEEPING_PROGRAM && courses.some(c=>c.id===GATEKEEPING_COURSE)).map(p=>{
+artifacts/vndrly-mobile\app\vendor-dashboard.tsx:62:            "Your current role does not manage Gate operations.",
+artifacts/api-server/src\assistant\public-askv.ts:5:export function answerPublicAskV(input: string, locale: "en" | "es" = "en") { const kind = classifyPublicAskV(input); if (locale === "es") { if (kind === "private") return { kind, text: "No puedo acceder ni confirmar datos de cuentas u operaciones. Inicia sesión para trabajar con tu información privada, o contacta a Soporte.", href: "/login", label: "Iniciar sesión" }; return { kind, text: "AskV público explica los módulos y rutas públicas de VNDRLY. Para comenzar, elige el tipo de organización que deseas registrar.", href: kind === "legal" ? "/legal/privacy" : kind === "support" ? "mailto:support@vndrly.ai" : kind === "login" ? "/login" : "/signup", label: "Continuar" }; } if (kind === "private") return { kind, text: "I can’t access or confirm account or operational data. Sign in to work with private information, or contact Support.", href: "/login", label: "Sign in" }; const map = { signup: ["Choose the organization type you want to register and VNDRLY will guide you through the public signup flow.", "/signup", "Sign up"], login: ["Use the secure sign-in page to access your VNDRLY account.", "/login", "Sign in"], legal: ["Review VNDRLY’s public privacy and terms pages for the current published policies.", "/legal/privacy", "View privacy"], support: ["Contact VNDRLY Support for a demo or help with an account. Public AskV does not collect or send your contact details.", "mailto:support@vndrly.ai", "Contact Support"], product: ["VNDRLY connects sites, tickets, crews, gate operations, collaboration, tasks, meetings, notifications, reporting, and mobile field execution. Microsoft 365 and meeting recording are optional capabilities when configured and enabled.", "/#modules", "Explore modules"] } as const; const [text, href, label] = map[kind]; return { kind, text, href, label }; }
+artifacts/api-server/src\assistant\prompts\system.ts:195:- An active workflow's action and highlighted control describe where the user is working. Answer the actual question at that step, then point back to that same Next Step. For daily Gate operations, use existing authorized Gate read tools for current facts. If records changed, recheck saved state and explain the next remaining action.
+artifacts/api-server/src\assistant\prompts\system.ts:223:- Treat explicit Gate operations the same way: starting paid travel, assuming duty, changing coverage status, delivering an authorized report, reconciling a stale visit, or reversing a reconciliation authorizes that exact action. Execute it immediately after resolving required identifiers; do not add a second confirmation.
+artifacts/api-server/src\assistant\prompts\system.ts:224:- For these Gate operations, ask exactly one short question only when a required gate, shift, date, reason, visit, or authorized recipient is genuinely missing. Never ask for optional detail, and never substitute a free-text email address for the server-authorized recipient list.
+artifacts/vndrly-mobile\components\admin\AdminWebHost.tsx:50:        <GateError message={c("Your current role does not manage Gate operations.", "Tu rol actual no administra operaciones de acceso.")} />
+artifacts/vndrly/src\pages\tickets.tsx:857:  const creatingGate=form.workTypeIds.length>0&&form.workTypeIds.every(id=>workTypes?.some(w=>w.id===id&&(w.name.toLowerCase()==='gatekeeping'||w.category?.toLowerCase()==='gate')));
+artifacts/vndrly/src\pages\ticket-detail.tsx:1755:                <span className="text-muted-foreground">{ticket.workTypeName?.toLowerCase() === "gatekeeping" ? t("ticketDetail.gateEmployee") : t("ticketDetail.fieldEmployee", { defaultValue: "Field Employee:" })}</span><br/>
+artifacts/vndrly/src\pages\ticket-detail.tsx:1772:                          {t(ticket.workTypeName?.toLowerCase() === "gatekeeping" ? "ticketDetail.noEligibleGateEmployees" : "tickets.noForemenAvailable", {
+artifacts/vndrly-mobile\components\admin\TrackingDetailsPage.tsx:199:  const gatekeeping = ticket?.workTypeName?.toLowerCase() === "gatekeeping";
+artifacts/vndrly-mobile\components\admin\TrackingDetailsPage.tsx:200:  const employeeLabel = gatekeeping
+artifacts/vndrly-mobile\components\admin\TrackingDetailsPage.tsx:516:        {people.length === 0 ? <Text style={muted}>{t(gatekeeping ? "ticketDetail.noEligibleGateEmployees" : "tickets.noForemenAvailable", { defaultValue: "No active field employees on your vendor." })}</Text> : people.map((person) => (
+artifacts/vndrly-mobile\lib\askv-client-tools.ts:253:        "This workflow is available in the VNDRLY web app. This release supports Gate operations.",
+artifacts/vndrly-mobile\lib\askv-client-tools.ts:406:            "This workflow is available in the VNDRLY web app. This release supports Gate operations.",
+lib\e2e\tests\semantic-service-marketplace.spec.ts:116:  const gatekeeping = await createWorkType(pool, {
+lib\e2e\tests\semantic-service-marketplace.spec.ts:118:    name: "Gatekeeping",
+lib\e2e\tests\semantic-service-marketplace.spec.ts:128:    [gatekeeping.id],
+lib\e2e\tests\semantic-service-marketplace.spec.ts:144:    gatekeeping.id,
+lib\e2e\tests\semantic-service-marketplace.spec.ts:145:    "Gatekeeping",
+lib\e2e\tests\semantic-service-marketplace.spec.ts:222:        workTypeId: gatekeeping.id,
+lib\e2e\tests\semantic-service-marketplace.spec.ts:247:    [caps[1], flywheel.id, gatekeeping.id, `COMPETITOR-NOTE-${stamp}`],
+lib\e2e\tests\semantic-service-marketplace.spec.ts:255:    gatekeeping,
+lib\e2e\tests\semantic-service-marketplace.spec.ts:272:    workTypeId: f.gatekeeping.id,
+lib\e2e\tests\semantic-service-marketplace.spec.ts:276:    scope: `Synthetic gatekeeping ${f.stamp}`,
+lib\e2e\tests\semantic-service-marketplace.spec.ts:291:    `${root}/partners/${f.flywheel.id}/work-types/${f.gatekeeping.id}/vendors?siteId=${site}`,
+lib\e2e\tests\semantic-service-marketplace.spec.ts:297:    .getByTestId(`button-toggle-catalog-${f.gatekeeping.id}`)
+lib\e2e\tests\semantic-service-marketplace.spec.ts:300:    `marketplace-work-type-${f.gatekeeping.id}`,
+lib\e2e\tests\semantic-service-marketplace.spec.ts:308:test("Gatekeeping and Perimeter Security match Gate Services; compare, send and accept exactly one ticket", async ({
+lib\e2e\tests\semantic-service-marketplace.spec.ts:323:          name: "Gatekeeping",
+lib\e2e\tests\semantic-service-marketplace.spec.ts:416:          [f.midcon.id, f.gatekeeping.id],
+lib\e2e\tests\semantic-service-marketplace.spec.ts:430:          [f.midcon.id, f.gatekeeping.id],
+lib\e2e\tests\semantic-service-marketplace.spec.ts:482:        work_type_id: f.gatekeeping.id,
+lib\e2e\tests\semantic-service-marketplace.spec.ts:504:      workTypeId: f.gatekeeping.id,
+lib\e2e\tests\gate-operations.spec.ts:14:    const operator = await createVendorActor(pool, "Gate Operations");
+lib\e2e\tests\gate-operations.spec.ts:15:    const partner = await createPartner(pool, { name: `Gate Operations ${stamp}`, contactName: "Fixture", contactEmail: `${stamp}@example.invalid` });
+artifacts/api-server/src\services\ticket-managed-crew.ts:28:      AND (lower(w.name)='gatekeeping' OR lower(w.category)='gate')`, [ticketId, employeeId])).rows[0];
+artifacts/api-server/src\services\ticket-managed-crew.ts:39:      (lower(w.name)='gatekeeping' OR lower(w.category)='gate') AS is_gate
+artifacts/api-server/src\services\sitecom-startup-ticket.ts:31:  await client.query("INSERT INTO work_types(name,category,description) VALUES($1,'Gate Operations','Gate setup and continuous watch; commercial terms and partner review follow operational startup.') ON CONFLICT DO NOTHING",[serviceName]);
+artifacts/api-server/src\services\service-matching\reviewed-service-definitions.ts:59:  {"code":"gatekeeping","original":"Staffed site entrance and exit control, driver/vehicle admission, visitor records, gate watch and shift handover. Includes gate attendant coverage and perimeter security or site presence when the work is entrance/access control; excludes armed guarding, camera-only monitoring, general labor and fence construction.","definition":"Staff site entrances and exits, screen and admit people and vehicles, maintain visitor records, and hand over the gate watch between shifts.","guidance":"Match staffed admission and exit control even when described as perimeter security. Treat patrols, cameras and other enhancements as job scope when incidental to gate coverage. Ask for review when the listing only says security and gives no indication of the work."},
+artifacts/api-server/src\services\gate-map-compliance.ts:62:    // The full Site Security award includes its Gatekeeping course. This is
+artifacts/api-server/src\services\gate-map-compliance.ts:64:    if (award.programId === 'VUC116') names.push('VUC116-GATEKEEPING');
+artifacts/api-server/src\services\gate-map-compliance.ts:67:  const required = row.gate_duty && !row.required.length ? ['VUC116-GATEKEEPING'] : row.required;
+artifacts/api-server/src\services\marketplace\job-offers-postgres.ts:221:          gateContractor: canonicalService?.code === "gatekeeping",
+artifacts/api-server/src\services\marketplace\job-offers-postgres.ts:271:      // A partner's gatekeeping job offer designates this vendor for this site
+artifacts/api-server/src\routes\tickets.ts:1273:    const gateService=service?.name.toLowerCase()==='gatekeeping'||service?.category.toLowerCase()==='gate';
+artifacts/api-server/src\routes\fieldEmployees.ts:140:  const gateService=serviceRows.length>0&&serviceRows.every(w=>String(w.name).toLowerCase()==='gatekeeping'||String(w.category).toLowerCase()==='gate');
+artifacts/vndrly-mobile\components\gate\GateSettings.tsx:64:            "Your current role does not manage Gate operations.",
+artifacts/vndrly/src\lib\onboarding-service-descriptions.ts:24:  "gatekeeping": "Staff site entrances, screen arrivals, log entry and exit, and hand over the watch between shifts.",
+artifacts/vndrly/src\lib\gate-ops-nav.ts:37:    gatekeepingEnabled: boolean;
+artifacts/vndrly/src\lib\marketing-content.ts:19:    eyebrow: "Run accountable gate operations",
+lib\db\drizzle\chunk_402_real_ticket_boundary.sql:23:  AND lower(wt.name) = 'gatekeeping'
+lib\db\drizzle\chunk_402_real_ticket_boundary.sql:34:  AND lower(wt.name) = 'gatekeeping'

@@ -1,0 +1,116 @@
+- complementary:
+  - img "FleetGo Logo"
+  - paragraph: Vendor Portal
+  - button "Notifications":
+    - generic: "74"
+  - paragraph: FleetGo
+  - paragraph: Curtis Lyle
+  - navigation:
+    - link "Return to Gate":
+      - /url: /gate/change-over
+      - text: Return to Gate
+    - generic "Work Hub navigation":
+      - link "Work Hub":
+        - /url: /work-hub
+        - generic: Work Hub
+      - link "Calendar":
+        - /url: /work-hub/calendar
+        - generic: Calendar
+      - link "Groups":
+        - /url: /work-hub/channels
+        - generic: Groups
+      - link "Conversations":
+        - /url: /work-hub/chat
+        - generic: Conversations
+      - link "Calls":
+        - /url: /work-hub/calls
+        - generic: Calls
+      - link "Files & Notes":
+        - /url: /work-hub/files
+        - generic: Files & Notes
+      - link "AskV":
+        - /url: /work-hub/askv
+        - generic: AskV
+      - button "Go to Admin":
+        - text: Go to Admin
+      - button "More":
+        - text: More
+      - text: Sign Out
+- button "Open Ask V":
+  - generic: ask V
+- generic "Start AskV voice":
+  - switch "AskV is Muted"
+- region "Energy market prices":
+  - generic "DOW · E-mini Dow futures settlement · 2026-10-30":
+    - strong: DOW
+    - generic: 51,918.00
+    - generic: −594.00 (−1.13%)
+  - generic "NASDAQ · Massive daily close · 2026-10-30":
+    - strong: NASDAQ
+    - generic: 25,437.00
+    - generic: −747.73 (−2.86%)
+  - generic "WTI · EIA daily spot · 2026-10-27":
+    - strong: Light Sweet
+    - generic: $103.37/bbl
+    - generic: −$1.88 (−1.79%)
+  - generic "BRENT · EIA daily spot · 2026-10-27":
+    - strong: Brent
+    - generic: $123.10/bbl
+    - generic: −$5.02 (−3.92%)
+  - generic "WCS · Weekly WCS benchmark":
+    - strong: Heavy Crude
+    - generic: $74.37/bbl
+    - generic: −$0.40 (−0.50%)
+  - strong: DOW
+  - generic: 51,918.00
+  - generic: −594.00 (−1.13%)
+  - strong: NASDAQ
+  - generic: 25,437.00
+  - generic: −747.73 (−2.86%)
+  - strong: Light Sweet
+  - generic: $103.37/bbl
+  - generic: −$1.88 (−1.79%)
+  - strong: Brent
+  - generic: $123.10/bbl
+  - generic: −$5.02 (−3.92%)
+  - strong: Heavy Crude
+  - generic: $74.37/bbl
+  - generic: −$0.40 (−0.50%)
+- button "…powered by VNDRLY.ai":
+  - generic: …powered by
+  - img "VNDRLY.ai"
+- main:
+  - button "Back"
+  - heading "Assigned work" [level=1]
+  - heading "C02 — Induction, orientation and understandable communication" [level=2]
+  - paragraph: Section 8 of 10
+  - paragraph: "Original score (before remediation): 5/26 (19.2%)"
+  - paragraph: "Score after remediation: 6/26 (23.1%)"
+  - paragraph: "Acknowledged corrections: 1"
+  - article:
+    - heading "Two applied scenarios and fully worked solutions" [level=3]
+    - 'heading "Applied scenario 1: an incomplete decision chain" [level=3]'
+    - paragraph: "A newly hired mechanic has company induction but arrives at a production location without required site orientation. At the handover, a second issue is identified: The emergency section lists a telephone number but not alarm response or assembly arrangements. The receiving supervisor has the earlier record but does not yet have evidence that the new issue was resolved. A colleague proposes the following shortcut: Treat the signature as evidence the English content was understood. Work is due to begin on the next shift, so the supervisor needs a defensible decision that protects people and preserves a clear history."
+    - heading "Worked solution — immediate decision" [level=3]
+    - paragraph: "The first response is: Complete the applicable site orientation and other readiness checks before independent site work. The reason is specific: Employer awareness does not establish knowledge of this site's hazards and emergency arrangements. Determine which assignment depends on that unresolved condition. Tell the affected people the restriction and who is coordinating resolution. If there is an immediate exposure, move to a safe position and use the established warning or emergency route rather than completing records first. The supervisor must not use a favorable overall company score as a substitute for this missing decision."
+    - heading "Worked solution — resolve the additional issue" [level=3]
+    - paragraph: "For the handover finding, the next action is: Teach the applicable alarm actions and local arrangements and verify understanding. The supporting record should show: An induction record mapping actual role hazards to taught responses and comprehension results. This is important because induction must connect information to decisions the worker will make; title recall does not demonstrate that connection. The receiving shift needs the actual status, not an assurance that someone intends to finish the check later. Identify the responsible role and obtain acknowledgment of the restriction. If the required authority or expertise is unavailable, the affected assignment remains unready; unrelated authorized work may be considered only after its interfaces are checked."
+    - heading "Worked solution — reject the shortcut and verify the result" [level=3]
+    - paragraph: "The proposed shortcut fails because a signature does not prove comprehension. The worker must understand the action they are expected to take. The suitable decision is: Provide suitable language support and verify the worker can explain the required alarm response. Evidence for review would include: A record of delivery language, support provided and the worker's own corrected explanation. Separate correction of the immediate problem from confirmation that the change works in later comparable conditions. A reviewer should check the actual control used and the scope represented by the evidence. If the same weakness recurs, reopen the issue and retain both the original decision and the new observation."
+    - heading "What can be concluded" [level=3]
+    - paragraph: This solution establishes a bounded route from an identified gap to evidence and responsible acceptance. It does not establish that an assessment, clinical decision, technical test or employer authorization actually happened in a real company. The fictional case teaches how to decide and what to verify. Actual release remains with the designated employer/site authority after the applicable prerequisites are met.
+    - 'heading "Applied scenario 2: an incomplete decision chain" [level=3]'
+    - paragraph: "During teach-back a worker says an unanswered radio warning means the warning was received. At the handover, a second issue is identified: The update covers driving hazards but omits the new site's emergency arrangements. The receiving supervisor has the earlier record but does not yet have evidence that the new issue was resolved. A colleague proposes the following shortcut: Treat any completed status as proof of current all-role induction. Work is due to begin on the next shift, so the supervisor needs a defensible decision that protects people and preserves a clear history."
+    - heading "Worked solution — immediate decision" [level=3]
+    - paragraph: "The first response is: Explain acknowledgment and safe alternate warning routes, then recheck with another communication example. The reason is specific: Teach-back should test meaning and application. An unanswered warning leaves a communication gap that needs safe resolution. Determine which assignment depends on that unresolved condition. Tell the affected people the restriction and who is coordinating resolution. If there is an immediate exposure, move to a safe position and use the established warning or emergency route rather than completing records first. The supervisor must not use a favorable overall company score as a substitute for this missing decision."
+    - heading "Worked solution — resolve the additional issue" [level=3]
+    - paragraph: "For the handover finding, the next action is: Complete the missing site emergency content and check understanding before relevant work. The supporting record should show: A change record identifying new duties, additional induction content and remaining qualification conditions. This is important because experience in the company does not establish understanding or authorization for materially different work. The receiving shift needs the actual status, not an assurance that someone intends to finish the check later. Identify the responsible role and obtain acknowledgment of the restriction. If the required authority or expertise is unavailable, the affected assignment remains unready; unrelated authorized work may be considered only after its interfaces are checked."
+    - heading "Worked solution — reject the shortcut and verify the result" [level=3]
+    - paragraph: "The proposed shortcut fails because an unbounded status cannot show whether the relevant current content was taught and understood. The suitable decision is: Verify the underlying content and scope and resolve missing learning before relying on the status. Evidence for review would include: A traceable completion record identifying actual version, role scope and comprehension outcome. Separate correction of the immediate problem from confirmation that the change works in later comparable conditions. A reviewer should check the actual control used and the scope represented by the evidence. If the same weakness recurs, reopen the issue and retain both the original decision and the new observation."
+    - heading "What can be concluded" [level=3]
+    - paragraph: This solution establishes a bounded route from an identified gap to evidence and responsible acceptance. It does not establish that an assessment, clinical decision, technical test or employer authorization actually happened in a real company. The fictional case teaches how to decide and what to verify. Actual release remains with the designated employer/site authority after the applicable prerequisites are met.
+    - button "Continue to next section":
+      - generic: Continue to next section
+  - generic "Your original and corrected answers"
+- region "Notifications (F8)":
+  - list

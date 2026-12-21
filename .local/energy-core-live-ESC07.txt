@@ -1,0 +1,150 @@
+- complementary:
+  - img "FleetGo Logo"
+  - paragraph: Vendor Portal
+  - button "Notifications":
+    - generic: "76"
+  - paragraph: FleetGo
+  - paragraph: Curtis Lyle
+  - navigation:
+    - link "Return to Gate":
+      - /url: /gate/change-over
+      - text: Return to Gate
+    - generic "Work Hub navigation":
+      - link "Work Hub":
+        - /url: /work-hub
+        - generic: Work Hub
+      - link "Calendar":
+        - /url: /work-hub/calendar
+        - generic: Calendar
+      - link "Groups":
+        - /url: /work-hub/channels
+        - generic: Groups
+      - link "Conversations":
+        - /url: /work-hub/chat
+        - generic: Conversations
+      - link "Calls":
+        - /url: /work-hub/calls
+        - generic: Calls
+      - link "Files & Notes":
+        - /url: /work-hub/files
+        - generic: Files & Notes
+      - link "AskV":
+        - /url: /work-hub/askv
+        - generic: AskV
+      - button "Go to Admin":
+        - text: Go to Admin
+      - button "More":
+        - text: More
+      - text: Sign Out
+- button "Open Ask V":
+  - generic: ask V
+- generic "Start AskV voice":
+  - switch "AskV is Muted"
+- region "Energy market prices":
+  - generic "DOW · E-mini Dow futures settlement · 2026-10-30":
+    - strong: DOW
+    - generic: 51,918.00
+    - generic: −594.00 (−1.13%)
+  - generic "NASDAQ · Massive daily close · 2026-10-30":
+    - strong: NASDAQ
+    - generic: 25,437.00
+    - generic: −747.73 (−2.86%)
+  - generic "WTI · EIA daily spot · 2026-10-27":
+    - strong: Light Sweet
+    - generic: $103.37/bbl
+    - generic: −$1.88 (−1.79%)
+  - generic "BRENT · EIA daily spot · 2026-10-27":
+    - strong: Brent
+    - generic: $123.10/bbl
+    - generic: −$5.02 (−3.92%)
+  - generic "WCS · Weekly WCS benchmark":
+    - strong: Heavy Crude
+    - generic: $74.37/bbl
+    - generic: −$0.40 (−0.50%)
+  - strong: DOW
+  - generic: 51,918.00
+  - generic: −594.00 (−1.13%)
+  - strong: NASDAQ
+  - generic: 25,437.00
+  - generic: −747.73 (−2.86%)
+  - strong: Light Sweet
+  - generic: $103.37/bbl
+  - generic: −$1.88 (−1.79%)
+  - strong: Brent
+  - generic: $123.10/bbl
+  - generic: −$5.02 (−3.92%)
+  - strong: Heavy Crude
+  - generic: $74.37/bbl
+  - generic: −$0.40 (−0.50%)
+- button "…powered by VNDRLY.ai":
+  - generic: …powered by
+  - img "VNDRLY.ai"
+- main:
+  - button "Back"
+  - heading "Assigned work" [level=1]
+  - heading "VNDRLY Energy Safety Core" [level=2]
+  - paragraph: Section 8 of 14
+  - paragraph: "Original score (before remediation): 27/48 (56.3%)"
+  - paragraph: "Score after remediation: 29/48 (60.4%)"
+  - paragraph: "Acknowledged corrections: 2"
+  - article:
+    - heading "Journey management, driving, and mobile-equipment interfaces" [level=3]
+    - heading "Learning objectives" [level=3]
+    - list:
+      - listitem: Plan a journey around driver fitness, vehicle condition, route, weather, and communication.
+      - listitem: Explain pedestrian separation, spotting, backing, and load-interface controls.
+      - listitem: Distinguish driving permission from equipment-specific operator qualification.
+      - listitem: Work through fatigue and delivery scenarios using stop-and-reassess decisions.
+    - heading "Treat transportation as part of the job" [level=3]
+    - paragraph: A trip between facilities can expose a worker to more risk than the task at the destination. Rural roads may combine darkness, dust, wildlife, narrow bridges, school traffic, heavy trucks, and drivers unfamiliar with the route. On a location, short vehicle movements can create fatal crushing hazards. A good journey plan addresses the driver, vehicle, route, load, timing, and receiving location together. It also establishes what to do when the plan becomes unsafe. Meeting a delivery time does not justify continuing with failed brakes, inadequate visibility, or fatigue.
+    - paragraph: Before departure, confirm the trip is necessary and choose the approved vehicle and route. Check weather, flooding, road closures, overhead clearance, surface conditions, available fuel or charging, and safe stopping places. Obtain precise access instructions and a destination contact; navigation software can direct a vehicle through a restricted entrance or unsuitable road. Know the check-in process and how an overdue journey will be escalated. Where communication coverage is poor, arrange an approved alternative. A journey plan is a working agreement, not permission to use a phone while driving.
+    - heading "Fitness and vehicle readiness" [level=3]
+    - paragraph: Fatigue reduces attention, reaction, and judgment. Extended shifts, overnight work, long commutes, poor sleep, medications, and illness can combine. Warning signs include repeated yawning, wandering thoughts, missed turns, lane drift, and difficulty recalling the last miles. Do not wait for a near collision. Stop in a safe place and notify the designated contact to arrange rest, a relief driver, or another transport option. Loud music, an open window, and caffeine do not replace adequate sleep. Do not use an unsafe shoulder or park in an operating equipment route just to meet a check-in time.
+    - paragraph: Disclose work-relevant impairment through the employer's confidential fitness process. Prescription or nonprescription medicine may affect driving even when legally obtained. Do not diagnose yourself from a package label alone when symptoms or the task raise doubt; seek appropriate guidance. Alcohol, recreational drugs, and medication misuse are incompatible with safe operation. Employer rules and applicable transportation regulations may impose additional duties. This lesson does not invent a universal hours-of-service limit or establish commercial-driver qualification.
+    - paragraph: "Inspect the vehicle using the applicable checklist: tires, lights, windows, mirrors, seat belts, fluid leaks, steering, brakes, and required emergency equipment. Walk around before moving and look beneath or behind where someone or something could be hidden. Confirm occupants have suitable seats and restraints. Secure tools and cargo so they cannot become projectiles during braking. A warning light, damaged restraint, or unsecured heavy item requires evaluation and correction; reporting it after the trip does not protect the current occupants. Remove an unsafe vehicle from service through the designated process."
+    - heading "Driving with changing conditions" [level=3]
+    - paragraph: Wear the seat belt before movement and require passengers to do the same. Set navigation and communications before departure. Park safely before reading or composing messages; a dispatch request does not remove distraction. Adjust speed and following distance to visibility, traction, load, and stopping space. The posted limit is not a promise that it is safe in fog, dust, ice, or heavy rain. Leave room for a loaded vehicle's greater stopping demands and changing center of gravity. Avoid sudden steering and braking.
+    - paragraph: Do not drive through water where depth, current, road support, or escape is uncertain. Turn around safely and report the route problem. On lease roads, expect vehicles at blind curves and crests; follow designated right-of-way and radio arrangements without assuming the other driver heard you. Approach railroad crossings under the vehicle's applicable procedure and never stop on tracks. Plan clearance for trailers and long loads. If visibility collapses, find a safe place outside traffic and equipment paths rather than following taillights into an unknown hazard.
+    - paragraph: Parking is a task requiring controls. Use designated spaces away from well-control equipment, evacuation paths, fire equipment, and suspended-load areas. Follow the location's engine, ignition-source, and vehicle-orientation rules. Apply parking brakes and use required stabilization or wheel chocks for the specific operation. Exit facing the vehicle with stable handholds and footing; jumping from a cab can turn an otherwise safe journey into an injury. Check the walking route before stepping into traffic.
+    - heading "Pedestrians and mobile equipment" [level=3]
+    - paragraph: Separate people and machines with planned lanes, barriers, controlled crossings, speed management, and clear communication. A high-visibility vest improves recognition but does not stop a truck. Stay out of blind spots, articulation areas, counterweight swing zones, and the space between a moving vehicle and a fixed object. Make positive contact with the operator through the agreed system before approaching. Eye contact alone may be impossible through glare, tinted windows, or distance; do not interpret a glance as permission to enter.
+    - paragraph: Avoid backing where layout can provide forward travel. When backing is necessary, use the site procedure and a designated trained spotter when required. Agree signals, travel route, safe spotter position, and a stop signal before movement. The spotter must remain visible and outside the vehicle's path with an escape route. If visual or communication contact is lost, the operator stops. Cameras, alarms, and sensors supplement the plan; they do not prove the path is clear. Anyone identifying an immediate danger should use the established stop signal.
+    - paragraph: Forklifts, loaders, telehandlers, cranes, and other mobile machines have different operating limits. A road driver's license or a previous job title does not authorize their use. Powered industrial truck operation under 1910.178 requires appropriate training and evaluation, including practical elements, and employer certification. Equipment type, attachments, terrain, and workplace conditions matter. Construction equipment may be subject to 1926 provisions such as 1926.602. This online lesson cannot provide the practical evaluation, license, or task authorization.
+    - heading "Loading and unloading interfaces" [level=3]
+    - paragraph: A load can shift when restraints are released. Before unloading, the driver and receiving crew establish who controls movement, the exclusion zone, stable ground, capacity, load condition, and the sequence. Look for leaning cargo, damaged packaging, stressed straps, and stored energy. Do not stand where falling pipe, rolling material, a released strap, or moving forks could strike. Use suitable equipment and designated methods for restraints; never cut or release a suspect restraint from its line of fire.
+    - paragraph: Keep people away from suspended or elevated loads. Do not walk beneath raised forks, ride on a load, or use a pallet as an improvised personnel platform. Do not use your hands or body to steady material where you can be trapped. Rigging, signaling, and lifting qualifications must match the task. If a load has shifted, stop and have the unloading plan revised by qualified personnel. A convenient vacant area is unsuitable if its surface cannot support the equipment or it blocks emergency access.
+    - 'heading "Worked scenario: fatigued return trip" [level=3]'
+    - paragraph: After an extended repair, Priya is scheduled to drive a crew ninety minutes back to the yard. She notices repeated yawning before leaving and realizes she slept poorly before the shift. A coworker says the truck has lane assistance and offers coffee. Priya reports she is not fit for the journey and keeps the vehicle parked. The supervisor checks whether a rested authorized driver is available and arranges safe transport and recovery time rather than moving the same fatigue problem to another tired crew member.
+    - paragraph: The departure time, replacement arrangement, and changed check-in are communicated to the receiving contact. Nobody is instructed to make up time by speeding. The supervisor later reviews why the shift and travel plan produced an unsafe return. This is a successful intervention even though no collision occurred. Fatigue reporting supplied the information needed to change the work arrangement before an incident.
+    - 'heading "Worked scenario: pipe delivery at a crowded pad" [level=3]'
+    - paragraph: A delivery driver arrives where the normal unloading lane is blocked by a service truck. A loader operator offers to back across a pedestrian route and unload beside a drainage edge. The receiver stops the movement. They review ground support, identify the pedestrian conflict, clear the proper lane, and establish a barrier and crossing control. The driver remains in the agreed safe location while an authorized operator prepares the approved unloading area.
+    - paragraph: During inspection, one pipe bundle appears to lean against a restraint. The crew does not simply release it because the loader is waiting. Qualified personnel revise the restraint-removal and stabilization sequence and keep workers out of the potential roll path. A trained spotter is positioned with visibility and escape; when dust hides that spotter, the operator stops until contact is restored. After unloading, the driver checks the empty vehicle and confirms the route is clear before departure. The outcome relies on coordination at each interface, not on one person's confidence.
+    - list:
+      - link "Scope source 1":
+        - /url: https://www.osha.gov/etools/oil-and-gas/transportation
+      - link "Scope source 2":
+        - /url: https://www.osha.gov/etools/oil-and-gas/general-safety/common-wellsite-incidents
+      - link "Scope source 3":
+        - /url: https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.178
+      - link "Scope source 4":
+        - /url: https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.602
+    - group "An operator loses sight of the designated backing spotter. What should happen?":
+      - generic: An operator loses sight of the designated backing spotter. What should happen?
+      - radio "Continue slowly using the reversing alarm."
+      - generic: Continue slowly using the reversing alarm.
+      - radio "Stop until the agreed communication and safe positions are restored."
+      - generic: Stop until the agreed communication and safe positions are restored.
+      - radio "Ask a passenger to watch while movement continues."
+      - generic: Ask a passenger to watch while movement continues.
+      - radio "Complete the backing because the path was clear earlier."
+      - generic: Complete the backing because the path was clear earlier.
+      - button "Submit answer" [disabled]:
+        - generic: Submit answer
+  - region "Certification exam":
+    - heading "Separate certification exam" [level=3]
+    - paragraph: 40 questions · Pass threshold 80%. The threshold is provisional pending independent assessment review.
+    - paragraph: This unproctored assessment records a VNDRLY internal course credential only. It is not an accredited or externally recognized certification; independent review, employer acceptance and practical evaluation remain separate.
+    - paragraph: Complete every learning section before starting the exam.
+  - generic "Your original and corrected answers"
+- region "Notifications (F8)":
+  - list

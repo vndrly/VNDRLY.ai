@@ -1,0 +1,139 @@
+- complementary:
+  - img "FleetGo Logo"
+  - paragraph: Vendor Portal
+  - button "Notifications":
+    - generic: "77"
+  - paragraph: FleetGo
+  - paragraph: Curtis Lyle
+  - navigation:
+    - link "Return to Gate":
+      - /url: /gate/change-over
+      - text: Return to Gate
+    - generic "Work Hub navigation":
+      - link "Work Hub":
+        - /url: /work-hub
+        - generic: Work Hub
+      - link "Calendar":
+        - /url: /work-hub/calendar
+        - generic: Calendar
+      - link "Groups":
+        - /url: /work-hub/channels
+        - generic: Groups
+      - link "Conversations":
+        - /url: /work-hub/chat
+        - generic: Conversations
+      - link "Calls":
+        - /url: /work-hub/calls
+        - generic: Calls
+      - link "Files & Notes":
+        - /url: /work-hub/files
+        - generic: Files & Notes
+      - link "AskV":
+        - /url: /work-hub/askv
+        - generic: AskV
+      - button "Go to Admin":
+        - text: Go to Admin
+      - button "More":
+        - text: More
+      - text: Sign Out
+- button "Open Ask V":
+  - generic: ask V
+- generic "Start AskV voice":
+  - switch "AskV is Muted"
+- region "Energy market prices":
+  - generic "DOW · E-mini Dow futures settlement · 2026-10-30":
+    - strong: DOW
+    - generic: 51,918.00
+    - generic: −594.00 (−1.13%)
+  - generic "NASDAQ · Massive daily close · 2026-10-30":
+    - strong: NASDAQ
+    - generic: 25,437.00
+    - generic: −747.73 (−2.86%)
+  - generic "WTI · EIA daily spot · 2026-10-27":
+    - strong: Light Sweet
+    - generic: $103.37/bbl
+    - generic: −$1.88 (−1.79%)
+  - generic "BRENT · EIA daily spot · 2026-10-27":
+    - strong: Brent
+    - generic: $123.10/bbl
+    - generic: −$5.02 (−3.92%)
+  - generic "WCS · Weekly WCS benchmark":
+    - strong: Heavy Crude
+    - generic: $74.37/bbl
+    - generic: −$0.40 (−0.50%)
+  - strong: DOW
+  - generic: 51,918.00
+  - generic: −594.00 (−1.13%)
+  - strong: NASDAQ
+  - generic: 25,437.00
+  - generic: −747.73 (−2.86%)
+  - strong: Light Sweet
+  - generic: $103.37/bbl
+  - generic: −$1.88 (−1.79%)
+  - strong: Brent
+  - generic: $123.10/bbl
+  - generic: −$5.02 (−3.92%)
+  - strong: Heavy Crude
+  - generic: $74.37/bbl
+  - generic: −$0.40 (−0.50%)
+- button "…powered by VNDRLY.ai":
+  - generic: …powered by
+  - img "VNDRLY.ai"
+- main:
+  - button "Back"
+  - heading "Assigned work" [level=1]
+  - heading "VNDRLY Energy Safety Core" [level=2]
+  - paragraph: Section 3 of 11
+  - paragraph: "Original score (before remediation): 5/48 (10.4%)"
+  - paragraph: "Score after remediation: 5/48 (10.4%)"
+  - paragraph: "Acknowledged corrections: 0"
+  - article:
+    - heading "Hazard recognition, job analysis, and critical control verification" [level=3]
+    - heading "Learning objectives" [level=3]
+    - list:
+      - listitem: Describe hazards as sources of harm, exposure paths, and possible consequences.
+      - listitem: Break a task into meaningful steps and identify changing and simultaneous hazards.
+      - listitem: Choose stronger controls using the hierarchy and verify critical controls before exposure.
+      - listitem: Reassess the job when people, equipment, environment, or scope changes.
+    - paragraph: Start with how harm could occur A hazard is a source or situation with the potential to cause injury or illness. Exposure connects the hazard to a person. A moving truck can strike someone through a shared travel path; a chemical can reach a worker through breathing, skin contact, or ingestion; stored pressure can eject a fitting into a worker's position. Name the energy or material, the route to the person, and the credible consequence. “Watch your hands” is too vague to control a pinch point. “Keep hands out of the coupling gap while the suspended spool can rotate” identifies both exposure and the condition that creates it.
+    - paragraph: Look beyond what is visible Walk the job from a safe location with people who understand the process. Look above for overhead services and falling objects, below for buried utilities and unstable ground, around for vehicles and other crews, and inside the task for pressure, electricity, chemicals, heat, and stored movement. Consider exposures that develop over time, such as noise, vibration, repetitive force, heat strain, or dust. A clean-looking area can contain an oxygen-deficient atmosphere, hazardous vapor, or energized equipment. Absence of odor, symptoms, or previous incidents is not evidence of control. Ask what credible failure could place someone in the path of harm, including during setup, testing, cleaning, troubleshooting, and departure.
+    - paragraph: "Industrial hygiene: anticipate, recognize, evaluate, and control Industrial hygiene prevents harmful exposures before illness appears. Anticipation asks what a new material, process, or work method could release. Recognition identifies sources and routes, such as respirable dust from cutting, vapor from cleaning, or noise at a compressor. Evaluation uses appropriate professional assessment and representative measurements to determine the nature and extent of exposure. Control changes the source, pathway, or work arrangement and verifies that protection works. For example, changing a cleaning task from wiping to spraying should trigger review of airborne exposure and nearby people before the change occurs. Workers provide accurate task details, report failed controls, and follow the resulting instructions. They do not calculate an exposure limit from odor or select a sampling strategy without competence. Qualified industrial-hygiene and engineering expertise, exposure monitoring, medical provisions where applicable, and employer implementation remain separate from this awareness lesson."
+    - paragraph: "Build a usable job safety analysis A JSA or JHA breaks work into steps, identifies hazards for each step, and assigns controls. The name and form vary by employer. Useful steps are specific enough to reveal changes: unload the skid, position it, connect piping, test the connection, and return the system to service. “Complete repair safely” hides all those exposures. Involve workers who will do the task and people affected by it. Identify the person responsible for each control and the point at which it must be checked. A JSA supports planning; it does not replace a required permit, equipment-specific isolation procedure, atmospheric assessment, lift plan, or specialist training. Read it against actual field conditions instead of signing it from the truck."
+    - paragraph: Use the hierarchy to improve the plan Elimination removes the hazard, such as arranging inspection from outside a vessel. Substitution replaces the hazard with a less hazardous option, but the replacement must be evaluated for new risks. Engineering controls physically separate people or contain the hazard, such as fixed guarding or a designed remote connection. Administrative controls organize work through procedures, restricted access, scheduling, and training. PPE reduces particular exposure when properly selected and used. Lower levels often depend more heavily on perfect human behavior. A sign and gloves do not prevent a moving machine from crushing a hand. Several controls may be necessary; choose them for how they interrupt the exposure path rather than how easy they are to list.
+    - paragraph: Compare consequences before probability People commonly rate familiar work as low risk because they have performed it many times. Repetition does not make an uncontrolled fatal exposure acceptable. First identify the credible severe outcome, then ask which barriers prevent it and what could defeat them. A risk matrix can support prioritization but cannot authorize bypassing a mandatory safeguard. Do not lower a risk score simply because everyone signs the form. For a pressure release, the key questions include who establishes a safe energy state, how that state is verified, and how workers remain out of the release path. The answer cannot be “experienced crew” alone.
+    - paragraph: "Critical controls need evidence A critical control is a safeguard whose absence or failure could permit a serious event in the particular task. Your employer defines its critical controls and verification process. Examples can include verified energy isolation, a suitable excavation protective system, a maintained exclusion zone, or functioning atmosphere monitoring. Convert each control into an observable question: Is the correct equipment identified? Has the authorized person completed the required verification? Is the physical barrier present throughout the exposed area? Who will monitor the condition? A completed box is a record, not the control itself. If you cannot verify a control within your role, obtain confirmation from the authorized person and do not enter the exposure while the answer is missing."
+    - paragraph: Recognize change as a new decision Stop and reassess when equipment, personnel, sequence, location, weather, materials, or surrounding activities change. A substitute hose may have a different rating. A new worker may not know the agreed signal. Rain may affect ground support and electrical conditions. A delivery can block an escape route. A test may introduce pressure that was absent during installation. The significance is not whether the change seems small; it is whether assumptions or controls are affected. Tell the work leader what changed, pause affected exposure, revise the assessment and permits as required, brief everyone affected, and obtain the appropriate authorization before resuming.
+    - paragraph: "Worked scenario: hose replacement beside a traffic route A crew plans to replace a process hose at a production facility. The initial JSA lists gloves, eye protection, and “be aware of traffic.” During the walkdown, Sam notices that the hose connection faces the walkway and a forklift route passes behind the mechanic. A small gauge is visible, but Sam is not authorized to isolate or prove the pressure state. The crew identifies two different severe outcomes: fluid release toward the mechanic and vehicle impact from behind. They ask the authorized process operator to apply and verify the equipment-specific energy-control arrangement. They arrange a physical traffic separation and a controlled alternative pedestrian route. They consider whether the task can be repositioned or performed remotely to reduce time near the connection. PPE is selected for the actual material and remains supplementary. Before starting, Sam confirms the route barrier is in place and asks the work leader to explain the verified isolation boundary. When a forklift driver asks to move a barrier for one delivery, the crew pauses. The revised route must be approved and briefed before either activity proceeds. The original JSA was inadequate because it named precautions without interrupting both exposure paths."
+    - paragraph: "Worked scenario: rain changes an excavation task A cable crew has a plan for work near a shallow excavation. Overnight rain leaves pooled water, the access track is rutted, and spoil has shifted toward the edge. A worker suggests proceeding because the permit is still dated for today and the task will take ten minutes. Maya stays outside the excavation and reports the changed conditions. The responsible competent person must evaluate the excavation under the applicable construction requirements; Maya does not decide that the soil is stable by looking at it. Equipment positioning, edge loads, access, protective measures, and possible utility exposure are reviewed. The crew also reassesses the vehicle route so a reversing truck will not approach the edge. Water removal itself requires a controlled plan because pumps, hoses, and discharge can introduce hazards. The work resumes only after the required inspections and controls are in place and the crew understands the revised boundaries. The lesson is not that rain always closes every excavation. It is that weather invalidates assumptions and creates a defined need for reassessment by the responsible people."
+    - paragraph: Put the analysis into a conversation At the briefing, each worker should be able to identify the task boundary, the worst credible exposure, their safe position, their responsibility, and the trigger for stopping. Ask a coworker to explain the plan in their own words. A language barrier is a planning issue, not a reason to collect a signature without understanding. Include nearby contractors whose work could affect the task. Repeat the briefing for arrivals and relief personnel. If production changes the sequence, the assessment must follow the work rather than the form remaining frozen.
+    - paragraph: Close the learning loop After the task, note controls that were difficult to maintain, missing tools, unexpected conditions, and successful improvements. Feed these observations into the next planning cycle. A control that repeatedly requires workers to stretch across a hazard may need redesign. A recurring temporary barrier conflict may indicate that the work area or schedule is unsuitable. OSHA's safety-management guidance supports ongoing hazard identification and control; those recommended practices complement, rather than replace, specific enforceable standards. Learning from routine work is how a JSA becomes a useful prediction instead of a document written only after an incident.
+    - paragraph: "Source notes: OSHA Recommended Practices, Hazard Identification and Assessment and Hazard Prevention and Control, especially their action items on inspections, changes, hierarchy, control plans, and effectiveness. OSHA Job Hazard Analysis publication 3071 supports step-based analysis. These planning examples are original and do not prescribe engineering designs or qualify a person to perform specialist inspections."
+    - list:
+      - link "Scope source 1":
+        - /url: https://www.osha.gov/safety-management/hazard-identification
+      - link "Scope source 2":
+        - /url: https://www.osha.gov/safety-management/hazard-prevention
+      - link "Scope source 3":
+        - /url: https://www.osha.gov/sites/default/files/publications/osha3071.pdf
+      - link "Scope source 4":
+        - /url: https://www.osha.gov/publications/OSHA3143
+    - group "Which JSA statement best identifies an exposure?":
+      - generic: Which JSA statement best identifies an exposure?
+      - radio "Use common sense throughout the job."
+      - generic: Use common sense throughout the job.
+      - radio "Keep hands outside the coupling gap while the suspended spool can rotate."
+      - generic: Keep hands outside the coupling gap while the suspended spool can rotate.
+      - radio "Remember that all equipment can be dangerous."
+      - generic: Remember that all equipment can be dangerous.
+      - radio "Experienced workers should take extra care."
+      - generic: Experienced workers should take extra care.
+      - button "Submit answer" [disabled]:
+        - generic: Submit answer
+  - region "Certification exam":
+    - heading "Separate certification exam" [level=3]
+    - paragraph: 40 questions · Passing score 80%.
+    - paragraph: Passing records a VNDRLY internal knowledge credential. This exam is unproctored and does not claim external accreditation or universal operator acceptance.
+    - paragraph: Complete every learning section before starting the exam.
+  - generic "Your original and corrected answers"
+- region "Notifications (F8)":
+  - list

@@ -1,0 +1,192 @@
+- complementary:
+  - img "FleetGo Logo"
+  - paragraph: Vendor Portal
+  - button "Notifications":
+    - generic: "76"
+  - paragraph: FleetGo
+  - paragraph: Curtis Lyle
+  - navigation:
+    - link "Return to Gate":
+      - /url: /gate/change-over
+      - text: Return to Gate
+    - generic "Work Hub navigation":
+      - link "Work Hub":
+        - /url: /work-hub
+        - generic: Work Hub
+      - link "Calendar":
+        - /url: /work-hub/calendar
+        - generic: Calendar
+      - link "Groups":
+        - /url: /work-hub/channels
+        - generic: Groups
+      - link "Conversations":
+        - /url: /work-hub/chat
+        - generic: Conversations
+      - link "Calls":
+        - /url: /work-hub/calls
+        - generic: Calls
+      - link "Files & Notes":
+        - /url: /work-hub/files
+        - generic: Files & Notes
+      - link "AskV":
+        - /url: /work-hub/askv
+        - generic: AskV
+      - button "Go to Admin":
+        - text: Go to Admin
+      - button "More":
+        - text: More
+      - text: Sign Out
+- button "Open Ask V":
+  - generic: ask V
+- generic "Start AskV voice":
+  - switch "AskV is Muted"
+- region "Energy market prices":
+  - generic "DOW · E-mini Dow futures settlement · 2026-10-30":
+    - strong: DOW
+    - generic: 51,918.00
+    - generic: −594.00 (−1.13%)
+  - generic "NASDAQ · Massive daily close · 2026-10-30":
+    - strong: NASDAQ
+    - generic: 25,437.00
+    - generic: −747.73 (−2.86%)
+  - generic "WTI · EIA daily spot · 2026-10-27":
+    - strong: Light Sweet
+    - generic: $103.37/bbl
+    - generic: −$1.88 (−1.79%)
+  - generic "BRENT · EIA daily spot · 2026-10-27":
+    - strong: Brent
+    - generic: $123.10/bbl
+    - generic: −$5.02 (−3.92%)
+  - generic "WCS · Weekly WCS benchmark":
+    - strong: Heavy Crude
+    - generic: $74.37/bbl
+    - generic: −$0.40 (−0.50%)
+  - strong: DOW
+  - generic: 51,918.00
+  - generic: −594.00 (−1.13%)
+  - strong: NASDAQ
+  - generic: 25,437.00
+  - generic: −747.73 (−2.86%)
+  - strong: Light Sweet
+  - generic: $103.37/bbl
+  - generic: −$1.88 (−1.79%)
+  - strong: Brent
+  - generic: $123.10/bbl
+  - generic: −$5.02 (−3.92%)
+  - strong: Heavy Crude
+  - generic: $74.37/bbl
+  - generic: −$0.40 (−0.50%)
+- button "…powered by VNDRLY.ai":
+  - generic: …powered by
+  - img "VNDRLY.ai"
+- main:
+  - button "Back"
+  - heading "Assigned work" [level=1]
+  - heading "VNDRLY Energy Safety Core" [level=2]
+  - paragraph: Section 12 of 14
+  - paragraph: "Original score (before remediation): 46/48 (95.8%)"
+  - paragraph: "Score after remediation: 48/48 (100.0%)"
+  - paragraph: "Acknowledged corrections: 2"
+  - article:
+    - 'heading "PEC benchmark: actual content and assessment crosswalk" [level=3]'
+    - heading "How to read this crosswalk" [level=3]
+    - paragraph: This author-prepared mapping addresses the 42 published objectives in the January 8, 2025 Basic Orientation 7.0 syllabus. The short topic labels below are navigation labels, not reproduced objectives. Instruction, formative checks and exam-bank items are identified for traceability. Linked questions sample related knowledge; no claim is made that each random exam form tests every bank item. Independent technical and assessment validation is OPEN for every mapping. No external equivalence or endorsement has been granted.
+    - 'heading "Benchmark 1.1: Safety participation" [level=3]'
+    - paragraph: "Instruction: ESC01 — Employers and workers have different responsibilities. Learning checks: ESC01-K1. Separate exam bank: ECORE_PRIVATE_01_1, ECORE_PRIVATE_01_5. Status: original VNDRLY instruction present; independent coverage and assessment review OPEN."
+    - 'heading "Benchmark 1.2: Human performance" [level=3]'
+    - paragraph: "Instruction: ESC01 — Behavior-based safety and human performance. Learning checks: ESC01-K3. Separate exam bank: ECORE_PRIVATE_01_2, ECORE_PRIVATE_01_7. Status: original VNDRLY instruction present; independent coverage and assessment review OPEN."
+    - 'heading "Benchmark 1.3: Life-saving decisions" [level=3]'
+    - paragraph: "Instruction: ESC01 — IOGP Life-Saving Rules: purpose and field application. Learning checks: ESC01-K5. Separate exam bank: ECORE_PRIVATE_01_3. Status: original VNDRLY instruction present; independent coverage and assessment review OPEN."
+    - 'heading "Benchmark 2.1: Hazard versus risk" [level=3]'
+    - paragraph: "Instruction: ESC02 — Start with how harm could occur. Learning checks: ESC02-K1. Separate exam bank: ECORE_PRIVATE_02_1. Status: original VNDRLY instruction present; independent coverage and assessment review OPEN."
+    - 'heading "Benchmark 2.2: Exposure assessment" [level=3]'
+    - paragraph: "Instruction: ESC02 — Industrial hygiene: anticipate, recognize, evaluate, and control. Learning checks: ESC02-K5. Separate exam bank: ECORE_PRIVATE_02_2. Status: original VNDRLY instruction present; independent coverage and assessment review OPEN."
+    - 'heading "Benchmark 2.3: Task assessment" [level=3]'
+    - paragraph: "Instruction: ESC02 — Build a usable job safety analysis. Learning checks: ESC02-K1, ESC02-K4. Separate exam bank: ECORE_PRIVATE_02_4, ECORE_PRIVATE_02_5, ECORE_PRIVATE_02_8. Status: original VNDRLY instruction present; independent coverage and assessment review OPEN."
+    - 'heading "Benchmark 3.1: Control hierarchy" [level=3]'
+    - paragraph: "Instruction: ESC02 — Use the hierarchy to improve the plan. Learning checks: ESC02-K2. Separate exam bank: ECORE_PRIVATE_02_3, ECORE_PRIVATE_02_6, ECORE_PRIVATE_02_7. Status: original VNDRLY instruction present; independent coverage and assessment review OPEN."
+    - 'heading "Benchmark 3.2: Administrative defenses" [level=3]'
+    - paragraph: "Instruction: ESC02 — Use the hierarchy to improve the plan. Learning checks: ESC02-K2. Separate exam bank: ECORE_PRIVATE_02_6. Status: original VNDRLY instruction present; independent coverage and assessment review OPEN."
+    - 'heading "Benchmark 3.3: PPE responsibilities" [level=3]'
+    - paragraph: "Instruction: ESC08 — PPE as a fitted, maintained barrier. Learning checks: ESC08-KC3. Separate exam bank: ECORE_PRIVATE_08_2. Status: original VNDRLY instruction present; independent coverage and assessment review OPEN."
+    - 'heading "Benchmark 3.4: PPE barriers" [level=3]'
+    - paragraph: "Instruction: ESC08 — PPE as a fitted, maintained barrier. Learning checks: ESC08-KC3. Separate exam bank: ECORE_PRIVATE_08_1. Status: original VNDRLY instruction present; independent coverage and assessment review OPEN."
+    - 'heading "Benchmark 3.5: PPE selection" [level=3]'
+    - paragraph: "Instruction: ESC08 — PPE as a fitted, maintained barrier. Learning checks: ESC08-KC3. Separate exam bank: ECORE_PRIVATE_08_2. Status: original VNDRLY instruction present; independent coverage and assessment review OPEN."
+    - 'heading "Benchmark 3.6: Controlled bypass" [level=3]'
+    - paragraph: "Instruction: ESC03 — Controlled bypass: a managed exception, not a shortcut. Learning checks: ESC03-K5. Separate exam bank: ECORE_PRIVATE_03_2. Status: original VNDRLY instruction present; independent coverage and assessment review OPEN."
+    - 'heading "Benchmark 4.1: Chemical communication" [level=3]'
+    - paragraph: "Instruction: ESC05 — Read a label as a decision aid. Learning checks: ESC05-K1. Separate exam bank: ECORE_PRIVATE_05_1. Status: original VNDRLY instruction present; independent coverage and assessment review OPEN."
+    - 'heading "Benchmark 4.2: SDS exercise" [level=3]'
+    - paragraph: "Instruction: ESC05 — Use the SDS sections efficiently. Learning checks: ESC05-K4. Separate exam bank: ECORE_PRIVATE_05_2. Status: original VNDRLY instruction present; independent coverage and assessment review OPEN."
+    - 'heading "Benchmark 5.1: Exposure pathways" [level=3]'
+    - paragraph: "Instruction: ESC05 — Chemicals create several exposure paths. Learning checks: ESC05-K1. Separate exam bank: ECORE_PRIVATE_05_4. Status: original VNDRLY instruction present; independent coverage and assessment review OPEN."
+    - 'heading "Benchmark 5.2: H2S exposure" [level=3]'
+    - paragraph: "Instruction: ESC05 — Recognize hydrogen sulfide without using smell. Learning checks: ESC05-K2. Separate exam bank: ECORE_PRIVATE_05_6. Status: original VNDRLY instruction present; independent coverage and assessment review OPEN."
+    - 'heading "Benchmark 5.3: Silica exposure" [level=3]'
+    - paragraph: "Instruction: ESC06 — Silica, asbestos, and lead. Learning checks: ESC06-KC1. Separate exam bank: ECORE_PRIVATE_06_2. Status: original VNDRLY instruction present; independent coverage and assessment review OPEN."
+    - 'heading "Benchmark 5.4: Dangerous atmospheres" [level=3]'
+    - paragraph: "Instruction: ESC05 — Testing is a defined responsibility. Learning checks: ESC05-K2, ESC05-K3. Separate exam bank: ECORE_PRIVATE_05_7. Status: original VNDRLY instruction present; independent coverage and assessment review OPEN."
+    - 'heading "Benchmark 6.1: Blood exposure" [level=3]'
+    - paragraph: "Instruction: ESC09 — Bloodborne pathogens. Learning checks: ESC09-KC4. Separate exam bank: ECORE_PRIVATE_09_4. Status: original VNDRLY instruction present; independent coverage and assessment review OPEN."
+    - 'heading "Benchmark 6.2: Infection prevention" [level=3]'
+    - paragraph: "Instruction: ESC06 — Additional exposure decisions: radiation, infection, and coatings. Learning checks: ESC06-KC6. Separate exam bank: ECORE_PRIVATE_06_7. Status: original VNDRLY instruction present; independent coverage and assessment review OPEN."
+    - 'heading "Benchmark 6.3: Hygiene" [level=3]'
+    - paragraph: "Instruction: ESC06 — Biological hazards, ergonomics, and hygiene. Learning checks: ESC06-KC6. Separate exam bank: ECORE_PRIVATE_06_7, ECORE_PRIVATE_09_4. Status: original VNDRLY instruction present; independent coverage and assessment review OPEN."
+    - 'heading "Benchmark 7.1: Pressure energy" [level=3]'
+    - paragraph: "Instruction: ESC03 — Pressure systems and line opening. Learning checks: ESC03-K1. Separate exam bank: ECORE_PRIVATE_03_3, ECORE_PRIVATE_04_5. Status: original VNDRLY instruction present; independent coverage and assessment review OPEN."
+    - 'heading "Benchmark 7.2: Noise exposure" [level=3]'
+    - paragraph: "Instruction: ESC06 — Noise, radiation, and temperature. Learning checks: ESC06-KC2. Separate exam bank: ECORE_PRIVATE_06_6. Status: original VNDRLY instruction present; independent coverage and assessment review OPEN."
+    - 'heading "Benchmark 7.3: Natural radiation" [level=3]'
+    - paragraph: "Instruction: ESC06 — Additional exposure decisions: radiation, infection, and coatings. Learning checks: ESC06-KC5. Separate exam bank: ECORE_PRIVATE_06_3. Status: original VNDRLY instruction present; independent coverage and assessment review OPEN."
+    - 'heading "Benchmark 7.4: Thermal exposure" [level=3]'
+    - paragraph: "Instruction: ESC06 — Noise, radiation, and temperature. Learning checks: ESC06-KC4. Separate exam bank: ECORE_PRIVATE_06_4, ECORE_PRIVATE_06_5. Status: original VNDRLY instruction present; independent coverage and assessment review OPEN."
+    - 'heading "Benchmark 8.1: Handling decisions" [level=3]'
+    - paragraph: "Instruction: ESC06 — Additional exposure decisions: radiation, infection, and coatings. Learning checks: ESC08-KC5. Separate exam bank: ECORE_PRIVATE_08_5. Status: original VNDRLY instruction present; independent coverage and assessment review OPEN."
+    - 'heading "Benchmark 8.2: Tool ergonomics" [level=3]'
+    - paragraph: "Instruction: ESC06 — Additional exposure decisions: radiation, infection, and coatings. Learning checks: ESC08-KC5. Separate exam bank: ECORE_PRIVATE_08_4. Status: original VNDRLY instruction present; independent coverage and assessment review OPEN."
+    - 'heading "Benchmark 9.1: Workplace restrictions" [level=3]'
+    - paragraph: "Instruction: ESC10 — Prohibited items and searches: understand the actual policy. Learning checks: ESC10-KC5. Separate exam bank: ECORE_PRIVATE_10_1. Status: original VNDRLY instruction present; independent coverage and assessment review OPEN."
+    - 'heading "Benchmark 9.2: Substance impairment" [level=3]'
+    - paragraph: "Instruction: ESC10 — Drugs, alcohol, and work readiness. Learning checks: ESC10-KC1. Separate exam bank: ECORE_PRIVATE_10_2. Status: original VNDRLY instruction present; independent coverage and assessment review OPEN."
+    - 'heading "Benchmark 9.3: Respectful conduct" [level=3]'
+    - paragraph: "Instruction: ESC10 — Respectful work and violence prevention. Learning checks: ESC10-KC6. Separate exam bank: ECORE_PRIVATE_10_4. Status: original VNDRLY instruction present; independent coverage and assessment review OPEN."
+    - 'heading "Benchmark 9.4: Violence prevention" [level=3]'
+    - paragraph: "Instruction: ESC10 — Respectful work and violence prevention. Learning checks: ESC10-KC4. Separate exam bank: ECORE_PRIVATE_10_4. Status: original VNDRLY instruction present; independent coverage and assessment review OPEN."
+    - 'heading "Benchmark 9.5: Armed threats" [level=3]'
+    - paragraph: "Instruction: ESC10 — Respectful work and violence prevention. Learning checks: ESC10-KC4. Separate exam bank: ECORE_PRIVATE_10_5. Status: original VNDRLY instruction present; independent coverage and assessment review OPEN."
+    - 'heading "Benchmark 9.6: Psychological wellbeing" [level=3]'
+    - paragraph: "Instruction: ESC10 — Stress, mental wellbeing, and short-service workers. Learning checks: ESC10-KC6. Separate exam bank: ECORE_PRIVATE_10_6. Status: original VNDRLY instruction present; independent coverage and assessment review OPEN."
+    - 'heading "Benchmark 10.1: Emergency planning" [level=3]'
+    - paragraph: "Instruction: ESC09 — Learn the plan before an alarm. Learning checks: ESC09-KC1. Separate exam bank: ECORE_PRIVATE_09_1. Status: original VNDRLY instruction present; independent coverage and assessment review OPEN."
+    - 'heading "Benchmark 10.2: Medical response" [level=3]'
+    - paragraph: "Instruction: ESC09 — Medical first aid and rescue limits. Learning checks: ESC09-KC1, ESC09-KC4. Separate exam bank: ECORE_PRIVATE_09_3. Status: original VNDRLY instruction present; independent coverage and assessment review OPEN."
+    - 'heading "Benchmark 10.3: Evacuation" [level=3]'
+    - paragraph: "Instruction: ESC09 — Alarm, move, and account. Learning checks: ESC09-KC1. Separate exam bank: ECORE_PRIVATE_09_2. Status: original VNDRLY instruction present; independent coverage and assessment review OPEN."
+    - 'heading "Benchmark 11.1: Orderly workspaces" [level=3]'
+    - paragraph: "Instruction: ESC08 — Housekeeping and walking-working surfaces. Learning checks: ESC08-KC4. Separate exam bank: ECORE_PRIVATE_08_6. Status: original VNDRLY instruction present; independent coverage and assessment review OPEN."
+    - 'heading "Benchmark 11.2: Environmental care" [level=3]'
+    - paragraph: "Instruction: ESC09 — Spills and environmental interfaces. Learning checks: ESC09-KC3. Separate exam bank: ECORE_PRIVATE_09_7. Status: original VNDRLY instruction present; independent coverage and assessment review OPEN."
+    - 'heading "Benchmark 11.3: Walking surfaces" [level=3]'
+    - paragraph: "Instruction: ESC08 — Housekeeping and walking-working surfaces. Learning checks: ESC08-KC4. Separate exam bank: ECORE_PRIVATE_08_6, ECORE_PRIVATE_08_7. Status: original VNDRLY instruction present; independent coverage and assessment review OPEN."
+    - 'heading "Benchmark 11.4: Road decisions" [level=3]'
+    - paragraph: "Instruction: ESC07 — Driving with changing conditions. Learning checks: ESC07-KC2. Separate exam bank: ECORE_PRIVATE_07_1, ECORE_PRIVATE_07_2, ECORE_PRIVATE_07_7. Status: original VNDRLY instruction present; independent coverage and assessment review OPEN."
+    - 'heading "Benchmark 11.5: Specialist exposures" [level=3]'
+    - paragraph: "Instruction: ESC04 — Recognize a fatal exposure early. Learning checks: ESC04-K1, ESC04-K2, ESC04-K3, ESC04-K4. Separate exam bank: ECORE_PRIVATE_04_1, ECORE_PRIVATE_04_2, ECORE_PRIVATE_04_3, ECORE_PRIVATE_04_4, ECORE_PRIVATE_04_7, ECORE_PRIVATE_04_8. Status: original VNDRLY instruction present; independent coverage and assessment review OPEN."
+    - 'heading "Benchmark 11.6: Crush trajectories" [level=3]'
+    - paragraph: "Instruction: ESC04 — Suspended loads and line of fire. Learning checks: ESC07-KC4. Separate exam bank: ECORE_PRIVATE_04_6, ECORE_PRIVATE_07_5. Status: original VNDRLY instruction present; independent coverage and assessment review OPEN."
+    - heading "Separate benchmarks and delivery" [level=3]
+    - paragraph: This crosswalk does not establish current Core Compliance equivalence. The publicly available Core Compliance syllabus is dated 2016 and needs a current specification. H2S Clear is a separate current instructor-led specialty course and is not replaced by H2S awareness here. Offshore/SafeGulf modules and site-specific requirements remain separate. PEC Basic is instructor-led; publication of this self-paced course does not prove equivalent delivery or operator recognition.
+    - list:
+      - link "Scope source 1":
+        - /url: https://veriforce.com/wp-content/uploads/2025/01/Basic-Version-7.0-Syllabus-01.08.2025.pdf
+    - button "Continue to next section":
+      - generic: Continue to next section
+  - region "Certification exam":
+    - heading "Separate certification exam" [level=3]
+    - paragraph: 40 questions · Pass threshold 80%. The threshold is provisional pending independent assessment review.
+    - paragraph: This unproctored assessment records a VNDRLY internal course credential only. It is not an accredited or externally recognized certification; independent review, employer acceptance and practical evaluation remain separate.
+    - paragraph: Complete every learning section before starting the exam.
+  - generic "Your original and corrected answers"
+- region "Notifications (F8)":
+  - list

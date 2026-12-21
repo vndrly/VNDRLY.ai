@@ -1,0 +1,57 @@
+VNDRLY Test Co
+
+VNDRLY Admin
+
+Gate portal
+
+Start Gate Voice
+Work Hub
+Gate Dashboard
+Gate
+Gate Map
+Gate Log
+Shift Notes
+Admin
+Sign Out
+…powered by
+Gate
+Gate entry
+Start Check-in
+Reset
+Vehicle plate *
+Read plate
+Vehicle photo
+Select plate state
+
+Auto-filled from photo. Leave blank if unreadable.
+
+First name *
+Last name *
+Company
+Expected Time
+Less than 4hrs
+All day
+Overnight
+Visit reason
+Select reason
+Field work
+Inspection
+Delivery
+Sales call
+Other
+Notes
+Work Hub
+Gate Dashboard
+Gate
+Gate Map
+Gate Log
+Shift Notes
+Admin
+AskV
+Next Steps
+More
+×
+
+Microphone access is blocked for vndrly.ai. Allow it in your browser settings, then reopen AskV.
+
+Send

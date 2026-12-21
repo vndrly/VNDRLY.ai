@@ -1,0 +1,9 @@
+
+ RUN  v4.1.4 C:/Users/JohnElerick/DEV/VNDRLY.ai/artifacts/vndrly-mobile
+
+
+ Test Files  2 passed (2)
+      Tests  112 passed (112)
+   Start at  16:00:56
+   Duration  21.42s (transform 1.25s, setup 312ms, import 5.62s, tests 2.95s, environment 11.39s)
+

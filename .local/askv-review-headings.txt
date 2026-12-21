@@ -1,0 +1,18 @@
+# Ask V comprehensive functional and performance review
+## Decision
+## Evidence gathered
+## Confirmed defects and material gaps
+### P1-01: Confirmation can disappear when location context changes
+### P1-02: The text tool selector does not actually install the selected pack
+### P1-03: Registered operations are unreachable through the inspected in-app tool assembly
+### P1-04: Web voice and native iOS voice use different reasoning paths
+### P1-05: Continuation depends on prose because prior tool results are not replayed
+### P1-06: Invalid mutation results can be classified as success
+### P1-07: The final tool round can execute without a concluding model/readback turn
+## P2 refinements with concrete implementation targets
+## Controls worth preserving
+## Workflow-by-workflow acceptance obligation
+## Cross-cutting failure and recovery matrix
+## Recommended implementation order
+## Completion standard for mission-critical acceptance
+## Implementation checkpoint and evidence boundaries

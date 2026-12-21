@@ -1,0 +1,153 @@
+- complementary:
+  - img "FleetGo Logo"
+  - paragraph: Vendor Portal
+  - button "Notifications":
+    - generic: "76"
+  - paragraph: FleetGo
+  - paragraph: Curtis Lyle
+  - navigation:
+    - link "Return to Gate":
+      - /url: /gate/change-over
+      - text: Return to Gate
+    - generic "Work Hub navigation":
+      - link "Work Hub":
+        - /url: /work-hub
+        - generic: Work Hub
+      - link "Calendar":
+        - /url: /work-hub/calendar
+        - generic: Calendar
+      - link "Groups":
+        - /url: /work-hub/channels
+        - generic: Groups
+      - link "Conversations":
+        - /url: /work-hub/chat
+        - generic: Conversations
+      - link "Calls":
+        - /url: /work-hub/calls
+        - generic: Calls
+      - link "Files & Notes":
+        - /url: /work-hub/files
+        - generic: Files & Notes
+      - link "AskV":
+        - /url: /work-hub/askv
+        - generic: AskV
+      - button "Go to Admin":
+        - text: Go to Admin
+      - button "More":
+        - text: More
+      - text: Sign Out
+- button "Open Ask V":
+  - generic: ask V
+- generic "Start AskV voice":
+  - switch "AskV is Muted"
+- region "Energy market prices":
+  - generic "DOW · E-mini Dow futures settlement · 2026-10-30":
+    - strong: DOW
+    - generic: 51,918.00
+    - generic: −594.00 (−1.13%)
+  - generic "NASDAQ · Massive daily close · 2026-10-30":
+    - strong: NASDAQ
+    - generic: 25,437.00
+    - generic: −747.73 (−2.86%)
+  - generic "WTI · EIA daily spot · 2026-10-27":
+    - strong: Light Sweet
+    - generic: $103.37/bbl
+    - generic: −$1.88 (−1.79%)
+  - generic "BRENT · EIA daily spot · 2026-10-27":
+    - strong: Brent
+    - generic: $123.10/bbl
+    - generic: −$5.02 (−3.92%)
+  - generic "WCS · Weekly WCS benchmark":
+    - strong: Heavy Crude
+    - generic: $74.37/bbl
+    - generic: −$0.40 (−0.50%)
+  - strong: DOW
+  - generic: 51,918.00
+  - generic: −594.00 (−1.13%)
+  - strong: NASDAQ
+  - generic: 25,437.00
+  - generic: −747.73 (−2.86%)
+  - strong: Light Sweet
+  - generic: $103.37/bbl
+  - generic: −$1.88 (−1.79%)
+  - strong: Brent
+  - generic: $123.10/bbl
+  - generic: −$5.02 (−3.92%)
+  - strong: Heavy Crude
+  - generic: $74.37/bbl
+  - generic: −$0.40 (−0.50%)
+- button "…powered by VNDRLY.ai":
+  - generic: …powered by
+  - img "VNDRLY.ai"
+- main:
+  - button "Back"
+  - heading "Assigned work" [level=1]
+  - heading "VNDRLY Energy Safety Core" [level=2]
+  - paragraph: Section 5 of 14
+  - paragraph: "Original score (before remediation): 14/48 (29.2%)"
+  - paragraph: "Score after remediation: 15/48 (31.3%)"
+  - paragraph: "Acknowledged corrections: 1"
+  - article:
+    - 'heading "Fatal-risk recognition: spaces, ignition, falls, loads, and excavations" [level=3]'
+    - heading "Learning objectives" [level=3]
+    - list:
+      - listitem: Recognize fatal exposure paths and stay within authorization.
+      - listitem: Explain confined-space entry boundaries and prevent improvised rescue.
+      - listitem: Identify missing hot-work, fall, lifting, and excavation controls.
+      - listitem: Choose a safe pause and responsible specialist reassessment.
+    - paragraph: Recognize a fatal exposure early Some tasks can cause multiple deaths after a single failed barrier. Confined-space entry, hot work around flammable materials, falls, suspended loads, excavations, and uncontrolled release paths deserve explicit decisions before a person enters the exposure. This lesson teaches recognition and escalation. It does not qualify you as an entrant, attendant, rescue worker, competent person, rigger, crane operator, scaffold inspector, or fall-protection designer. Know the employer's authorization process for your role. If a boundary or required specialist is missing, keep people outside the exposure and obtain a decision through the responsible supervisor.
+    - paragraph: Confined spaces are defined by configuration and hazards Under general industry 1910.146(b), a confined space is large enough to bodily enter and work, has limited or restricted entry or exit, and is not designed for continuous occupancy. A permit-required space has specified serious hazards, including a hazardous atmosphere, engulfment potential, a trapping configuration, or another recognized serious hazard. An open top does not make a pit safe. Entry occurs when any body part crosses the opening into the permit space; reaching inside is not a harmless alternative. General industry 1910.146 and construction Subpart AA have different applicability and coordination provisions. The employer must evaluate and classify the actual space and establish entry controls. You cannot classify a vessel by its appearance or yesterday's readings.
+    - paragraph: "Entry requires a complete system Before authorized entry, the applicable program must address isolation, acceptable conditions, testing and monitoring, ventilation where appropriate, communication, entry supervision, attendant duties, and rescue arrangements. These are connected safeguards: a ventilation failure can change a previously acceptable atmosphere; an upstream process change can introduce material. Do not enter on the strength of a signed permit alone. If an entrant collapses, raise the alarm and follow the emergency plan from a safe position. Do not become an unprotected would-be rescuer. Rescue capability must be selected and arranged for the actual space and hazards; simply knowing an emergency telephone number does not establish that the needed rescue can be performed in time."
+    - paragraph: Hot work changes the ignition picture Welding, cutting, grinding, and other spark- or heat-producing work can ignite vapor, deposits, insulation, or material on the opposite side of a surface. Look for drains, openings, connected lines, hidden combustible material, and nearby transfers. A vessel that once contained a flammable material can remain hazardous when apparently empty. The responsible persons must establish preparation, authorization, fire protection, and atmosphere controls for the actual work. General industry 1910.252(a) addresses fire prevention for welding and cutting, including restrictions where flammable atmospheres exist and safeguards for used containers. A fire watch, when required, must be trained, positioned, equipped, and maintained for the required conditions and duration. A convenient extinguisher is not permission to weld on an unknown tank.
+    - paragraph: Fall hazards are more than height Edges, floor holes, fragile surfaces, poor access, falling objects, and a fall into dangerous equipment all require assessment. General industry 1910.28 and construction 1926.501 have different provisions; four feet and six feet are common thresholds for particular unprotected-edge situations, not universal safe-height rules. Special activities and hazards have other requirements. Ask which protection applies rather than deciding that anything below a remembered number is safe. Prefer avoiding elevated work or using suitable collective protection where feasible. Personal fall-arrest use requires suitable equipment, anchorage, clearance, compatibility, inspection, training, and rescue planning. A harness without an appropriate system does not prevent a fall. Do not select an anchor by appearance or attach to convenient piping.
+    - paragraph: Suspended loads and line of fire Line of fire describes the path of moving equipment, falling or swinging loads, released pressure, snapping tensioned material, or objects ejected by stored energy. Consider where a load could travel if it shifts, where a hose could whip, and what could trap a person against a fixed surface. Stay outside the established lift and travel zones. Do not walk under a suspended load or stand between a moving load and a structure. Only designated, trained persons should rig, signal, or guide within the approved plan. Construction 1926.1425 restricts fall-zone exposure and addresses load routes; limited task-specific exceptions are not general permission to approach. If a barrier is breached or communication is lost, call the agreed stop and have the responsible lift team restore control.
+    - paragraph: Excavation recognition A trench can collapse without a useful warning and can also contain hazardous atmospheres, utilities, water, and vehicle hazards. Under construction 1926.651, utility locations, access, edge conditions, water, and competent-person inspections are among the required considerations. Protective-system requirements are addressed by 1926.652. Do not enter an unassessed excavation because it looks shallow or the task is brief. A competent person's daily inspection and inspections after rain or other hazard-increasing events are important triggers for stopping and reassessing. Spoil, equipment, or vibration at the edge can add loading. Remain outside barricades and use designated crossings; never leap a trench with tools. If you see cracking, water entry, falling material, or a damaged protective system, alert the crew and keep out while responsible personnel act.
+    - paragraph: "Worked scenario: a tool inside a tank Owen drops a measuring device through a tank opening while working on an external platform. A coworker offers to lean through the manway and retrieve it because nobody will climb all the way in. Owen recognizes that crossing the opening with part of the body can be entry under the permit-space definition. He keeps clear, prevents others from reaching in, and contacts the responsible space authority. The tank's status is not established by its open hatch or the absence of odor. The authorized team reviews the space evaluation, connected process conditions, and whether retrieval can be completed from outside without creating another exposure. They select an appropriate external method under their procedure. If entry had been necessary, it would have required the applicable entry program and authorized personnel. The correct result is the recovered tool without an improvised entry. The critical decision occurred before anyone crossed the opening, not after a gas detector alarm."
+    - paragraph: "Worked scenario: a lift over an excavation route At a construction site, a crane is moving a pipe spool toward a rack. The planned pedestrian route passes beside an excavation, and a temporary barrier has been moved to make room for delivery. A helper sees two workers taking the shortcut while the load approaches. The helper uses the agreed stop signal and remains outside the load path. The lift team brings the operation to a controlled safe state. The site coordinator closes the shortcut, establishes a separated route, and asks the excavation competent person to assess changed edge loading and access conditions before anyone uses the area. The rigging team confirms its landing zone and communications before resuming. It would be wrong to solve only the lifting problem by diverting pedestrians through the excavation or to solve only the traffic problem by standing beneath the load to direct people. The team considers the combined exposures and verifies both boundaries."
+    - paragraph: "Worked scenario: sparks beside a hidden drain A mechanic has authorization to grind a support outside a process building. During the walkdown, Priya notices a grated drain behind the support and a hose connected to nearby equipment. She does not decide that outdoor air makes ignition impossible. She pauses the proposed grinding and identifies the drain and hose to the permit issuer. Operations determines what may enter the drainage system and whether another task can release vapor. The responsible team adjusts scheduling, preparation, testing, and protection according to the actual hazard and applicable permit program. Work remains suspended until authorization reflects those conditions. The useful observation was not a complete chemical diagnosis; it was recognizing a possible route between an ignition source and material outside the mechanic's immediate view."
+    - paragraph: Specialist work and different jurisdictions Explosives and perforating systems, commercial diving, and electric-power generation or transmission work require their own specialist programs, competent personnel, equipment, and task authorization. Keep outside identified blast, dive-support, and electrical exclusion zones. Do not handle unfamiliar explosive devices, disturb dive equipment, or assist power work on the assumption that a general safety credential authorizes it. Marine transfers and work over water also require an assessment of drowning, access, weather, vessel movement, suitable flotation and recovery arrangements under the actual operator and regulatory requirements. Shipyard, marine-terminal, longshoring, offshore, agriculture, mining, and aviation duties can fall under different regimes. Identify that boundary before accepting the assignment. These statements provide a referral boundary only; they do not teach the specialist tasks, satisfy their training requirements, or grant a marine, diving, explosives, or power-work qualification.
+    - paragraph: Your decision sequence Name the severe event, identify the physical boundary, and determine who controls authorization. Ask what evidence establishes that critical safeguards are in place now. Stay out when a required condition is unknown. Report the exact deficiency and keep others informed without entering to demonstrate it. If conditions change, use the same sequence again. These habits allow a general worker to prevent exposure while the specialist team performs the evaluation that this core course cannot replace.
+    - paragraph: "Source notes: 1910.146(a), (b), (d), and (k); construction 1926.1203(a) and coordination provisions (h)-(i); 1910.252(a); 1910.28(b); 1926.501(b); 1926.1425; 1926.651(b), (c), (h), (j), and (k); and 1926.652(a). Applicability and exceptions must be resolved for the actual task by the employer. Scenarios are original decision practice."
+    - paragraph: Scaffold and cylinder recognition A scaffold is a planned access structure, not an arrangement a user may alter to improve reach. Before access, use the site inspection and release system, check the designated access route and visible condition, and report missing decking, rails, ties, damaged components or an uncertain status. Stay out of an unreleased or suspect scaffold. Users need the actual scaffold hazard training; erection, alteration and inspection involve different competent or qualified roles. Adding a ladder or removing a brace can change the structure and is not authorized by this course.
+    - paragraph: Compressed-gas cylinders can create pressure, projectile, fire, oxygen-enrichment or asphyxiation hazards depending on their contents. Confirm identity from reliable labeling, use the approved secured storage and movement method, protect valves as required, and separate incompatible materials under the actual procedure. Do not identify a gas by cylinder color, use a damaged cylinder, improvise adapters, or put oil/grease on oxygen equipment. The actual regulator, connections, handling equipment and task require trained evaluation. An uncontrolled release needs the emergency response, not an untrained attempt to tighten a leaking connection.
+    - list:
+      - link "Scope source 1":
+        - /url: https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.146
+      - link "Scope source 2":
+        - /url: https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.1203
+      - link "Scope source 3":
+        - /url: https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.252
+      - link "Scope source 4":
+        - /url: https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.28
+      - link "Scope source 5":
+        - /url: https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.501
+      - link "Scope source 6":
+        - /url: https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.1425
+      - link "Scope source 7":
+        - /url: https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.651
+      - link "Scope source 8":
+        - /url: https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.652
+      - link "Scope source 9":
+        - /url: https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.454
+      - link "Scope source 10":
+        - /url: https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.101
+    - group "A tool falls inside a permit-space tank. What is the correct response?":
+      - generic: A tool falls inside a permit-space tank. What is the correct response?
+      - radio "Reach through without placing feet inside."
+      - generic: Reach through without placing feet inside.
+      - radio "Assume an open hatch makes retrieval safe."
+      - generic: Assume an open hatch makes retrieval safe.
+      - radio "Prevent improvised entry and have the responsible team evaluate an external method or authorized entry."
+      - generic: Prevent improvised entry and have the responsible team evaluate an external method or authorized entry.
+      - radio "Ask an untrained coworker to hold a rope."
+      - generic: Ask an untrained coworker to hold a rope.
+      - button "Submit answer" [disabled]:
+        - generic: Submit answer
+  - region "Certification exam":
+    - heading "Separate certification exam" [level=3]
+    - paragraph: 40 questions · Pass threshold 80%. The threshold is provisional pending independent assessment review.
+    - paragraph: This unproctored assessment records a VNDRLY internal course credential only. It is not an accredited or externally recognized certification; independent review, employer acceptance and practical evaluation remain separate.
+    - paragraph: Complete every learning section before starting the exam.
+  - generic "Your original and corrected answers"
+- region "Notifications (F8)":
+  - list

@@ -1,0 +1,9 @@
+
+ RUN  v4.1.4 C:/Users/JohnElerick/DEV/VNDRLY.ai/artifacts/vndrly
+
+
+ Test Files  2 passed (2)
+      Tests  21 passed (21)
+   Start at  16:35:26
+   Duration  39.57s (transform 13.40s, setup 1.87s, import 24.93s, tests 3.31s, environment 8.21s)
+

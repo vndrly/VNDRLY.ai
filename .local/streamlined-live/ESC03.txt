@@ -1,0 +1,143 @@
+- complementary:
+  - img "FleetGo Logo"
+  - paragraph: Vendor Portal
+  - button "Notifications":
+    - generic: "77"
+  - paragraph: FleetGo
+  - paragraph: Curtis Lyle
+  - navigation:
+    - link "Return to Gate":
+      - /url: /gate/change-over
+      - text: Return to Gate
+    - generic "Work Hub navigation":
+      - link "Work Hub":
+        - /url: /work-hub
+        - generic: Work Hub
+      - link "Calendar":
+        - /url: /work-hub/calendar
+        - generic: Calendar
+      - link "Groups":
+        - /url: /work-hub/channels
+        - generic: Groups
+      - link "Conversations":
+        - /url: /work-hub/chat
+        - generic: Conversations
+      - link "Calls":
+        - /url: /work-hub/calls
+        - generic: Calls
+      - link "Files & Notes":
+        - /url: /work-hub/files
+        - generic: Files & Notes
+      - link "AskV":
+        - /url: /work-hub/askv
+        - generic: AskV
+      - button "Go to Admin":
+        - text: Go to Admin
+      - button "More":
+        - text: More
+      - text: Sign Out
+- button "Open Ask V":
+  - generic: ask V
+- generic "Start AskV voice":
+  - switch "AskV is Muted"
+- region "Energy market prices":
+  - generic "DOW · E-mini Dow futures settlement · 2026-10-30":
+    - strong: DOW
+    - generic: 51,918.00
+    - generic: −594.00 (−1.13%)
+  - generic "NASDAQ · Massive daily close · 2026-10-30":
+    - strong: NASDAQ
+    - generic: 25,437.00
+    - generic: −747.73 (−2.86%)
+  - generic "WTI · EIA daily spot · 2026-10-27":
+    - strong: Light Sweet
+    - generic: $103.37/bbl
+    - generic: −$1.88 (−1.79%)
+  - generic "BRENT · EIA daily spot · 2026-10-27":
+    - strong: Brent
+    - generic: $123.10/bbl
+    - generic: −$5.02 (−3.92%)
+  - generic "WCS · Weekly WCS benchmark":
+    - strong: Heavy Crude
+    - generic: $74.37/bbl
+    - generic: −$0.40 (−0.50%)
+  - strong: DOW
+  - generic: 51,918.00
+  - generic: −594.00 (−1.13%)
+  - strong: NASDAQ
+  - generic: 25,437.00
+  - generic: −747.73 (−2.86%)
+  - strong: Light Sweet
+  - generic: $103.37/bbl
+  - generic: −$1.88 (−1.79%)
+  - strong: Brent
+  - generic: $123.10/bbl
+  - generic: −$5.02 (−3.92%)
+  - strong: Heavy Crude
+  - generic: $74.37/bbl
+  - generic: −$0.40 (−0.50%)
+- button "…powered by VNDRLY.ai":
+  - generic: …powered by
+  - img "VNDRLY.ai"
+- main:
+  - button "Back"
+  - heading "Assigned work" [level=1]
+  - heading "VNDRLY Energy Safety Core" [level=2]
+  - paragraph: Section 4 of 11
+  - paragraph: "Original score (before remediation): 10/48 (20.8%)"
+  - paragraph: "Score after remediation: 10/48 (20.8%)"
+  - paragraph: "Acknowledged corrections: 0"
+  - article:
+    - heading "Permits, simultaneous operations, and hazardous energy boundaries" [level=3]
+    - heading "Learning objectives" [level=3]
+    - list:
+      - listitem: Explain permit limits and changed-condition review.
+      - listitem: Recognize interacting operations and a controlling coordinator.
+      - listitem: Identify multiple hazardous energy sources.
+      - listitem: Distinguish affected-worker recognition, authorized energy control, and qualified electrical work.
+    - paragraph: "The permit is a controlled agreement A permit-to-work system records who may perform a defined activity, where and when it may occur, what conditions must exist, and who authorizes it. Permit names vary by employer: hot work, confined space, excavation, line opening, electrical work, and other high-risk activities may have separate controls. A permit does not create isolation, remove vapor, or make a damaged barrier effective. Read its scope against the actual equipment and work. Confirm the work location, duration, responsible persons, required safeguards, linked permits, and suspension conditions. If you do not understand a condition or cannot identify the work area, ask before beginning."
+    - paragraph: Authorization has limits A permit for replacing one component does not automatically authorize testing, entry into connected equipment, or a different repair. A permit issued for daylight work may depend on visibility that disappears after dark. A permit that requires ventilation cannot remain a basis for entry after the fan fails. Report changes, make the work safe within your role, and have the responsible issuer reassess, suspend, cancel, or reissue as the site system requires. Do not alter a condition or extend an expiry yourself. At handback, account for people, tools, guards, open connections, and remaining restrictions through the established process. Work completion and readiness to energize are different decisions.
+    - paragraph: SIMOPS means interactions matter Simultaneous operations occur when activities share space, equipment, utilities, access, atmosphere, or emergency arrangements. A welding crew and a transfer crew may each have a valid task plan while their combination creates ignition exposure. A crane can block an evacuation route without entering another crew's immediate workspace. A shutdown can remove ventilation needed by another permit. Identify who coordinates these interactions and which employers must communicate. Share the timing, energy changes, exclusion zones, route needs, and foreseeable emissions of your task. Scheduling activities separately can remove conflicts more reliably than asking both crews to be especially careful.
+    - paragraph: "Controlled bypass: a managed exception, not a shortcut A safety control may need a proposed temporary override for defined testing, maintenance, or fault diagnosis. Repeated trips, inconvenient access, or a production deadline do not authorize it. Keep the control effective while the responsible authority evaluates whether any bypass is legally and technically permissible. The employer's controlled process must identify the affected safeguard, reason, hazards, authorized decision maker, people exposed, and necessary compensating controls. It must define a limited scope and time, monitoring and communication, stop conditions, and responsibility for restoration. Record approval and the actual status so the next shift cannot assume normal protection. Only appropriately authorized personnel implement an approved change; a general worker must not operate the override. Before normal service, responsible personnel verify restoration and document closure. No internal approval can waive a required legal safeguard. If no permissible adequately controlled method exists, the task must be redesigned or remain stopped."
+    - paragraph: Recognize energy before touching Electrical supply is only one energy source. A spring may move a mechanism after power is removed. Gravity can lower a raised component. A hydraulic accumulator can retain pressure. A hot line can burn after flow stops. Chemical reaction or trapped process pressure can continue in a closed section. Remote controls, automatic sequences, alternate feeds, and connected systems can reintroduce energy. The question is not merely whether the switch is off. Ask what sources could move, release, heat, energize, or otherwise harm someone at this point. An untrained worker reports these possibilities and stays outside the exposure; an authorized person follows the equipment-specific energy-control procedure.
+    - paragraph: Understand roles without claiming qualification Where 1910.147 applies, an authorized employee performs the energy-control functions, an affected employee operates or uses equipment being serviced or works in the area, and other employees need instruction relevant to their exposure. An affected worker must not restart or defeat a locked or tagged condition. Do not borrow a key, interfere with another person's lock, operate an isolated control, or assume an unattended lock is abandoned. Exceptional lock-removal procedures belong to the employer's controlled program. Group work and shift changes need continuity of protection. This lesson does not teach a complete isolation sequence or authorize you to apply a personal lock without the required task-specific training.
+    - paragraph: Apply the correct legal framework 1910.147(a)(1)(ii) expressly excludes construction and oil and gas well drilling and servicing, among other activities. Electrical work on utilization installations is addressed separately under general industry Subpart S, including 1910.333. Construction electrical controls include 1926.417; additional construction requirements may also apply. The exclusion from one standard is not an exemption from controlling a serious energy hazard. Your employer must identify the applicable requirements and safe procedures for the actual operation. Do not transfer a general industry factory procedure to well servicing merely because both use pumps. Site programs may require robust isolation beyond a particular standard's minimum applicability.
+    - paragraph: What verification means to an affected worker The authorized team must establish the required safe energy state and verify it using appropriate procedures. Seeing a lock, hearing a motor stop, or reading a single gauge does not independently prove every source is controlled. A stopped machine may still be connected to an automatic start signal. A pressure gauge may be isolated from the section being opened. Ask the work leader which equipment is covered, which sources are addressed, and how the authorized verification is documented or communicated. Do not loosen a fitting or reach into equipment to check for yourself. If the field identifier differs from the permit or isolation record, stop and resolve that mismatch before anyone is exposed.
+    - paragraph: Electrical recognition and nonqualified boundaries Exposed conductors, broken covers, damaged plugs, wet electrical equipment, arcing, burning odor, and repeated protective-device trips require attention from the responsible qualified person. Do not open a panel, reset a device repeatedly, test for voltage, or improvise an insulated tool because you completed this core course. Under 1910.333, equipment not properly deenergized and controlled must be treated as energized; qualified persons perform required electrical verification and specified energized work. Maintain the employer's established approach boundaries, respect barricades, and keep conductive tools or materials from entering them. Around overhead lines, do not estimate safety by eye or assume a line is insulated. Have the operation planned using the applicable voltage, equipment, and clearance requirements. If equipment contacts an electrical line, keep others away and activate the site emergency plan; do not touch the equipment or attempt an improvised rescue.
+    - paragraph: "Worked scenario: a permit conflict during transfer A maintenance crew has a hot-work permit for a bracket on the north side of a tank area. A contractor arrives to begin a previously scheduled transfer on an adjacent connection. The maintenance helper sees a hose being positioned and asks whether the permit coordinator knows. The transfer driver says their paperwork is valid, so the jobs should be independent. The helper pauses the affected hot work and reports the new transfer, location, and timing. The coordinator brings the responsible operators together and evaluates possible vapor release, ignition sources, shared access, and emergency routes. They decide to separate the activities in time and reassess the hot-work area before issuing the restart. Nobody treats one permit as permission to ignore the other crew. The resolution is an interaction decision made by responsible people; the helper's contribution is recognizing the changed condition and preventing exposure while it is resolved."
+    - paragraph: "Worked scenario: the quiet pump A contractor is asked to clear a jam at a pump. The operator has selected OFF at the local control and the machine is silent. A coworker proposes reaching through the removed guard because the task will be quick. Elena declines to enter the hazard area and tells the work leader that the proposed access exposes moving parts. The team identifies possible automatic control, stored pressure, and mechanical movement. An authorized person must establish the appropriate equipment-specific isolation under the applicable site program; a qualified electrical worker handles any required electrical work or testing. Elena also notices that the tag number on the permit differs by one digit from the pump plate. Work stays paused until the identification is reconciled. Only after the correct equipment and controls are verified and the task is authorized can trained personnel perform the repair. Silence was a machine condition, not proof of an isolated safe state."
+    - paragraph: Pressure systems and line opening Pressure may be trapped between closures, retained in an accumulator, or reintroduced through connected equipment. A pinhole leak can inject fluid through skin; a small-looking wound after a pressure release needs immediate medical assessment under the emergency plan. Never search for a leak with a hand or try to tighten or disconnect a live leaking fitting. Hose identity, pressure and temperature rating, material compatibility, condition, connections, and required restraint arrangements must be verified by responsible competent personnel for the actual service. Appearance and outside diameter do not prove suitability. Line opening requires its specific authorization, isolation and verification arrangements, material information, release-path control, and protection for nearby people. A general worker's decision is to stay outside the possible jet, whip, ejection, and spray paths and report missing evidence. This lesson does not teach valve sequences, depressurization, pressure testing, or connection-breaking techniques.
+    - paragraph: A practical release question Before returning equipment, ask who has authority to accept it and who could still be exposed. A shift change, absent coworker, or remote team is a reason to confirm accountability, not to assume everyone is clear. Communicate remaining defects and restrictions explicitly. The final handback should leave the next operator with an accurate equipment state, rather than a vague message that maintenance is finished.
+    - paragraph: "Source notes: 1910.147(a), (b), (c)(7), (d), (e), and (f) for applicability, roles, training, energy control, restoration, and coordination; 1910.333(a), (b), and (c) for electrical practices; 1926.417(a)-(c) for construction circuits. The permit and SIMOPS examples are original planning applications and are not substitutes for a facility's written programs."
+    - paragraph: "Supplemental pressure sources: BSEE Safety Alert 465 (June 29, 2023), hose application, compatibility, inspection, and barriers; UK HSE hydraulic-injection safety alert FOD 4-2014, injury recognition and immediate medical treatment. These agencies' recommendations support hazard education; they are not represented as additional US OSHA regulations."
+    - list:
+      - link "Scope source 1":
+        - /url: https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.147
+      - link "Scope source 2":
+        - /url: https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.333
+      - link "Scope source 3":
+        - /url: https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.417
+      - link "Scope source 4":
+        - /url: https://www.bsee.gov/sites/bsee.gov/files/2023-06/BSEE%20Safety%20Alert%20465%20-%20Improper%20Use%20High%20Pressure%20Hoses%20Leads%20to%20Injuries.pdf
+      - link "Scope source 5":
+        - /url: https://www.hse.gov.uk/safetybulletins/hydraulic-injection-injury.htm
+    - group "A pump is silent after its local switch is set OFF. What does that establish?":
+      - generic: A pump is silent after its local switch is set OFF. What does that establish?
+      - radio "All stored energy is released."
+      - generic: All stored energy is released.
+      - radio "Isolation is complete."
+      - generic: Isolation is complete.
+      - radio "Only that it is currently stopped; required energy-control verification is still needed."
+      - generic: Only that it is currently stopped; required energy-control verification is still needed.
+      - radio "Any worker can briefly reach through its guard."
+      - generic: Any worker can briefly reach through its guard.
+      - button "Submit answer" [disabled]:
+        - generic: Submit answer
+  - region "Certification exam":
+    - heading "Separate certification exam" [level=3]
+    - paragraph: 40 questions · Passing score 80%.
+    - paragraph: Passing records a VNDRLY internal knowledge credential. This exam is unproctored and does not claim external accreditation or universal operator acceptance.
+    - paragraph: Complete every learning section before starting the exam.
+  - generic "Your original and corrected answers"
+- region "Notifications (F8)":
+  - list

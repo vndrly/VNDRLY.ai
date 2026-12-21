@@ -1,0 +1,18 @@
+﻿VNDRLY machine transfer â€” secrets folder
+=======================================
+
+These files are NOT in git. Keep the zip drive private.
+
+On the new machine, run SETUP-NEW-MACHINE.ps1 from the pack root.
+It copies these files to the correct locations automatically.
+
+Included in this pack:
+  - GoDaddy.env
+  - Supabase.env
+  - dot-env-local (.env.local)
+  - godaddy-vps.json
+
+If anything is missing, copy manually before deploy:
+  Desktop\GoDaddy.env   â€” vps_ip, ssh_pass, optional api_key/api_secret
+  Desktop\Supabase.env  â€” Supabase DB password reference
+  repo\.env.local       â€” DATABASE_URL, SESSION_SECRET, service role key, etc.

@@ -1,0 +1,139 @@
+- complementary:
+  - img "FleetGo Logo"
+  - paragraph: Vendor Portal
+  - button "Notifications":
+    - generic: "76"
+  - paragraph: FleetGo
+  - paragraph: Curtis Lyle
+  - navigation:
+    - link "Return to Gate":
+      - /url: /gate/change-over
+      - text: Return to Gate
+    - generic "Work Hub navigation":
+      - link "Work Hub":
+        - /url: /work-hub
+        - generic: Work Hub
+      - link "Calendar":
+        - /url: /work-hub/calendar
+        - generic: Calendar
+      - link "Groups":
+        - /url: /work-hub/channels
+        - generic: Groups
+      - link "Conversations":
+        - /url: /work-hub/chat
+        - generic: Conversations
+      - link "Calls":
+        - /url: /work-hub/calls
+        - generic: Calls
+      - link "Files & Notes":
+        - /url: /work-hub/files
+        - generic: Files & Notes
+      - link "AskV":
+        - /url: /work-hub/askv
+        - generic: AskV
+      - button "Go to Admin":
+        - text: Go to Admin
+      - button "More":
+        - text: More
+      - text: Sign Out
+- button "Open Ask V":
+  - generic: ask V
+- generic "Start AskV voice":
+  - switch "AskV is Muted"
+- region "Energy market prices":
+  - generic "DOW · E-mini Dow futures settlement · 2026-10-30":
+    - strong: DOW
+    - generic: 51,918.00
+    - generic: −594.00 (−1.13%)
+  - generic "NASDAQ · Massive daily close · 2026-10-30":
+    - strong: NASDAQ
+    - generic: 25,437.00
+    - generic: −747.73 (−2.86%)
+  - generic "WTI · EIA daily spot · 2026-10-27":
+    - strong: Light Sweet
+    - generic: $103.37/bbl
+    - generic: −$1.88 (−1.79%)
+  - generic "BRENT · EIA daily spot · 2026-10-27":
+    - strong: Brent
+    - generic: $123.10/bbl
+    - generic: −$5.02 (−3.92%)
+  - generic "WCS · Weekly WCS benchmark":
+    - strong: Heavy Crude
+    - generic: $74.37/bbl
+    - generic: −$0.40 (−0.50%)
+  - strong: DOW
+  - generic: 51,918.00
+  - generic: −594.00 (−1.13%)
+  - strong: NASDAQ
+  - generic: 25,437.00
+  - generic: −747.73 (−2.86%)
+  - strong: Light Sweet
+  - generic: $103.37/bbl
+  - generic: −$1.88 (−1.79%)
+  - strong: Brent
+  - generic: $123.10/bbl
+  - generic: −$5.02 (−3.92%)
+  - strong: Heavy Crude
+  - generic: $74.37/bbl
+  - generic: −$0.40 (−0.50%)
+- button "…powered by VNDRLY.ai":
+  - generic: …powered by
+  - img "VNDRLY.ai"
+- main:
+  - button "Back"
+  - heading "Assigned work" [level=1]
+  - heading "VNDRLY Energy Safety Core" [level=2]
+  - paragraph: Section 2 of 14
+  - paragraph: "Original score (before remediation): 0/48 (0.0%)"
+  - paragraph: "Score after remediation: 0/48 (0.0%)"
+  - paragraph: "Acknowledged corrections: 0"
+  - article:
+    - heading "Worker responsibilities, speaking up, and reliable communication" [level=3]
+    - heading "Learning objectives" [level=3]
+    - list:
+      - listitem: Explain the difference between employer duties, worker responsibilities, and site stop-work arrangements.
+      - listitem: Use a specific stop-work message, protect people, and confirm conditions before an authorized restart.
+      - listitem: Report injuries, near misses, and uncertainty without guessing at causes or assigning blame.
+      - listitem: Recognize human performance pressures and use closed-loop communication during handoffs.
+    - paragraph: Purpose and boundaries This lesson teaches the decisions every worker can make before specialized work begins. Completion does not appoint you as a supervisor, qualified electrician, rescuer, or permit issuer. Your employer must establish the procedures, training, equipment, and supervision for your actual assignment. Know who controls your work, who operates the facility, how to contact emergency assistance, and where to assemble. If these answers are missing, resolve them before entering the work area. A badge, induction card, or course score cannot establish that a particular task is safe today.
+    - paragraph: Employers and workers have different responsibilities OSHA's worker-rights guidance describes employer responsibilities for a safe workplace, understandable training, and required protective equipment. Workers contribute by following applicable procedures, using provided protection correctly, reporting hazards promptly, and staying within their training and authorization. Do not accept a hazardous shortcut simply because a contractor, customer, or experienced coworker requests it. Multiple employers may be present; identify both your own supervisor and the person coordinating the site. General industry requirements in 29 CFR 1910 and construction requirements in 29 CFR 1926 depend on the work and circumstances. A worker should raise a concern rather than try to resolve legal applicability at the point of exposure.
+    - paragraph: "Speak up with observable facts A useful concern has four parts: the location, what you observed, who could be exposed, and what needs to pause. For example: “Stop the lift. A delivery driver is inside the marked landing area behind the east skid. Keep the load stationary in a safe condition and clear that area before the lift supervisor authorizes movement.” Compare this with “Be careful over there,” which does not identify an action or a person. If you cannot safely approach, use the established radio channel or alarm method. Do not step into the hazard to deliver a better explanation. Ask for acknowledgment and confirm that the message reached the people controlling the work."
+    - paragraph: Stop-work is a process Learn the site's stop-work policy before the shift. When danger or uncertainty appears, pause your own exposed activity, alert those affected, and move to a safe position without creating another exposure. A sudden shutdown may itself release energy or remove ventilation; use the applicable emergency or controlled-stop procedure and trained operator. State what you know and what you do not know. Notify the responsible supervisor, preserve the area where safe, and have the controlling person evaluate the condition. Restart requires the hazard to be corrected or controlled, affected workers briefed, and required permits or authorizations renewed. The person who first spoke up should hear how the concern was resolved. Silence after a pause is not restart permission.
+    - paragraph: "Understand the legal limit separately A company's stop-work policy can be broader than the legal protection for refusing dangerous work. OSHA's right-to-refuse guidance describes specific conditions: a good-faith belief of imminent danger, a reasonable person's agreement that serious injury or death is a real danger, insufficient time for normal enforcement channels, and, where possible, a request that the employer correct the condition. OSHA recommends seeking correction, requesting other work, and remaining at the worksite unless ordered to leave. Do not promise that every refusal under every circumstance has identical legal protection. Workers may report hazards to OSHA and raise retaliation concerns; federal OSH Act section 11(c) complaints generally have a 30-day filing period. State-plan processes and other laws can differ. Contact OSHA promptly about the applicable process rather than delaying while seeking certainty from coworkers."
+    - paragraph: Human performance affects good people A capable person can make a mistake when the task is unfamiliar, interruptions are frequent, labels are similar, or the schedule discourages questions. Fatigue can slow recognition and increase reliance on habit. Familiarity can make a missing barrier seem normal. A production target can turn “just this once” into an accepted routine. Treat these as signals to strengthen the work process, not as proof that a worker is careless. Before a consequential action, stop, identify the exact equipment, compare it with the instruction, and confirm the expected result. If the instruction does not match the field, do not improvise a correction from memory. Obtain clarification and update the work plan through the responsible person.
+    - paragraph: Behavior-based safety and human performance Behavior-based safety uses agreed observations of work, respectful feedback, and follow-up to reinforce safe actions and identify obstacles. For example, observing that workers step over a hose should prompt discussion of the route, staging space, and practical alternatives, not a competition to count unsafe people. Human performance also examines how task design, information, fatigue, competing goals, and organizational conditions shape actions. Together these approaches can reveal why a method is difficult to follow and support stronger defenses. Neither makes observation a replacement for engineering controls, nor makes the nearest worker the automatic cause of an incident. Use observations to ask questions, correct immediate exposure, and improve the work system.
+    - paragraph: Communicate so the receiver can verify Use equipment identifiers and locations rather than “that valve” or “the usual pump.” In closed-loop communication, the sender gives the instruction, the receiver repeats the critical details, and the sender confirms or corrects them. For example, “Hold vehicle entry at Gate Two” is repeated as “Gate Two entry held,” followed by confirmation. Poor reception, language differences, hearing protection, and simultaneous radio traffic can defeat a message. Stop movement if a critical instruction is uncertain. Agree on the communication method and loss-of-communication response before work. During shift handover, transfer outstanding hazards, isolation status, incomplete permits, abnormal conditions, and who currently holds responsibility. A signature alone does not demonstrate understanding.
+    - paragraph: "Report to learn and protect Report an injury or illness through the employer's process promptly, including symptoms that appear later. Obtain needed medical attention first. Report a near miss even when no equipment is damaged: the event can reveal a failed barrier before the next person is harmed. Separate observations from assumptions. Record the time, location, task, actual sequence, conditions, and witnesses; describe uncertainty honestly. Do not alter equipment or clean a scene if that would interfere with emergency control or the employer's investigation. A learning-focused discussion asks why the action made sense at the time, what information was available, and which safeguards failed. This supports accountability for correcting conditions without declaring blame before evidence exists."
+    - paragraph: "Worked scenario: interrupted handoff Nia arrives to relieve a contractor at a compressor facility. The departing worker says, “Everything is normal; maintenance is almost done.” Nia sees an open barricade and a maintenance tag but cannot identify the equipment on the tag from her position. A radio call asks her to let a delivery truck use the access lane. The tempting response is to rely on the departing worker's reassurance and clear the truck quickly. Instead, Nia holds access from a safe location and asks for the current isolation boundary, the maintenance lead, and the designated route. She repeats the lane closure over the radio and gets acknowledgment from dispatch. The maintenance lead explains that a hose crosses the lane behind the skid and the barricade was displaced. The crew restores the boundary and selects another delivery route. Nia's handoff record now identifies the remaining maintenance and route restriction. Restarting vehicle entry on the alternate route follows the site coordinator's confirmation. The lesson is that “normal” is an opinion; a handoff needs verifiable conditions."
+    - paragraph: "Worked scenario: a near miss without damage Luis sees a suspended fitting swing close to a coworker's shoulder when a tag line catches on scrap. Nobody is struck. A coworker suggests skipping the report because the lift succeeded. Luis first confirms the load is in a stable safe condition and keeps people out of the potential swing path. He tells the lift supervisor the observed sequence, including the scrap location, without claiming that the operator caused it. The team discovers that the landing area inspection covered the load's final footprint but omitted the tag-line travel path. They remove obstructions using an approved method, revise the briefing, and confirm responsibilities before another lift. The near-miss report records the barrier gap and corrective action. It does not claim that luck proves the method was acceptable. This report helps another crew recognize the same exposure during its next job."
+    - paragraph: "IOGP Life-Saving Rules: purpose and field application IOGP's nine-rule framework targets recurring fatal exposures. Its subjects are controlled safety-system overrides, confined spaces, driving, energy isolation, hot work, line of fire, mechanical lifting, work authorization, and work at height. Use these subjects as prompts before starting: which apply, which safeguards are present, and what must stop if a safeguard fails? For a pump repair beside a delivery lane, consider isolation, authorization, vehicle movement, ignition, lifting, and your position together. If a required safeguard cannot be met, pause and involve supervision. The framework complements competent people and site procedures; it does not replace them. This is VNDRLY's original educational explanation, not an official IOGP rule card, altered rule statement, or endorsement. Consult IOGP's official materials and the employer's implementation for the exact rules."
+    - paragraph: Personal preparation Before starting, practice the exact words you would use to stop an unsafe action. Find the emergency contact method and assembly location. Ask how concerns reach both your supervisor and the host site. Confirm that training is understandable to you, including technical words and emergency signals. If you are pressured to hurry, name the unfinished safety decision rather than arguing about attitude. Reliable work begins when uncertainty becomes shared information that the team can resolve.
+    - paragraph: "Source notes: OSHA Workers' Rights guidance; OSHA Workers' Right to Refuse Dangerous Work; OSH Act section 11(c), including its complaint timing. Human-performance examples and the two scenarios are original learning applications, not regulatory quotations or a guarantee about individual legal claims."
+    - list:
+      - link "Scope source 1":
+        - /url: https://www.osha.gov/workers
+      - link "Scope source 2":
+        - /url: https://www.osha.gov/workers/right-to-refuse
+      - link "Scope source 3":
+        - /url: https://www.osha.gov/laws-regs/oshact/section_11
+      - link "Scope source 4":
+        - /url: https://www.iogp.org/workstreams/safety/safety/life-savingrules/
+    - group "During handoff, a maintenance boundary is unclear. What is the best next action?":
+      - generic: During handoff, a maintenance boundary is unclear. What is the best next action?
+      - radio "Accept the outgoing worker's statement that conditions are normal."
+      - generic: Accept the outgoing worker's statement that conditions are normal.
+      - radio "Hold affected activity safely and clarify the boundary with the responsible person."
+      - generic: Hold affected activity safely and clarify the boundary with the responsible person.
+      - radio "Remove the tag so the next shift starts with current information."
+      - generic: Remove the tag so the next shift starts with current information.
+      - radio "Proceed slowly until someone objects."
+      - generic: Proceed slowly until someone objects.
+      - button "Submit answer" [disabled]:
+        - generic: Submit answer
+  - region "Certification exam":
+    - heading "Separate certification exam" [level=3]
+    - paragraph: 40 questions · Pass threshold 80%. The threshold is provisional pending independent assessment review.
+    - paragraph: This unproctored assessment records a VNDRLY internal course credential only. It is not an accredited or externally recognized certification; independent review, employer acceptance and practical evaluation remain separate.
+    - paragraph: Complete every learning section before starting the exam.
+- region "Notifications (F8)":
+  - list

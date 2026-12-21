@@ -1,0 +1,220 @@
+          <View
+            testID="gate-log-card"
+            style={[
+              styles.card,
+              { borderColor: colors.primary, backgroundColor: colors.card },
+            ]}
+          >
+            <View style={styles.logHeader}>
+              <View style={styles.logTitle}>
+                <Feather name="clock" size={18} color={colors.primary} />
+                <Text style={[styles.cardTitle, { color: colors.foreground }]}>
+                  {c("Gate log", "Registro de accesos")}
+                </Text>
+              </View>
+              <View style={styles.logTabs} accessibilityRole="tablist">
+                {(["arrivals", "active", "departures"] as const).map((view) => {
+                  const selected = presenceView === view;
+                  return (
+                    <WorkHubMiniCardButton
+                      key={view}
+                      testID={`gate-log-tab-${view}`}
+                      accessibilityState={{ selected }}
+                      solid={selected}
+                      onPress={() => setPresenceView(view)}
+                      style={[styles.logTab, selected ? { borderWidth: 2 } : null]}
+                    >
+                      <Text style={styles.logTabLabel}>
+                        {view === "arrivals" ? c("Arrivals", "Llegadas") : view === "active" ? c("On Site", "En sitio") : c("Departures", "Salidas")}
+                      </Text>
+                      <Text testID={`gate-count-${view}`} style={styles.logTabCount}>
+                        {activityCounts[view]}
+                      </Text>
+                    </WorkHubMiniCardButton>
+                  );
+                })}
+              </View>
+              <TouchableOpacity
+                testID="gate-log-refresh"
+                accessibilityRole="button"
+                accessibilityLabel={c("Refresh", "Actualizar")}
+                onPress={refreshLog}
+                style={styles.logRefresh}
+              >
+                <Feather name="refresh-cw" size={16} color={colors.foreground} />
+              </TouchableOpacity>
+            </View>
+            <GateAreaTraffic
+              siteId={selectedSiteId}
+              gateId={selectedGate?.id}
+              view={presenceView === "active" ? "on_site" : presenceView}
+              onSiteExit={onCheckOut}
+              exitAction={(visitId) => (
+                <WorkHubMiniCardButton
+                  testID={`gate-exit-photo-${visitId}`}
+                  disabled={busy || !operatingContext.canOperate(selectedSiteId, selectedGate?.id)}
+                  onPress={() => void captureExit(visitId)}
+                >
+                  {`${t("gateProof.exitPhoto")} (${exitCaptures[visitId]?.length ?? 0})`}
+                </WorkHubMiniCardButton>
+              )}
+            />
+            {presenceView === "arrivals" ? (
+              <>
+                {pendingVisits.length > 0 ? (
+                  <Text style={[styles.logSection, { color: colors.foreground }]}>
+                    {t("gatekeeper.pendingAdmit")}
+                  </Text>
+                ) : null}
+                {pendingVisits.map((visit) => (
+                  <View key={visit.id} style={styles.logRow}>
+                    <View style={styles.logRowText}>
+                      <Text style={styles.logName}>{visit.firstName} {visit.lastName}</Text>
+                      <Text style={styles.logDetail}>
+                        {[visit.company, formatPlateForDisplay(visit.plateState, visit.vehiclePlate, t("gatekeeper.plateStateUnconfirmed")), visit.siteName].filter(Boolean).join(" · ")}
+                      </Text>
+                    </View>
+                    <View style={styles.logActions}>
+                      <WorkHubMiniCardButton
+                        testID={`gate-admit-${visit.id}`}
+                        disabled={busy}
+                        onPress={() => onAdmit(visit.id)}
+                      >
+                        {t("gatekeeper.admit")}
+                      </WorkHubMiniCardButton>
+                      {selectedSiteId && selectedGate ? (
+                        <GateVisitActions siteId={selectedSiteId} gateId={selectedGate.id} visit={visit} disabled={busy || !operatingContext.canOperate(selectedSiteId, selectedGate.id)} />
+                      ) : null}
+                    </View>
+                  </View>
+                ))}
+                <GateArrivalsCard
+                  siteId={selectedSiteId}
+                  onReview={(row) => {
+                    setArrivalDraft(row);
+                    gateScrollRef.current?.scrollTo({ y: 0, animated: true });
+                  }}
+                />
+              </>
+            ) : presenceView === "departures" ? (
+              hasSecureAreas ? null : recentVisits.isLoading ? (
+                <ActivityIndicator color={colors.primary} />
+              ) : recentDepartures.length === 0 ? (
+                <Text style={[styles.muted, { color: colors.mutedForeground }]}>
+                  {c("No departures yet.", "Aún no hay salidas.")}
+                </Text>
+              ) : (
+                recentDepartures.map((visit) => (
+                  <View key={visit.id} testID="gate-recent-departure" style={styles.logRow}>
+                    <View style={styles.logRowText}>
+                      <Text style={styles.logName}>{visit.firstName} {visit.lastName}</Text>
+                      <Text style={styles.logDetail}>
+                        {[visit.company, formatPlateForDisplay(visit.plateState, visit.vehiclePlate, t("gatekeeper.plateStateUnconfirmed"))].filter(Boolean).join(" · ")}
+                      </Text>
+                      <Text style={styles.logDetail}>
+                        {c("Checked out", "Salida")} · {new Date(visit.checkOutTime!).toLocaleString()}
+                      </Text>
+                    </View>
+                    <View style={styles.logActions}>
+                      {selectedSiteId && selectedGate ? (
+                        <GateVisitActions siteId={selectedSiteId} gateId={selectedGate.id} visit={visit} allowUndo disabled={busy || !operatingContext.canOperate(selectedSiteId, selectedGate.id)} />
+                      ) : null}
+                    </View>
+                  </View>
+                ))
+              )
+            ) : hasSecureAreas ? null : activeVisits.isLoading ? (
+              <ActivityIndicator color={colors.primary} />
+            ) : onSiteVisits.length === 0 ? (
+              <Text style={[styles.muted, { color: colors.mutedForeground }]}>
+                {t("gatekeeper.noActive")}
+              </Text>
+            ) : (
+              onSiteVisits.map((visit) => {
+                const dwell = onSiteDwell({
+                  checkInTime: visit.checkInTime,
+                  expectedDurationMinutes: visit.expectedDurationMinutes,
+                });
+                const confirming = voiceCheckoutMatches.some((match) => match.id === visit.id);
+                const canOperateHere = operatingContext.canOperate(selectedSiteId, selectedGate?.id);
+                return (
+                  <View key={visit.id} style={styles.logRow}>
+                    <View style={styles.logRowText}>
+                      <Text style={styles.logName}>
+                        {visit.firstName} {visit.lastName}
+                        {visit.reconciliationState === "observed" || visit.reconciliationState === "needs_supervisor_review"
+                          ? " · " + t(visit.reconciliationState === "needs_supervisor_review" ? "gatekeeper.reconciliationReview" : "gatekeeper.reconciliationObserved")
+                          : ""}
+                      </Text>
+                      <Text style={styles.logDetail}>
+                        {[visit.company, formatPlateForDisplay(visit.plateState, visit.vehiclePlate, t("gatekeeper.plateStateUnconfirmed")), visit.siteName].filter(Boolean).join(" · ")}
+                      </Text>
+                      <Text style={[styles.logDetail, dwell.overdue ? { color: "#f59e0b" } : null]}>
+                        {t("gatekeeper.minutesOnSite", { minutes: dwell.minutesOnSite })}
+                        {dwell.overdue ? ` · ${t("gatekeeper.overdue", { minutes: dwell.overdueMinutes })}` : ""}
+                      </Text>
+                      {gateReviewReasons(visit).map((reason) => (
+                        <Text key={reason} style={[styles.logDetail, { color: "#f59e0b" }]}>
+                          {t("gatekeeper.flagged", { reason })}
+                        </Text>
+                      ))}
+                    </View>
+                    <View style={styles.logActions}>
+                      <WorkHubMiniCardButton
+                        testID={`gate-exit-photo-${visit.id}`}
+                        disabled={busy || isInnerGate || !canOperateHere}
+                        onPress={() => void captureExit(visit.id)}
+                      >
+                        {`${t("gateProof.exitPhoto")} (${exitCaptures[visit.id]?.length ?? 0})`}
+                      </WorkHubMiniCardButton>
+                      {confirming ? (
+                        <>
+                          <WorkHubMiniCardButton
+                            testID={`gate-confirm-checkout-${visit.id}`}
+                            disabled={busy || !canOperateHere}
+                            onPress={() => {
+                              setVoiceCheckoutMatches([]);
+                              void onCheckOut(visit.id);
+                            }}
+                          >
+                            {c("Confirm", "Confirmar")}
+                          </WorkHubMiniCardButton>
+                          <WorkHubMiniCardButton
+                            testID={`gate-cancel-checkout-${visit.id}`}
+                            disabled={busy}
+                            onPress={() => setVoiceCheckoutMatches([])}
+                          >
+                            {c("Cancel", "Cancelar")}
+                          </WorkHubMiniCardButton>
+                        </>
+                      ) : (
+                        <WorkHubMiniCardButton
+                          testID={`gate-checkout-${visit.id}`}
+                          disabled={busy || !canOperateHere}
+                          onPress={() => setVoiceCheckoutMatches([visit])}
+                        >
+                          {c("Check out", "Registrar salida")}
+                        </WorkHubMiniCardButton>
+                      )}
+                      {selectedSiteId && selectedGate ? (
+                        <GateVisitActions siteId={selectedSiteId} gateId={selectedGate.id} visit={visit} disabled={busy || !canOperateHere} />
+                      ) : null}
+                    </View>
+                  </View>
+                );
+              })
+            )}
+            {selectedSiteId ? (
+              <Pressable
+                testID="gate-full-history"
+                accessibilityRole="link"
+                onPress={() => router.push("/gate-history")}
+                style={styles.logFooter}
+              >
+                <Feather name="clock" size={14} color={colors.primary} />
+                <Text style={[styles.logFooterText, { color: colors.primary }]}>
+                  {c("Full gate log", "Registro completo")}
+                </Text>
+              </Pressable>
+            ) : null}
+          </View>

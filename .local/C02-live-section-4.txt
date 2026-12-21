@@ -1,0 +1,117 @@
+- complementary:
+  - img "FleetGo Logo"
+  - paragraph: Vendor Portal
+  - button "Notifications":
+    - generic: "74"
+  - paragraph: FleetGo
+  - paragraph: Curtis Lyle
+  - navigation:
+    - link "Return to Gate":
+      - /url: /gate/change-over
+      - text: Return to Gate
+    - generic "Work Hub navigation":
+      - link "Work Hub":
+        - /url: /work-hub
+        - generic: Work Hub
+      - link "Calendar":
+        - /url: /work-hub/calendar
+        - generic: Calendar
+      - link "Groups":
+        - /url: /work-hub/channels
+        - generic: Groups
+      - link "Conversations":
+        - /url: /work-hub/chat
+        - generic: Conversations
+      - link "Calls":
+        - /url: /work-hub/calls
+        - generic: Calls
+      - link "Files & Notes":
+        - /url: /work-hub/files
+        - generic: Files & Notes
+      - link "AskV":
+        - /url: /work-hub/askv
+        - generic: AskV
+      - button "Go to Admin":
+        - text: Go to Admin
+      - button "More":
+        - text: More
+      - text: Sign Out
+- button "Open Ask V":
+  - generic: ask V
+- generic "Start AskV voice":
+  - switch "AskV is Muted"
+- region "Energy market prices":
+  - generic "DOW · E-mini Dow futures settlement · 2026-10-30":
+    - strong: DOW
+    - generic: 51,918.00
+    - generic: −594.00 (−1.13%)
+  - generic "NASDAQ · Massive daily close · 2026-10-30":
+    - strong: NASDAQ
+    - generic: 25,437.00
+    - generic: −747.73 (−2.86%)
+  - generic "WTI · EIA daily spot · 2026-10-27":
+    - strong: Light Sweet
+    - generic: $103.37/bbl
+    - generic: −$1.88 (−1.79%)
+  - generic "BRENT · EIA daily spot · 2026-10-27":
+    - strong: Brent
+    - generic: $123.10/bbl
+    - generic: −$5.02 (−3.92%)
+  - generic "WCS · Weekly WCS benchmark":
+    - strong: Heavy Crude
+    - generic: $74.37/bbl
+    - generic: −$0.40 (−0.50%)
+  - strong: DOW
+  - generic: 51,918.00
+  - generic: −594.00 (−1.13%)
+  - strong: NASDAQ
+  - generic: 25,437.00
+  - generic: −747.73 (−2.86%)
+  - strong: Light Sweet
+  - generic: $103.37/bbl
+  - generic: −$1.88 (−1.79%)
+  - strong: Brent
+  - generic: $123.10/bbl
+  - generic: −$5.02 (−3.92%)
+  - strong: Heavy Crude
+  - generic: $74.37/bbl
+  - generic: −$0.40 (−0.50%)
+- button "…powered by VNDRLY.ai":
+  - generic: …powered by
+  - img "VNDRLY.ai"
+- main:
+  - button "Back"
+  - heading "Assigned work" [level=1]
+  - heading "C02 — Induction, orientation and understandable communication" [level=2]
+  - paragraph: Section 4 of 10
+  - paragraph: "Original score (before remediation): 1/26 (3.8%)"
+  - paragraph: "Score after remediation: 2/26 (7.7%)"
+  - paragraph: "Acknowledged corrections: 1"
+  - article:
+    - heading "Lesson 3 — Use understood language and accessible delivery" [level=3]
+    - heading "Use understood language and accessible delivery" [level=3]
+    - paragraph: Determine how the worker can best understand the material, without confusing language needs with lack of ability. Use suitable translation, spoken explanation, clear diagrams or accessible formats as needed. Confirm technical meaning and give workers time to ask questions. Do not force someone to rely on guessing from pictures. If a translator is used, ensure the operational instructions and restrictions are communicated accurately.
+    - heading "Deeper application" [level=3]
+    - paragraph: Accessible communication includes hearing, vision, literacy and the environment in which information is delivered. A noisy briefing beside operating equipment may defeat otherwise good instruction. Select a suitable setting and format, then test meaning through the learner's own explanation. Translation should include restrictions and emergency actions, not only the welcome message. Do not confuse difficulty with the delivery method with unwillingness to learn.
+    - heading "Worked oilfield example" [level=3]
+    - paragraph: A worker signs an English induction but cannot explain the alarm instructions in an understood language. The decision is to provide suitable language support and verify the worker can explain the required alarm response.
+    - paragraph: A signature does not prove comprehension. The worker must understand the action they are expected to take. This is a decision about the described conditions, rather than a conclusion that every related activity is unsafe. Identify which people and assignments depend on the unresolved point. Maintain the relevant restriction while the responsible person checks the facts; avoid spreading an unsupported approval to another crew or task.
+    - heading "What the record must show" [level=3]
+    - paragraph: "Useful evidence would be: A record of delivery language, support provided and the worker's own corrected explanation. Record what was actually checked and the scope of that check. Distinguish the observation from an opinion about it. A record of the decision should allow the next responsible person to tell what is accepted, what remains unresolved and whose authority is needed. If a check has not occurred, state that it is pending. Do not convert a planned check into a completed result."
+    - heading "A later challenge to the decision" [level=3]
+    - paragraph: During follow-up, the reviewer finds that the translated material omits the alternative reporting route. The appropriate correction is to supply the missing safety meaning and verify that route is understood before release. This additional fact changes what can be relied on. Preserve the earlier record and add the correction with its reason; quietly rewriting history would hide how the gap arose. Confirm that anyone relying on the earlier status receives the changed restriction before the next affected assignment.
+    - heading "Applying the distinction" [level=3]
+    - paragraph: An implementation record and a later effectiveness check answer different questions. The first shows whether the required action occurred within the stated scope. The second examines whether its intended protection works during relevant later work. Neither an unrelated credential nor a completed form answers both questions. In this example, the follow-up should return to the actual gap described above, rather than simply asking whether the file now looks complete. A genuine unknown must remain visible until resolved by appropriate evidence.
+    - group "A worker signs an English induction but cannot explain the alarm instructions in an understood language. What should happen next?":
+      - generic: A worker signs an English induction but cannot explain the alarm instructions in an understood language. What should happen next?
+      - radio "Treat the signature as evidence the English content was understood."
+      - generic: Treat the signature as evidence the English content was understood.
+      - radio "Ask another worker to complete the quiz on their behalf."
+      - generic: Ask another worker to complete the quiz on their behalf.
+      - radio "Provide suitable language support and verify the worker can explain the required alarm response."
+      - generic: Provide suitable language support and verify the worker can explain the required alarm response.
+      - button "Submit answer" [disabled]:
+        - generic: Submit answer
+  - generic "Your original and corrected answers"
+- region "Notifications (F8)":
+  - list

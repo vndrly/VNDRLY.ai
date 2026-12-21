@@ -1,0 +1,217 @@
+app/(tabs)/gate-map.tsx: import { useQuery } from "@tanstack/react-query";
+app/(tabs)/gate-map.tsx:   const [gateId, setGateId] = useState<string | null>(null),
+app/(tabs)/gate-map.tsx:   const [equipmentShown, setEquipmentShown] = useState(false),
+app/(tabs)/gate-map.tsx:   const query = useQuery({
+app/(tabs)/gate-map.tsx:     queryFn: () =>
+app/(tabs)/gate-map.tsx:         <WorkHubPageTitle title={t("tabs.gateMap")} />
+app/(tabs)/gate-map.tsx:               onPress={() => {
+app/(tabs)/gate-map.tsx:                 router.push("/gate");
+app/(tabs)/gate-map.tsx:               onPress={() =>
+app/(tabs)/gate-map.tsx:                 router.push(
+app/(tabs)/gate-map.tsx:               onPress={() => {
+app/(tabs)/gate-map.tsx:                 router.push("/gate-history");
+app/(tabs)/gate-map.tsx:             accessibilityLabel={t("gateMap.locations")}
+app/(tabs)/gate-map.tsx:             onPress={() => setSelectorOpen(!selectorOpen)}
+app/(tabs)/gate-map.tsx:             onPress={() => setCalendar(!calendar)}
+app/(tabs)/gate-map.tsx:                 onPress={() => {
+app/(tabs)/gate-map.tsx:                 accessibilityLabel="History date YYYY-MM-DD"
+app/(tabs)/gate-map.tsx:                 accessibilityLabel="History time HH:mm"
+app/(tabs)/gate-map.tsx:                 onPress={() => {
+app/(tabs)/gate-map.tsx:                 onPress={() => {
+app/(tabs)/gate-map.tsx:                 onPress={() => {
+app/(tabs)/gate-map.tsx:                   onPress={() => {
+app/(tabs)/gate-map.tsx:                   onPress={() => {
+app/(tabs)/gate-map.tsx:                   onPress={() => setStreet(!street)}
+app/(tabs)/gate-map.tsx:                       accessibilityLabel="Close employee details"
+app/(tabs)/gate-map.tsx:                       onPress={() => setSelected(null)}
+app/(tabs)/gate-map.tsx:                       onPress={() =>
+app/(tabs)/gate-map.tsx:                     accessibilityLabel={"View " + s.name + " shift"}
+app/(tabs)/gate-map.tsx:                     onPress={() => setSelected(s.userId)}
+app/(tabs)/index.tsx:   return <Redirect href="/work-hub" />;
+app/(tabs)/site-security.tsx: import { useQuery, useQueryClient } from "@tanstack/react-query";
+app/(tabs)/site-security.tsx: import { apiFetch } from "@/lib/api";
+app/(tabs)/site-security.tsx:   const [offlineSaves, setOfflineSaves] = useState(0);
+app/(tabs)/site-security.tsx:   const [incident, setIncident] = useState<{ siteId: string; gateId: string; eventType: (typeof INCIDENT_TYPES)[number]; title: string; description: string; anonymous: boolean; stopWork: boolean; submitting: boolean; error: string } | null>(null);
+app/(tabs)/site-security.tsx:   const qc = useQueryClient();
+app/(tabs)/site-security.tsx:   const [siteCode, setSiteCode] = useState("");
+app/(tabs)/site-security.tsx:   const [confirmedCode, setConfirmedCode] = useState<string | null>(null);
+app/(tabs)/site-security.tsx:   const [resolvedPrefillSiteId, setResolvedPrefillSiteId] = useState<
+app/(tabs)/site-security.tsx:   const [hostKey, setHostKey] = useState<string | null>(null);
+app/(tabs)/site-security.tsx:   const [firstName, setFirstName] = useState("");
+app/(tabs)/site-security.tsx:   const [lastName, setLastName] = useState("");
+app/(tabs)/site-security.tsx:   const [company, setCompany] = useState("");
+app/(tabs)/site-security.tsx:   const [vehiclePlate, setVehiclePlate] = useState("");
+app/(tabs)/site-security.tsx:   const [plateState, setPlateState] = useState<PlateStateCode | null>(null);
+app/(tabs)/site-security.tsx:   const [plateStateError, setPlateStateError] = useState<string | null>(null);
+app/(tabs)/site-security.tsx:   const [ocrStateNotice, setOcrStateNotice] = useState<{
+app/(tabs)/site-security.tsx:   const [purpose, setPurpose] = useState("");
+app/(tabs)/site-security.tsx:   const [notes, setNotes] = useState("");
+app/(tabs)/site-security.tsx:   const [offlineCaptureOpen, setOfflineCaptureOpen] = useState(false);
+app/(tabs)/site-security.tsx:   const [presenceView, setPresenceView] = useState<"active" | "departures">("active");
+app/(tabs)/site-security.tsx:   const [visibleCard, setVisibleCard] = useState<"entry" | "log">("entry");
+app/(tabs)/site-security.tsx:   const [panelFullscreen, setPanelFullscreen] = useState(false);
+app/(tabs)/site-security.tsx:   const [panelHeight, setPanelHeight] = useState(0);
+app/(tabs)/site-security.tsx:   const [siteLogOpen, setSiteLogOpen] = useState(false);
+app/(tabs)/site-security.tsx:   const [shiftHistoryOpen, setShiftHistoryOpen] = useState(false);
+app/(tabs)/site-security.tsx:   const [handoffOpen, setHandoffOpen] = useState(false);
+app/(tabs)/site-security.tsx:   const [entryCardHeight, setEntryCardHeight] = useState(0);
+app/(tabs)/site-security.tsx:   const [gps, setGps] = useState<GpsLockState>("searching");
+app/(tabs)/site-security.tsx:   const [origin, setOrigin] = useState<{
+app/(tabs)/site-security.tsx:   const [duration, setDuration] = useState(DEFAULT_DURATION);
+app/(tabs)/site-security.tsx:   const [entryError, setEntryError] = useState<string | null>(null);
+app/(tabs)/site-security.tsx:   const [checkoutError, setCheckoutError] = useState<string | null>(null);
+app/(tabs)/site-security.tsx:   const [areaDestination, setAreaDestination] = useState<{ id?: string; spoken?: string; stationId?: string } | null>(null);
+app/(tabs)/site-security.tsx:   const [platePhotoUrl, setPlatePhotoUrl] = useState<string | null>(null);
+app/(tabs)/site-security.tsx:   const [captureImages, setCaptureImages] = useState<
+app/(tabs)/site-security.tsx:   const [vehiclePhotoUrl, setVehiclePhotoUrl] = useState<string | null>(null);
+app/(tabs)/site-security.tsx:   const [recognition, setRecognition] = useState<GateRecognition | null>(null);
+app/(tabs)/site-security.tsx:   const [recognitionPreview, setRecognitionPreview] = useState<string | null>(
+app/(tabs)/site-security.tsx:   const [recognitionError, setRecognitionError] = useState<string | null>(null);
+app/(tabs)/site-security.tsx:   const [busy, setBusy] = useState(false);
+app/(tabs)/site-security.tsx:   const [activeNameField, setActiveNameField] =
+app/(tabs)/site-security.tsx:   const [voiceListening, setVoiceListening] = useState(false);
+app/(tabs)/site-security.tsx:   const [voiceTranscribing, setVoiceTranscribing] = useState(false);
+app/(tabs)/site-security.tsx:   const [voiceCheckInPending, setVoiceCheckInPending] = useState(false);
+app/(tabs)/site-security.tsx:   const [voiceCheckoutMatches, setVoiceCheckoutMatches] = useState<
+app/(tabs)/site-security.tsx:   const [selectedPartnerId, setSelectedPartnerId] = useState<number | null>(
+app/(tabs)/site-security.tsx:   const [partnerMenuOpen, setPartnerMenuOpen] = useState(false);
+app/(tabs)/site-security.tsx:   const [gateLocationId, setGateLocationId] = useState("");
+app/(tabs)/site-security.tsx:   const [pendingAskVGate, setPendingAskVGate] = useState<{
+app/(tabs)/site-security.tsx:   const activeVisits = useQuery({
+app/(tabs)/site-security.tsx:     queryFn: () =>
+app/(tabs)/site-security.tsx:   const recentVisits = useQuery({
+app/(tabs)/site-security.tsx:     queryFn: fetchGatekeeperRecentVisits,
+app/(tabs)/site-security.tsx:   const assigned = useQuery({
+app/(tabs)/site-security.tsx:     queryFn: () => {
+app/(tabs)/site-security.tsx:   const ctxQuery = useQuery<SiteContext>({
+app/(tabs)/site-security.tsx:     queryFn: () =>
+app/(tabs)/site-security.tsx:   const areaTraffic = useQuery({
+app/(tabs)/site-security.tsx:     queryFn: () => readGateAreaTraffic(selectedSiteId!),
+app/(tabs)/site-security.tsx:   const gateLocations = useQuery({
+app/(tabs)/site-security.tsx:     queryFn: () => {
+app/(tabs)/site-security.tsx:   const preferredPlateStates = useQuery({
+app/(tabs)/site-security.tsx:     queryFn: () =>
+app/(tabs)/site-security.tsx:   const [hostType, hostId] = (hostKey ?? "").split(":");
+app/(tabs)/site-security.tsx:   const logTraffic = useQuery({
+app/(tabs)/site-security.tsx:     queryFn: () => readGateAreaTraffic(selectedSiteId!, selectedGate?.id),
+app/(tabs)/site-security.tsx:         accessibilityLabel={card === "entry" ? c("Show gate activity", "Ver actividad del acceso") : c("Show check in / out", "Volver a entrada / salida")}
+app/(tabs)/site-security.tsx:         onPress={() => {
+app/(tabs)/site-security.tsx:         try { await apiFetch(`/api/visits?activeOnly=true&siteLocationId=${ctx.site.id}&limit=1`, { signal: probeAbort.signal }); }
+app/(tabs)/site-security.tsx:       try { saved = await apiFetch<ActiveVisit & { checkInGateStationId?: string | null }>(`/api/visits/${result.visitId}`, { signal: readbackAbort.signal }); }
+app/(tabs)/site-security.tsx:   const [exitCaptures, setExitCaptures] = useState<
+app/(tabs)/site-security.tsx:       await apiFetch("/api/safety/events", { method: "POST", body: JSON.stringify({ eventType: incident.eventType, title: incident.title.trim(), description: incident.description.trim() || undefined, siteLocationId: Number(incident.siteId), gateStationId: incident.gateId || undefined, isAnonymous: incident.anonymous, isStopWork: incident.stopWork }) });
+app/(tabs)/site-security.tsx:       onPress={() => setOfflineCaptureOpen((open) => !open)}
+app/(tabs)/site-security.tsx:       accessibilityLabel={t("nativeJournal.offlineCapture", { defaultValue: "Offline Gate capture" })}
+app/(tabs)/site-security.tsx:             subtitle="iOS Portal"
+app/(tabs)/site-security.tsx:                 onPress={() => pageBack()}
+app/(tabs)/site-security.tsx:                 accessibilityLabel={c("Back", "Atrás")}
+app/(tabs)/site-security.tsx:               <GateReportIncidentButton onPress={openIncident} />
+app/(tabs)/site-security.tsx:                   accessibilityLabel={siteLogOpen ? c("Close site log", "Cerrar registro del sitio") : c("Open site log", "Abrir registro del sitio")}
+app/(tabs)/site-security.tsx:                   onPress={toggleSiteLog}
+app/(tabs)/site-security.tsx:                   accessibilityLabel={panelFullscreen ? c("Exit full screen", "Salir de pantalla completa") : c("Full screen", "Pantalla completa")}
+app/(tabs)/site-security.tsx:                   onPress={() => { setExpanded(!expanded); setMapFullscreen?.(!expanded); }}
+app/(tabs)/site-security.tsx:                     onPress={() => setVoiceCheckInPending(false)}
+app/(tabs)/site-security.tsx:                     onPress={() => {
+app/(tabs)/site-security.tsx:                 onPress={() => onCaptureEvidence("plate")}
+app/(tabs)/site-security.tsx:                 onPress={() => onCaptureEvidence("vehicle")}
+app/(tabs)/site-security.tsx:                   accessibilityLabel={t("visitor.vehiclePlate")}
+app/(tabs)/site-security.tsx:                   accessibilityLabel={t("visitor.firstName")}
+app/(tabs)/site-security.tsx:                   accessibilityLabel={t("visitor.lastName")}
+app/(tabs)/site-security.tsx:                     onPress={() => useDriver(visit)}
+app/(tabs)/site-security.tsx:                   accessibilityLabel={t("visitor.company")}
+app/(tabs)/site-security.tsx:                   label={c("Expected Time", "Tiempo previsto")}
+app/(tabs)/site-security.tsx:                     accessibilityLabel={t("gatekeeper.recognitionPhoto")}
+app/(tabs)/site-security.tsx:                 <WorkHubMiniCardButton onPress={() => setRecognition(null)}>
+app/(tabs)/site-security.tsx:                   label={c("Expected destination", "Destino previsto")}
+app/(tabs)/site-security.tsx:                 label={c("Visit reason", "Motivo de visita")}
+app/(tabs)/site-security.tsx:                 accessibilityLabel={t("gatekeeper.notes")}
+app/(tabs)/site-security.tsx:                   accessibilityLabel={c("Reset form", "Restablecer formulario")}
+app/(tabs)/site-security.tsx:                   onPress={resetForm}
+app/(tabs)/site-security.tsx:                   onPress={() => void onCheckIn()}
+app/(tabs)/site-security.tsx:                   accessibilityLabel={c("Shift history", "Historial de turno")}
+app/(tabs)/site-security.tsx:                   onPress={() => setShiftHistoryOpen(open => !open)}
+app/(tabs)/site-security.tsx:                   accessibilityLabel={siteLogOpen ? c("Close site log", "Cerrar registro del sitio") : c("Open site log", "Abrir registro del sitio")}
+app/(tabs)/site-security.tsx:                   onPress={toggleSiteLog}
+app/(tabs)/site-security.tsx:                   accessibilityLabel={panelFullscreen ? c("Exit full screen", "Salir de pantalla completa") : c("Full screen", "Pantalla completa")}
+app/(tabs)/site-security.tsx:                   onPress={togglePanelFullscreen}
+app/(tabs)/site-security.tsx:                       onPress={() => setPresenceView(view)}
+app/(tabs)/site-security.tsx:                         <Text testID={`gate-unread-${view}`} accessibilityLabel={alert ? c("New activity not yet viewed", "Actividad nueva sin revisar") : undefined} style={[styles.logTabLabel, alert ? styles.logTabAlert : null]}>
+app/(tabs)/site-security.tsx:                   onPress={() => void captureExit(visitId)}
+app/(tabs)/site-security.tsx:                         onPress={() => void captureExit(visit.id)}
+app/(tabs)/site-security.tsx:                             onPress={() => {
+app/(tabs)/site-security.tsx:                             onPress={() => setVoiceCheckoutMatches([])}
+app/(tabs)/site-security.tsx:                           onPress={() => setVoiceCheckoutMatches([visit])}
+app/_layout.tsx:         router.replace("/work-hub");
+app/equipment.tsx:   return <ScreenSafeArea><ScrollView contentContainerStyle={{ padding: 16, paddingHorizontal: pageSideInset(16), gap: 14 }}><WorkHubPageTitle title={i18n.language.startsWith("es") ? "Equipo" : "Equipment"} /><EquipmentWorkbench key={`${user?.id}:${user?.activeMembershipId}:${captureAuthScope().generation}`} initialAssetId={assetId} /></ScrollView></ScreenSafeArea>;
+app/fleet-agreements.tsx:  return <View style={{flex:1,backgroundColor:colors.background}}><InPageHeader title={es?"Acuerdos de transporte":"Transport agreements"}/><ScrollView contentContainerStyle={{padding:16,paddingHorizontal:pageSideInset(16),gap:12}}>{!partnerId?<Text style={{color:colors.text}}>{es?"Se requiere contexto del socio":"Partner context required"}</Text>:<>{services.map(s=><TogglePillButton key={s.id} solid={s.id===service}...
+app/gate-password.tsx:       router.replace(("/work-hub") as never);
+app/mapping.tsx:         <SphereBackButton size={40} onPress={() => pageBack()} />
+app/safety-report.tsx:             <LayeredPillButton key={type} inactive={eventType !== type} onPress={() => setEventType(type)} accessibilityState={{ selected: eventType === type }}>
+app/safety-rubric.tsx:  return <View style={{flex:1,backgroundColor:colors.background}}><Stack.Screen options={{headerShown:false}}/><InPageHeader title={es?'Rúbrica de seguridad':'Safety Rubric'}/><ScrollView contentContainerStyle={{padding:12,paddingHorizontal:pageSideInset(12),gap:12}}>
+app/ticket/[id].tsx:   const [showNextStep,setShowNextStep] = useState(false);
+app/ticket/[id].tsx:   const [auditFilter, setAuditFilter] = useState(emptyTicketAuditFilter);
+app/ticket/[id].tsx:   const [lineLabelWidth, setLineLabelWidth] = useState(100);
+app/ticket/[id].tsx:   const [fieldError, setFieldError] = useState<{ field: TicketActionField; message: string ;} | null>(null);
+app/ticket/[id].tsx:       const sessions = await apiFetch<Array<{ employeeId: number; employeeName: string | null; checkOutAt: string | null ;}>>(
+app/ticket/[id].tsx:         <InPageHeader title={`Ticket# ${formatTicketTrackingNumber(ticketId)}`} />
+app/ticket/[id].tsx:         <InPageHeader title={`Ticket# ${formatTicketTrackingNumber(ticket?.id ?? ticketId)}`} />
+app/ticket/[id].tsx:         <InPageHeader title={`Ticket# ${formatTicketTrackingNumber(ticketId)}`} />
+app/ticket/[id].tsx:       title={`Ticket# ${formatTicketTrackingNumber(ticket.id)}`}
+app/ticket/[id].tsx:         <TouchableOpacity onPress={onHeaderRefresh} disabled={headerRefreshing || refreshing || rateLimited} accessibilityRole="button" accessibilityLabel={t("tickets.refreshDetailAccessibility")} accessibilityHint={t("tickets.refreshDetailAccessibilityHint")} accessibilityState={{disabled:headerRefreshing || refreshing || rateLimited,busy:headerRefreshing}} testID="button-refresh-ticket-detail" hitSlop={8} style={{...
+app/ticket/[id].tsx:       {canShowSchedule?<TicketMiniCardButton onPress={()=>setScheduleOpen(true)} testID="button-schedule-ticket"><Feather name="calendar" size={14} color="#fff"/><Text style={{color:"#fff",fontSize:12}}>{ticket.scheduledStartAt?t("scheduleTicket.scheduled"):t("tabs.schedule")}</Text></TicketMiniCardButton>:null}
+app/ticket/[id].tsx:           {ticket.afe ? (<TicketMiniCardButton height={32} onPress={() => Alert.alert("AFE authorization", ticket.afe ?? "")} testID="button-ticket-afe"><Text style={{color:"white"}}>AFE · {ticket.afe}</Text></TicketMiniCardButton> ): null}
+app/ticket/[id].tsx:           <TicketMiniCardButton height={32} testID="badge-ticket-detail-status" onPress={() => setShowOfficeProgress((value )=> !value)}><Text style={{color:"white"}}>Status · {ticketStatusLabel(ticket.status,t)}</Text></TicketMiniCardButton>
+app/ticket/[id].tsx:         <TicketMiniCardButton disabled={!arrivalCorrectionReason.trim()} onPress={() => { void (async () => {
+app/ticket/[id].tsx:             <TicketMiniCardButton onPress={()=>setShowNextStep(value=>!value)} testID="ticket-next-step-toggle">Next step</TicketMiniCardButton>
+app/ticket/[id].tsx:           <TicketMiniCardButton height={32} onPress={() => scrollRef.current?.scrollTo({y:actionPosition.current,animated:true})}><Text style={{color:"white"}}>View available actions</Text></TicketMiniCardButton>
+app/ticket/[id].tsx:             {canMarkAwaitingPayment ? <TicketMiniCardButton onPress={()=>{setFieldError(null);setAwaitingPaymentNote("");setAwaitingPaymentOpen(true);}} disabled={actionInFlight !== null} loading={actionInFlight === "awaiting_payment"} style={{alignSelf:"flex-start"}} testID="button-mark-awaiting-payment"><Feather name="dollar-sign" size={16} color="#fff"/><Text style={{color:"#fff",fontSize:12,fontWeight:"600"}}>{t...
+app/ticket/[id].tsx:                     accessibilityLabel={field.label}value={field.value}
+app/ticket/[id].tsx:       {(isEditable || photoPending) && currentUser ? (<TicketMiniCardButton onPress={addPhotoNote} disabled={photoInFlight} height={40} testID="button-ticket-photo-association">
+app/vendor-dashboard.tsx:       <GatePage title={c("Admin", "Administración")} back icon="settings" standardTopSpacing right={<AskVPttButton logo testID="vendor-dashboard-askv" />}>
+app/work-hub/campaign/[campaignId].tsx: export default function Page(){const raw=useLocalSearchParams<{campaignId:string}>().campaignId,id=z.uuid().safeParse(raw);return <ScreenSafeArea><ScrollView contentContainerStyle={{padding:16,paddingHorizontal:pageSideInset(16),gap:16}}><WorkHubPageTitle title="Campaign progress"/>{id.success?<FormCampaignProgress campaignId={id.data}/>:<Text>Invalid form link.</Text>}</ScrollView></ScreenSafeArea>;}
+app/work-hub/certifications.tsx:       <InPageHeader title="Certifications" />
+app/work-hub/chat.tsx:   const [workHubSearch,setWorkHubSearch]=useState("");
+app/work-hub/chat.tsx:   const submitWorkHubSearch=()=>{const query=workHubSearch.trim();if(query.length>=2)router.push(`/work-hub/search?q=${encodeURIComponent(query)}`);};
+app/work-hub/chat.tsx:     {!fullscreen && !conversationOnly && <WorkHubHomeSearch color={primary} label={spanish?"Buscar en Work Hub":"Search Work Hub"} submitLabel={spanish?"Enviar búsqueda":"Submit search"} value={workHubSearch} onChangeText={setWorkHubSearch} onSubmit={submitWorkHubSearch}/>}
+app/work-hub/form/[instanceId].tsx: export default function Page(){const raw=useLocalSearchParams<{instanceId:string}>().instanceId,id=z.uuid().safeParse(raw);return <ScreenSafeArea><ScrollView contentContainerStyle={{padding:16,paddingHorizontal:pageSideInset(16),gap:16}}><WorkHubPageTitle title="Assigned form"/>{id.success?<FormCampaignResponse instanceId={id.data}/>:<Text>Invalid form link.</Text>}</ScrollView></ScreenSafeArea>;}
+app/work-hub/library/index.tsx:   const [resumeRefreshKey,setResumeRefreshKey]=React.useState(0);
+app/work-hub/library/index.tsx:     <InPageHeader title="VNDRLY/U" titleVisual={<Image accessibilityLabel="VNDRLY/U" source={require("@/assets/images/vndrly-u-wordmark.png")} resizeMode="contain" style={{ width: 220, height: 32, flexShrink: 1 }} />} />
+app/work-hub/my-assignments.tsx:       <InPageHeader title="My Assignments" />
+app/work-hub/payroll-documents.tsx:   return <ScreenSafeArea style={{ backgroundColor: colors.background }}><Stack.Screen options={{ title: "My payroll documents" }} /><ScrollView contentContainerStyle={{ padding: 20, paddingHorizontal: pageSideInset(20), gap: 14 }}><WorkHubPageTitle title="My payroll documents" /><WorkHubPayrollDocuments /></ScrollView></ScreenSafeArea>;
+app/work-hub/search.tsx:     <InPageHeader title="Search" right={<View style={{ flexShrink: 0 }}><AskVPttButton logo testID="search-askv" /></View>} />
+components/work-hub/HomeCertificates.tsx:   </View><DismissibleModal dismissLabel="close" visible={!!messagePerson} transparent onRequestClose={() => { if (!messageBusy) setMessagePerson(null); }}><View style={{ flex: 1, justifyContent: "center", backgroundColor: "#0009", padding: 20 }}><ScrollView keyboardShouldPersistTaps="handled" style={{ maxHeight: "100%", backgroundColor: "#242426", borderWidth: 2, borderColor: primary, borderRadius: 16 }} contentCont...
+components/work-hub/NativeDictation.tsx:     <ActionButton disabled={disabled || busy} onPress={() => { void toggle(); }}>{t(recording ? "nativeDictation.stop" : "nativeDictation.start")}</ActionButton>
+components/work-hub/NativeDictation.tsx:       <ActionButton disabled={disabled || busy} onPress={() => { if (draft.current() && latest.current === draft.original) onChange([draft.original, draft.text].filter(Boolean).join("\n")); }}>{t("nativeDictation.useText")}</ActionButton>
+components/work-hub/NativeDictation.tsx:       {onAudio ? <ActionButton disabled={disabled || busy} onPress={() => { void attachAudio(); }}>{t("nativeDictation.attach")}</ActionButton> : null}
+components/work-hub/NativeDictation.tsx:       <ActionButton disabled={busy} onPress={() => { setDraft(null); void recorder.current?.dispose(); recorder.current = null; }}>{t("nativeDictation.discard")}</ActionButton>
+components/work-hub/NativeFileLibrary.tsx:   <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{gap:8}}>{(["files","travel","notes","existing"] as Tab[]).map(key=><Pressable key={key} accessibilityRole="tab" accessibilityState={{selected:tab===key}} onPress={()=>setTab(key)} style={{minHeight:40,paddingHorizontal:10,justifyContent:"center",borderBottomWidth:tab===key?2:0,borderBottomColor:colors.primary}}><Text style={{colo...
+components/work-hub/NativeWorkHubCard.tsx:     {open && <SelectionPopup visible label={layer.label} onClose={close}>
+components/work-hub/NativeWorkHubCard.tsx:               onPress={() => { onChange(option.value); close(); }} style={{ minHeight: 32, flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 10 }}>
+components/work-hub/NativeWorkHubCommunications.tsx:   const attentionCalendar=useQuery({
+components/work-hub/NativeWorkHubCommunications.tsx:     queryFn:({signal})=>apiFetch<{meetings:MeetingInvitation[]}>(`/api/work-hub/calendar?start=${new Date().toISOString()}&end=${new Date(Date.now()+86400000).toISOString()}&workerUserId=${user?.id}`,{signal}),
+components/work-hub/NativeWorkHubCommunications.tsx:     queryFn:({signal}:{signal:AbortSignal})=>apiFetch<{items:Message[]}>(`/api/work-hub/connectors/accounts/${encodeURIComponent(account.id)}/messages?folder=${account.provider==='gmail'?'INBOX':'inbox'}&limit=50`,{signal}),
+components/work-hub/NativeWorkHubCommunications.tsx:       items:attention.map(item=>({key:item.id,title:item.title,detail:item.reason,onPress:()=>openAttention(item)})),
+components/work-hub/NativeWorkHubCommunications.tsx:     rows={rows} overviewCounters={overviewCounters} controls={controls} panel={attentionOnly?<ScrollView accessibilityLabel="Needs Attention items" nestedScrollEnabled style={{flex:1,minHeight:0}} contentContainerStyle={{gap:8}}>{attention.map(item=><Pressable key={item.id} accessibilityRole="link" accessibilityLabel={item.title} onPress={()=>openAttention(item)} style={{minHeight:48,paddingVertical:12,borderTopWidt...
+components/work-hub/NativeWorkHubModule.tsx:   <InPageHeader title={module==="files"?"File Library":module==="assets"?"Inventory":"Tasks & Crews"} right={module==="files"||module==="assets"||module==="managed-crews"?<View style={{flexShrink:0}}><AskVPttButton logo testID={module==="files"?"file-library-askv":module==="assets"?"inventory-askv":"tasks-crews-askv"}/></View>:undefined}/>
+components/work-hub/WorkHubSearch.tsx:   const [open, setOpen] = useState(false);
+components/work-hub/WorkHubSearch.tsx:       <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={() => setOpen((current) => !current)} style={{ minWidth: 0, minHeight: 44, borderWidth: 2, borderColor, borderRadius: 12, paddingHorizontal: 12, backgroundColor: "#303236", flexDirection: "row", alignItems: "center", gap: 8 }}>
+components/work-hub/WorkHubSearch.tsx:   const [typesOpen, setTypesOpen] = useState(false);
+components/work-hub/WorkHubSearch.tsx:           <SearchDateField label={t("workHubSearch.fromLabel")} value={start} onChange={setStart} borderColor={colors.primary} />
+components/work-hub/WorkHubSearch.tsx:           <SearchDateField label={t("workHubSearch.throughLabel")} value={end} onChange={setEnd} borderColor={colors.primary} />
+components/work-hub/WorkHubSearch.tsx:           accessibilityLabel={t("workHubSearch.contentType")}
+components/work-hub/WorkHubSearch.tsx:           onPress={() => setTypesOpen((open) => !open)}
+components/work-hub/library/LibraryWorkspace.tsx:   const [assignmentScope,setAssignmentScope] = useState<"mine"|"company">("mine");
+components/work-hub/library/LibraryWorkspace.tsx:   const [courseProgramId, setCourseProgramId] = useState<string>();
+components/work-hub/library/LibraryWorkspace.tsx:         <Pressable accessibilityRole="button" accessibilityLabel={t("workHubLibrary.refresh")} onPress={() => void relevant.reload()} style={{position:"absolute",right:0,top:0,width:40,height:40,alignItems:"center",justifyContent:"center",backgroundColor:"transparent",borderWidth:0}}><Text style={{color:colors.primary,fontSize:22}}>↻</Text></Pressable>
+components/work-hub/library/LibraryWorkspace.tsx:           <LibraryMiniCardButton disabled={!resumeCourse.data?.course} accessibilityLabel={!resumeCourse.loading && !resumeCourse.data?.course ? t("workHubLibrary.noResumableCourse") : t("workHubLibrary.continueCourse")} onPress={()=>{if(resumeCourse.data?.course)router.push(resumeCourse.data.course.href as never);}}>{t("workHubLibrary.continueCourse")}</LibraryMiniCardButton>
+components/work-hub/library/LibraryWorkspace.tsx:           <LibraryMiniCardButton solid={!companyScope} onPress={() => setAssignmentScope("mine")}>{t("workHubLibrary.assignmentMine")}</LibraryMiniCardButton>
+components/work-hub/library/LibraryWorkspace.tsx:           {canManage && <LibraryMiniCardButton solid={companyScope} onPress={() => setAssignmentScope("company")}>{t("workHubLibrary.assignmentCompany")}</LibraryMiniCardButton>}
+components/work-hub/library/LibraryWorkspace.tsx:         {tab === "training" && <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 }}><Text style={label}>{t("workHubLibrary.managedTraining")}</Text><View style={{ flexDirection: "row", alignItems: "center", gap: 8, marginLeft: "auto" }}><Text style={label}>{t("workHubLibrary.allTraining")}</Text><Switch accessibilityLabel={t("workHubLibrary.myServices")} value={mySer...
+components/work-hub/library/LibraryWorkspace.tsx:               {typeof item.completionPercent==='number' && <Text accessibilityLabel={t("workHubLibrary.assignmentProgress",{percent:item.completionPercent})} style={{...label,fontWeight:"600"}}>{item.completionPercent}%</Text>}
+components/work-hub/library/VndrlyUCatalog.tsx: import {apiFetch} from '@/lib/api';
+components/work-hub/library/VndrlyUCatalog.tsx:   {typeof completionPercent==='number'&&<Text accessibilityLabel={t('workHubLibrary.assignmentProgress',{percent:completionPercent})} style={{color:colors.text,fontSize:14,lineHeight:20,fontWeight:'600'}}>{completionPercent}%</Text>}
+components/work-hub/library/VndrlyUCatalog.tsx:   <Pressable accessibilityRole="button" accessibilityLabel={`${t('workHubLibrary.view')}: ${title}`} accessibilityState={{expanded:open}} onPress={()=>setOpen(!open)} style={{alignSelf:'flex-start',minHeight:40,paddingHorizontal:12,paddingVertical:8,justifyContent:'center',borderWidth:1,borderColor:colors.primary,borderRadius:8}}><Text style={{color:colors.text,fontSize:12,fontWeight:'600'}}>{t('workHubLibrary.view'...
+components/work-hub/library/VndrlyUCatalog.tsx:  const [programHeights,setProgramHeights]=useState<Record<string,number>>({});
+components/work-hub/library/VndrlyUCatalog.tsx:  const openProgram=(id:string)=>{if(onOpenProgram)onOpenProgram(id);else router.push(('/work-hub/bundle/'+id) as never);};
+components/work-hub/library/VndrlyUCatalog.tsx:  return <View style={{gap:12}}>{!quiet&&!!(catalog.error||(mine&&personal.error))&&<Text accessibilityRole="alert" style={{color:colors.text}}>{String(catalog.error||personal.error)}</Text>}{kind==='programs'?<ScrollView testID="certification-master-list" accessibilityLabel="Certifications" nestedScrollEnabled indicatorStyle="black" style={[{maxHeight:listHeight||120,flexGrow:0},thinDarkScrollbar]}><View style={{gap...
+components/work-hub/library/VndrlyUCatalog.tsx:  <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:8}}><Pressable accessibilityRole="link" onPress={()=>openProgram(p.id)} style={{flex:1}}><Text style={{color:colors.text,fontWeight:'700'}}>{record?.complete&&<Text style={{color:accent}}>✓ </Text>}{p.title}</Text></Pressable> <Pressable accessibilityRole="button" accessibilityLabel={action} onPress={()=>{if(action==='Request')...

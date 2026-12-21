@@ -1,0 +1,4 @@
+
+> @workspace/vndrly@0.0.0 typecheck C:\Users\JohnElerick\DEV\VNDRLY.ai\artifacts\vndrly
+> tsc -p tsconfig.json --noEmit
+

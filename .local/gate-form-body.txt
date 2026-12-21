@@ -1,0 +1,308 @@
+            <Text style={[styles.label, { color: colors.foreground, fontSize: 16, fontFamily: "Inter_700Bold" }]}>
+              {c("Vehicle plate", "Placa")} *
+            </Text>
+            <View style={styles.twoCol}>
+              <WorkHubMiniCardButton
+                testID="gate-capture-tag-photo"
+                onPress={() => onCaptureEvidence("plate")}
+                disabled={busy}
+                style={styles.field}
+              >
+                <Feather name={platePhotoUrl ? "check-circle" : "camera"} size={14} color="#ececec" />
+                <Text style={styles.miniCardLabel}>
+                  {platePhotoUrl ? c("Plate attached", "Placa adjunta") : c("Read plate", "Leer placa")}
+                </Text>
+              </WorkHubMiniCardButton>
+              <WorkHubMiniCardButton
+                testID="gate-capture-vehicle-photo"
+                onPress={() => onCaptureEvidence("vehicle")}
+                disabled={busy}
+                style={styles.field}
+              >
+                <Feather name={vehiclePhotoUrl ? "check-circle" : "camera"} size={14} color="#ececec" />
+                <Text style={styles.miniCardLabel}>
+                  {vehiclePhotoUrl ? c("Vehicle attached", "Vehículo adjunto") : t("gatekeeper.vehiclePhoto")}
+                </Text>
+              </WorkHubMiniCardButton>
+            </View>
+            <View style={styles.twoCol}>
+              <View style={styles.field}>
+                <TextInput
+                  ref={plateInputRef}
+                  accessibilityLabel={t("visitor.vehiclePlate")}
+                  testID="gate-vehicle-plate"
+                  value={vehiclePlate}
+                  onChangeText={(value) => setVehiclePlate(value.toUpperCase())}
+                  autoCapitalize="characters"
+                  style={[brandField, styles.plateInput]}
+                  placeholderTextColor={colors.mutedForeground}
+                />
+              </View>
+              <View style={styles.field}>
+                <PlateStatePicker
+                  value={plateState}
+                  onChange={(state) => {
+                    setPlateState(state);
+                    setPlateStateError(null);
+                    setOcrStateNotice((notice) =>
+                      notice ? { ...notice, selectedState: state } : null,
+                    );
+                  }}
+                  preferredStates={orderedStatePreferences}
+                  error={plateStateError ?? undefined}
+                />
+              </View>
+            </View>
+            <Text style={[styles.muted, { color: colors.mutedForeground }]}>
+              {c("Auto-filled from photo. Leave blank if unreadable.", "Se completa con la foto. Deja en blanco si es ilegible.")}
+            </Text>
+            <View style={styles.twoCol}>
+              <View style={styles.field}>
+                <Text style={[styles.label, { color: colors.foreground }]}>
+                  {t("visitor.firstName")} *
+                </Text>
+                <TextInput
+                  ref={firstNameInputRef}
+                  accessibilityLabel={t("visitor.firstName")}
+                  testID="gate-first-name"
+                  value={firstName}
+                  onFocus={() => setActiveNameField("firstName")}
+                  onChangeText={(value) => {
+                    forgetPlateAutoFill("firstName");
+                    setActiveNameField("firstName");
+                    setFirstName(value);
+                  }}
+                  style={brandField}
+                  placeholderTextColor={colors.mutedForeground}
+                />
+              </View>
+              <View style={styles.field}>
+                <Text style={[styles.label, { color: colors.foreground }]}>
+                  {t("visitor.lastName")} *
+                </Text>
+                <TextInput
+                  ref={lastNameInputRef}
+                  accessibilityLabel={t("visitor.lastName")}
+                  testID="gate-last-name"
+                  value={lastName}
+                  onFocus={() => setActiveNameField("lastName")}
+                  onChangeText={(value) => {
+                    forgetPlateAutoFill("lastName");
+                    setActiveNameField("lastName");
+                    setLastName(value);
+                  }}
+                  style={brandField}
+                  placeholderTextColor={colors.mutedForeground}
+                />
+              </View>
+            </View>
+            {matchingDrivers.length > 0 ? (
+              <View
+                style={[
+                  styles.suggestions,
+                  { borderColor: colors.border, backgroundColor: colors.card },
+                ]}
+              >
+                {matchingDrivers.map((visit) => (
+                  <TouchableOpacity
+                    key={`${visit.firstName}-${visit.lastName}-${visit.company ?? ""}-${visit.id}`}
+                    testID={`gate-driver-suggestion-${visit.id}`}
+                    onPress={() => useDriver(visit)}
+                    style={[
+                      styles.suggestionRow,
+                      { borderColor: colors.border },
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.suggestionName,
+                        { color: colors.foreground },
+                      ]}
+                    >
+                      {visit.firstName} {visit.lastName}
+                    </Text>
+                    <Text
+                      style={[styles.muted, { color: colors.mutedForeground }]}
+                    >
+                      {[
+                        visit.company,
+                        formatPlateForDisplay(
+                          visit.plateState,
+                          visit.vehiclePlate,
+                          t("gatekeeper.plateStateUnconfirmed"),
+                        ),
+                      ]
+                        .filter(Boolean)
+                        .join(" - ")}
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+            ) : null}
+            <View style={styles.twoCol}>
+              <View style={styles.field}>
+                <Text style={[styles.label, { color: colors.foreground }]}>
+                  {t("visitor.company")}
+                </Text>
+                <TextInput
+                  ref={companyInputRef}
+                  accessibilityLabel={t("visitor.company")}
+                  testID="gate-company"
+                  value={company}
+                  onChangeText={(value) => {
+                    forgetPlateAutoFill("company");
+                    setCompany(value);
+                  }}
+                  style={brandField}
+                  placeholderTextColor={colors.mutedForeground}
+                />
+              </View>
+              <View style={styles.field}>
+                <Text style={[styles.label, { color: colors.foreground }]}>
+                  {c("Expected Time", "Tiempo previsto")}
+                </Text>
+                <GateSelectField
+                  testID="gate-duration"
+                  label={c("Expected Time", "Tiempo previsto")}
+                  value={Number(duration) <= 240 ? "240" : Number(duration) <= 600 ? "600" : "720"}
+                  onChange={(value) => {
+                    forgetPlateAutoFill("duration");
+                    setDuration(value);
+                  }}
+                  options={DURATION_CHOICES.map((choice) => ({
+                    value: String(choice.minutes),
+                    label:
+                      choice.id === "under4h"
+                        ? c("Less than 4hrs", "Menos de 4 horas")
+                        : t(choice.id === "allDay" ? "gatekeeper.durationAllDay" : "gatekeeper.durationOvernight"),
+                  }))}
+                />
+              </View>
+            </View>
+            {platePhotoUrl || vehiclePhotoUrl ? (
+              <Text style={[styles.muted, { color: colors.mutedForeground }]}>
+                {t("gatekeeper.recognitionCaptureGuide")}
+              </Text>
+            ) : null}
+            {recognitionError && (
+              <Text
+                accessibilityLiveRegion="polite"
+                style={[styles.error, { color: colors.destructive }]}
+              >
+                {recognitionError}
+              </Text>
+            )}
+            {recognition && (
+              <View testID="gate-recognition-review">
+                {recognitionPreview && (
+                  <Image
+                    source={{ uri: recognitionPreview }}
+                    accessibilityLabel={t("gatekeeper.recognitionPhoto")}
+                    style={{ width: "100%", height: 180 }}
+                    resizeMode="contain"
+                  />
+                )}
+                <Text style={{ color: colors.foreground }}>
+                  {vehicleAppearanceSummary(recognition.appearance)}
+                </Text>
+                <Text style={{ color: colors.foreground }}>
+                  {t(
+                    recognition.quality === "multiple_vehicles"
+                      ? "gatekeeper.recognitionMultiple"
+                      : recognition.plate
+                        ? "gatekeeper.recognitionReview"
+                        : "gatekeeper.plateUnreadable",
+                  )}
+                </Text>
+                <WorkHubMiniCardButton onPress={() => setRecognition(null)}>
+                  {t("common.cancel")}
+                </WorkHubMiniCardButton>
+              </View>
+            )}
+            {ocrStateNotice ? (
+              <Text
+                accessibilityLiveRegion="polite"
+                style={[styles.muted, { color: colors.mutedForeground }]}
+              >
+                {t(
+                  ocrStateNotice.selectedState === ocrStateNotice.suggestedState
+                    ? "gatekeeper.plateStateSuggested"
+                    : "gatekeeper.plateStateCorrected",
+                  { state: ocrStateNotice.selectedState },
+                )}
+              </Text>
+            ) : null}
+            {checkInDestinations.length > 0 || selectedDestination.destinationNeedsReview ? (
+              <View>
+                <Text style={[styles.label, { color: colors.foreground }]}>
+                  {c("Expected destination", "Destino previsto")}
+                </Text>
+                <GateSelectField
+                  testID="gate-destination"
+                  label={c("Expected destination", "Destino previsto")}
+                  value={selectedDestination.destinationNeedsReview ? "unmatched" : selectedDestination.destinationId ?? ""}
+                  onChange={(value) => setCheckInDestination(value ? { id: value } : null)}
+                  options={[
+                    ...(selectedDestination.destinationNeedsReview
+                      ? [{ value: "unmatched", label: selectedDestination.destinationName ?? "", disabled: true }]
+                      : []),
+                    { value: "", label: c("No destination specified", "Sin destino especificado") },
+                    ...checkInDestinations.map((destination) => ({ value: destination.id, label: destination.name })),
+                  ]}
+                />
+                {selectedDestination.destinationNeedsReview ? (
+                  <Text testID="gate-destination-unmatched" style={[styles.muted, { color: colors.mutedForeground }]}>
+                    {c(
+                      `“${selectedDestination.destinationName ?? ""}” is not a secure area here. It will be saved in the notes.`,
+                      `“${selectedDestination.destinationName ?? ""}” no es un área segura aquí. Se guardará en las notas.`,
+                    )}
+                  </Text>
+                ) : null}
+              </View>
+            ) : null}
+            {ctxQuery.isLoading ? (
+              <View style={styles.loading}>
+                <ActivityIndicator color={colors.primary} />
+              </View>
+            ) : ctxQuery.error ? (
+              <Text style={[styles.error, { color: colors.destructive }]}>
+                {t("visitor.siteLookupFailed")}
+              </Text>
+            ) : null}
+            <View>
+              <Text style={[styles.label, { color: colors.foreground }]}>
+                {c("Visit reason", "Motivo de visita")}
+              </Text>
+              <GateSelectField
+                testID="gate-purpose"
+                label={c("Visit reason", "Motivo de visita")}
+                value={purpose}
+                onChange={(value) => {
+                  forgetPlateAutoFill("purpose");
+                  setPurpose(value);
+                }}
+                options={[
+                  { value: "", label: c("Select reason", "Seleccionar motivo") },
+                  ...VISIT_REASONS.map((reason) => ({ value: reason.value, label: c(reason.value, reason.es) })),
+                  ...(purpose && !VISIT_REASONS.some((reason) => reason.value === purpose)
+                    ? [{ value: purpose, label: purpose }]
+                    : []),
+                ]}
+              />
+            </View>
+            <View>
+              <Text style={[styles.label, { color: colors.foreground }]}>
+                {t("gatekeeper.notes")}
+              </Text>
+              <TextInput
+                testID="notes-input"
+                accessibilityLabel={t("gatekeeper.notes")}
+                value={notes}
+                onChangeText={setNotes}
+                multiline
+                placeholder={t("gatekeeper.notesPlaceholder")}
+                placeholderTextColor={colors.mutedForeground}
+                style={[brandField, styles.notesInput]}
+              />
+            </View>
+          </View>

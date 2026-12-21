@@ -1,0 +1,9 @@
+
+ RUN  v4.1.4 C:/Users/JohnElerick/DEV/VNDRLY.ai/lib/gate-booth
+
+
+ Test Files  20 passed (20)
+      Tests  336 passed (336)
+   Start at  16:01:13
+   Duration  11.13s (transform 815ms, setup 0ms, import 1.62s, tests 920ms, environment 2ms)
+

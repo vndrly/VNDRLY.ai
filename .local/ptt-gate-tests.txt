@@ -1,0 +1,53 @@
+
+ RUN  v4.1.4 C:/Users/JohnElerick/DEV/VNDRLY.ai/artifacts/vndrly-mobile
+
+stderr | app/__tests__/gate.test.tsx > V on the native iPhone Gate tab > shows the website's readback in the iPhone app shell and saves it on yes
+Query data cannot be undefined. Please make sure to return a value other than undefined from your query function. Affected query key: ["linked-gates",71,null,42]
+Query data cannot be undefined. Please make sure to return a value other than undefined from your query function. Affected query key: ["gate-area-traffic",71,null,42,null]
+Query data cannot be undefined. Please make sure to return a value other than undefined from your query function. Affected query key: ["gate-area-traffic",71,null,42]
+
+stderr | app/__tests__/gate.test.tsx > V on the native iPhone Gate tab > shows the website's readback in the iPhone app shell and saves it on yes
+Query data cannot be undefined. Please make sure to return a value other than undefined from your query function. Affected query key: ["gate-dashboard-incident-status","71::1054:"]
+
+stderr | app/__tests__/gate.test.tsx > V on the native iPhone Gate tab > shows the website's readback in the iPhone app shell and saves it on yes
+Query data cannot be undefined. Please make sure to return a value other than undefined from your query function. Affected query key: ["gate-area-traffic",71,null,42,"g-north"]
+
+stderr | app/__tests__/gate.test.tsx
+The global process.env.EXPO_OS is not defined. This should be inlined by babel-preset-expo during transformation.
+
+stderr | app/__tests__/gate.test.tsx
+"textShadow*" style props are deprecated. Use "textShadow".
+
+stderr | app/__tests__/gate.test.tsx
+"shadow*" style props are deprecated. Use "boxShadow".
+
+ ❯ app/__tests__/gate.test.tsx (70 tests | 1 failed) 65012ms
+     × shows the website's readback in the iPhone app shell and saves it on yes 693ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  app/__tests__/gate.test.tsx > V on the native iPhone Gate tab > shows the website's readback in the iPhone app shell and saves it on yes
+AssertionError: expected 'PTTCheck in:John SmithHalliburtonTX A…' to be 'PTTCheck in:John SmithHalliburtonTX A…' // Object.is equality
+
+Expected: "PTTCheck in:John SmithHalliburtonTX ABC123Confirm?"
+Received: "PTTCheck in:John SmithHalliburtonTX ABC123Confirm?MoreClose"
+
+ ❯ app/__tests__/gate.test.tsx:1765:75
+    1763|     await openGateWithV({ shell: true });
+    1764|     hear("visitor", "Check in John Smith, Halliburton, Texas plate ABC…
+    1765|     expect((await screen.findByTestId("gate-askv-check-in")).textConte…
+       |                                                                           ^
+    1766|     await approveAndExpectSavedAtNorthGate();
+    1767|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 69 passed (70)
+   Start at  15:58:40
+   Duration  95.72s (transform 17.16s, setup 202ms, import 25.36s, tests 65.01s, environment 4.41s)
+
+undefined
+C:\Users\JohnElerick\DEV\VNDRLY.ai\artifacts\vndrly-mobile:
+ ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL  Command failed with exit code 1: vitest run app/__tests__/gate.test.tsx --maxWorkers=1 --testTimeout=15000

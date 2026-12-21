@@ -1,0 +1,111 @@
+…
+
+Synthetic smoke company
+
+Synthetic smoke administrator
+
+SiteCom
+
+Work Hub
+SiteCom
+VNDRLY/U
+Equipment & Tracking
+Workflows
+Admin
+Sign Out
+…powered by
+SiteCom
+Report incident
+Site | Gate
+Choose
+Synthetic smoke site | Outer smoke gate
+Synthetic smoke site | Inner smoke gate
+Check-ins
+Read plate
+Vehicle photo
+Vehicle plate *
+Select Issuing State *
+State
+Oklahoma (OK)
+California (CA)
+Texas (TX)
+New York (NY)
+Florida (FL)
+Ohio (OH)
+Alabama (AL)
+Alaska (AK)
+Arizona (AZ)
+Arkansas (AR)
+Colorado (CO)
+Connecticut (CT)
+Delaware (DE)
+District of Columbia (DC)
+Georgia (GA)
+Hawaii (HI)
+Idaho (ID)
+Illinois (IL)
+Indiana (IN)
+Iowa (IA)
+Kansas (KS)
+Kentucky (KY)
+Louisiana (LA)
+Maine (ME)
+Maryland (MD)
+Massachusetts (MA)
+Michigan (MI)
+Minnesota (MN)
+Mississippi (MS)
+Missouri (MO)
+Montana (MT)
+Nebraska (NE)
+Nevada (NV)
+New Hampshire (NH)
+New Jersey (NJ)
+New Mexico (NM)
+North Carolina (NC)
+North Dakota (ND)
+Oregon (OR)
+Pennsylvania (PA)
+Rhode Island (RI)
+South Carolina (SC)
+South Dakota (SD)
+Tennessee (TN)
+Utah (UT)
+Vermont (VT)
+Virginia (VA)
+Washington (WA)
+West Virginia (WV)
+Wisconsin (WI)
+Wyoming (WY)
+First name *
+Last name *
+Company
+Expected destination
+No destination specified
+Secure smoke area
+Notes
+Assume Watch
+Prepare Handoff
+Reset
+Start Check-in
+Map
+Live
+Day of
+12/17/26, 12:14:58 AM CT
+SiteCom
+Work Hub
+Return to Admin
+Synthetic smoke company
+Consult V
+
+Conversational assistant for VNDRLY. Ask questions about your account, tickets, sites, and onboarding.
+
+Archived
+
+Microphone access is blocked for vndrly.ai. Allow it in your browser settings, then reopen AskV.
+
+Hi Synthetic! I can answer how-to questions about VNDRLY and walk you through onboarding. What can I help with?
+Check in a vehicle
+Check out a vehicle
+Prepare shift handoff
+Close
