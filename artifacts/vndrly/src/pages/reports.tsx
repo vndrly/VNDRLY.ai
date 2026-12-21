@@ -1,8 +1,11 @@
+import { GateDropdown } from "@/components/gate-dropdown";
+import { EquipmentSelect } from "@/components/equipment/equipment-select";
 import { useReadSnapshotState } from "@/hooks/use-read-snapshot-state";
 import "@/components/reports-modal.css";
 import { useCachedJson } from "@/hooks/use-cached-json";
 import PageHistoryLink from "@/components/page-history-link";
 import "./office-report-pages.css";
+import "./office-sot.css";
 import { WorkHubMiniCardButton } from "@/components/work-hub/chrome";
 import { CardHeading } from "@/components/ui/card-heading";
 import {
@@ -376,26 +379,11 @@ interface PeriodControlsProps {
   onChange: (v: PeriodSelection) => void;
 }
 
-function PeriodControls({ value, onChange }: PeriodControlsProps): ReactElement {
+export function PeriodControls({ value, onChange }: PeriodControlsProps): ReactElement {
   const { t } = useTranslation();
   return (
     <div className="flex items-center gap-2 flex-wrap">
-      <Select
-        value={value.preset}
-        onValueChange={(v) => onChange({ ...value, preset: v as PeriodPreset })}
-      >
-        <SelectTrigger className="w-44" data-testid="select-period-preset">
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          {PERIOD_PRESETS.map((p) => (
-            <SelectItem key={p} value={p}>
-              {t(`reports.preset.${p}`)}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-      {value.preset === "custom" && (
+      <GateDropdown exactWidth aria-label="Report period" data-testid="select-period-preset" className="w-44" value={value.preset} onValueChange={(v) => onChange({ ...value, preset: v as PeriodPreset })} options={PERIOD_PRESETS.map((p) => ({ value:p, label:t(`reports.preset.${p}`) }))} />   {value.preset === "custom" && (
         <div className="flex items-center gap-2">
           <Input
             type="date"
@@ -7972,7 +7960,7 @@ function Dashboard1099Card({ scope }: DashboardScopeProps): ReactElement {
               <span className="text-xs text-muted-foreground">
                 {t("reports.dashboard1099.deliver.label")}
               </span>
-              <select
+              <EquipmentSelect
                 value={deliverFormType}
                 onChange={(e) =>
                   setDeliverFormType(e.target.value as "NEC" | "MISC" | "K")
@@ -7984,7 +7972,7 @@ function Dashboard1099Card({ scope }: DashboardScopeProps): ReactElement {
                 <option value="NEC">1099-NEC</option>
                 <option value="MISC">1099-MISC</option>
                 <option value="K">1099-K</option>
-              </select>
+              </EquipmentSelect>
               <PngPillButton
                 color="blue"
 
@@ -8425,7 +8413,7 @@ function Dashboard1099Card({ scope }: DashboardScopeProps): ReactElement {
                           )}
                         </TableCell>
                         <TableCell className="text-right">
-                          <select
+                          <EquipmentSelect
                             disabled={busyId === key}
                             value={r.status}
                             onChange={(e) => updateStatus(r, e.target.value)}
@@ -8447,10 +8435,10 @@ function Dashboard1099Card({ scope }: DashboardScopeProps): ReactElement {
                                 })}
                               </option>
                             ))}
-                          </select>
+                          </EquipmentSelect>
                         </TableCell>
                         <TableCell className="text-right">
-                          <select
+                          <EquipmentSelect
                             disabled={
                               busyId === key || !FILED_STATUSES.has(r.status)
                             }
@@ -8474,11 +8462,11 @@ function Dashboard1099Card({ scope }: DashboardScopeProps): ReactElement {
                                 </option>
                               ),
                             )}
-                          </select>
+                          </EquipmentSelect>
                         </TableCell>
                         {isAdminScope && (
                           <TableCell className="text-right">
-                            <select
+                            <EquipmentSelect
                               disabled={
                                 recategorizingVendorId === r.recipientVendorId
                               }
@@ -8508,7 +8496,7 @@ function Dashboard1099Card({ scope }: DashboardScopeProps): ReactElement {
                                   {t(`invoices.incomeCategory.${c}`)}
                                 </option>
                               ))}
-                            </select>
+                            </EquipmentSelect>
                           </TableCell>
                         )}
                       </TableRow>,
@@ -9579,11 +9567,11 @@ function BulkApplyDialog({
                 {t("reports.qbMapping.col.lineType")}
               </Label>
               {/*
-                Native <select> on purpose: a Radix Select rendered inside a
+                Native <EquipmentSelect> on purpose: a Radix Select rendered inside a
                 Radix Dialog has well-known click-pass-through quirks, and a
                 native control is more reliable for this admin form.
               */}
-              <select
+              <EquipmentSelect
                 id="bulk-line-type"
                 data-testid="select-bulk-line-type"
                 value={lineType}
@@ -9595,7 +9583,7 @@ function BulkApplyDialog({
                     {it.label}
                   </option>
                 ))}
-              </select>
+              </EquipmentSelect>
             </div>
             <div className="space-y-1">
               <Label htmlFor="bulk-account-name">
@@ -9777,7 +9765,7 @@ export default function ReportsPage(): ReactElement {
   const deepLink = useMemo(() => parseReportDeepLinkFromUrl(), []);
 
   return (
-    <div className="office-report-page financial-reports-page p-6 space-y-8">
+    <div className="office-sot-page office-report-page financial-reports-page p-6 space-y-8">
       <div className="office-page-heading flex items-center gap-3">
         <PageHistoryLink href="/" className="group inline-flex items-center" aria-label="Back" data-testid="button-back"><SphereBackButton size={40} /></PageHistoryLink>
         <div>
@@ -9796,7 +9784,7 @@ export default function ReportsPage(): ReactElement {
         <VendorReports vendorId={user.vendorId} deepLink={deepLink} />
       )}
       {(user?.role === "admin" || (user?.role === "vendor" && (user.vendorRole === "office" || user.vendorRole === "both" || user.availableMemberships.some((m) => m.id === user.activeMembershipId && m.role === "admin")))) && (
-        <Link href="/payroll" className="inline-block underline font-medium">{t("payrollDraft.reportsLink")}</Link>
+        <Card data-testid="card-payroll-report"><CardHeader><CardTitle className="flex items-center gap-2"><FileSpreadsheet aria-hidden="true" />{t("payrollDraft.reportsLink")}</CardTitle></CardHeader><CardContent><Link href="/payroll" className="office-report-payroll-link">{t("payrollDraft.reportsLink")}</Link></CardContent></Card>
       )}
       {user?.role === "partner" && user.partnerId && (
         <PartnerReports partnerId={user.partnerId} deepLink={deepLink} />

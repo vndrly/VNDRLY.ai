@@ -348,7 +348,7 @@ export default function GateLiveMap({ embedded = false, showActivityPanel = true
   }
   const mapLongPress = (latitude: number, longitude: number) => {
     if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) return;
-    if (dropping === "gate" && managementSites.length && !at) { setDropping(null); openGateForm(latitude, longitude); return; }
+    if (dropping === "gate" && !at) { setDropping(null); openGateForm(latitude, longitude); return; }
     if (dropping === "pin" && pinSites.length && !at) { setDropping(null); openPinForm(latitude, longitude); return; }
     openDirections(latitude, longitude);
   };
@@ -483,10 +483,10 @@ export default function GateLiveMap({ embedded = false, showActivityPanel = true
         button("fit-everyone", "Fit everyone", () => { setRevealedStaffIds(null); setEquipmentIds(null); fitAll(); }),
         button("zoom-in", "Zoom in", () => setZoomCommand(current => ({ sequence: current.sequence + 1, delta: 1 }))),
         button("zoom-out", "Zoom out", () => setZoomCommand(current => ({ sequence: current.sequence + 1, delta: -1 }))),
-        toggle("drop-gate", "Drop Gate", dropping === "gate", on => { setSelected(null); setDirectionsPoint(null); setDropping(on ? "gate" : null); }, !!at || !managementSites.length),
+        toggle("drop-gate", "Drop Gate", dropping === "gate", on => { setSelected(null); setDirectionsPoint(null); setDropping(on ? "gate" : null); }, !!at),
         toggle("drop-pin", "Drop Pin", dropping === "pin", on => { setSelected(null); setDirectionsPoint(null); setDropping(on ? "pin" : null); }, !!at || !pinSites.length),
         button("cancel-drop", "Cancel drop", () => setDropping(null), !dropping),
-        { id: "place-gate", label: "Create a gate at latitude,longitude (opens the Create Gate form)", kind: "text", disabled: !!at || !managementSites.length, run: value => {
+        { id: "place-gate", label: "Create a gate at latitude,longitude (opens the Create Gate form)", kind: "text", disabled: !!at, run: value => {
           const place = parsePlace(value);
           if (typeof place === "string") return place;
           setDropping(null); openGateForm(place[0], place[1]); return true;
@@ -552,15 +552,15 @@ export default function GateLiveMap({ embedded = false, showActivityPanel = true
           {expanded ? <GateMapTimeControlNative instant={at} onChange={value => { setAt(value); setSelected(null); setDirectionsPoint(null); }} liveConnected={!!coverage && !query.isError}
             onRefresh={() => void query.refetch({cancelRefetch:false})} refreshing={!!query.isFetching} es={es} primary={colors.primary} hideRefresh /> : <View testID="gate-map-title-row" style={{flexDirection:"row",alignItems:"center",gap:8}}><Feather name="map-pin" size={20} color={colors.primary}/><Text accessibilityRole="header" style={{flex:1,color:"#ececec",fontFamily:"Inter_700Bold",fontSize:17,lineHeight:22,fontWeight:"700"}}>{c("Map","Mapa")}</Text><SphereBackButton size={33} appearance="askv" accessibilityLabel={c("Refresh","Actualizar")} overlay={<Feather name="refresh-cw" size={16.5} color="#fff"/>} onPress={()=>void query.refetch({cancelRefetch:false})}/></View>}
         </View>
-        {embedded && !expanded && (user?.role === "admin" || activeMembership?.role === "admin") && <>
-        <SphereBackButton
+        {<>
+        {embedded && !expanded && <SphereBackButton
           size={33}
           appearance="askv"
           accessibilityLabel={adminOpen ? c("Close administrative functions", "Cerrar funciones administrativas") : c("Administrative functions", "Funciones administrativas")}
           style={{ width: 33, height: 33, minWidth: 33, minHeight: 33, maxWidth: 33, maxHeight: 33, flexShrink: 0, padding: 0, borderWidth: 0, marginLeft: 0 }}
           overlay={<Feather name="settings" size={16.5} color="#fff" />}
           onPress={() => { if (expanded) toggleExpanded(false); setAdminOpen(open => !open); }}
-        />
+        />}
         </>}
         {expanded && <View style={{width:"42%",maxWidth:480,minWidth:180,marginLeft:"auto",paddingRight:8}}><GateSelectField testID="fullscreen-map-gate" label={c("Site | Gate","Sitio | Acceso")} value={chosenGate?.id??""} options={[{value:"",label:c("All gates","Todos los accesos")},...gates.map(gate=>({value:gate.id,label:gateOption(gate)}))]} onChange={id=>{const gate=gates.find(gate=>gate.id===id);onSelection(gate?.siteId??0,id);}} /></View>}
       </View>
@@ -588,7 +588,7 @@ export default function GateLiveMap({ embedded = false, showActivityPanel = true
               onCenterMe={() => { if (me) flyTo(me); else if (locationAllowed === false) void Linking.openSettings(); }}
               onFit={() => { setRevealedStaffIds(null); setEquipmentIds(null); fitAll(); }}
               expanded={expanded} onToggleExpanded={() => toggleExpanded()}
-              canDropGate={!at && managementSites.length > 0} droppingGate={dropping === "gate"} onDropGate={() => { setSelected(null); setDirectionsPoint(null); setDropping(value => (value === "gate" ? null : "gate")); }}
+              canDropGate={true} droppingGate={dropping === "gate"} onDropGate={() => { setSelected(null); setDirectionsPoint(null); setDropping(value => (value === "gate" ? null : "gate")); }}
               canDropPin={!at && pinSites.length > 0} droppingPin={dropping === "pin"} onDropPin={() => { setSelected(null); setDirectionsPoint(null); setDropping(value => (value === "pin" ? null : "pin")); }}
               onZoom={delta => setZoomCommand(current => ({ sequence: current.sequence + 1, delta }))} />
             {dropping && (
@@ -664,7 +664,7 @@ export default function GateLiveMap({ embedded = false, showActivityPanel = true
           </AskVScrollTarget>}
         </>
       )}
-      {(!embedded || user?.role === "admin" || activeMembership?.role === "admin") && <View style={{display: !expanded && (!embedded || adminOpen) ? "flex" : "none"}}>
+      {<View style={{display: !expanded && (!embedded || adminOpen) ? "flex" : "none"}}>
         <AskVScrollTarget id="administration" title="Administrative functions">
           <GateMapAdministrationCard es={es} onReveal={()=>{setAdminOpen(true);if(expanded)toggleExpanded(false);}} />
         </AskVScrollTarget>

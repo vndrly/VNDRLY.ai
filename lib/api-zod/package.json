@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./implementation-a/trips": "./src/implementation-a/trips.ts",
     "./video-progress": "./src/video-progress.ts",
     "./augmentation": "./src/augmentation.ts",
     "./bulk-employee-login": "./src/bulk-employee-login.ts",

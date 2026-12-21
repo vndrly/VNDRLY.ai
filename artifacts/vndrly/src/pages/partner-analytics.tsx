@@ -1,4 +1,5 @@
 import PageHistoryLink from "@/components/page-history-link";
+import "./office-sot.css";
 import { useTranslation } from "react-i18next";
 import {
   usePartnerAnalytics,
@@ -200,7 +201,7 @@ export default function PartnerAnalytics({ partnerId }: { partnerId: number }) {
   ];
 
   return (
-    <div className="space-y-6" data-testid="partner-analytics-page">
+    <div className="office-sot-page space-y-6" data-testid="partner-analytics-page">
       <div className="flex items-center gap-4">
         {!isOwnPartner && <PageHistoryLink href={`/partners/${partnerId}`} className="group inline-flex items-center" aria-label="Back"><SphereBackButton size={40} /></PageHistoryLink>}
         <div>

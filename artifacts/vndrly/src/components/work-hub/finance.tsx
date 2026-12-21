@@ -1,3 +1,4 @@
+import { EquipmentSelect } from "@/components/equipment/equipment-select";
 import { useEffect, useRef, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import InvoicesPage from "@/pages/invoices";
@@ -12,10 +13,11 @@ import {
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Receipt, Save, ShieldCheck } from "lucide-react";
 import { SiteComMiniButton } from "@/components/sitecom-mini-button";
-import { BrandedSelect, WorkHubCardTitle, WorkHubPageHeading } from "./chrome";
+import { WorkHubCardTitle, WorkHubPageHeading } from "./chrome";
 import "./finance-administration.css";
 import "./compact-forms.css";
 import "./finance.css";
+import "@/pages/office-sot.css";
 type Row = { id: string; data: Record<string, any> };
 type Finance = {
   permissions: Record<string, boolean>;
@@ -163,7 +165,7 @@ export function WorkHubFinance({ page }: { page: "billing" | "payroll" }) {
   if (!owner && user?.role !== "admin") return <p>Select a company to open {title}.</p>;
   const data = query.data;
   return (
-    <div className="current-theme-page current-theme-legacy billing-payroll-page hub-compact-forms space-y-4">
+    <div className="office-sot-page current-theme-page current-theme-legacy billing-payroll-page hub-compact-forms space-y-4">
       <WorkHubPageHeading module="finance" title={title} backFallbackHref="/" />
       {data?.frappe && (
         <p className="finance-provider-notice">
@@ -215,7 +217,7 @@ export function FinanceRoleAssignments({ alphabetizeRoles = false }: { alphabeti
           Company member
           <span style={{ display: "flex", alignItems: "center", gap: 8 }}>
             <span style={{ flex: 1, minWidth: 0 }}>
-              <BrandedSelect
+              <EquipmentSelect
                 aria-label="Company member"
                 value={userId}
                 onChange={(e) => {
@@ -233,7 +235,7 @@ export function FinanceRoleAssignments({ alphabetizeRoles = false }: { alphabeti
                     {m.displayName} ({m.role})
                   </option>
                 ))}
-              </BrandedSelect>
+              </EquipmentSelect>
             </span>
             <SiteComMiniButton
               icon={<Save aria-hidden="true" />}

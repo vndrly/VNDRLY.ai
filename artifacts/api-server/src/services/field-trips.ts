@@ -20,7 +20,7 @@ export type FieldTripRecord = {
   siteLocationId: number;
   destinationSource: "assignment" | "inferred" | "confirmed";
   activeShiftId: string | null;
-  fastPass?: Record<string, unknown>;
+  fastPass?: import("@workspace/api-zod").FastPassTripState;
   trackingState: "active" | "paused" | "completed";
   presenceState: "en_route" | "on_site" | "off_site";
   lastReliablePoint: TripPoint | null;
@@ -40,7 +40,7 @@ export class FieldTripError extends Error {
 }
 
 export interface FieldTripRepository {
-  create(input: Omit<FieldTripRecord, "id" | "version" | "startedAt" | "pausedAt" | "completedAt" | "completionOperationId" | "completionReason" | "completedByUserId" | "needsSupervisorConfirmation" | "lastReliablePoint" | "trackingState" | "presenceState" | "finalVisitId" | "fastPass">): Promise<FieldTripRecord>;
+  create(input: Omit<FieldTripRecord, "id" | "version" | "startedAt" | "pausedAt" | "completedAt" | "completionOperationId" | "completionReason" | "completedByUserId" | "needsSupervisorConfirmation" | "lastReliablePoint" | "trackingState" | "presenceState" | "finalVisitId">): Promise<FieldTripRecord>;
   findByOperation(operationId: string): Promise<FieldTripRecord | null>;
   get(id: string): Promise<FieldTripRecord | null>;
   save(trip: FieldTripRecord, expectedVersion: number): Promise<FieldTripRecord | null>;

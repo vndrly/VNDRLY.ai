@@ -1,5 +1,6 @@
-export type Workspace = "askv" | "university" | "admin" | "work-hub" | "gate" | "equipment" | "workflows";
+export type Workspace = "askv" | "university" | "admin" | "work-hub" | "gate" | "equipment" | "workflows" | "fast-pass";
 export function workspaceForPath(path:string):Workspace {
+ if(path === "/fast-pass" || path === "/(tabs)/fast-pass") return "fast-pass";
  if(path === "/gate-admin") return "workflows";
  if(path === "/equipment" || path.startsWith("/work-hub/assets")) return "equipment";
  if(path === "/admin/tasks-crews") return "admin";

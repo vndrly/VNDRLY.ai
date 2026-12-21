@@ -28,6 +28,7 @@ import { GateRecognitionPhoto } from "@/components/gate-recognition-photo";
 import { recognitionMatchesVisit, vehicleAppearanceSummary, type GateRecognition } from "@workspace/plate-state";
 import { normalizeGatePhoto } from "@/lib/gate-recognition-photo";
 import { GateAreaTraffic, useGateAreaTraffic } from '@/components/gate-area-traffic';
+import { GateFastPassTraffic } from '@/components/gate-fast-pass-traffic';
 import { useLinkedGates } from "@/hooks/use-linked-gates";
 import WorkdayControls from "@/components/workday-controls";
 import "@/components/gate-dashboard.css";
@@ -2211,6 +2212,7 @@ function GatekeeperWorkspace() {
               role="region"
               aria-label={t(presenceView === "departures" ? "gatekeeper.checkedOutTab" : "gatekeeper.checkedInTab")}
             >
+            {activitySiteId && activityStationId && <GateFastPassTraffic siteId={activitySiteId} gateId={activityStationId} view={presenceView === "active" ? "arrivals" : "departures"} writable={canRecord && watchOnDuty && navigator.onLine} />}
             {!(areaOffline && presenceView === 'active') && <GateAreaTraffic showStatusMessages={false} siteId={activitySiteId} gateId={activityStationId} view={presenceView === 'active' ? 'on_site' : 'checked_out'} showDestinationControls={iosGate} showHeading={iosGate} showFinder={iosGate} showLoadingMessage={iosGate || presenceView !== "active"} search={visitSearch} preview={presenceView === "active" ? preview?.traffic : undefined} checkoutConfirmation={{visitIds:voiceCheckoutMatches.map(visit=>visit.id),confirm:id=>{setVoiceCheckoutMatches([]);void checkOut(id);},cancel:()=>setVoiceCheckoutMatches([])}} />}
             {presenceView === "departures" ? (
               hasSecureAreas || departures.isLoading || site.isLoading ? <></>

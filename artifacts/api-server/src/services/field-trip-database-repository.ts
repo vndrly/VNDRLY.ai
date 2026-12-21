@@ -18,7 +18,7 @@ function mapTrip(row: typeof fieldTripsTable.$inferSelect): FieldTripRecord {
     siteLocationId: row.siteLocationId,
     destinationSource: row.destinationSource as FieldTripRecord["destinationSource"],
     activeShiftId: row.activeShiftId,
-    ...(row.fastPass ? { fastPass: row.fastPass } : {}),
+    ...(row.fastPass ? { fastPass: row.fastPass as import("@workspace/api-zod").FastPassTripState } : {}),
     trackingState: row.trackingState as FieldTripRecord["trackingState"],
     presenceState: row.presenceState as FieldTripRecord["presenceState"],
     lastReliablePoint: pointFrom(row),
@@ -54,6 +54,7 @@ export const databaseFieldTripRepository: FieldTripRepository = {
       siteLocationId: input.siteLocationId,
       destinationSource: input.destinationSource,
       activeShiftId: input.activeShiftId,
+      fastPass: input.fastPass,
     }).onConflictDoNothing({ target: fieldTripsTable.operationId }).returning();
     if (created) return mapTrip(created);
     const replay = await databaseFieldTripRepository.findByOperation(input.operationId);
@@ -117,7 +118,6 @@ export async function findActiveTripForDriver(driverUserId: number): Promise<Fie
     eq(fieldTripsTable.driverUserId, driverUserId),
     eq(fieldTripsTable.trackingState, "active"),
     isNull(fieldTripsTable.completedAt),
-    isNull(fieldTripsTable.fastPass),
   )).orderBy(desc(fieldTripsTable.startedAt)).limit(1);
   return row ? mapTrip(row) : null;
 }

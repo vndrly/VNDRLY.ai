@@ -42,7 +42,7 @@ describe("billing and payroll import export", () => {
     mount(<WorkforceReports />);
     const datasets = await screen.findByLabelText("Implementation A export dataset");
     expect(datasets.textContent).toBe("Staffing");
-    expect((datasets as HTMLSelectElement).value).toBe("staffing");
+    expect(datasets.getAttribute("role")).toBe("combobox");
     expect(screen.queryByRole("option", { name: "Payroll hours" })).toBeNull();
   });
 

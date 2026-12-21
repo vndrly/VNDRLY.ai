@@ -29,8 +29,8 @@ describe("Gate release boundaries", () => {
     "/ticket/%31",
     "/ticket/1/../fleet",
     "/fleet",
-    "/fast-pass",
-    "/(tabs)/fast-pass",
+
+
     "/work-hub/training",
     "/work-hub/training/new",
     "/work-hub/training/00000000-0000-4000-8000-000000000001/edit",
@@ -51,6 +51,8 @@ describe("Gate release boundaries", () => {
     "/ticket/1870000838?amend=1",
     "/ticket/1870000838/crew-tracker",
     "/import-export",
+    "/fast-pass",
+    "/(tabs)/fast-pass",
     "/gate",
     "/gate-map",
     "/gate-history",

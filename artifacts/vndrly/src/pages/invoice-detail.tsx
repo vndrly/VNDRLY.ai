@@ -1,4 +1,5 @@
 import PageHistoryLink from "@/components/page-history-link";
+import "./office-sot.css";
 import { ContentCardHeader } from "@/components/ui/card";
 import { useEffect, useMemo, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -972,7 +973,7 @@ export default function InvoiceDetailPage({ id }: { id: number }) {
   const pdfUrl = `${API_BASE}/api/invoices/${id}/pdf`;
 
   return (
-    <div className="p-6 space-y-6">
+    <div className="office-sot-page p-6 space-y-6">
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div className="flex items-center gap-3">
           <PageHistoryLink

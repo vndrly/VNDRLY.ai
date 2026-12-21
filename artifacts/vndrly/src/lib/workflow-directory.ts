@@ -3,7 +3,8 @@ import type { NextStepWorkflow } from "./next-steps-model";
 import type { WorkflowUsage } from "./workflow-usage";
 import type {CatalogOperation} from "@/hooks/use-workflow-catalog";
 export type DirectoryWorkflow = { id:string; title:string; description:string; keywords:readonly string[]; access:"gate"|"office"|"admin"|"account"; category?:string; categories?:readonly string[]; operation?:CatalogOperation; helper?:GateHelperDefinition; saved?:NextStepWorkflow };
-export const WORKFLOW_PRODUCT_CATEGORIES = ["Admin", "Equipment & Tracking", "Field", "Fleet", "SiteCom", "VNDRLY/U", "Work Hub"] as const;
+export const WORKFLOW_PRODUCT_CATEGORIES = ["Admin", "ATLAS", "Field", "Fleet", "SiteCom", "VNDRLY/U", "Work Hub"] as const;
+const productLabel = (name:string) => name === "Equipment & Tracking" ? "ATLAS" : name;
 /** Fleet is a product category. The Workflows page hides it until it is listed again. */
 export const PAGE_HIDDEN_WORKFLOW_CATEGORIES = ["Fleet"] as const;
 export function pageProductCategories(names: readonly string[]) {
@@ -15,8 +16,8 @@ export function workflowListedOnPage(row: Pick<DirectoryWorkflow, "category" | "
 }
 export function workflowSections(row: Pick<DirectoryWorkflow, "category" | "categories" | "helper">) {
   const listed = row.categories?.filter(name => name.length > 0);
-  if (listed?.length) return [...new Set(listed)];
-  return [row.category ?? (row.helper ? "SiteCom" : "Admin")];
+  if (listed?.length) return [...new Set(listed.map(productLabel))];
+  return [productLabel(row.category ?? (row.helper ? "SiteCom" : "Admin"))];
 }
 export function workflowDirectory(saved: NextStepWorkflow[], helpers: GateHelperDefinition[], permissions: { gate:boolean; office:boolean; admin:boolean },operations:CatalogOperation[]=[]) {
   const rows = new Map<string, DirectoryWorkflow>();

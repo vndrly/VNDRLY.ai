@@ -37,7 +37,9 @@ describe("billing and payroll", () => {
     render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><FinanceRoleAssignments /></QueryClientProvider>);
     const save = await screen.findByRole("button", { name: "Save finance roles" });
     expect((save as HTMLButtonElement).disabled).toBe(true);
-    fireEvent.change(screen.getByLabelText("Company member"), { target: { value: "8" } });
+    HTMLElement.prototype.scrollIntoView = vi.fn();
+    fireEvent.click(screen.getByLabelText("Company member"));
+    fireEvent.click(await screen.findByRole("option", { name: "Bill (member)" }));
     expect((save as HTMLButtonElement).disabled).toBe(false);
     fireEvent.click(save);
     await waitFor(() => expect((save as HTMLButtonElement).disabled).toBe(true));

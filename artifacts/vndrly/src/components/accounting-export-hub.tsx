@@ -1,3 +1,4 @@
+import { GateDropdown } from "@/components/gate-dropdown";
 import { useEffect, useMemo, useRef, useState, type ReactElement } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -10,13 +11,6 @@ import {
   CARD_TITLE_ICON_CLASS,
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import {
   Dialog,
   DialogContent,
@@ -237,27 +231,7 @@ export function AccountingExportHub({
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="flex items-center gap-2 flex-wrap">
-          <Select
-            value={period.preset}
-            onValueChange={(v) =>
-              setPeriod({ ...period, preset: v as PeriodPreset })
-            }
-          >
-            <SelectTrigger
-              className="w-44 rounded-full border-2 border-[color:var(--brand-primary)] bg-white"
-              data-testid="select-accounting-export-period"
-            >
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {PERIOD_PRESETS.map((p) => (
-                <SelectItem key={p} value={p}>
-                  {t(`reports.preset.${p}`)}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          {period.preset === "custom" && (
+          <GateDropdown exactWidth aria-label="Accounting export period" data-testid="select-accounting-export-period" className="w-44" value={period.preset} onValueChange={(v) => setPeriod({ ...period, preset:v as PeriodPreset })} options={PERIOD_PRESETS.map((p) => ({ value:p, label:t(`reports.preset.${p}`) }))} />       {period.preset === "custom" && (
             <div className="flex items-center gap-2">
               <Input
                 type="date"
