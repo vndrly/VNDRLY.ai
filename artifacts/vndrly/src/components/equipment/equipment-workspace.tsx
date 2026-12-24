@@ -1,6 +1,6 @@
 import {useSearch} from "wouter";
 import {useAskVSurfaceControls} from "@/hooks/use-askv-surface-controls";
-import { lazy, Suspense, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { Package, Plus, RefreshCw, ChevronRight } from "lucide-react";
@@ -14,7 +14,7 @@ import { equipmentPhoto, equipmentRequest } from "./client";
 import { equipmentTypes, equipmentActivities, equipmentSource } from "./labels";
 import "./equipment.css";
 import { EquipmentSelect } from "./equipment-select";
-const EquipmentMap = lazy(() => import("./equipment-map").then(module => ({default:module.EquipmentMap})));
+import { EquipmentMap } from "./equipment-map";
 export function EquipmentWorkspace({fileLibrary=false,withMap=false,categories}:{fileLibrary?:boolean;withMap?:boolean;categories?:readonly string[]}={}){
  const {user}=useAuth(),{i18n}=useTranslation(),es=i18n.language.startsWith("es"),t=(a:string,b:string)=>es?b:a,qc=useQueryClient();
  const identity=JSON.stringify([user?.userId,user?.vendorId,user?.partnerId,user?.activeMembershipId]);
@@ -63,5 +63,5 @@ export function EquipmentWorkspace({fileLibrary=false,withMap=false,categories}:
  </div>}</details>)}
  {form&&<EquipmentForm key={`${identity}:${form.item?.id??"new"}:${form.action}`} {...form} items={items} identity={identity} onClose={()=>setForm(null)} onSaved={saved} fileLibrary={fileLibrary} mapSurface={withMap}/>}
  </section>);
- return withMap?<Suspense fallback={<p role="status">{t("Loading equipment map…","Cargando mapa de equipos…")}</p>}><EquipmentMap key={identity} items={items} selectedId={activeId} loading={query.isPending} error={query.isError?query.error.message:undefined} refreshing={query.isFetching} onRefresh={()=>void query.refetch()} onAdd={()=>setForm({action:"add"})} inventory={inventory}/></Suspense>:inventory;
+ return withMap?<EquipmentMap key={identity} items={items} selectedId={activeId} loading={query.isPending} error={query.isError?query.error.message:undefined} refreshing={query.isFetching} onRefresh={()=>void query.refetch()} onAdd={()=>setForm({action:"add"})} inventory={inventory}/>:inventory;
 }
