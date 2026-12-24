@@ -1,11 +1,11 @@
 import { MeetingRecapItems } from "./meeting-recap-items";
-import { MeetingVideo } from "./meeting-video";
+const MeetingVideo = lazy(() => import("./meeting-video").then(module => ({ default: module.MeetingVideo })));
 import { Root as AgendaPopover } from "@radix-ui/react-popover";
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from "@/components/ui/select";
 import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover";
 import { Mic, MicOff, LogOut, PhoneOff, MessageSquare, MessageSquareOff, Plus, ArrowUp, FileText, ListTodo, ListChecks, Search, CalendarDays, UserCog, UserX, UserPlus } from "lucide-react";
 import { CardHeading } from "@/components/ui/card-heading";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useBrand } from "@/hooks/use-brand";
@@ -240,7 +240,7 @@ export default function MeetingWorkspace({ occurrenceId, onReturn }: { occurrenc
 
       </div>
     </details></header>
-    <MeetingVideo occurrenceId={occurrenceId} data={data} joined={audio.joined && !audio.audioOnAnotherDevice} />
+    {audio.joined && !audio.audioOnAnotherDevice && <Suspense fallback={null}><MeetingVideo occurrenceId={occurrenceId} data={data} joined /></Suspense>}
       
     <div className="meeting-timer">
       <span>{t("meetingWorkspace.elapsed", { defaultValue: "Elapsed" })} <strong>{meetingClock(timing.elapsedMs)}</strong>{timing.targetMs > 0 && <> · {t("meetingWorkspace.target", { defaultValue: "Target" })} <strong>{meetingClock(timing.targetMs)}</strong></>}{timing.overtimeMs > 0 && <strong className="meeting-overtime"> · {t("meetingWorkspace.overtime", { defaultValue: "Overtime" })} +{meetingClock(timing.overtimeMs)}</strong>}</span>
