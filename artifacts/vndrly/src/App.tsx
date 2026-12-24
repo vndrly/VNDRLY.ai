@@ -25,7 +25,6 @@ import { fleetHomePath } from "@/lib/fleet-view";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { AuthProvider, useAuth } from "@/hooks/use-auth";
-import { WorkspaceSnapshot } from "@/components/workspace-snapshot";
 import { isManagedSubcontractor } from "@/lib/managed-subcontractor-access";
 import { AskVVoiceBoundary } from "@/hooks/use-askv-voice-session";
 import { V_WIN_PATH } from "@/lib/v-win";
@@ -649,7 +648,6 @@ function App() {
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
         <AuthProvider>
-          <WorkspaceSnapshot>
           {!standaloneVWin && <GateOfflineUploader />}
           <BrandProvider>
             <ThemeProvider>
@@ -660,7 +658,6 @@ function App() {
               <Toaster />
             </ThemeProvider>
           </BrandProvider>
-          </WorkspaceSnapshot>
         </AuthProvider>
       </TooltipProvider>
     </QueryClientProvider>
