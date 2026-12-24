@@ -12,6 +12,15 @@ import { installInAppNavigationTracking } from "./lib/in-app-navigation";
 
 installInAppNavigationTracking();
 
+// Fonts enhance the first paint; their remote stylesheet never gates it.
+// Register in the allowed app module rather than a CSP-blocked inline handler.
+const interStyles = document.getElementById("inter-styles") as HTMLLinkElement | null;
+if (interStyles) {
+  const applyFont = () => { interStyles.media = "all"; };
+  if (interStyles.sheet) applyFont();
+  else interStyles.addEventListener("load", applyFont, { once: true });
+}
+
 void prepareGateDashboardSession().then(sessionInstalled => {
   if (sessionInstalled && embeddedIosGatePage && location.pathname === "/work-hub") {
     const params = new URLSearchParams(location.search);
