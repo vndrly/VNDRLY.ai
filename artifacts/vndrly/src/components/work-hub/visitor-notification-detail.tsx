@@ -10,7 +10,8 @@ import { WorkHubMiniCardButton } from "./chrome";
 import { formatCallTime } from "./calls";
 
 const base = import.meta.env.BASE_URL.replace(/\/$/, "");
-export const demoVisitRecord = { slug: "demo-visit-0418", number: "DEMO-VISIT-0418" };
+import { demoVisitRecord } from "./demo-visit-data";
+export { demoVisitRecord } from "./demo-visit-data";
 type Photo = { label: string; url: string };
 
 function visitPhotos(visit: VisitorDetail): Photo[] {

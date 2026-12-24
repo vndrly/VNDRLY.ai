@@ -1,16 +1,12 @@
 import { AskVCompanion } from "@/components/askv-top-pane";
 import { WorkHubCallSession } from "@/components/work-hub/floating-call";
-import { EmbeddedWorkHubHome as ImmediateWorkHubHome } from "@/components/work-hub/home";
-import PersonalAgreements from "@/pages/personal-agreements";
 import FirstLoginLanguage from "@/components/first-login-language";
 import NotificationsBell from "@/components/notifications-bell";
 import { embeddedGateHeader, embeddedGatePage, embeddedIosGatePage, iosPreviewParentOrigin, localGatePreviewFrame } from "@/lib/gate-dashboard-session";
 import { GateOfflineUploader } from "@/components/gate-offline-saved";
 import { NextStepsNavButton, NextStepsProvider } from "@/components/next-steps";
-import TrainingCachePrefetch from "@/components/work-hub/training-cache-prefetch";
-import { SampleTicketCommentPage, sampleCommentTicket } from "@/components/work-hub/sample-ticket-comment";
-import { TicketSiteVisitSummaryCard } from "@/components/ticket-site-visit-summary-card";
-import { DemoVisitRecordPage, demoVisitRecord } from "@/components/work-hub/visitor-notification-detail";
+import { sampleCommentTicket } from "@/components/work-hub/sample-ticket-data";
+import { demoVisitRecord } from "@/components/work-hub/demo-visit-data";
 import { trainingProgressMethod } from "@/lib/training-progress-experiment";
 import { Redirect, Switch, Route, Router as WouterRouter, useLocation, useRoute, useSearch } from "wouter";
 import { lazy, Suspense, useEffect } from "react";
@@ -19,6 +15,10 @@ const VndrlyUPage = lazy(() => import("@/pages/vndrly-u"));
 const EquipmentTrackingPage = lazy(() => import("@/pages/equipment-tracking"));
 const WorkflowsPage = lazy(() => import("@/pages/workflows"));
 const PayrollPage = lazy(() => import("@/pages/payroll"));
+const PersonalAgreements = lazy(() => import("@/pages/personal-agreements"));
+const TicketSiteVisitSummaryCard = lazy(() => import("@/components/ticket-site-visit-summary-card").then(module => ({ default: module.TicketSiteVisitSummaryCard })));
+const SampleTicketCommentPage = lazy(() => import("@/components/work-hub/sample-ticket-comment").then(module => ({ default: module.SampleTicketCommentPage })));
+const DemoVisitRecordPage = lazy(() => import("@/components/work-hub/visitor-notification-detail").then(module => ({ default: module.DemoVisitRecordPage })));
 import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
 import { fleetClient } from "@/lib/fleet-client";
 import { fleetHomePath } from "@/lib/fleet-view";
@@ -40,9 +40,9 @@ import "@/components/current-theme-page.css";
 import DemoGuide from "@/components/demo-guide";
 import ContextPickerModal from "@/components/context-picker-modal";
 import ChangePasswordModal from "@/components/change-password-modal";
-import { FieldPortalLayout } from "@/components/field-portal-layout";
-import { ForemanPortalLayout } from "@/components/foreman-portal-layout";
-import { GatePortalLayout } from "@/components/gate-portal-layout";
+const FieldPortalLayout = lazy(() => import("@/components/field-portal-layout").then(module => ({ default: module.FieldPortalLayout })));
+const ForemanPortalLayout = lazy(() => import("@/components/foreman-portal-layout").then(module => ({ default: module.ForemanPortalLayout })));
+const GatePortalLayout = lazy(() => import("@/components/gate-portal-layout").then(module => ({ default: module.GatePortalLayout })));
 import { canUseOfficeNavigation } from "@/lib/office-navigation";
 import { isForemanPersona } from "@/lib/portal-base";
 
@@ -323,25 +323,6 @@ function AuthenticatedRouter() {
       : location === "/work-hub" ? loadWorkHubLanding : undefined;
     if (load) void load().catch(() => undefined);
   }, [location]);
-  useEffect(() => {
-    if (!user || !/^\/work-hub(?:\/|$)/.test(location)) return;
-    // These are adjacent sidebar destinations. Loading code makes navigation
-    // independent of their API reads; it neither fetches records nor grants access.
-    let cancelled = false;
-    let frame = 0;
-    const selected = location === "/work-hub/profile" ? loadGateProfile()
-      : ["/work-hub/calendar", "/work-hub/stash"].includes(location) ? loadWorkHubPage() : loadWorkHubLanding();
-    void selected.then(() => {
-      // Let the requested screen paint before warming its neighbours, so
-      // preloading cannot itself compete with that first visible screen.
-      frame = requestAnimationFrame(() => {
-        frame = requestAnimationFrame(() => {
-          if (!cancelled) void Promise.allSettled([loadGateProfile(), loadWorkHubPage(), loadWorkHubLanding()]);
-        });
-      });
-    }).catch(() => undefined);
-    return () => { cancelled = true; cancelAnimationFrame(frame); };
-  }, [Boolean(user), /^\/work-hub(?:\/|$)/.test(location)]);
   const renderProgressMethod = trainingProgressMethod(search) === "render";
   useEffect(() => {
     if ((renderProgressMethod || embeddedIosGatePage) && /^\/work-hub\/?$/.test(location)) void loadWorkHubHome();
@@ -359,7 +340,7 @@ function AuthenticatedRouter() {
 
   // Keep the approved dashboard mounted while session and account reads resolve.
   if (!renderProgressMethod && !embeddedIosGatePage && location === "/work-hub" && (isLoading || user)) {
-    return <Layout><div inert={isLoading || undefined} aria-busy={isLoading || undefined}><ImmediateWorkHubHome /></div></Layout>;
+    return <Layout><div inert={isLoading || undefined} aria-busy={isLoading || undefined}><Suspense fallback={<RouteFallback />}><WorkHubLandingPage /></Suspense></div></Layout>;
   }
   if (!renderProgressMethod && embeddedIosGatePage && location === "/work-hub" && user) {
     return <EmbeddedWorkspace><Suspense fallback={null}><EmbeddedWorkHubHome /></Suspense></EmbeddedWorkspace>;
@@ -669,7 +650,6 @@ function App() {
       <TooltipProvider>
         <AuthProvider>
           <WorkspaceSnapshot>
-          {!standaloneVWin && <TrainingCachePrefetch />}
           {!standaloneVWin && <GateOfflineUploader />}
           <BrandProvider>
             <ThemeProvider>
