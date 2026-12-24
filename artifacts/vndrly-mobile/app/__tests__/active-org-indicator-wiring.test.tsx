@@ -281,13 +281,13 @@ describe("ActiveOrgIndicator wiring (Task #186)", () => {
     expect(slotLifetime.mounts).toBe(1);
     expect(slotLifetime.unmounts).toBe(0);
   }, 30_000);
-  it("holds the loading screen until company branding is ready, then mounts navigation", async () => {
+  it("mounts navigation while company branding remains pending", async () => {
     brandView.isLoading = true;
     const RootLayout = (await import("../_layout")).default;
     const view = render(<RootLayout />);
-    await act(async () => { await new Promise(resolve => setTimeout(resolve, 700)); });
-    expect(screen.queryByTestId("router-slot")).toBeNull();
-    expect(screen.queryByTestId("authenticated-shell")).toBeNull();
+    expect(await screen.findByTestId("authenticated-shell")).toBeTruthy();
+    expect(screen.getByTestId("router-slot")).toBeTruthy();
+    expect(slotLifetime.mounts).toBe(1);
     brandView.isLoading = false;
     view.rerender(<RootLayout />);
     expect(await screen.findByTestId("authenticated-shell")).toBeTruthy();

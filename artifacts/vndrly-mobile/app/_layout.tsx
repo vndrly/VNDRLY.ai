@@ -45,7 +45,7 @@ import SafeKeyboardProvider from "@/components/SafeKeyboardProvider";
 import SplashLogo from "@/components/SplashLogo";
 import { AuthProvider, useAuth } from "@/hooks/use-auth";
 import { AskVVoiceProvider } from "@/hooks/use-askv-voice-session";
-import { BrandProvider, useBrand } from "@/hooks/use-brand";
+import { BrandProvider } from "@/hooks/use-brand";
 import ContextPickerModal from "@/components/ContextPickerModal";
 import AskVVoiceIndicator from "@/components/AskVVoiceIndicator";
 
@@ -81,11 +81,9 @@ import {
 } from "@/lib/pushDeepLinks";
 import { registerForPushNotifications } from "@/lib/push";
 import { initSentry, setSentryUser, wrapRoot } from "@/lib/sentry";
-import { SPLASH_MIN_DURATION_MS } from "@/lib/splash-assets";
 import "@/lib/push";
 import "@/lib/i18n";
 
-void SplashScreen.preventAutoHideAsync().catch(() => undefined);
 initSentry();
 initApi();
 
@@ -114,13 +112,8 @@ const AuthScreenReadyContext = React.createContext(false);
 
 function AuthScreenLayout({ children }: { children: React.ReactNode }) {
   const { user } = useAuth();
-  const startupBrand = useBrand();
   const ready = React.useContext(AuthScreenReadyContext);
   if (!ready) return <SplashLogo />;
-  if (user && user.role !== "guest") {
-    if (startupBrand.startupError) throw startupBrand.startupError;
-    if (startupBrand.isLoading) return <SplashLogo />;
-  }
   return user && user.role !== "guest" ? <GateAppShell>{children}</GateAppShell> : <>{children}</>;
 }
 
@@ -145,16 +138,7 @@ function AuthGate() {
   const [hasToken, setHasToken] = useState(!!getCachedToken());
   const hasAuth = hasToken && !!sessionUser;
   const role = sessionUser?.role ?? null;
-  const [minSplashElapsed, setMinSplashElapsed] = useState(false);
   useWorkHubDevicePresence(pathname, checked && hasAuth && role !== "guest");
-
-  useEffect(() => {
-    const timer = setTimeout(
-      () => setMinSplashElapsed(true),
-      SPLASH_MIN_DURATION_MS,
-    );
-    return () => clearTimeout(timer);
-  }, []);
 
   useEffect(() => {
     if (checked) return;
@@ -413,10 +397,8 @@ function AuthGate() {
   // sound takes over) or when the sound lifecycle hook cleans up.
   useEffect(() => ensureNotificationSoundLifecycle(), []);
 
-  const skipWorkHubSplash = (Platform.OS === "ios" || (__DEV__ && Platform.OS === "web"))
-    && ["/work-hub", "/work-hub/managed-crews", "/work-hub/files", "/work-hub/assets", "/work-hub/search", "/work-hub/library"].includes(pathname) && hasAuth;
   const publicScreen = ["login", "guest-login", "activate-account", "onboarding"].includes(segments[0] ?? "");
-  const screenReady = checked && !sessionLoading && (hasAuth || publicScreen) && (minSplashElapsed || skipWorkHubSplash);
+  const screenReady = checked && !sessionLoading && (hasAuth || publicScreen);
   return (
     <AuthScreenReadyContext.Provider value={screenReady}>
     <RootSlot screenLayout={AuthScreenLayout} />
@@ -436,7 +418,7 @@ function RootLayout() {
     if (Platform.OS !== "web") Appearance.setColorScheme("dark");
   }, []);
 
-  const [fontsLoaded, fontError] = useFonts({
+  useFonts({
     Inter_400Regular,
     Inter_500Medium,
     Inter_600SemiBold,
@@ -444,10 +426,8 @@ function RootLayout() {
   });
 
   useEffect(() => {
-    if (fontsLoaded || fontError) {
-      void SplashScreen.hideAsync().catch(() => undefined);
-    }
-  }, [fontsLoaded, fontError]);
+    void SplashScreen.hideAsync().catch(() => undefined);
+  }, []);
 
   return (
     <ThemeProvider value={pageTheme}>
