@@ -166,6 +166,10 @@ export default defineConfig({
     emptyOutDir: !fs.existsSync(path.resolve(import.meta.dirname, '../../.local/workhub-bundled-recovery.enabled')),
     rollupOptions: {
       output: {
+        // Keep shared startup dependencies (React and runtime helpers) out of
+        // page-only map, chart and PDF chunks. Pulling them into those chunks
+        // makes every page download and execute all three before it can mount.
+        onlyExplicitManualChunks: true,
         manualChunks(id) {
           if (id.includes("node_modules/mapbox-gl")) {
             return "mapbox-map";
