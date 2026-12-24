@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Room, RoomEvent, Track } from "livekit-client";
+import type { Room } from "livekit-client";
 import { createWorkHubOperationId, workHubRequest } from "@/lib/work-hub-client";
 import type { MeetingSnapshot } from "@/lib/meeting-types";
 import { useMeetingTranscription } from "./use-meeting-transcription";
@@ -191,6 +191,8 @@ export function useMeetingAudio(
       }
       if (call) {
         const creds = await workHubRequest<{ url: string; token: string }>(`/calls/${call.id}/livekit`, { method: "POST" });
+        if (!alive.current) throw new Error("Audio connection closed.");
+        const { Room, RoomEvent, Track } = await import("livekit-client");
         if (!alive.current) throw new Error("Audio connection closed.");
         const room = new Room();
         const attachVideo = (track: { attach: () => HTMLMediaElement }, local = false) => {
@@ -412,6 +414,7 @@ export function useMeetingAudio(
     setHeld(next);
     stream.current?.getAudioTracks().forEach((track) => { track.enabled = !next && !mutedRef.current; });
     quietRemote(next || remoteHeldRef.current);
+    const { Track } = await import("livekit-client");
     const publication = room.localParticipant.getTrackPublication(Track.Source.Microphone);
     if (next) await publication?.mute();
     else if (!mutedRef.current) await publication?.unmute();

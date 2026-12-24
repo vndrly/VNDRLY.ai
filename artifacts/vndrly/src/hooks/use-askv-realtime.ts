@@ -6,7 +6,9 @@ import { gateVoiceNavigation, checkoutSpeech, waitForGateCapture, confirmGateChe
 import { speakAskV, stopAskVSpeech } from "@/lib/askv-speech";
 import { createTranscriptCleanup } from "@workspace/askv-realtime-sdk/transcript-cleanup";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { OpenAIRealtimeWebRTC, RealtimeAgent, RealtimeSession, tool, type RealtimeItem } from "@workspace/askv-realtime-sdk";
+import type { RealtimeAgent, RealtimeSession, RealtimeItem } from "@workspace/askv-realtime-sdk";
+
+let realtimeRuntime: typeof import("@workspace/askv-realtime-sdk") | undefined;
 import { voiceApplicationInstructions, voiceSeedMessage, isQuickShiftNote, voiceQuickNoteInstructions, type VoiceApplicationContext } from "@workspace/askv-realtime-sdk/app-context";
 import { askVMicrophone } from "@workspace/askv-wake";
 import { normalizePlateState, parseSpokenPlateState, reconcileAutomatedPlateUpdate } from "@workspace/plate-state";
@@ -278,6 +280,7 @@ export function useAskVRealtime(options?: Options) {
     }).finally(() => { live.confirming = false; });
   };
   function agent(live: Live): RealtimeAgent {
+    const { RealtimeAgent, tool } = realtimeRuntime!;
     const config = live.config!;
     return new RealtimeAgent({ name: "AskV", instructions: config.instructions + voiceApplicationInstructions(snapshot()) + (live.quickNote ? "" : live.focus.instructions(snapshot())) + voiceQuickNoteInstructions(),
       tools: config.tools.map(definition => tool({
@@ -546,7 +549,9 @@ export function useAskVRealtime(options?: Options) {
     const configuration = post("voice/session", { path: path ?? context.current.path, manualAudioResponses: true }, live.abort.signal);
     const starting = (async () => {
       try {
-        const [stream, config] = await Promise.all([microphone, configuration]); check(); live.config = config;
+        const [stream, config, runtime] = await Promise.all([microphone, configuration, import("@workspace/askv-realtime-sdk")]); check(); live.config = config;
+        realtimeRuntime = runtime;
+        const { OpenAIRealtimeWebRTC, RealtimeSession } = runtime;
         if (carried && !carried.recording && !latest.current?.automaticTurns) stream.getAudioTracks().forEach(track => { track.enabled = false; });
         live.playback = document.createElement("audio");
         live.playback.muted = separateSpeechOwner() || capturing(live);
