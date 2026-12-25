@@ -11,9 +11,12 @@ import { trainingProgressMethod } from "@/lib/training-progress-experiment";
 import { Redirect, Switch, Route, Router as WouterRouter, useLocation, useRoute, useSearch } from "wouter";
 import { lazy, Suspense, useEffect } from "react";
 const ConversationBridge = lazy(() => import("@/pages/conversation-bridge"));
-const VndrlyUPage = lazy(() => import("@/pages/vndrly-u"));
-const EquipmentTrackingPage = lazy(() => import("@/pages/equipment-tracking"));
-const WorkflowsPage = lazy(() => import("@/pages/workflows"));
+const loadVndrlyUPage = () => import("@/pages/vndrly-u");
+const VndrlyUPage = lazy(loadVndrlyUPage);
+const loadEquipmentTrackingPage = () => import("@/pages/equipment-tracking");
+const EquipmentTrackingPage = lazy(loadEquipmentTrackingPage);
+const loadWorkflowsPage = () => import("@/pages/workflows");
+const WorkflowsPage = lazy(loadWorkflowsPage);
 const PayrollPage = lazy(() => import("@/pages/payroll"));
 const PersonalAgreements = lazy(() => import("@/pages/personal-agreements"));
 const TicketSiteVisitSummaryCard = lazy(() => import("@/components/ticket-site-visit-summary-card").then(module => ({ default: module.TicketSiteVisitSummaryCard })));
@@ -45,7 +48,8 @@ const GatePortalLayout = lazy(() => import("@/components/gate-portal-layout").th
 import { canUseOfficeNavigation } from "@/lib/office-navigation";
 import { isForemanPersona } from "@/lib/portal-base";
 
-const Dashboard = lazy(() => import("@/pages/dashboard"));
+const loadDashboard = () => import("@/pages/dashboard");
+const Dashboard = lazy(loadDashboard);
 const VendorDashboardMapHost = lazy(() => import("@/pages/vendor-dashboard-map-host"));
 const Login = lazy(() => import("@/pages/login"));
 const Partners = lazy(() => import("@/pages/partners"));
@@ -85,7 +89,8 @@ const Portal = lazy(() => import("@/pages/portal"));
 const VisitPublicPage = lazy(() => import("@/pages/visit-public"));
 const VerifyEmployeePage = lazy(() => import("@/pages/verify-employee"));
 const VisitorEntryPage = lazy(() => import("@/pages/visitor-entry"));
-const SiteSecurityPage = lazy(() => import("@/pages/gatekeeper"));
+const loadSiteSecurityPage = () => import("@/pages/gatekeeper");
+const SiteSecurityPage = lazy(loadSiteSecurityPage);
 const GateDailyBillingPage=lazy(()=>import("@/pages/gate-daily-billing"));
 const GateHistoryPage = lazy(() => import("@/pages/gate-history"));
 const GateChangeOverPage = lazy(() => import("@/pages/gate-change-over"));
@@ -319,7 +324,12 @@ function AuthenticatedRouter() {
     // than only after auth has finished and the sidebar is already painted.
     const load = location === "/work-hub/profile" ? loadGateProfile
       : ["/work-hub/calendar", "/work-hub/stash"].includes(location) ? loadWorkHubPage
-      : location === "/work-hub" ? loadWorkHubLanding : undefined;
+      : location === "/work-hub" ? loadWorkHubLanding
+      : location === "/site-security" || location === "/gate" ? loadSiteSecurityPage
+      : location === "/equipment-tracking" ? loadEquipmentTrackingPage
+      : location === "/workflows" ? loadWorkflowsPage
+      : /^\/vndrly-u(?:\/|$)/.test(location) ? loadVndrlyUPage
+      : location === "/" ? loadDashboard : undefined;
     if (load) void load().catch(() => undefined);
   }, [location]);
   const renderProgressMethod = trainingProgressMethod(search) === "render";
