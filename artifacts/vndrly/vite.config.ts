@@ -165,6 +165,11 @@ export default defineConfig({
     // Existing preview tabs may still reference the previous build's hashed chunks.
     emptyOutDir: !fs.existsSync(path.resolve(import.meta.dirname, '../../.local/workhub-bundled-recovery.enabled')),
     rollupOptions: {
+      // Validation modules declare schemas only. Do not retain unrelated API
+      // schemas merely because a startup client imports the package barrel.
+      treeshake: {
+        moduleSideEffects: id => !id.replace(/\\/g, "/").includes("/lib/api-zod/src/"),
+      },
       output: {
         // Keep shared startup dependencies (React and runtime helpers) out of
         // page-only map, chart and PDF chunks. Pulling them into those chunks
