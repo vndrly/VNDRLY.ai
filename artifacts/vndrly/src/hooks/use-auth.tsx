@@ -1,3 +1,4 @@
+import { oweSignOut, requestSession, signOutOwed } from "@/lib/session-startup";
 import {readWebFleetOfflineAuth,deactivateWebFleetOffline} from "@/lib/fleet-offline-bootstrap";
 import { confirmGateSignIn, forgetGatePassword, heldGateSignIn, isGateOffline, offlineGateSignIn, releaseGateSignIn, rememberGateSignIn, retainedGateSignIn } from "@/lib/gate-offline-store";
 import { createContext, useContext, useState, useEffect, useCallback, useRef, type ReactNode } from "react";
@@ -200,12 +201,7 @@ function readAuthHmrState(): { user: AuthUser | null; authChecked: boolean } {
   return { user: null, authChecked: false };
 }
 
-/** A sign-out made with no connection never reached the server, which still holds the session: it is owed until the server takes it. */
-const SIGN_OUT_OWED = "vndrly.auth.sign-out-owed";
-const signOutOwed = () => { try { return localStorage.getItem(SIGN_OUT_OWED) === "1"; } catch { return false; } };
-const oweSignOut = (owed: boolean) => {
-  try { if (owed) localStorage.setItem(SIGN_OUT_OWED, "1"); else localStorage.removeItem(SIGN_OUT_OWED); } catch { /* Without browser storage the sign-out is only as good as the connection. */ }
-};
+
 
 /** Signs in with the server. A failure to reach it is thrown as it was, so the caller can tell it from a refusal. */
 async function serverLogin(username: string, password: string): Promise<AuthUser> {
@@ -277,7 +273,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           })
         : Promise.resolve();
       const verification = settled.then(() => {
-        const request = fetch(`${BASE}/api/auth/me`, { credentials: "include", cache: "no-store", signal: controller.signal });
+        const request = requestSession(controller.signal);
         startArmedWorkHubHomeReads();
         return request;
       })
