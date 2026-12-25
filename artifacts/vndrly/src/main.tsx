@@ -1,6 +1,5 @@
 import { startInitialSessionRequest } from "./lib/session-startup";
 import { embeddedIosGatePage, prepareGateDashboardSession } from "./lib/gate-dashboard-session";
-import { armWorkHubHomeReads } from "./lib/work-hub-startup-reads";
 import { createRoot } from "react-dom/client";
 import "./index.css";
 import "./components/branded-modal.css";
@@ -24,6 +23,7 @@ void prepareGateDashboardSession().then(async sessionInstalled => {
   if (sessionInstalled && embeddedIosGatePage && location.pathname === "/work-hub") {
     const params = new URLSearchParams(location.search);
     if (params.get("gateNativeToday") === "1") {
+      const { armWorkHubHomeReads } = await import("./lib/work-hub-startup-reads");
       armWorkHubHomeReads(["/tasks?dashboard=summary", "/channels", "/calls", "/voicemail"], params.get("gateWorkHubShifts") === "1");
     }
   }
