@@ -212,6 +212,7 @@ jobs:
             browser-release-ui) pnpm run test:e2e tests/visit-public-mobile.spec.ts tests/work-hub-audio.spec.ts tests/work-hub-workspace.spec.ts tests/workforce-panel.spec.ts ;;
             browser-workforce) pnpm run test:e2e tests/managed-subcontractors.spec.ts tests/staff-role-catalog.spec.ts tests/org-members-flow.spec.ts ;;
             browser-gate) pnpm run test:e2e tests/gate-change-over.spec.ts ;;
+            browser-live-page-loads) pnpm --filter @workspace/e2e exec node scripts/probe-production-page-loads.mjs ;;
             browser-*) shard='${{ matrix.check }}'; pnpm run test:e2e --shard="${shard#browser-}/4" ;;
           esac
       - uses: actions/upload-artifact@v4
