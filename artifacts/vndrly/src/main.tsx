@@ -28,6 +28,7 @@ void prepareGateDashboardSession().then(async sessionInstalled => {
     }
   }
   startInitialSessionRequest();
-  const { default: App } = await import("./App");
+  const publicHome = location.pathname === import.meta.env.BASE_URL && !embeddedIosGatePage;
+  const { default: App } = await (publicHome ? import("./public-home") : import("./App"));
   createRoot(document.getElementById("root")!).render(<App />);
 });

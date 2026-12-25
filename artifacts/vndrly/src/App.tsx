@@ -9,7 +9,7 @@ import { sampleCommentTicket } from "@/components/work-hub/sample-ticket-data";
 import { demoVisitRecord } from "@/components/work-hub/demo-visit-data";
 import { trainingProgressMethod } from "@/lib/training-progress-experiment";
 import { Redirect, Switch, Route, Router as WouterRouter, useLocation, useRoute, useSearch } from "wouter";
-import { lazy, Suspense, useEffect } from "react";
+import { Fragment, lazy, Suspense, useEffect } from "react";
 const ConversationBridge = lazy(() => import("@/pages/conversation-bridge"));
 const loadVndrlyUPage = () => import("@/pages/vndrly-u");
 const VndrlyUPage = lazy(loadVndrlyUPage);
@@ -652,12 +652,13 @@ function AppWorkspace() {
   );
 }
 
-function App() {
+function App({ sessionProvided = false }: { sessionProvided?: boolean }) {
+  const SessionProvider = sessionProvided ? Fragment : AuthProvider;
   const standaloneVWin = window.location.pathname === `${import.meta.env.BASE_URL.replace(/\/$/, "")}${V_WIN_PATH}`;
   return (
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
-        <AuthProvider>
+        <SessionProvider>
           {!standaloneVWin && <GateOfflineUploader />}
           <BrandProvider>
             <ThemeProvider>
@@ -668,7 +669,7 @@ function App() {
               <Toaster />
             </ThemeProvider>
           </BrandProvider>
-        </AuthProvider>
+        </SessionProvider>
       </TooltipProvider>
     </QueryClientProvider>
   );
