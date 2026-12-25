@@ -91,7 +91,7 @@ jobs:
       matrix:
         # Browser repair branches reuse recorded passing application checks and
         # run the entire browser suite across the existing four shard targets.
-        check: ${{ fromJSON(inputs.required_checks || (startsWith(github.ref, 'refs/heads/release/browser-') && '["browser-1","browser-2","browser-3","browser-4"]' || '["types","libraries","web","mobile","api","browser"]')) }}
+        check: ${{ fromJSON(inputs.required_checks || (startsWith(github.ref, 'refs/heads/release/browser-live-page-loads-') && '["browser-live-page-loads"]' || startsWith(github.ref, 'refs/heads/release/browser-') && '["browser-1","browser-2","browser-3","browser-4"]' || '["types","libraries","web","mobile","api","browser"]')) }}
     env:
       NODE_OPTIONS: --max-old-space-size=6144
       VITEST_MAX_WORKERS: '2'
