@@ -6,7 +6,8 @@ import { SiteComMiniButton } from "./sitecom-mini-button";
 export type StaffingHostPanel = { id: string; label: string; content: ReactNode };
 const panelIcons = { hours: Clock3, subscriptions: CreditCard, groups: Users, finance: ShieldCheck, roles: UserCheck };
 
-export default function StaffingHostCard({ title, panels, children, headerActions }: { title: string; panels: StaffingHostPanel[]; children: ReactNode; headerActions?: ReactNode }) {
+export default function StaffingHostCard({ title, panels, children, headerActions, panelOnly = false }: { title: string; panels: StaffingHostPanel[]; children: ReactNode; headerActions?: ReactNode; panelOnly?: boolean }) {
+  const Surface = panelOnly ? "section" : Card;
   const [active, setActive] = useState<string | null>(null);
   const contentId = useId();
   useEffect(() => {
@@ -19,7 +20,7 @@ export default function StaffingHostCard({ title, panels, children, headerAction
     return () => window.removeEventListener("hashchange", followLink);
   }, []);
   const panel = panels.find(item => item.id === active);
-  return <Card className="vendor-staffing-card staffing-host-card" data-testid="vendor-staffing-card">
+  return <Surface data-vendor-panel-contents={panelOnly || undefined} className="vendor-staffing-card staffing-host-card" data-testid="vendor-staffing-card">
     <CardHeader className="staffing-host-heading">
       <CardTitle><UserCheck style={{ color: "var(--brand-primary)" }} />{title}</CardTitle>
       <div className="staffing-host-actions" role="group" aria-label="Staffing tools">
@@ -33,5 +34,5 @@ export default function StaffingHostCard({ title, panels, children, headerAction
     <div id={contentId} className="staffing-host-body" role="region" aria-label={panel?.label ?? "Staffing list"}>
       {panel ? panel.content : children}
     </div>
-  </Card>;
+  </Surface>;
 }

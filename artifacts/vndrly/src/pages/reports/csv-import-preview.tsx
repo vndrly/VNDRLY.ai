@@ -431,7 +431,7 @@ export function CsvImportPreviewDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent
+      <DialogContent hideClose
         className="reports-modal max-w-3xl"
         data-testid="dialog-csv-import-preview"
       >

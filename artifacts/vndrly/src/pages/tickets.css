@@ -172,3 +172,7 @@ html body main [data-testid="tickets-page"] .marketplace-job-inbox .app-card-hea
 html body main [data-testid="tickets-page"] .marketplace-job-inbox .app-card-heading > svg { width:20px; height:20px; color:var(--brand-primary); }
 html body main [data-testid="tickets-page"] .marketplace-job-inbox .ticket-mini-card-button { height:32px !important; min-height:32px !important; max-height:32px !important; font:400 12px/16px Inter,sans-serif !important; }
 html body main [data-testid="tickets-page"] .marketplace-job-inbox .vwin-job-tickets .app-card-heading { justify-content:flex-start !important; text-align:left !important; align-self:stretch !important; }
+
+/* Dashboard Ticket history uses soft shadows inside its list, never over filters. */
+[data-testid="dashboard-page"] .ticket-history-controls::after,
+[data-testid="dashboard-page"] .ticket-history-pagination::before { display:none !important; }

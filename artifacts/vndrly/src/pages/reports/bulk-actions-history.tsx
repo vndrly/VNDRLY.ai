@@ -431,7 +431,7 @@ export function BulkActionsHistoryDialog({
   return (
     <>
       <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent
+        <DialogContent hideClose
           className="reports-modal max-w-4xl"
           data-testid="dialog-bulk-actions-history"
         >
@@ -1056,7 +1056,7 @@ export function BulkActionsHistoryDialog({
           if (!next) setConfirmRow(null);
         }}
       >
-        <DialogContent
+        <DialogContent hideClose
           className="reports-modal max-w-md"
           data-testid="dialog-history-confirm-undo"
         >
@@ -1454,7 +1454,7 @@ export function BulkActionDetailsDialog({
         if (!next) onClose();
       }}
     >
-      <DialogContent
+      <DialogContent hideClose
         className="reports-modal max-w-5xl"
         data-testid="dialog-bulk-action-details"
       >

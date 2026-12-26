@@ -20,6 +20,12 @@ import type { Period } from "./period";
 const REVENUE_STATUSES = ["open", "sent", "paid", "overdue"] as const;
 
 export interface LineDetailRow {
+  lineId?: number;
+  siteLocationId?: number | null;
+  fieldEmployeeId?: number | null;
+  lineId?: number;
+  siteLocationId?: number | null;
+  fieldEmployeeId?: number | null;
   invoiceId: number;
   invoiceNumber: string;
   invoiceStatus: string;
@@ -70,6 +76,9 @@ export async function lineDetailRows(args: {
 }): Promise<LineDetailRow[]> {
   const rows = await db
     .select({
+      lineId: invoiceLinesTable.id,
+      siteLocationId: ticketsTable.siteLocationId,
+      fieldEmployeeId: ticketsTable.fieldEmployeeId,
       invoiceId: invoicesTable.id,
       invoiceNumber: invoicesTable.invoiceNumber,
       invoiceStatus: invoicesTable.status,

@@ -218,7 +218,7 @@ export default function MarketingHome() {
           <figure aria-label="Connected Operations Site Map demo" data-testid="marketing-card" className="mt-10 overflow-hidden rounded-3xl border-2 border-[var(--vndrly-amber)] bg-[#2b3035] shadow-[0_18px_50px_rgba(15,23,42,.16)]">
             <picture data-testid="connected-operations-site-map-picture">
               <source media="(max-width: 639px)" srcSet="/demo/vndrly-site-map-demo-mobile.png" />
-              <img src="/demo/vndrly-site-map-demo.png" alt="Synthetic VNDRLY Site Map demo showing current workers and certification status" className="block h-auto w-full" />
+              <img loading="lazy" decoding="async" src="/demo/vndrly-site-map-demo.png" alt="Synthetic VNDRLY Site Map demo showing current workers and certification status" className="block h-auto w-full" />
             </picture>
           </figure>
           <div className="mt-5 grid gap-5 md:grid-cols-2 xl:grid-cols-4">

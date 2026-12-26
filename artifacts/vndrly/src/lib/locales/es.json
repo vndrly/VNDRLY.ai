@@ -541,6 +541,7 @@
     "invalid_time_order": "Orden de horas invalido"
   },
   "payrollDraft": {
+    "results": "Resultados de nómina",
     "title": "Nómina",
     "reports": "Informes",
     "description": "Corra un período de pago a la vez. Defina el período, confirme horas y salarios, previsualice el borrador y revise el detalle y el resumen. El resumen es este borrador. No es una nómina presentada.",
@@ -2637,6 +2638,7 @@
     "viewSatellite": "Satélite"
   },
   "vendorCatalog": {
+    "descriptionNotProvided": "Descripción no disponible.",
     "pageTitle": "Catálogo de servicios y tarifas",
     "finderTitle": "Buscador/comparador del catálogo de servicios",
     "subtitle": "Seleccione cada servicio que realiza su empresa y fije tarifas. Los socios lo usan para aprobaciones, asignaciones de sitio y la hotlist.",

@@ -1,3 +1,4 @@
+import manualInvoiceCreationRouter from "./manualInvoiceCreation";
 import { Router } from "express";
 import { ZodError } from "zod/v4";
 import { getSessionFromRequest } from "../lib/session";
@@ -6,6 +7,7 @@ import { ticketInvoiceCandidatesInputSchema } from "../services/ticket-invoice-c
 import { generateInvoiceForTicket } from "../lib/invoice-generator";
 
 const router = Router();
+router.use(manualInvoiceCreationRouter);
 router.get("/invoices/ticket-preparation/candidates",async(req,res)=>{
   const session=getSessionFromRequest(req);
   if(!session){res.status(401).json({error:"Unauthorized"});return;}

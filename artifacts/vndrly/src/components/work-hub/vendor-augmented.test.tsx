@@ -8,7 +8,7 @@ const mocks=vi.hoisted(()=>({data:{canManageTraining:true,canAssessTraining:true
 vi.mock("./repository-client",()=>({useRepository:()=>({data:mocks.data})}));
 vi.mock("./augmentation-form",()=>({default:()=>null}));
 vi.mock("./augmentation-completion",()=>({default:({augmentation}:any)=><span>{augmentation.data.requirements.map((part:any)=>part.title).join(", ")}</span>}));
-it("replaces personal progress with the selected augmentation list and exposes practicals",()=>{
+it("replaces personal progress with the selected augmentation list and exposes practicals",async()=>{
  render(<VendorAugmented/>);
  expect(screen.queryByRole("button",{name:"Assessment Creator"})).toBeNull();
  const courseList=screen.getByRole("region",{name:"Augmented courses"});
@@ -20,7 +20,7 @@ it("replaces personal progress with the selected augmentation list and exposes p
  expect(within(certList).getByText("Company safety certification")).toBeTruthy();
  expect(within(certList).queryByText("Augmented safety course")).toBeNull();
  fireEvent.click(screen.getByRole("tab",{name:"Assessments/Practicals"}));
- expect(screen.getByRole("button",{name:"Assessment Creator"})).toBeTruthy();
+ expect(await screen.findByRole("button",{name:"Assessment Creator"})).toBeTruthy();
  expect(screen.queryByRole("region",{name:"Augmented courses"})).toBeNull();
  fireEvent.change(screen.getByLabelText("Employee being assessed"),{target:{value:"7"}});
  expect(within(screen.getByRole("region",{name:"Assessments and practicals"})).getByText("Observed rescue")).toBeTruthy();

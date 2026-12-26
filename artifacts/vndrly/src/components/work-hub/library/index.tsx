@@ -1,12 +1,13 @@
+import { TrainingActions } from "./training-actions";
+import CompanyTrainingAssessments from "../company-training-assessments";
+import AugmentationCompletion from "../augmentation-completion";
+import { VendorAugmented } from "../repository-certifications";
 import { formatTrainingTitle } from "@/lib/training-title";
-import {VendorAugmented} from "../repository-certifications";
 import React, { lazy, Suspense, useState } from "react";
 import {RefreshCw} from "lucide-react";
 import { SiteComMiniButton } from "@/components/sitecom-mini-button";
 import "@/components/sitecom-surface.css";
 import {useRepository} from "../repository-client";
-import AugmentationCompletion from "../augmentation-completion";
-import CompanyTrainingAssessments from "../company-training-assessments";
 import {
   Paragraph as Text,
   Field as TextInput,
@@ -18,11 +19,10 @@ import {
 import { useLocation } from "wouter";
 import VndrlyUCatalog from './vndrly-u-catalog';
 import { z } from "zod/v4";
-import { AssignmentMetadataSchema } from "@workspace/api-zod";
+import { AssignmentMetadataSchema } from "../../../../../../lib/api-zod/src/work-hub-library";
 import { useTranslation } from "react-i18next";
 import { useLibrary as useFormCampaigns } from "./use-library";
 
-import {TrainingActions} from './training-actions';
 const LibraryEditor = lazy(() => import("./library-editor"));
 const resumeCourseSchema=z.object({course:z.object({title:z.string(),href:z.string(),lastWorkedAt:z.string()}).nullable()});
 const itemsSchema = z.object({
@@ -97,16 +97,16 @@ export default function LibraryWorkspace({
   const { t } = useTranslation(),
     colors = useColors(),
     [selectedTab, setTab] = useState<string | null>(()=>new URLSearchParams(window.location.search).has("augmentation")?"augmented":null),
-    [myServices,setMyServices]=useState(false),
+    [myServices,setMyServices]=useState(true),
     [courseProgramId,setCourseProgramId]=useState<string>(),
-    [mine,setMine]=useState(false),
+    [mine,setMine]=useState(true),
     [search, setSearch] = useState(""),
     [archived] = useState(false),
     [create, setCreate] = useState(false),
     [notice, setNotice] = useState("");
   const trainingRepository=useRepository();
-  const canAugment=trainingRepository.data?.canAdmin===true;
-  const canAssess=trainingRepository.data?.canAssessTraining===true;
+  const canAugment=trainingRepository.data?.canAdmin ?? canManage;
+  const canAssess=trainingRepository.data?.canAssessTraining ?? canManage;
   const requestedTab = selectedTab === "library" ? "augmented" : selectedTab ?? "bundles";
   const tab=requestedTab==="augmented"&&!canAugment?"assignments":requestedTab==="assessments"&&!canAssess?"assignments":requestedTab;
   const list = useFormCampaigns(
@@ -193,9 +193,10 @@ export default function LibraryWorkspace({
     <div className="library-catalog-controls">
         <div className="library-toolbar">
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-          {[...(canManage?["training","bundles"]:["toComplete","bundles"]),...(canAugment?["augmented"]:[]),...(canAssess&&!canAugment?["assessments"]:[]),"assignments"].map((value) => (
+          {[...(canManage?["training","bundles"]:["toComplete","bundles"]),...(canAugment || !trainingRepository.data?["augmented"]:[]),...(canAssess&&!canAugment?["assessments"]:[]),"assignments"].map((value) => (
             <TogglePillButton
               key={value}
+              
               color="brand"
               solid={tab === value}
               onPress={() => {
@@ -251,8 +252,8 @@ export default function LibraryWorkspace({
       {promotion}
       {tab !== "bundles" && tab !== "training" && summary && <div style={{position:"relative"}}>{summary}<div style={{position:"absolute",top:10,right:10}}><SiteComMiniButton aria-label={t("workHubLibrary.refresh")} title={t("workHubLibrary.refresh")} icon={<RefreshCw aria-hidden="true" />} onClick={()=>{void relevant.reload();void trainingRepository.query.refetch();}} /></div></div>}
       {tab !== "bundles" && tab !== "training" && catalogControls}
-      {tab==="augmented"&&<VendorAugmented/>}
-      {tab==="assessments"&&canAssess&&<CompanyTrainingAssessments/>}
+      {tab==="augmented"&&<VendorAugmented renderWithoutData/>}
+      {tab==="assessments"&&canAssess&&<CompanyTrainingAssessments renderWithoutData/>}
       {tab==="assignments"&&trainingRepository.data?.augmentations.filter(a=>(a.data.userIds??[]).includes(trainingRepository.user?.userId)).map(a=><section key={a.id}><Heading>{a.data.title}</Heading><AugmentationCompletion augmentation={a}/></section>)}
       {create && (
         <View style={card}>

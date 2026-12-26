@@ -1,4 +1,6 @@
+import { applyAccountingCardSurface } from "@/lib/accounting-card-surface";
 import {
+  Fragment,
   useCallback,
   useEffect,
   useMemo,
@@ -15,6 +17,7 @@ import {
   CARD_TITLE_ICON_CLASS,
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import {
   Select,
   SelectContent,
@@ -30,9 +33,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { PngPillButton } from "@/components/png-pill-rollover";
-import ImagePill from "@/components/image-pill";
-import { Skeleton } from "@/components/ui/skeleton";
+import { WorkHubMiniCardButton } from "@/components/work-hub/chrome";
 import { BookOpen, RotateCcw, Save } from "lucide-react";
 import { useBrand } from "@/hooks/use-brand";
 import { useToast } from "@/hooks/use-toast";
@@ -55,6 +56,12 @@ interface PartnerOption {
   name: string;
 }
 
+const MAPPING_ROW_STRUCTURE = [
+  ["labor_regular", "Labor — regular"], ["labor_overtime", "Labor — overtime"],
+  ["equipment", "Equipment"], ["materials", "Materials"], ["mileage", "Mileage"],
+  ["per_diem", "Per diem"], ["markup", "Markup"], ["discount", "Discount"],
+  ["other", "Other"], ["ar", "Accounts Receivable (control)"], ["tax_payable", "Sales Tax Payable"],
+].map(([lineType, label]): QbMappingItem => ({ lineType, label, accountName: "", accountNumber: "", defaultAccountName: "", defaultAccountNumber: "", isOverride: false, overrideId: null }));
 export interface VendorQbAccountMappingCardProps {
   vendorId: number;
 }
@@ -206,7 +213,7 @@ export function VendorQbAccountMappingCard({
   }, [partnerId, partners, t]);
 
   return (
-    <Card data-testid="card-vendor-qb-mapping">
+    <Card ref={node => applyAccountingCardSurface(node)} data-testid="card-vendor-qb-mapping">
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           <BookOpen className={CARD_TITLE_ICON_CLASS} style={iconStyle} />
@@ -237,30 +244,28 @@ export function VendorQbAccountMappingCard({
             </SelectContent>
           </Select>
         </div>
-
-        {loading && <Skeleton className="h-48 w-full" />}
         {err && (
           <p className="text-sm text-destructive" data-testid="text-vendor-qb-error">
             {err}
           </p>
         )}
 
-        {items && !loading && (
+        {(
           <div className="overflow-x-auto">
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>{t("reports.qbMapping.col.lineType")}</TableHead>
+                  
                   <TableHead>{t("reports.qbMapping.col.accountName")}</TableHead>
                   <TableHead>{t("reports.qbMapping.col.accountNumber")}</TableHead>
-                  <TableHead>{t("reports.qbMapping.col.source")}</TableHead>
+                  
                   <TableHead className="w-40">
                     {t("reports.qbMapping.col.actions")}
                   </TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {items.map((item) => {
+                {(items ?? MAPPING_ROW_STRUCTURE).map((item) => {
                   const edit = edits[item.lineType] ?? {
                     accountName: item.accountName,
                     accountNumber: item.accountNumber,
@@ -269,8 +274,9 @@ export function VendorQbAccountMappingCard({
                     edit.accountName !== item.accountName ||
                     edit.accountNumber !== item.accountNumber;
                   return (
-                    <TableRow key={item.lineType}>
-                      <TableCell className="font-medium">{item.label}</TableCell>
+                    <Fragment key={item.lineType}>
+                    <TableRow><TableCell style={{ paddingBottom: 0 }}><Label htmlFor={`qb-account-name-${item.lineType}`} style={{ display: "block", margin: 0, font: "400 13px/20px Inter,sans-serif", color: "#b3b3b3" }}>{item.label}</Label></TableCell><TableCell style={{ paddingBottom: 0 }}><Label htmlFor={`qb-account-number-${item.lineType}`} style={{ display: "block", margin: 0, font: "400 13px/20px Inter,sans-serif", color: "#b3b3b3" }}>QuickBooks Accounting Code</Label></TableCell><TableCell /></TableRow>
+                    <TableRow>
                       <TableCell>
                         <Input
                           value={edit.accountName}
@@ -283,6 +289,7 @@ export function VendorQbAccountMappingCard({
                               },
                             }))
                           }
+                          id={`qb-account-name-${item.lineType}`}
                           data-testid={`input-qb-name-${item.lineType}`}
                         />
                       </TableCell>
@@ -298,45 +305,34 @@ export function VendorQbAccountMappingCard({
                               },
                             }))
                           }
+                          id={`qb-account-number-${item.lineType}`}
                           data-testid={`input-qb-number-${item.lineType}`}
                         />
                       </TableCell>
                       <TableCell>
-                        <ImagePill
-                          color={item.isOverride ? "amber" : "blue"}
-                        >
-                          {item.isOverride
-                            ? t("reports.qbMapping.source.override")
-                            : t("reports.qbMapping.source.default")}
-                        </ImagePill>
-                      </TableCell>
-                      <TableCell>
                         <div className="flex gap-1">
-                          <PngPillButton
-                            color="green"
-                            size="sm"
-                            disabled={!dirty || savingKey === item.lineType}
+                          <WorkHubMiniCardButton
+                            disabled={!items || !dirty || savingKey === item.lineType}
                             onClick={() => void saveRow(item.lineType)}
                             data-testid={`button-save-qb-${item.lineType}`}
                           >
                             <Save className="h-3.5 w-3.5 mr-1" />
                             {t("reports.vendorQbMapping.saveBtn")}
-                          </PngPillButton>
+                          </WorkHubMiniCardButton>
                           {(item.isOverride || dirty) && (
-                            <PngPillButton
-                              color="blue"
-                              size="sm"
+                            <WorkHubMiniCardButton
                               disabled={savingKey === item.lineType}
                               onClick={() => void resetRow(item)}
                               data-testid={`button-reset-qb-${item.lineType}`}
                             >
                               <RotateCcw className="h-3.5 w-3.5 mr-1" />
                               {t("reports.vendorQbMapping.resetBtn")}
-                            </PngPillButton>
+                            </WorkHubMiniCardButton>
                           )}
                         </div>
                       </TableCell>
                     </TableRow>
+                    </Fragment>
                   );
                 })}
               </TableBody>

@@ -1,3 +1,4 @@
+export const VNDRLY_AMBER = "#e6ac00";
 export function hexToRgb(hex: string): { r: number; g: number; b: number } | null {
   const m = /^#?([a-f\d]{3}|[a-f\d]{6})$/i.exec(hex.trim());
   if (!m) return null;

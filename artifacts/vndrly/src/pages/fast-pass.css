@@ -6,11 +6,48 @@
 .fast-pass-page p { margin:8px 0;font:400 14px/20px Inter,sans-serif; }
 .fast-pass-actions { display:flex;flex-wrap:wrap;gap:8px; }
 .fast-pass-fields { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;border:0;padding:0;margin:12px 0; }
-.fast-pass-fields label { display:flex;flex-direction:column;gap:6px;min-width:0;font:400 12px/16px Inter,sans-serif; }
-.fast-pass-fields input { box-sizing:border-box;min-width:0;width:100%;height:36px;padding:0 12px;border:2px solid var(--brand-primary);border-radius:18px;background:#303034;color:#ececec;color-scheme:dark;font:400 14px/20px Inter,sans-serif; }
-.fast-pass-page .vendor-mini-card-button { display:inline-flex;align-items:center;justify-content:center;padding:0 10px;border:1px solid var(--brand-primary);border-radius:8px;background:#2b2b2f;color:#ececec;text-decoration:none; }
-.fast-pass-page .vendor-mini-card-button:disabled { opacity:.5; }
+.fast-pass-fields > label, .fast-pass-field { display:flex;flex-direction:column;gap:6px;min-width:0;font:400 12px/16px Inter,sans-serif; }
 .fast-pass-consent { display:flex;align-items:center;gap:8px;margin:12px 0;font:400 12px/16px Inter,sans-serif; }
 .fast-pass-page article+article { border-top:1px solid #ffffff26;margin-top:8px;padding-top:8px; }
 .fast-pass-page :is(button,input,a):focus-visible { outline:2px solid var(--brand-primary);outline-offset:2px; }
 @media(max-width:640px) { .fast-pass-fields { grid-template-columns:1fr; } }
+
+/* Keep the Site Security components in charge of form and action chrome. */
+.fast-pass-sot [data-card-layout] { border:2px solid var(--brand-primary);border-radius:14px;padding:8px !important; }
+.fast-pass-sot [data-card-heading-title] { font:700 17px/22px Inter,sans-serif !important; }
+.fast-pass-sot .hub-branded-field { box-sizing:border-box;height:36px;min-width:0;font:400 14px/20px Inter,sans-serif;color-scheme:dark; }
+.fast-pass-sot .vendor-mini-card-button { height:32px !important;min-height:32px !important;max-height:32px !important;font:400 12px/16px Inter,sans-serif !important; }
+.fast-pass-sot .vendor-mini-card-button :is(span,label) { font:400 12px/16px Inter,sans-serif !important; }
+.fast-pass-consent input { flex-shrink:0;accent-color:var(--brand-primary); }
+/* Site Security Check-ins is the form source of truth. */
+html body main .fast-pass-sot .hub-branded-field {
+  box-sizing:border-box; height:36px !important; min-height:36px !important;
+  border:2px solid var(--brand-primary) !important; border-radius:999px !important;
+  background:#303236 !important; color:#ececec !important;
+  padding:0 12px; font:400 14px/20px Inter,sans-serif !important;
+}
+html body main .fast-pass-sot [data-card-heading-title] > svg { width:20px; height:20px; flex-shrink:0; }
+.fast-pass-sot input[type="datetime-local"][data-empty="true"]::-webkit-datetime-edit { opacity:0; }
+/* Match Check-ins actions; navigation retains its existing destinations. */
+.fast-pass-sot .fast-pass-action-link { box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:0 12px;border:1px solid var(--brand-primary);border-radius:8px;background:#2b2b2f;color:#ececec;text-decoration:none; }
+.fast-pass-sot .fast-pass-action-link:hover { background:#353539; }
+html body main .fast-pass-sot #fast-pass-plate-state { display:flex !important;align-items:center;justify-content:space-between !important;text-align:left;gap:8px; }
+html body main .fast-pass-sot #fast-pass-plate-state > span { flex:1;min-width:0;text-align:left; }
+html body main .fast-pass-sot #fast-pass-plate-state > svg { position:static;flex:none;width:16px;height:16px;margin:0;transform:none;color:var(--brand-primary); }
+body:has(.fast-pass-sot) .plate-state-picker-menu > div:first-child h2 { font:700 17px/22px Inter,sans-serif; }
+body:has(.fast-pass-sot) .plate-state-picker-menu > div:first-child h2 svg { width:20px;height:20px; }
+body:has(.fast-pass-sot) .plate-state-picker-menu > div:first-child button { width:32px;height:32px;min-height:32px;font:400 12px/16px Inter,sans-serif; }
+body:has(.fast-pass-sot) .plate-state-picker-menu [cmdk-item] { box-sizing:border-box;height:32px;min-height:32px;padding:6px 8px;font:400 12px/20px Inter,sans-serif; }
+/* Entire V/PASS surface follows the SiteCom reference, including live-trip and history states. */
+.fast-pass-sot { font:400 14px/20px Inter,sans-serif; }
+.fast-pass-sot [data-card-layout] { background:#242426;color:#ececec; }
+.fast-pass-sot .fast-pass-fields > label, .fast-pass-sot .fast-pass-field { gap:6px;font:400 13px/20px Inter,sans-serif; }
+.fast-pass-sot .fast-pass-consent { gap:8px;font:400 13px/20px Inter,sans-serif; }
+.fast-pass-sot .fast-pass-consent input { width:18px;height:18px;margin:0; }
+.fast-pass-sot .vendor-mini-card-button { display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:0 10px !important;border:1px solid var(--brand-primary);border-radius:8px;background:#2b2b2f;color:#ececec;text-decoration:none;box-shadow:none; }
+.fast-pass-sot .vendor-mini-card-button:hover:not(:disabled) { background:#353539; }
+.fast-pass-sot .vendor-mini-card-button:disabled { opacity:.5;cursor:not-allowed; }
+body:has(.fast-pass-sot) .plate-state-picker-menu [cmdk-input] { min-height:36px;font:400 14px/20px Inter,sans-serif; }
+html body main .fast-pass-sot > [data-card-layout] { border:2px solid var(--brand-primary) !important;border-radius:14px !important;background:#242426 !important;padding:8px !important; }
+html body:has(.fast-pass-sot) .plate-state-picker-menu [cmdk-item] { height:32px !important;min-height:32px !important;max-height:32px !important;padding:6px 8px !important;font:400 14px/20px Inter,sans-serif !important; }
+html body:has(.fast-pass-sot) .plate-state-picker-menu [cmdk-input] { box-sizing:border-box;height:36px !important;min-height:36px !important;border:2px solid var(--brand-primary) !important;border-radius:999px !important;background:#303236 !important;color:#ececec !important;padding:0 12px !important;font:400 14px/20px Inter,sans-serif !important; }

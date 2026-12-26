@@ -26,7 +26,8 @@
     "migrate:equipment": "tsx src/scripts/apply-equipment.ts",
     "migrate:fleet-compliance": "tsx src/scripts/apply-fleet-compliance.ts",
     "migrate:fleet-pricing": "tsx src/scripts/apply-fleet-pricing.ts",
-    "migrate:ios-parity-demo": "tsx src/scripts/apply-ios-parity-demo.ts"
+    "migrate:ios-parity-demo": "tsx src/scripts/apply-ios-parity-demo.ts",
+    "migrate:invoice-tax-precision": "tsx src/scripts/apply-invoice-tax-precision.ts"
   },
   "dependencies": {
     "drizzle-orm": "catalog:",

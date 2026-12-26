@@ -1,3 +1,4 @@
+import { startVendorCatalogRead } from "./vendor-catalog-startup";
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
 const SIGN_OUT_OWED = "vndrly.auth.sign-out-owed";
 let initialRequest: { controller: AbortController; response: Promise<Response> } | undefined;
@@ -24,6 +25,11 @@ export function startInitialSessionRequest() {
   if (initialRequest || signOutOwed()) return;
   const controller = new AbortController();
   const response = fetch(`${BASE}/api/auth/me`, { credentials: "include", cache: "no-store", signal: controller.signal });
+  void response.then(async result => {
+    if (!result.ok || !["/", "/vendor-catalog"].includes(window.location.pathname)) return;
+    const user=await result.clone().json();
+    if(user.role === "vendor" && typeof user.vendorId === "number") startVendorCatalogRead(user.vendorId);
+  }).catch(() => undefined);
   void response.catch(() => undefined);
   initialRequest = { controller, response };
 }

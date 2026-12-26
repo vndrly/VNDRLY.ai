@@ -8,12 +8,12 @@ import { useRepository } from "./repository-client";
 type Course = { id: string; title: string; assignedAt: string; complete: boolean };
 type Person = { userId: number; name: string; courses: Course[]; percentLabel: string;
   status: { color: string; label: string; rank: number } };
-export default function TeamTrainingProgress() {
+export default function TeamTrainingProgress({ enabled = true }: { enabled?: boolean } = {}) {
   const repo = useRepository({ enabled: false });
   const query = useQuery({
     queryKey: ["training-progress", "team", repo.user?.userId, repo.user?.activeMembershipId, repo.owner?.type, repo.owner?.id],
     queryFn: () => workHubRequest<{ people: Person[]; percentLabel: string }>("/repository/team-progress"),
-    enabled: !!repo.owner, staleTime: 15_000, refetchInterval: 30_000, retry: false,
+    enabled: enabled && !!repo.owner, staleTime: 15_000, refetchInterval: 30_000, retry: false,
   });
   const people = query.data?.people ?? [];
   return <details className="hub-training-certificate" aria-label="Team Training"

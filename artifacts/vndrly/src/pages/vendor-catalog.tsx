@@ -1,3 +1,4 @@
+import { readVendorCatalog } from "@/lib/vendor-catalog-startup";
 import "@/components/modal-consumer-layouts.css";
 import PageBackButton from "@/components/page-back-button";
 import "./vendor-catalog.css";
@@ -16,7 +17,6 @@ import {
   getGetVendorQueryKey,
 } from "@workspace/api-client-react";
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
-import { Skeleton } from "@/components/ui/skeleton";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import {
@@ -111,9 +111,10 @@ function draftsEqual(a: PricingDraft, b: PricingDraft): boolean {
 
 export default function VendorCatalog() { return <ServiceCatalogWorkspace />; }
 
-export function VendorServiceCatalogCard() { return <div className="current-theme-page current-theme-legacy"><ServiceCatalogWorkspace embedded /></div>; }
+export function VendorServiceCatalogCard({panelOnly=false}:{panelOnly?:boolean}={}) { return <div className="current-theme-page current-theme-legacy"><ServiceCatalogWorkspace embedded panelOnly={panelOnly} /></div>; }
 
-function ServiceCatalogWorkspace({ embedded = false }: { embedded?: boolean }) {
+function ServiceCatalogWorkspace({ embedded = false, panelOnly = false }: { embedded?: boolean; panelOnly?: boolean }) {
+  const Surface = panelOnly ? "section" : Card;
   const { user } = useAuth();
   useEffect(() => {
     if (!embedded) return;
@@ -142,17 +143,15 @@ function ServiceCatalogWorkspace({ embedded = false }: { embedded?: boolean }) {
     user?.role === "vendor" ? user.vendorId : queryVendorId ?? null;
 
   const { data: vendorRecord } = useGetVendor(vendorId ?? 0, {
-    query: { enabled: !!vendorId, queryKey: getGetVendorQueryKey(vendorId ?? 0) },
+    query: { enabled: Boolean(user) && !!vendorId, queryKey: getGetVendorQueryKey(vendorId ?? 0) },
   });
 
   const queryKey = ["vendor-work-types", vendorId];
   const { data, isLoading, error } = useQuery({
     queryKey,
     queryFn: () =>
-      jsonFetch<{ vendorId: number; items: WorkTypeRow[] }>(
-        `/api/vendors/${vendorId}/work-types`,
-      ),
-    enabled: !!vendorId,
+      readVendorCatalog<{ vendorId: number; items: WorkTypeRow[] }>(vendorId!),
+    enabled: Boolean(user) && !!vendorId,
   });
 
   // Bulk site-AFE fetch for the entire vendor. Powers the inline AFE
@@ -165,7 +164,7 @@ function ServiceCatalogWorkspace({ embedded = false }: { embedded?: boolean }) {
     isLoading: isLoadingBulkAfes,
   } = useGetVendorSiteAfes(vendorId ?? 0, {
     query: {
-      enabled: !!vendorId,
+      enabled: Boolean(user) && !!vendorId,
       queryKey: getGetVendorSiteAfesQueryKey(vendorId ?? 0),
     },
   });
@@ -214,7 +213,7 @@ function ServiceCatalogWorkspace({ embedded = false }: { embedded?: boolean }) {
         workTypePartners: { workTypeId: number; partnerId: number }[];
         partnerWorkTypes: { partnerId: number; workTypeId: number }[];
       }>(`/api/vendors/${vendorId}/work-type-partners`),
-    enabled: !!vendorId,
+    enabled: Boolean(user) && !!vendorId,
   });
 
   // Persist the filter state in the URL so a vendor's last selection
@@ -434,7 +433,7 @@ function ServiceCatalogWorkspace({ embedded = false }: { embedded?: boolean }) {
       }),
   });
 
-  if (!vendorId) {
+  if (user && !vendorId) {
     return (
       <div className="container max-w-3xl py-8">
         <p className="text-sm text-muted-foreground">
@@ -464,7 +463,7 @@ function ServiceCatalogWorkspace({ embedded = false }: { embedded?: boolean }) {
           </span>
         </p>
       ) : null}
-      {(embedded || user?.role !== "vendor") && <Card id="service-catalog-finder">
+      {(embedded || user?.role !== "vendor") && <Surface id="service-catalog-finder" data-vendor-panel-contents={panelOnly || undefined}>
         <CardHeader>
           <CardHeading icon={<Search aria-hidden="true" />}>
             {t("vendorCatalog.finderTitle")}
@@ -513,17 +512,11 @@ function ServiceCatalogWorkspace({ embedded = false }: { embedded?: boolean }) {
           </div>
         </CardHeader>
         <CardContent ref={finderScrollRef} className="catalog-finder-scroll overflow-y-auto space-y-6">
-          {isLoading ? (
-            <div className="space-y-3">
-              {[1, 2, 3].map((i) => (
-                <Skeleton key={i} className="h-8 w-full" />
-              ))}
-            </div>
-          ) : error ? (
+          {error ? (
             <p className="text-sm text-destructive">
               {(error as Error).message}
             </p>
-          ) : grouped.length === 0 && recommendedItems.length === 0 ? (
+          ) : data && grouped.length === 0 && recommendedItems.length === 0 ? (
             <p
               className="text-sm text-muted-foreground"
               data-testid={
@@ -681,12 +674,7 @@ function ServiceCatalogWorkspace({ embedded = false }: { embedded?: boolean }) {
                               </button>
                             ) : null}
                             </div>
-                            {isLoadingBulkAfes ? (
-                              <Skeleton
-                                className="h-5 w-32"
-                                data-testid={`afe-pills-loading-${wt.id}`}
-                              />
-                            ) : inlineAfes.length > 0 ? (
+                            {draft.selected && inlineAfes.length > 0 ? (
                               <div className="flex flex-wrap items-center gap-1.5" data-testid={`afe-pills-${wt.id}`}>
                                 {inlineAfes.map(({ afe, siteNames }) => {
                                   const count = siteNames.length;
@@ -715,6 +703,7 @@ function ServiceCatalogWorkspace({ embedded = false }: { embedded?: boolean }) {
                             </span>
                           ) : null}
                         </div>
+                        {!draft.selected && <p className="catalog-service-description" data-testid={`service-description-${wt.id}`} title={wt.description?.trim() || undefined} style={{ margin: 0, padding: "4px 0 0 30px", font: "400 14px/20px Inter,sans-serif", color: "#b3b3b3", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{wt.description?.trim() || t("vendorCatalog.descriptionNotProvided")}</p>}
                         {draft.selected ? (
                           <div className="catalog-pricing-fields mt-3 grid grid-cols-1 sm:grid-cols-[140px_140px_100px] gap-2">
                             <label className="text-xs space-y-1">
@@ -833,16 +822,16 @@ function ServiceCatalogWorkspace({ embedded = false }: { embedded?: boolean }) {
           {import.meta.env.VITE_SEMANTIC_SERVICE_MARKETPLACE_ENABLED === "true" &&
             (user?.role === "admin" || user?.availableMemberships?.some(membership =>
               membership.orgType === "vendor" && membership.orgId === vendorId && membership.role === "admin")) &&
-            <div className="catalog-service-area-footer"><ServiceAreaEditor key={vendorId} vendorId={vendorId} draftCache={coverageDrafts.current} companyControlsOnly /></div>}
-          <VendorServicesAndPricingCard vendorId={vendorId} summary onEditService={id => {
+            <div className="catalog-service-area-footer"><ServiceAreaEditor key={vendorId} vendorId={vendorId ?? 0} draftCache={coverageDrafts.current} companyControlsOnly /></div>}
+          <VendorServicesAndPricingCard vendorId={vendorId ?? 0} summary onEditService={id => {
             setSearch("");
             setPartnerFilter("__all__");
             setSummaryEditId(id);
           }} />
-      </Card>}
+      </Surface>}
 
       <VendorWorkTypeAfeModal
-        vendorId={vendorId}
+        vendorId={vendorId ?? 0}
         workType={afeModalWorkType}
         onOpenChange={(open) => {
           if (!open) setAfeModalWorkType(null);
@@ -891,22 +880,14 @@ function VendorWorkTypeAfeModal({
         </DialogHeader>
 
         <div className="space-y-2">
-          {isLoading ? (
-            <div className="space-y-2" data-testid="state-vendor-afe-loading">
-              {[1, 2, 3].map((i) => (
-                <Skeleton key={i} className="h-10 w-full" />
-              ))}
-            </div>
-          ) : isError ? (
+          {<>{isError && ((
             <p
               className="text-sm text-destructive"
               data-testid="state-vendor-afe-error"
             >
               {t("vendorCatalog.afeModal.error")}
             </p>
-          ) : items.length === 0 ? (
-            <p className="text-sm text-muted-foreground" data-testid="state-vendor-afe-empty">{t("vendorCatalog.afeModal.empty")}</p>
-          ) : (
+          ))}{(
             <div className="rounded border divide-y">
               <div className="vendor-afe-row grid grid-cols-[1fr_auto] items-center gap-3 px-3 py-2 text-xs font-semibold text-muted-foreground uppercase tracking-wide">
                 <span>{t("vendorCatalog.afeModal.siteHeader")}</span>
@@ -948,7 +929,7 @@ function VendorWorkTypeAfeModal({
                 </div>
               ))}
             </div>
-          )}
+          )}</>}
         </div>
       </DialogContent>
     </Dialog>

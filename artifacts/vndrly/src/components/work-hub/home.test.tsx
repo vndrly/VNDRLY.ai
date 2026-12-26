@@ -51,11 +51,12 @@ describe("Work Hub home", () => {
   });
   it("keeps the assignment row in the calendar without a standalone assignment card", async () => {
     mount();
+    await vi.dynamicImportSettled();
     expect(await screen.findByRole("region", {name:"Communications"})).toBeTruthy();
     expect(screen.queryByRole("heading", {name:"Ticket Assignment Builder"})).toBeNull();
     expect(screen.queryByRole("heading", {name:"Today"})).toBeNull();
     expect(screen.queryByRole("heading", {name:"Shifts"})).toBeNull();
-    expect(screen.getByRole("button",{name:"My Ticket Assignments"})).toBeTruthy();
+    expect(await screen.findByRole("button",{name:"My Ticket Assignments"}, {timeout:10000})).toBeTruthy();
     expect(document.querySelector(".hub-my-tasks-heading")).toBeNull();
   });
   it("keeps the moved Ticket Assignment Builder off the dashboard for admins", () => {
@@ -271,6 +272,7 @@ describe("Work Hub home", () => {
   afterEach(() => vi.unstubAllGlobals());
   it("opens the original Communications card inline without exposing Fleet", async () => {
     mount();
+    await vi.dynamicImportSettled();
     expect(await screen.findByRole("heading", { name: "Workhub Dashboard" })).toBeTruthy();
     expect(screen.queryByRole("heading", { name: "Today" })).toBeNull();
     expect(screen.getByRole("region", { name: "Communications" })).toBeTruthy();
@@ -304,7 +306,7 @@ describe("Work Hub home", () => {
     expect(within(await screen.findByRole("region", { name: "Workday" })).queryByRole("img")).toBeNull();
   });
   it("only reads Gate selector discovery for Site awareness, without watch summaries", async () => {
-    mount(); await screen.findByRole("region", {name:"Communications"});
+    mount(); await vi.dynamicImportSettled(); await screen.findByRole("region", {name:"Communications"});
     expect(mocks.fetch.mock.calls.some(([path])=>/\/gate-change-over\/(?:watches|handoffs|state|coverage-map)/.test(String(path)))).toBe(false);
   });
 });

@@ -2,8 +2,8 @@ export {resolveEffectiveFinancialLine,sumEffectiveFinancialLines,effectiveFinanc
 import {resolveEffectiveFinancialLine,parseExactDecimal,multiplyExact,roundExact,formatExact,type FinancialLineInput} from "@workspace/db/format";
 /** Invoice-only calculation metadata preserves exact jurisdiction rates despite
  * the historical four-decimal display column. Original charge data is unchanged. */
-export function projectEffectiveInvoiceLine<T extends FinancialLineInput & {taxAmount?:string|null}>(line:T){
- if(!line.fleetBillingMetadata)return line;
+export function projectEffectiveInvoiceLine<T extends FinancialLineInput & {taxAmount?:string|null;preciseTaxRate?:string|null}>(line:T){
+ if(!line.fleetBillingMetadata)return line.preciseTaxRate == null ? line : {...line,taxRate:formatExact(parseExactDecimal(line.preciseTaxRate))};
  const effective=resolveEffectiveFinancialLine(line),metadata=line.fleetBillingMetadata as Record<string,unknown>,raw=metadata.invoiceTax;
  if(raw===undefined)return {...line,quantity:effective.quantity,unitPrice:effective.unitPrice};
  if(!raw||typeof raw!=="object"||Array.isArray(raw))throw Error("Invalid Fleet invoice tax source");

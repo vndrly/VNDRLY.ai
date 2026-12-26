@@ -20,7 +20,7 @@ it('reads the shared catalog and material without any company-library lookup',as
 it('shows the course immediately with its training action on the same page',async()=>{
  render(<CatalogCoursePage id="VUC003-C01"/>);
  expect(await screen.findByText('Original lesson instruction')).toBeTruthy();
- fireEvent.click(screen.getByRole('button',{name:'Start learning'}));
+ fireEvent.click(await screen.findByRole('button',{name:'Start learning'}));
  expect((screen.getByRole('button',{name:'Start learning'}) as HTMLButtonElement).disabled).toBe(true);
  expect(screen.getByText('Online instruction is being prepared for this course.')).toBeTruthy();
  expect(await screen.findByText('Original lesson instruction')).toBeTruthy();

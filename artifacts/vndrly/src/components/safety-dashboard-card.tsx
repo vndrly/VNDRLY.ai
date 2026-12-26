@@ -18,7 +18,8 @@ type Metrics = {
   openHipoCount: number;
 };
 
-export function SafetyDashboardCard() {
+export function SafetyDashboardCard({ panelOnly = false }: { panelOnly?: boolean } = {}) {
+  const Surface = panelOnly ? "section" : Card;
   const { t } = useTranslation();
   const [,navigate] = useLocation();
   const maturity = useSafetyMaturity();
@@ -36,7 +37,7 @@ export function SafetyDashboardCard() {
   });
 
   return (
-    <Card className="safety-dashboard-card" aria-busy={isLoading}>
+    <Surface data-vendor-panel-contents={panelOnly || undefined} className="safety-dashboard-card" aria-busy={isLoading}>
       <CardHeader className="flex-row items-center justify-between gap-3 space-y-0 pb-2">
         <CardTitle className="flex items-center gap-2">
           <ShieldAlert className="h-4 w-4 text-red-600" />
@@ -77,6 +78,6 @@ export function SafetyDashboardCard() {
         </div>
         <SafetyScoreImprovements />
       </CardContent>
-    </Card>
+    </Surface>
   );
 }

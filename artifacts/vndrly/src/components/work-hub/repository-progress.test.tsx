@@ -19,6 +19,20 @@ it('renders the persisted overall percentage without counting supplied course st
  expect(screen.getByLabelText('Company safety score').textContent).toBe('72/110');
  expect(screen.getByLabelText('Safety bonus points').textContent).toBe('+3');
 });
+it('renders the report card and score fields before training data arrives',()=>{
+ const saved=state.data;
+ state.data=null;
+ const view=render(<><TrainingCompletionTotal/><CertificationProgress embedded/></>);
+ expect(screen.getByRole('region',{name:'Report Card'})).toBeTruthy();
+ expect(screen.getByRole('heading',{name:'Report Card'})).toBeTruthy();
+ expect(screen.getByLabelText('Overall training completion').textContent).toBe('');
+ expect(screen.getByLabelText('Company safety score')).toBeTruthy();
+ state.data=saved;
+ view.rerender(<><TrainingCompletionTotal/><CertificationProgress embedded/></>);
+ expect(screen.getByRole('region',{name:'Report Card'})).toBeTruthy();
+ expect(screen.getByLabelText('Overall training completion').textContent).toBe('63%');
+ expect(screen.getByText('Earned certification')).toBeTruthy();
+});
 it('shortens company-prefixed certificate titles while preserving standalone labels',()=>{
  expect(certificateDisplayTitle('GateGo | Shared foundation — training assurance')).toBe('Shared foundation | Training Assurance');
  expect(certificateDisplayTitle('Standalone Courses')).toBe('Standalone Courses');

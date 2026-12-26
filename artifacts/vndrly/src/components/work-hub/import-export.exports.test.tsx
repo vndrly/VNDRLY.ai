@@ -41,7 +41,7 @@ describe("billing and payroll import export", () => {
     mocks.request.mockResolvedValue({ capabilities: { canViewExports: true, allowedExportDatasets: ["staffing"] } });
     mount(<WorkforceReports />);
     const datasets = await screen.findByLabelText("Implementation A export dataset");
-    expect(datasets.textContent).toBe("Staffing");
+    await waitFor(() => expect(datasets.textContent).toBe("Staffing"));
     expect(datasets.getAttribute("role")).toBe("combobox");
     expect(screen.queryByRole("option", { name: "Payroll hours" })).toBeNull();
   });
@@ -57,6 +57,7 @@ describe("billing and payroll import export", () => {
     const view = mount(<WorkforceReports />);
     await screen.findByLabelText("Implementation A export dataset");
     vi.stubGlobal("URL", { createObjectURL, revokeObjectURL: vi.fn() });
+    await waitFor(() => expect(screen.getByRole("button", { name: "Create audited CSV" }).hasAttribute("disabled")).toBe(false));
     fireEvent.click(screen.getByRole("button", { name: "Create audited CSV" }));
     await waitFor(() => expect(fetcher).toHaveBeenCalled());
     view.unmount();
@@ -64,10 +65,10 @@ describe("billing and payroll import export", () => {
     try { expect(createObjectURL).not.toHaveBeenCalled(); } finally { vi.unstubAllGlobals(); }
   });
 
-  it("keeps billing and payroll files on import and export, and the workforce card off that page", () => {
+  it("keeps billing and payroll files off Import & Export, and the workforce card off that page", () => {
     mount(<ImportExportTools />);
-    expect(screen.getByRole("heading", { name: "Billing / Invoicing export" })).toBeTruthy();
-    expect(screen.getByRole("heading", { name: "Payroll import" })).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: "Billing & Invoicing export" })).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Payroll import" })).toBeNull();
     expect(screen.queryByRole("heading", { name: "One-time CSV import" })).toBeNull();
     expect(screen.queryByRole("heading", { name: "Workforce, inventory, and safety" })).toBeNull();
     expect(screen.queryByLabelText("Export dataset")).toBeNull();
@@ -76,6 +77,36 @@ describe("billing and payroll import export", () => {
   it("hides the file utilities from users without policy management authority", () => {
     mocks.admin = false;
     mount(<ImportExportTools />);
-    expect(screen.queryByRole("heading", { name: "Billing / Invoicing export" })).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Billing & Invoicing export" })).toBeNull();
   });
 });
+
+it("uses shared file buttons instead of visible native file chooser controls",()=>{
+ mocks.admin=true;
+ mount(<><ImportExportTools section="billing" /><ImportExportTools section="payroll" /></>);
+ for(const label of ["Invoice payment CSV","Payroll wage CSV"]){
+  const input=screen.getByLabelText(label) as HTMLInputElement;
+  expect(input.hidden).toBe(true);
+  const choose=vi.spyOn(input,"click").mockImplementation(()=>{});
+  fireEvent.click(screen.getByRole("button",{name:`Choose ${label}`}));
+  expect(choose).toHaveBeenCalledOnce();
+  choose.mockRestore();
+ }
+});
+it("shows the chosen filename and retains CSV validation without saving",async()=>{
+ mocks.admin=true;
+ const fetcher=vi.fn();vi.stubGlobal("fetch",fetcher);
+ try{
+  mount(<ImportExportTools section="billing" />);
+  const file=new File(["invalid"],"synthetic-invalid.csv",{type:"text/csv"});
+  Object.defineProperty(file,"text",{value:async()=>"invalid"});
+  fireEvent.change(screen.getByLabelText("Invoice payment CSV"),{target:{files:[file]}});
+  expect(screen.getByText("synthetic-invalid.csv")).toBeTruthy();
+  expect((await screen.findByRole("alert")).textContent).toContain("Payment CSV needs");
+  expect(fetcher).not.toHaveBeenCalled();
+ }finally{vi.unstubAllGlobals();}
+});
+
+it("renders only the moved payroll card in payroll mode",()=>{mocks.admin=true;mount(<ImportExportTools section="payroll"/>);expect(screen.getByRole("heading",{name:"Payroll export"})).toBeTruthy();expect(screen.getByRole("heading",{name:"Payroll import"})).toBeTruthy();expect(screen.queryByRole("heading",{name:"Billing & Invoicing export"})).toBeNull();});
+
+it("renders the moved billing card only in billing mode",()=>{mocks.admin=true;mount(<ImportExportTools section="billing"/>);expect(screen.getByRole("heading",{name:"Billing & Invoicing export"})).toBeTruthy();expect(screen.getByRole("heading",{name:"Billing & Invoicing import"})).toBeTruthy();expect(screen.queryByRole("heading",{name:"Payroll import"})).toBeNull();});

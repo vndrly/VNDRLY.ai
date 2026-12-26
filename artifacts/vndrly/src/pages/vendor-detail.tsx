@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+import { VendorDashboardTabs } from "@/components/vendor-dashboard-tabs";
 import "@/components/modal-consumer-layouts.css";
 import CompanyTranscriptionPolicy from "@/components/company-transcription-policy";
 import { canAdministerCompanyPolicy } from "@workspace/api-client-react/company-transcription-policy";
@@ -74,9 +76,10 @@ import { useTranslation } from "react-i18next";
 import { translateApiError } from "@/lib/api-error";
 import { PlatformEulaModal } from "@/components/platform-eula-modal";
 
-export function VendorDashboardProfileCards({ id }: { id: number }) { return <VendorDetail id={id} dashboardCards />; }
+export function VendorDashboardProfileCards({ id, panels }: { id: number; panels?: { safety: ReactNode; catalog: ReactNode; staffing: ReactNode; history: ReactNode } }) { return <VendorDetail id={id} dashboardCards dashboardPanels={panels} />; }
 
-export default function VendorDetail({ id, dashboardCards = false }: { id: number; dashboardCards?: boolean }) {
+export default function VendorDetail({ id, dashboardCards = false, dashboardPanels }: { id: number; dashboardCards?: boolean; dashboardPanels?: { safety: ReactNode; catalog: ReactNode; staffing: ReactNode; history: ReactNode } }) {
+  const [dashboardPanel, setDashboardPanel] = useState(dashboardPanels ? "history" : "profile");
   const brand = useBrand();
   const { t } = useTranslation();
   const { user: authUser } = useAuth();
@@ -84,7 +87,8 @@ export default function VendorDetail({ id, dashboardCards = false }: { id: numbe
   const canEditVendor = authUser?.role === "admin" || isOwnVendor;
   const membership = authUser?.availableMemberships?.find((item) => item.id === authUser.activeMembershipId);
   const canCompanyDeposit = authUser?.role === "admin" || (isOwnVendor && (membership?.role === "admin" || authUser.vendorRole === "office" || authUser.vendorRole === "both"));
-  const { data: vendor, isLoading } = useGetVendor(id, { query: { enabled: !!id, queryKey: getGetVendorQueryKey(id) } });
+  const { data: vendorData, isLoading } = useGetVendor(id, { query: { enabled: Boolean(authUser) && !!id, queryKey: getGetVendorQueryKey(id) } });
+  const vendor = authUser ? vendorData : undefined;
   const updateVendor = useUpdateVendor();
   const removeVendor = useDeleteVendor();
   const deleteContact = useDeleteVendorContact();
@@ -427,16 +431,39 @@ export default function VendorDetail({ id, dashboardCards = false }: { id: numbe
     );
   };
 
-  if (isLoading || !vendor) {
-    if (!dashboardCards) return isLoading ? <div className="space-y-4"><Skeleton className="h-8 w-48" /><Skeleton className="h-48 w-full" /></div> : <p className="text-muted-foreground">Vendor not found</p>;
-    return <div className="vendor-profile-page"><Card className="vendor-profile-host" aria-busy={isLoading} style={{ minHeight: 640 }}>
-      <CardHeader><CardTitle><Users style={{ color: "var(--brand-primary)" }} />Vendor Profile</CardTitle></CardHeader>
-      <CardContent>{isLoading ? <div className="space-y-3">{["Company", "Vendor since", "Physical Address", "Billing Address", "Business Phone", "Hours of Operation", "About Us"].map(label => <div key={label}><span>{label}</span><Skeleton className="h-5 w-full" /></div>)}</div> : <p role="alert">Unable to load Vendor Profile.</p>}</CardContent>
-    </Card></div>;
-  }
+  const profileHeadingFace = dashboardPanels && dashboardPanel !== "profile" ? "info" : vendorInfoFace;
+  const profilePanel = (<CardContent className={vendorInfoFace === "deposit" ? "vendor-direct-deposit hub-form-inline" : vendorInfoFace === "transcription" ? "vendor-profile-transcription" : "vendor-profile-information"}>
+          {vendorInfoFace === "deposit" ? <VendorDirectDepositCard vendorId={id} embedded /> : vendorInfoFace === "transcription" ? <CompanyTranscriptionPolicy vendorId={id} miniCard embedded /> : <>
+          {(vendor?.logoUrl || vendor?.logoSquareUrl) && <div className="vendor-profile-company-identity"><div data-testid="vendor-header-logo"><img src={vendor?.logoUrl || vendor?.logoSquareUrl || ""} alt={`${vendor?.name} logo`} /></div></div>}
+          <div data-testid="text-vendor-company"><span className="text-sm text-muted-foreground">Company:</span> <span className="font-medium">{vendor?.name}</span></div>
+          <div data-testid="text-vendor-since"><span className="text-sm text-muted-foreground">Vendor since:</span> <span className="font-medium">{vendor ? new Date(vendor.createdAt).toLocaleDateString() : ""}</span></div>
+          <div><span className="text-sm text-muted-foreground">Physical Address:</span> <span className="font-medium">{vendor?.physicalAddress || "-"}</span></div>
+          <div><span className="text-sm text-muted-foreground">Billing Address:</span> <span className="font-medium">{vendor?.billingAddress || "-"}</span></div>
+          <div><span className="text-sm text-muted-foreground">Business Phone:</span> <span className="font-medium">{vendor?.businessPhone ? formatPhone(vendor?.businessPhone) : "-"}</span></div>
+          <div><span className="text-sm text-muted-foreground">Hours of Operation:</span> <span className="font-medium">{vendor?.hoursOfOperation || "-"}</span></div>
+          <div className="grid grid-cols-2 gap-4">
+            <div><span className="text-sm text-muted-foreground">State Tax ID:</span> <span className="font-medium">{vendor?.stateTaxId || "-"}</span></div>
+            <div><span className="text-sm text-muted-foreground">Federal Tax ID:</span> <span className="font-medium">{vendor?.federalTaxId || "-"}</span></div>
+          </div>
+          <div className="pt-2 border-t mt-2">
+            <div className="text-sm text-muted-foreground mb-1">About Us</div>
+            <p className="text-sm whitespace-pre-wrap">{vendor?.blurb || "-"}</p>
+          </div>
+          <VendorRatingsCard vendorId={id} />
+          <div className="vendor-profile-footer-actions pt-2 border-t">
+          <VendorOperatingArea vendorId={id} enabled={Boolean(authUser)} canEdit={!authUser || authUser.role === "admin" || isOwnVendor} />
+          <div className="vendor-profile-info-actions">
+            {(!authUser || canEditVendor) && <Link href={dashboardCards ? "/#service-catalog-finder" : `/vendor-catalog?vendorId=${id}`} onClick={() => { if (dashboardCards) requestAnimationFrame(() => document.getElementById("service-catalog-finder")?.scrollIntoView({ block: "start" })); }} className="vendor-mini-card-button" data-testid="link-manage-vendor-catalog">Services &amp; Pricing</Link>}
+            {(!authUser || isOwnVendor || authUser.role === "admin") && <button disabled={!authUser || !vendor} type="button" className="vendor-mini-card-button" data-testid="button-view-platform-eula" onClick={() => setPlatformEulaOpen(true)}><FileText className="w-4 h-4" />{t("platformEula.viewButton")}</button>}
+            {(!authUser || canEditVendor) && <button disabled={!authUser || !vendor} type="button" className="vendor-mini-card-button" data-testid="button-edit-vendor" onClick={openEditDialog}><Pencil className="w-4 h-4" />{t("common.edit")}</button>}
+          </div>
+          </div>
+          </>}
+        </CardContent>);
 
   return (
-    <div className="vendor-profile-page" data-testid="vendor-detail-page">
+    <div className="vendor-profile-page" data-testid="vendor-detail-page" inert={!dashboardPanels && !vendor || undefined} aria-busy={(!dashboardPanels || dashboardPanel === "profile") && isLoading || undefined}>
+      {authUser && !isLoading && !vendor && <p role="alert">Vendor not found</p>}
       <SquareLogoCropDialog
         file={pendingSquareLogoFile}
         onConfirm={async (cropped) => {
@@ -452,13 +479,13 @@ export default function VendorDetail({ id, dashboardCards = false }: { id: numbe
           <PageBackButton fallbackHref="/vendors" />
         )}
         <div>
-          <h1 className="text-2xl font-bold" data-testid="text-vendor-name">{vendor.name}</h1>
+          <h1 className="text-2xl font-bold" data-testid="text-vendor-name">{vendor?.name}</h1>
         </div>
         <div className="ml-auto">
-          {canEditVendor && (
+          {(!authUser || canEditVendor) && (
           <Dialog open={editOpen} onOpenChange={tryCloseEdit}>
 
-            <VendorEditFlyout className="vendor-profile-edit" title={t("vendors.editVendor")} logoSrc={vendor.logoSquareUrl || vendor.logoUrl || undefined} logoAlt={`${vendor.name} logo`} onClose={() => tryCloseEdit(false)}>
+            <VendorEditFlyout className="vendor-profile-edit" title={t("vendors.editVendor")} logoSrc={vendor?.logoSquareUrl || vendor?.logoUrl || undefined} logoAlt={`${vendor?.name} logo`} onClose={() => tryCloseEdit(false)}>
               <form onSubmit={handleEdit} className="space-y-4">
                 <CompanyOperationsChoice vendorId={id} />
 <div>
@@ -551,12 +578,12 @@ export default function VendorDetail({ id, dashboardCards = false }: { id: numbe
                   <Label>{t("vendors.aboutUs")}</Label>
                   <Textarea value={editForm.blurb} onChange={(e) => setEditForm({ ...editForm, blurb: e.target.value })} placeholder={t("vendors.aboutUsPlaceholder")} rows={4} data-testid="input-blurb" />
                 </div>
-                {canEditVendor && (
+                {(!authUser || canEditVendor) && (
                   <div className="space-y-4 pt-2 border-t">
                     <div className="flex items-start gap-4">
                       <div className="w-20 h-20 rounded-md border border-gray-200 bg-white flex items-center justify-center overflow-hidden shrink-0">
-                        {vendor.logoUrl ? (
-                          <img src={vendor.logoUrl} alt={`${vendor.name} logo`} className="w-full h-full object-contain" data-testid="img-edit-vendor-company-logo" />
+                        {vendor?.logoUrl ? (
+                          <img src={vendor?.logoUrl} alt={`${vendor?.name} logo`} className="w-full h-full object-contain" data-testid="img-edit-vendor-company-logo" />
                         ) : (
                           <ImageIcon className="w-7 h-7 text-gray-300" />
                         )}
@@ -567,9 +594,9 @@ export default function VendorDetail({ id, dashboardCards = false }: { id: numbe
                         <input ref={logoInputRef} type="file" accept="image/*" className="hidden" onChange={handleLogoUpload} data-testid="input-logo-file" />
                         <div className="flex gap-2 flex-wrap">
                           <button className="vendor-mini-card-button" type="button" onClick={() => logoInputRef.current?.click()} disabled={uploadingLogo} data-testid="button-upload-logo">
-                            <Upload className="w-4 h-4" />{uploadingLogo ? "Uploading..." : vendor.logoUrl ? "Replace Logo" : "Upload Logo"}
+                            <Upload className="w-4 h-4" />{uploadingLogo ? "Uploading..." : vendor?.logoUrl ? "Replace Logo" : "Upload Logo"}
                           </button>
-                          {vendor.logoUrl && (
+                          {vendor?.logoUrl && (
                             <button className="vendor-mini-card-button" type="button" onClick={handleRemoveLogo} data-testid="button-remove-logo">
                               <Trash2 className="w-4 h-4" />Remove
                             </button>
@@ -579,10 +606,10 @@ export default function VendorDetail({ id, dashboardCards = false }: { id: numbe
                     </div>
                     <div className="flex items-start gap-4">
                       <div className="w-20 h-20 rounded-md border border-gray-200 bg-white flex items-center justify-center overflow-hidden shrink-0">
-                        {vendor.logoSquareUrl ? (
+                        {vendor?.logoSquareUrl ? (
                           <img
-                            src={vendor.logoSquareUrl}
-                            alt={`${vendor.name} square logo`}
+                            src={vendor?.logoSquareUrl}
+                            alt={`${vendor?.name} square logo`}
                             className="w-full h-full object-contain"
                             data-testid="img-edit-vendor-square-logo"
                           />
@@ -613,11 +640,11 @@ export default function VendorDetail({ id, dashboardCards = false }: { id: numbe
                             <Upload className="w-4 h-4" />
                             {uploadingSquareLogo
                               ? "Uploading..."
-                              : vendor.logoSquareUrl
+                              : vendor?.logoSquareUrl
                                 ? "Replace Square Logo"
                                 : "Upload Square Logo"}
                           </button>
-                          {vendor.logoSquareUrl && (
+                          {vendor?.logoSquareUrl && (
                             <button className="vendor-mini-card-button" type="button" onClick={handleRemoveSquareLogo} data-testid="button-remove-square-logo">
                               <Trash2 className="w-4 h-4" />Remove
                             </button>
@@ -685,44 +712,24 @@ export default function VendorDetail({ id, dashboardCards = false }: { id: numbe
         </div>
       </div>
 
-      {(dashboardCards || !isOwnVendor) && <Card id="vendor-profile" className="vendor-profile-host">
-        <CardHeader className="vendor-profile-info-header flex flex-row items-center justify-between gap-2">
-          <CardTitle className="flex items-center gap-2">{vendorInfoFace === "deposit" ? <Landmark className="w-5 h-5" style={{ color: "var(--brand-primary)" }} /> : vendorInfoFace === "transcription" ? <Mic className="w-5 h-5" style={{ color: "var(--brand-primary)" }} /> : <Users className="w-5 h-5" style={{ color: "var(--brand-primary)" }} />}{vendorInfoFace === "deposit" ? "Direct deposit" : vendorInfoFace === "transcription" ? "Transcription policy" : "Vendor Profile"}</CardTitle>
-          <div className="vendor-profile-host-actions">
+      {dashboardPanels && <VendorDashboardTabs value={dashboardPanel} onValueChange={setDashboardPanel} />}
+      {(dashboardCards || !isOwnVendor) && <Card id="vendor-profile" className="vendor-profile-host" data-testid={dashboardPanels ? "vendor-profile-master-card" : undefined}>
+        {(!dashboardPanels || dashboardPanel === "profile") && <CardHeader className="vendor-profile-info-header flex flex-row items-center justify-between gap-2">
+          <CardTitle className="flex items-center gap-2">{profileHeadingFace === "deposit" ? <Landmark className="w-5 h-5" style={{ color: "var(--brand-primary)" }} /> : profileHeadingFace === "transcription" ? <Mic className="w-5 h-5" style={{ color: "var(--brand-primary)" }} /> : <Users className="w-5 h-5" style={{ color: "var(--brand-primary)" }} />}{profileHeadingFace === "deposit" ? "Direct deposit" : profileHeadingFace === "transcription" ? "Transcription policy" : "Vendor Profile"}</CardTitle>
+          <div className="vendor-profile-host-actions" style={dashboardPanels && dashboardPanel!=="profile" ? {display:"none"} : undefined}>
             {canEditVendor && <ChatConnectionWizard />}
-            {canCompanyTranscription && <SiteComMiniButton icon={<Mic aria-hidden="true" />} active={vendorInfoFace === "transcription"} aria-pressed={vendorInfoFace === "transcription"} aria-label={vendorInfoFace === "transcription" ? "Show vendor information" : "Transcription policy"} title="Transcription policy" data-testid="button-vendor-transcription" onClick={() => showVendorFace("transcription")} />}
-            {canCompanyDeposit && <SiteComMiniButton icon={<Landmark aria-hidden="true" />} active={vendorInfoFace === "deposit"} aria-pressed={vendorInfoFace === "deposit"} aria-label={vendorInfoFace === "deposit" ? "Show vendor information" : "Direct deposit"} title="Direct deposit" data-testid="button-vendor-direct-deposit" onClick={() => showVendorFace("deposit")} />}
+            {(!authUser || canCompanyTranscription) && <SiteComMiniButton disabled={!authUser || !vendor} icon={<Mic aria-hidden="true" />} active={vendorInfoFace === "transcription"} aria-pressed={vendorInfoFace === "transcription"} aria-label={vendorInfoFace === "transcription" ? "Show vendor information" : "Transcription policy"} title="Transcription policy" data-testid="button-vendor-transcription" onClick={() => showVendorFace("transcription")} />}
+            {(!authUser || canCompanyDeposit) && <SiteComMiniButton disabled={!authUser || !vendor} icon={<Landmark aria-hidden="true" />} active={vendorInfoFace === "deposit"} aria-pressed={vendorInfoFace === "deposit"} aria-label={vendorInfoFace === "deposit" ? "Show vendor information" : "Direct deposit"} title="Direct deposit" data-testid="button-vendor-direct-deposit" onClick={() => showVendorFace("deposit")} />}
             {vendorInfoFace !== "info" && <SiteComMiniButton icon={<X aria-hidden="true" />} aria-label="Close and show vendor information" title="Vendor Profile" data-testid="button-vendor-face-close" onClick={() => setVendorInfoFace("info")} />}
           </div>
-        </CardHeader>
-        <CardContent className={vendorInfoFace === "deposit" ? "vendor-direct-deposit hub-form-inline" : vendorInfoFace === "transcription" ? "vendor-profile-transcription" : "vendor-profile-information"}>
-          {vendorInfoFace === "deposit" ? <VendorDirectDepositCard vendorId={id} embedded /> : vendorInfoFace === "transcription" ? <CompanyTranscriptionPolicy vendorId={id} miniCard embedded /> : <>
-          {(vendor.logoUrl || vendor.logoSquareUrl) && <div className="vendor-profile-company-identity"><div data-testid="vendor-header-logo"><img src={vendor.logoUrl || vendor.logoSquareUrl || ""} alt={`${vendor.name} logo`} /></div></div>}
-          <div data-testid="text-vendor-company"><span className="text-sm text-muted-foreground">Company:</span> <span className="font-medium">{vendor.name}</span></div>
-          <div data-testid="text-vendor-since"><span className="text-sm text-muted-foreground">Vendor since:</span> <span className="font-medium">{new Date(vendor.createdAt).toLocaleDateString()}</span></div>
-          <div><span className="text-sm text-muted-foreground">Physical Address:</span> <span className="font-medium">{vendor.physicalAddress || "-"}</span></div>
-          <div><span className="text-sm text-muted-foreground">Billing Address:</span> <span className="font-medium">{vendor.billingAddress || "-"}</span></div>
-          <div><span className="text-sm text-muted-foreground">Business Phone:</span> <span className="font-medium">{vendor.businessPhone ? formatPhone(vendor.businessPhone) : "-"}</span></div>
-          <div><span className="text-sm text-muted-foreground">Hours of Operation:</span> <span className="font-medium">{vendor.hoursOfOperation || "-"}</span></div>
-          <div className="grid grid-cols-2 gap-4">
-            <div><span className="text-sm text-muted-foreground">State Tax ID:</span> <span className="font-medium">{vendor.stateTaxId || "-"}</span></div>
-            <div><span className="text-sm text-muted-foreground">Federal Tax ID:</span> <span className="font-medium">{vendor.federalTaxId || "-"}</span></div>
-          </div>
-          <div className="pt-2 border-t mt-2">
-            <div className="text-sm text-muted-foreground mb-1">About Us</div>
-            <p className="text-sm whitespace-pre-wrap">{vendor.blurb || "-"}</p>
-          </div>
-          <VendorRatingsCard vendorId={id} />
-          <div className="vendor-profile-footer-actions pt-2 border-t">
-          <VendorOperatingArea vendorId={id} canEdit={authUser?.role === "admin" || isOwnVendor} />
-          <div className="vendor-profile-info-actions">
-            {canEditVendor && <Link href={dashboardCards ? "/#service-catalog-finder" : `/vendor-catalog?vendorId=${id}`} onClick={() => { if (dashboardCards) requestAnimationFrame(() => document.getElementById("service-catalog-finder")?.scrollIntoView({ block: "start" })); }} className="vendor-mini-card-button" data-testid="link-manage-vendor-catalog">Services &amp; Pricing</Link>}
-            {(isOwnVendor || authUser?.role === "admin") && <button type="button" className="vendor-mini-card-button" data-testid="button-view-platform-eula" onClick={() => setPlatformEulaOpen(true)}><FileText className="w-4 h-4" />{t("platformEula.viewButton")}</button>}
-            {canEditVendor && <button type="button" className="vendor-mini-card-button" data-testid="button-edit-vendor" onClick={openEditDialog}><Pencil className="w-4 h-4" />{t("common.edit")}</button>}
-          </div>
-          </div>
-          </>}
-        </CardContent>
+        </CardHeader>}
+        {dashboardPanels ? <>
+          <div role="tabpanel" aria-label="Vendor profile" inert={!vendor || undefined} hidden={dashboardPanel!=="profile"} style={{display:dashboardPanel==="profile"?"block":"none"}}>{profilePanel}</div>
+          <div role="tabpanel" aria-label="Safety program" hidden={dashboardPanel!=="safety"} style={{display:dashboardPanel==="safety"?"block":"none"}}>{dashboardPanels.safety}</div>
+          <div role="tabpanel" aria-label="Service catalog finder" hidden={dashboardPanel!=="catalog"} style={{display:dashboardPanel==="catalog"?"block":"none"}}>{dashboardPanels.catalog}</div>
+          <div role="tabpanel" aria-label="Staffing" hidden={dashboardPanel!=="staffing"} style={{display:dashboardPanel==="staffing"?"block":"none"}}>{dashboardPanels.staffing}</div>
+          <div role="tabpanel" aria-label="Ticket history" hidden={dashboardPanel!=="history"} style={{display:dashboardPanel==="history"?"block":"none"}}>{dashboardPanels.history}</div>
+        </> : profilePanel}
       </Card>}
 
       {authUser?.role==="partner"&&<PartnerAugmentationSummary vendorId={id}/>}
@@ -751,7 +758,8 @@ function VendorRatingsCard({ vendorId }: { vendorId: number }) {
   const qc = useQueryClient();
   const { toast } = useToast();
   const { t } = useTranslation();
-  const { data } = useGetVendorRatings(vendorId, { query: { enabled: !!vendorId, queryKey: getGetVendorRatingsQueryKey(vendorId) } });
+  const { data: ratingData } = useGetVendorRatings(vendorId, { query: { enabled: Boolean(authUser) && !!vendorId, queryKey: getGetVendorRatingsQueryKey(vendorId) } });
+  const data = authUser ? ratingData : undefined;
   const upsert = useUpsertVendorRating();
   const remove = useDeleteVendorRating();
   const isPartnerUser = authUser?.role === "partner" && !!authUser.partnerId;

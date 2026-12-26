@@ -1,5 +1,5 @@
 import { useGateSelectorOptions } from "./use-gate-selector-options";
-import { brandIconColor } from "@/lib/brand-color";
+import { brandIconColor, VNDRLY_AMBER } from "@/lib/brand-color";
 import { createContext, useContext, useEffect, useMemo, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -19,7 +19,7 @@ import { useAuth } from "@/hooks/use-auth";
 // platform_settings.brandPrimaryColor). Default is the VNDRLY brand
 // gold `#e6ac00` so unbranded surfaces (login, public pages) still
 // reflect VNDRLY identity. Partner/vendor/platform colors override.
-export const DEFAULT_BRAND_PRIMARY = "#e6ac00";
+export const DEFAULT_BRAND_PRIMARY = VNDRLY_AMBER;
 export const DEFAULT_BRAND_ACCENT = "#616161";
 
 const API_BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
@@ -279,14 +279,13 @@ export function BrandProvider({ children }: { children: ReactNode }) {
       return /^#[0-9a-f]{6}$/i.test(value?.primary) && /^#[0-9a-f]{6}$/i.test(value?.accent) ? value : null;
     } catch { return null; }
   }, []);
-  const companyBrand = (gatePage || workHubPage) && !resolvedBrand.isOrgBranded
+  const companyBrand = Boolean(partnerId || vendorId) && !resolvedBrand.isOrgBranded
     ? gateCompanyBrand.data?.isOrgBranded ? gateCompanyBrand.data : cachedBrand ?? resolvedBrand
     : resolvedBrand;
-  const brand = workHubPage && authLoading && !user
+  const brand = authLoading && !user && !isPublicSignupPath() && !/^\/(?:login)(?:\/|$)/.test(window.location.pathname)
     ? { ...DEFAULT_BRAND, primary: startupColors?.primary ?? DEFAULT_BRAND_ACCENT, accent: startupColors?.accent ?? DEFAULT_BRAND_ACCENT }
     : companyBrand;
   useEffect(() => {
-    if (!workHubPage) return;
     try {
       if (user && brand.isOrgBranded) sessionStorage.setItem("work-hub-presentation-colors", JSON.stringify({ primary: brand.primary, accent: brand.accent }));
       else if (!authLoading && !user) sessionStorage.removeItem("work-hub-presentation-colors");

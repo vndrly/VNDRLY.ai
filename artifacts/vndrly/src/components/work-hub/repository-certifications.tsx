@@ -1,7 +1,8 @@
-import CourseVideoReport from "./course-video-report";
-import AugmentationForm from "./augmentation-form";
-import AugmentationCompletion from "./augmentation-completion";
+import { trainingRenderState } from "./library/training-render-state";
 import CompanyTrainingAssessments from "./company-training-assessments";
+import AugmentationCompletion from "./augmentation-completion";
+import AugmentationForm from "./augmentation-form";
+import CourseVideoReport from "./course-video-report";
 import StatusShield from '../status-shield';
 import { expirationShield } from '@workspace/api-zod/profile-status';
 import { useQuery } from "@tanstack/react-query";
@@ -31,31 +32,34 @@ export function TrainingCompletionTotal() {
     enabled: !!repo.owner, staleTime: 15_000, refetchInterval: 30_000, retry: false,
   });
   const landing = /^\/work-hub\/?$/.test(window.location.pathname);
-  if (!progress.data && !landing) return trainingProgressExperimentsEnabled ? <span hidden data-progress-overall-state={progress.isError || safety.isError ? "error" : "loading"} /> : null;
   return <span className="inline-flex items-center gap-2 whitespace-nowrap text-sm font-semibold"
     data-progress-overall-state={progress.isError || safety.isError ? "error" : safety.data && !progress.isFetching && !safety.isFetching ? "ready" : "loading"}
     data-progress-personal-updated-at={progress.dataUpdatedAt}
     data-progress-safety-updated-at={safety.dataUpdatedAt}>
     <span aria-label="Overall training completion">{progress.data ? `${progress.data.overallPercent}%` : ""}</span>
-    {safety.data && <><span aria-label="Company safety score" title={safety.data.incomplete ? "Safety assessment is incomplete" : "Combined company safety score"}>{safety.data.score}/{safety.data.maximum}</span><span aria-label="Safety bonus points">+{safety.data.bonus}</span></>}
+    <span aria-label="Company safety score" title={safety.data?.incomplete ? "Safety assessment is incomplete" : "Combined company safety score"}>{safety.data ? `${safety.data.score}/${safety.data.maximum}` : ""}</span><span aria-label="Safety bonus points">{safety.data ? `+${safety.data.bonus}` : ""}</span>
   </span>;
 }
 export function CertificationProgress({
   profile = false,
   embedded = false,
   catalog = false,
+  referenceCatalog,
 }: {
   profile?: boolean;
   embedded?: boolean;
   catalog?: boolean;
+  referenceCatalog?: { programs: { id:string; title:string; courseIds:string[] }[]; courses: { id:string; title:string }[] };
 }) {
   const { repo, progress } = useTrainingProgress();
   const d = progress.data;
   const landing = /^\/work-hub\/?$/.test(window.location.pathname);
-  if (!d && !landing) return progress.isError ? <>{!(typeof window !== "undefined" && /^\/work-hub\/?$/.test(window.location.pathname)) && <p role="alert" data-progress-personal-state="error">Training progress is unavailable. Refresh to try again.</p>}</> : embedded ? <>{!(typeof window !== "undefined" && /^\/work-hub\/?$/.test(window.location.pathname)) && <p role="status" data-progress-personal-state="loading">Consulting your Advisor…</p>}</> : null;
-  const groups = (profile ? d?.profileGroups : d?.displayGroups) ?? [];
+  const referenceGroups: NonNullable<typeof d>["displayGroups"] = referenceCatalog ? [{ title: "Certifications", items: referenceCatalog.programs.map(program => ({
+    id:program.id,title:program.title,userId:0,augmented:false,complete:false,completedCount:0,totalCount:program.courseIds.length,percent:0,nextStepIndex:0,
+    steps:program.courseIds.map((id,index)=>({id,title:referenceCatalog.courses.find(course=>course.id===id)?.title??id,type:"course",complete:false,ordinal:index+1,progressState:"upcoming" as const,href:`/vndrly-u/course/${id}`})),
+  })) }] : [];
+  const groups = (profile ? d?.profileGroups : d?.displayGroups) ?? referenceGroups;
   if (!Array.isArray(groups)) return <>{!(typeof window !== "undefined" && /^\/work-hub\/?$/.test(window.location.pathname)) && <p role="status">Saved training progress is unavailable. Refresh to try again.</p>}</>;
-  if (!landing && !groups.length && !(embedded && d?.canViewTeamTraining)) return trainingProgressExperimentsEnabled ? <span hidden data-progress-personal-state={progress.isError ? "error" : progress.isFetching ? "loading" : "ready"} data-progress-team-required="false" /> : null;
   return (
     <section className={embedded ? "vendor-repository" : `vendor-repository space-y-3${catalog ? " library-progress-catalog" : ""}`}
       data-progress-personal-state={progress.isError ? "error" : progress.isFetching ? "loading" : "ready"}
@@ -66,6 +70,8 @@ export function CertificationProgress({
         {profile ? "My certifications" : "My training and certifications"}
       </h2>}
       <ProgressScroll enabled={catalog}>
+      {embedded && !groups.some(group => group.title === "Certifications") && <section aria-label="Report Card" className="hub-training-group"><h3 className="font-bold">Report Card</h3></section>}
+      {progress.isError && <p role="alert">Training progress is unavailable. Refresh to try again.</p>}
       {groups.map((group) => (
         <section key={group.title} aria-label={embedded&&group.title==="Certifications"?"Report Card":group.title} className={embedded ? "hub-training-group" : "space-y-3"}>
           {!profile && group.title !== "Standalone Courses" && <h3 className="font-bold">{embedded&&group.title==="Certifications"?"Report Card":group.title}</h3>}
@@ -78,11 +84,10 @@ export function CertificationProgress({
             {c.augmented && <Layers size={16} aria-label="Vendor Augmented" />}
             {!embedded && <span className="ml-auto whitespace-nowrap text-sm">{c.percent}% complete</span>}
             </span>
-            {embedded && <><span className="hub-row-value">{c.percent}%</span><ChevronRight aria-hidden="true" className="hub-chevron" /></>}
+            {embedded && <><span className="hub-row-value">{d ? `${c.percent}%` : ""}</span><ChevronRight aria-hidden="true" className="hub-chevron" /></>}
           </summary>
           <p>
-            {c.completedCount} / {c.totalCount}{" "}
-            complete
+            {d ? `${c.completedCount} / ${c.totalCount} complete` : ""}
           </p>
           {c.augmented && !c.complete && (
             <button
@@ -105,7 +110,7 @@ export function CertificationProgress({
                   <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-2 border-[var(--brand-primary)] font-bold">
                     {step.complete ? "✓" : step.ordinal}
                   </span>
-                  <span>{step.progressState === "completed" ? "Completed" : step.progressState === "next" ? "Next step" : "Upcoming"}</span>
+                  <span>{d ? (step.progressState === "completed" ? "Completed" : step.progressState === "next" ? "Next step" : "Upcoming") : ""}</span>
                 </span>
                 <a className="repo-action" href={step.href}>
                   {step.type === "course" ? formatTrainingTitle(step.title) : step.title}
@@ -140,19 +145,20 @@ export function CertificationProgress({
       ))}
         </section>
       ))}
-      {embedded && (d?.canViewTeamTraining || landing && isWorkHubAdmin(repo.user)) && <TeamTrainingProgress />}
+      {embedded && (!d || d.canViewTeamTraining || isWorkHubAdmin(repo.user)) && <TeamTrainingProgress enabled={Boolean(d?.canViewTeamTraining || isWorkHubAdmin(repo.user))} />}
       {repo.error && <>{!(typeof window !== "undefined" && /^\/work-hub\/?$/.test(window.location.pathname)) && <p role="alert">{repo.error}</p>}</>}
       </ProgressScroll>
       {catalog && <footer className="library-catalog-footer">{groups.reduce((total,group)=>total+group.items.length,0)} certifications</footer>}
     </section>
   );
 }
-export function VendorAugmented() {
+export function VendorAugmented({renderWithoutData=false}:{renderWithoutData?:boolean}={}) {
   const repo = useRepository(),
-    d = repo.data,
+    d = renderWithoutData ? trainingRenderState(repo.data, repo.user) : repo.data,
     [editing, setEditing] = useState<Record<"course"|"certification",string|null>>({course:"new",certification:"new"}),
     [view,setView]=useState<"course"|"certification"|"assess">("course"),
     [assessmentTarget,setAssessmentTarget]=useState("");
+
   if (!d) return <p>{repo.error ?? "Loading…"}</p>;
   return (
     <section className="vendor-repository space-y-3">
@@ -169,7 +175,7 @@ export function VendorAugmented() {
         {d.canAssessTraining&&<button type="button" role="tab" aria-selected={view==="assess"} aria-controls="company-assess-panel" id="company-assess-tab" className="repo-action" onClick={()=>setView("assess")}>Assessments/Practicals</button>}
       </div>
       {(["course","certification"] as const).map(kind=><div key={kind} role="tabpanel" id={`company-${kind}-panel`} aria-labelledby={`company-${kind}-tab`} hidden={view!==kind}>
-      {editing[kind] && d.canManageTraining && <AugmentationForm key={editing[kind]} targetKind={kind} onCreateAssessment={(baseId)=>{setAssessmentTarget(baseId);setView("assess");}} initial={d.augmentations.find(a=>a.id===editing[kind])} onClose={()=>setEditing(current=>({...current,[kind]:null}))}/>}
+      {editing[kind] && d.canManageTraining && <AugmentationForm renderWithoutData={renderWithoutData} key={editing[kind]} targetKind={kind} onCreateAssessment={(baseId)=>{setAssessmentTarget(baseId);setView("assess");}} initial={d.augmentations.find(a=>a.id===editing[kind])} onClose={()=>setEditing(current=>({...current,[kind]:null}))}/>}
       </div>)}
       <section hidden={view==="assess"} className="library-progress-catalog" aria-label={view==="certification"?"Augmented certifications":"Augmented courses"}>
       <h2 className="font-bold flex gap-2"><Layers size={20}/>{view==="certification"?"Augmented certifications":"Augmented courses"}</h2>
@@ -230,7 +236,7 @@ export function VendorAugmented() {
       </div>
       <footer className="library-catalog-footer">{d.augmentations.filter(a=>(a.data.targetKind??(d.courses.find(c=>c.id===a.data.baseItemId)?.kind==="bundle"?"certification":"course"))===view).length} augmented {view==="certification"?"certifications":"courses"}</footer>
       </section>
-      <div role="tabpanel" id="company-assess-panel" aria-labelledby="company-assess-tab" hidden={view!=="assess"}><CompanyTrainingAssessments initialTarget={assessmentTarget}/></div>
+      <div role="tabpanel" id="company-assess-panel" aria-labelledby="company-assess-tab" hidden={view!=="assess"}><CompanyTrainingAssessments renderWithoutData={renderWithoutData} initialTarget={assessmentTarget}/></div>
       {repo.error && <>{!(typeof window !== "undefined" && /^\/work-hub\/?$/.test(window.location.pathname)) && <p role="alert">{repo.error}</p>}</>}
     </section>
   );

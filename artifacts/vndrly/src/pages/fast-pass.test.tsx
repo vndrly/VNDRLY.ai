@@ -11,6 +11,8 @@ vi.mock("@/components/page-back-button",()=>({default:()=>null}));
 vi.mock("@/components/sitecom-mini-button",()=>({SiteComMiniButton:({icon,...props}:any)=><button {...props}>{icon}</button>}));
 beforeEach(()=>{
   state.status=503;state.starts=[];localStorage.clear();
+  vi.stubGlobal("ResizeObserver",class { observe(){} unobserve(){} disconnect(){} });
+  Element.prototype.scrollIntoView=vi.fn();
   vi.stubGlobal("fetch",vi.fn(async (url:string,init?:RequestInit)=>{
     const path=String(url);let body:unknown=null,status=200;
     if(path.endsWith("/options"))body={owner:{type:"vendor",id:10},userId:7,company:"Synthetic carrier",firstName:"Test",lastName:"Driver",vehicles:[],rigs:[],sites:[{id:11,name:"Authorized site",destinations:[]}]};
@@ -24,7 +26,8 @@ function page(){return render(<QueryClientProvider client={new QueryClient({defa
 async function fill(){
   await screen.findByText("Synthetic carrier");
   fireEvent.change(screen.getByLabelText("Truck plate"),{target:{value:"TEST1"}});
-  fireEvent.change(screen.getByLabelText("Plate state"),{target:{value:"TX"}});
+  fireEvent.click(screen.getByLabelText("Plate state"));
+  fireEvent.click(await screen.findByRole("option",{name:/Texas/}));
   fireEvent.change(screen.getByLabelText("Site"),{target:{value:"11"}});
   fireEvent.change(screen.getByLabelText("Planned arrival"),{target:{value:"2026-12-22T10:00"}});
   fireEvent.change(screen.getByLabelText("Planned departure"),{target:{value:"2026-12-22T12:00"}});

@@ -1,3 +1,7 @@
+import { PayrollDatePicker } from "@/components/payroll-date-picker";
+import { BrandedInput } from "@/components/work-hub/chrome";
+import { SiteComSelect } from "@/components/work-hub/sitecom-select";
+import { ManualInvoiceCreator } from "@/components/manual-invoice-creator";
 import PageHistoryLink from "@/components/page-history-link";
 import "./office-sot.css";
 import { ContentCardHeader } from "@/components/ui/card";
@@ -5,7 +9,8 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, useLocation, useSearch } from "wouter";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { Card, CardContent } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { SiteComMiniButton } from "@/components/sitecom-mini-button";
 import {
   Table,
   TableBody,
@@ -15,7 +20,6 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { Skeleton } from "@/components/ui/skeleton";
 import {
   Select,
   SelectContent,
@@ -28,7 +32,7 @@ import {
   HoverCardContent,
   HoverCardTrigger,
 } from "@/components/ui/hover-card";
-import { Receipt, CloudCheck, AlertTriangle } from "lucide-react";
+import { Receipt, CloudCheck, AlertTriangle, Plus } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import SphereBackButton from "@/components/sphere-back-button";
 import ImagePill, { type ImagePillColor } from "@/components/image-pill";
@@ -237,14 +241,9 @@ export default function InvoicesPage({ embedded = false }: { embedded?: boolean 
   const { t } = useTranslation();
   const cache = useQueryClient();
   const [createMessage, setCreateMessage] = useState("");
-  async function createInvoices() {
-    setCreateMessage("");
-    const response = await fetch(`${API_BASE}/api/invoices/from-approved-tickets`, { method: "POST", credentials: "include" });
-    const body = await response.json().catch(() => ({})) as { error?: string; invoices?: unknown[] };
-    if (!response.ok) { setCreateMessage(body.error ?? "Invoices could not be created"); return; }
-    setCreateMessage(body.invoices?.length ? `${body.invoices.length} invoice${body.invoices.length === 1 ? "" : "s"} created` : "No approved tickets are waiting for an invoice");
-    await cache.invalidateQueries({ queryKey: ["invoices", "list"] });
-  }
+  const [manualInvoiceOpen, setManualInvoiceOpen] = useState(false);
+  function createInvoices() { setCreateMessage(""); setManualInvoiceOpen(true); }
+
   const { user } = useAuth();
   const [, navigate] = useLocation();
   const search = useSearch();
@@ -269,7 +268,7 @@ export default function InvoicesPage({ embedded = false }: { embedded?: boolean 
       status: isStatus(s) ? s : ("all" as const),
       pushed: isPushedFilter(p) ? p : ("any" as PushedFilter),
       invoiceNumber: n ? n.trim().slice(0, 64) : "",
-      overpaid: o === "true" || o === "1",
+      overpaid: !embedded && (o === "true" || o === "1"),
       periodStart: normalizeIsoDate(ps),
       periodEnd: normalizeIsoDate(pe),
     };
@@ -297,7 +296,7 @@ export default function InvoicesPage({ embedded = false }: { embedded?: boolean 
     const nextStatus = isStatus(s) ? s : "all";
     const nextPushed = isPushedFilter(p) ? p : "any";
     const nextInvoiceNumber = n ? n.trim().slice(0, 64) : "";
-    const nextOverpaid = o === "true" || o === "1";
+    const nextOverpaid = !embedded && (o === "true" || o === "1");
     const nextPeriodStart = normalizeIsoDate(ps);
     const nextPeriodEnd = normalizeIsoDate(pe);
     if (nextStatus !== status) setStatus(nextStatus);
@@ -334,7 +333,8 @@ export default function InvoicesPage({ embedded = false }: { embedded?: boolean 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [status, pushed, invoiceNumber, overpaidOnly, periodStart, periodEnd]);
 
-  const { data, isLoading } = useQuery<{ items: InvoiceRow[] }>({
+  const { data: invoiceData, isLoading } = useQuery<{ items: InvoiceRow[] }>({
+    enabled: Boolean(user),
     queryKey: [
       "invoices",
       "list",
@@ -371,6 +371,7 @@ export default function InvoicesPage({ embedded = false }: { embedded?: boolean 
   // existing post-mutation invalidations (sync, void, payment, etc.)
   // refresh it without any new wiring.
   const { data: notSyncedData } = useQuery<{ count: number }>({
+    enabled: Boolean(user),
     queryKey: [
       "invoices",
       "list",
@@ -394,7 +395,8 @@ export default function InvoicesPage({ embedded = false }: { embedded?: boolean 
       return res.json();
     },
   });
-  const notSyncedCount = notSyncedData?.count ?? 0;
+  const data = user ? invoiceData : undefined;
+  const notSyncedCount = user ? notSyncedData?.count ?? 0 : 0;
 
   const rows = useMemo(() => data?.items ?? [], [data]);
   const overpaidCount = useMemo(
@@ -402,29 +404,24 @@ export default function InvoicesPage({ embedded = false }: { embedded?: boolean 
     [rows],
   );
 
-  return (
-    <div className={embedded ? "office-sot-page space-y-6" : "office-sot-page space-y-6 p-6"}>
-      <div className="invoice-toolbar">
-        <button type="button" className="vendor-mini-card-button" onClick={() => void createInvoices()}>Create invoices</button>
-        {createMessage && <p role="status">{createMessage}</p>}
-      </div>
-      <div className="flex items-center justify-between gap-3">
-        {!embedded && <div className="flex items-center gap-4">
-          <PageHistoryLink
-            href="/"
-            className="group inline-flex items-center"
-            aria-label={t("common.back", { defaultValue: "Back" })}
-            data-testid="button-back"
-          >
-            <SphereBackButton size={40} />
-          </PageHistoryLink>
-          <h1 className="text-2xl font-semibold">{t("invoices.title")}</h1>
-        </div>}
-        <div className="invoice-filters">
+  const InvoiceDateInput = embedded ? BrandedInput : "input";
+  const invoiceFilters = (
+<div className="invoice-filters" ref={node => {
+  if (!node || !embedded) return;
+  const set = (element: HTMLElement, values: Record<string, string>) => Object.entries(values).forEach(([name, value]) => element.style.setProperty(name, value, "important"));
+  set(node, { display: "grid", "grid-template-columns": "repeat(2, minmax(0, 1fr))", gap: "12px", margin: "0", padding: "0", width: "100%" });
+  node.querySelectorAll<HTMLElement>('.invoice-filter').forEach(label => set(label, { display: "grid", gap: "0", margin: "0", "min-width": "0" }));
+  const period = node.querySelector<HTMLElement>('.invoice-filter-period');
+  if (period) { set(period, { display: "grid", "grid-template-columns": "repeat(2, minmax(0, 1fr))", gap: "12px", margin: "0", padding: "0", width: "100%", "align-items": "center" }); if (period.parentElement) set(period.parentElement, { "grid-column": "1 / -1" }); }
+  node.querySelectorAll<HTMLElement>('[data-testid="select-invoice-status"], [data-testid="select-invoice-pushed"], [data-testid="input-period-start"], [data-testid="input-period-end"]').forEach(field => set(field, { "box-sizing": "border-box", height: "36px", "min-height": "36px", "max-height": "36px", width: "100%", padding: "4px 12px", border: "2px solid var(--brand-primary)", "border-radius": "999px", font: "400 14px/20px Inter, sans-serif", "box-shadow": "none" }));
+}} >
           <label className="invoice-filter">
             <span>{t("invoices.filterStatus")}</span>
-          <Select value={status} onValueChange={setStatus}>
+          {embedded ? <SiteComSelect aria-label={t("invoices.filterStatus")} data-testid="select-invoice-status" value={status} onChange={event => setStatus(event.target.value)}>
+            {STATUSES.map(s => <option key={s} value={s}>{t(`invoices.status.${s}`)}</option>)}
+          </SiteComSelect> : (<Select value={status} onValueChange={setStatus}>
             <SelectTrigger
+              ref={node => { if (embedded) node?.style.setProperty("border-radius", "999px", "important"); }}
               className="w-40"
               data-testid="select-invoice-status"
             >
@@ -437,17 +434,20 @@ export default function InvoicesPage({ embedded = false }: { embedded?: boolean 
                 </SelectItem>
               ))}
             </SelectContent>
-          </Select>
+          </Select>)}
           </label>
           <label className="invoice-filter">
             <span>{t("invoices.filterPushed")}</span>
-          <Select
+          {embedded ? <SiteComSelect aria-label={t("invoices.filterPushed")} data-testid="select-invoice-pushed" value={pushed} onChange={event => setPushed(isPushedFilter(event.target.value) ? event.target.value : "any")}>
+            {PUSHED_FILTERS.map(p => <option key={p} value={p} data-testid={`option-pushed-${p}`}>{t(`invoices.pushedFilter.${p}`)}</option>)}
+          </SiteComSelect> : (<Select
             value={pushed}
             onValueChange={(v) =>
               setPushed(isPushedFilter(v) ? v : "any")
             }
           >
             <SelectTrigger
+              ref={node => { if (embedded) node?.style.setProperty("border-radius", "999px", "important"); }}
               className="w-44"
               data-testid="select-invoice-pushed"
             >
@@ -464,33 +464,35 @@ export default function InvoicesPage({ embedded = false }: { embedded?: boolean 
                 </SelectItem>
               ))}
             </SelectContent>
-          </Select>
+          </Select>)}
           </label>
           <label className="invoice-filter">
             <span>{t("invoices.filterPeriod")}</span>
           <span className="invoice-filter-period">
           <span className="invoice-date-field">
-          <input
+          {embedded ? <PayrollDatePicker iconColor="#ececec" id="input-period-start" label={t("invoices.filterPeriodStart")} value={periodStart} onChange={value => setPeriodStart(normalizeIsoDate(value))} max={periodEnd || undefined} /> : (<InvoiceDateInput
+            ref={node => { if (embedded) node?.style.setProperty("border-radius", "999px", "important"); }}
             type="date"
             value={periodStart}
             onChange={(e) => setPeriodStart(normalizeIsoDate(e.target.value))}
-            className="h-9 rounded-md border border-input bg-background px-2 py-1 text-sm shadow-sm focus:outline-none focus:ring-1 focus:ring-ring"
+            className={embedded ? undefined : "h-9 rounded-md border border-input bg-background px-2 py-1 text-sm shadow-sm focus:outline-none focus:ring-1 focus:ring-ring"}
             data-testid="input-period-start"
             aria-label={t("invoices.filterPeriodStart")}
             max={periodEnd || undefined}
-          />
+          />)}
           </span>
-          <span className="text-sm text-muted-foreground">–</span>
+          {!embedded && <span className="text-sm text-muted-foreground">–</span>}
           <span className="invoice-date-field">
-          <input
+          {embedded ? <PayrollDatePicker iconColor="#ececec" id="input-period-end" label={t("invoices.filterPeriodEnd")} value={periodEnd} onChange={value => setPeriodEnd(normalizeIsoDate(value))} min={periodStart || undefined} /> : (<InvoiceDateInput
+            ref={node => { if (embedded) node?.style.setProperty("border-radius", "999px", "important"); }}
             type="date"
             value={periodEnd}
             onChange={(e) => setPeriodEnd(normalizeIsoDate(e.target.value))}
-            className="h-9 rounded-md border border-input bg-background px-2 py-1 text-sm shadow-sm focus:outline-none focus:ring-1 focus:ring-ring"
+            className={embedded ? undefined : "h-9 rounded-md border border-input bg-background px-2 py-1 text-sm shadow-sm focus:outline-none focus:ring-1 focus:ring-ring"}
             data-testid="input-period-end"
             aria-label={t("invoices.filterPeriodEnd")}
             min={periodStart || undefined}
-          />
+          />)}
           </span>
           {(periodStart || periodEnd) && (
             <button
@@ -529,7 +531,7 @@ export default function InvoicesPage({ embedded = false }: { embedded?: boolean 
               </Badge>
             </button>
           )}
-          <label
+          {!embedded && <label
             className="flex items-center gap-2 rounded-md border border-amber-300 bg-amber-50 px-2 py-1 text-sm text-amber-900"
             data-testid="filter-overpaid-only"
           >
@@ -540,9 +542,31 @@ export default function InvoicesPage({ embedded = false }: { embedded?: boolean 
               aria-label={t("invoices.overpaid.filterLabel")}
             />
             <span>{t("invoices.overpaid.filterLabel")}</span>
-          </label>
+          </label>}
         </div>
-      </div>
+  );
+
+  return (
+    <div className={embedded ? "office-sot-page space-y-6" : "office-sot-page space-y-6 p-6"}>
+      <ManualInvoiceCreator open={manualInvoiceOpen} onClose={() => setManualInvoiceOpen(false)} onCreated={id => { setManualInvoiceOpen(false); void cache.invalidateQueries({ queryKey: ["invoices", "list"] }); navigate(`/invoices/${id}`); }} />
+      {!embedded && <div className="invoice-toolbar">
+        <button type="button" className="vendor-mini-card-button" disabled={!user} onClick={() => void createInvoices()}>Create invoices</button>
+        {createMessage && <p role="status">{createMessage}</p>}
+      </div>}
+      {!embedded && <div className="flex items-center justify-between gap-3">
+        {!embedded && <div className="flex items-center gap-4">
+          <PageHistoryLink
+            href="/"
+            className="group inline-flex items-center"
+            aria-label={t("common.back", { defaultValue: "Back" })}
+            data-testid="button-back"
+          >
+            <SphereBackButton size={40} />
+          </PageHistoryLink>
+          <h1 className="text-2xl font-semibold">{t("invoices.title")}</h1>
+        </div>}
+        {!embedded && invoiceFilters}
+      </div>}
 
       {overpaidCount > 0 && (
         <div
@@ -581,14 +605,19 @@ export default function InvoicesPage({ embedded = false }: { embedded?: boolean 
         </div>
       )}
 
-      <Card>
-        <ContentCardHeader title="Invoices" spanish="Facturas" />
+      <Card data-invoice-list-card ref={node => { if (embedded) node?.querySelector<HTMLElement>(':scope > [data-slot="card-header"]')?.style.setProperty("box-shadow", "none", "important"); }}>
+        {embedded ? <CardHeader style={{ display: "flex", flexDirection: "row", alignItems: "center", justifyContent: "space-between", boxShadow: "none" }}>
+          <CardTitle style={{ width: "auto", flex: 1 }}>{t("invoices.title")}</CardTitle>
+          <SiteComMiniButton icon={<Plus aria-hidden="true" />} aria-label="Create invoices" title="Create invoices" style={{ flexShrink: 0 }} onClick={() => void createInvoices()} />
+        </CardHeader> : <ContentCardHeader title="Invoices" spanish="Facturas" />}
+        {embedded && createMessage && <p role="status" style={{ margin: "12px" }}>{createMessage}</p>}
         <CardContent className="p-0">
+          {embedded && invoiceFilters}
           <Table>
             <TableHeader>
               <TableRow>
                 <TableHead>{t("invoices.col.invoiceNumber")}</TableHead>
-                <TableHead>{t("invoices.col.cadence")}</TableHead>
+                {!embedded && <TableHead>{t("invoices.col.cadence")}</TableHead>}
                 <TableHead>{t("invoices.col.period")}</TableHead>
                 <TableHead>{t("invoices.col.status")}</TableHead>
                 <TableHead className="text-right">
@@ -605,16 +634,10 @@ export default function InvoicesPage({ embedded = false }: { embedded?: boolean 
               </TableRow>
             </TableHeader>
             <TableBody>
-              {isLoading ? (
-                <TableRow>
-                  <TableCell colSpan={9}>
-                    <Skeleton className="h-8 w-full" />
-                  </TableCell>
-                </TableRow>
-              ) : rows.length === 0 ? (
+              {data && rows.length === 0 ? (
                 <TableRow>
                   <TableCell
-                    colSpan={9}
+                    colSpan={embedded ? 8 : 9}
                     className="text-center text-muted-foreground py-8"
                     data-testid="empty-invoices"
                   >
@@ -695,9 +718,9 @@ export default function InvoicesPage({ embedded = false }: { embedded?: boolean 
                         )}
                       </div>
                     </TableCell>
-                    <TableCell className="text-sm text-muted-foreground">
+                    {!embedded && <TableCell className="text-sm text-muted-foreground">
                       {t(`invoices.cadence.${row.cadence}`)}
-                    </TableCell>
+                    </TableCell>}
                     <TableCell className="text-sm">
                       {formatDate(row.periodStart)} – {formatDate(row.periodEnd)}
                     </TableCell>

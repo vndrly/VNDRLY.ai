@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Mail, MessageSquare } from "lucide-react";
+import { Mail, MessageSquare, Users } from "lucide-react";
 import { SiteComMiniButton } from "@/components/sitecom-mini-button";
 import { useQueryClient } from "@tanstack/react-query";
 import { useBrand } from "@/hooks/use-brand";
@@ -18,7 +18,7 @@ const providers = {
 
 function AccountConnectionWizard({ mini = false, choices, launcher, description, note, ready, approve, icon }: { mini?: boolean; choices: readonly CommunicationProvider[]; launcher: string; description: string; note: string; ready: string; approve: string; icon: "mail" | "chat" }) {
   const brand = useBrand(), accounts = useAccounts(), cache = useQueryClient();
-  const mark = icon === "mail" ? <Mail aria-hidden className="h-4 w-4" /> : <MessageSquare aria-hidden className="h-4 w-4" />;
+  const mark = icon === "mail" ? <Mail aria-hidden className="h-4 w-4" /> : <Users aria-hidden className="h-4 w-4" />;
   const headingMark = icon === "mail" ? <Mail aria-hidden style={{ color: brand.primary }} /> : <MessageSquare aria-hidden style={{ color: brand.primary }} />;
   const [open, setOpen] = useState(false);
   const [provider, setProvider] = useState<CommunicationProvider>();

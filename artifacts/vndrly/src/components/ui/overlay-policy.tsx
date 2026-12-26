@@ -50,33 +50,16 @@ export function TaskDialog({ open, defaultOpen = false, onOpenChange, modal = tr
   </OverlayTaskContext.Provider>;
 }
 
-/** Native confirmation is deliberately outside the form's React lifetime. No draft is persisted to storage. */
-export function useOverlayDraft(disabled = false, protectDraft = true) {
+/** Dismiss drafts directly without discard or browser-leave confirmations. */
+export function useOverlayDraft(disabled = false, _protectDraft = true) {
   const task = React.useContext(OverlayTaskContext);
   const node = React.useRef<HTMLElement | null>(null);
-  const baseline = React.useRef<string | null>(null);
-  const dirty = React.useRef(false);
-  const snapshot = () => JSON.stringify([...node.current?.querySelectorAll<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>("input:not([type=search]),textarea,select,[contenteditable=true]") ?? []].filter(input => !input.closest("[data-guidance-surface]")).map(input => [input.getAttribute("name"), input instanceof HTMLInputElement && /checkbox|radio/.test(input.type) ? input.checked : input.value ?? input.textContent]));
-  const remember = () => { if (baseline.current === null) baseline.current = snapshot(); };
-  const allow = () => {
-    if (disabled) return false;
-    if (!protectDraft) return true;
-    if (!dirty.current || window.confirm(document.documentElement.lang.startsWith("es") ? "¿Descartar los cambios sin guardar?" : "Discard unsaved changes?")) { dirty.current = false; baseline.current = null; return true; }
-    return false;
-  };
-  React.useLayoutEffect(() => { if (task) task.guard.current = allow; });
-  React.useEffect(() => {
-    const leaving = (event: BeforeUnloadEvent) => { if (dirty.current) { event.preventDefault(); event.returnValue = ""; } };
-    window.addEventListener("beforeunload", leaving);
-    return () => window.removeEventListener("beforeunload", leaving);
-  }, []);
-  return { task, ref: node, remember,
-    changed: () => { dirty.current = baseline.current === null || baseline.current !== snapshot(); },
+  React.useLayoutEffect(() => { if (task) task.guard.current = () => !disabled; });
+  return { task, ref: node, remember: () => {}, changed: () => {},
     click: (event: React.MouseEvent<HTMLElement>) => {
-      if (task && !task.active) return;
-      if ((event.target as HTMLElement).closest("[data-guidance-surface]")) return;
+      if (!disabled || (task && !task.active)) return;
       const button = (event.target as HTMLElement).closest("button,a[href]");
-      if (button && (button.matches("a[href]") || /^(cancel|close|cancelar|cerrar)\b/i.test((button.getAttribute("aria-label") || button.textContent || "").trim())) && !allow()) { event.preventDefault(); event.stopPropagation(); }
+      if (button && (button.matches("a[href]") || /^(cancel|close|cancelar|cerrar)\b/i.test((button.getAttribute("aria-label") || button.textContent || "").trim()))) { event.preventDefault(); event.stopPropagation(); }
     },
   };
 }

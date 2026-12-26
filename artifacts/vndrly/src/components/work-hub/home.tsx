@@ -1,12 +1,10 @@
 import ContentPaneBackLink from "@/components/content-pane-back-link";
 import { BriefcaseBusiness } from "lucide-react";
-import { CommunicationsWorkspace } from "./communications-workspace";
 import { useAccounts, useInboxCounts } from "./connector-client";
 import { usePollCampaigns } from "./use-poll-campaigns";
 import { Hash, ClipboardList } from "lucide-react";
 import WorkdayControls from "@/components/workday-controls";
 import { useEffect, useState } from "react";
-import { CalendarModule as DashboardCalendar } from "@/pages/work-hub";
 import { useLocation } from "wouter";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
@@ -22,6 +20,8 @@ import { WorkHubSurface } from "./chrome";
 import SiteAwarenessCard from "./site-awareness-card";
 import NativeTodaySlot from "./native-today-slot";
 import "./home.css";
+import { CommunicationsWorkspace } from "./communications-workspace";
+import { CalendarModule as DashboardCalendar } from "@/pages/work-hub";
 
 type Row = Record<string, any>;
 async function read<T>(path: string): Promise<T> {
@@ -42,6 +42,7 @@ export function EmbeddedWorkHubHome() {
 export function WorkHubHome() {
   const { user } = useAuth(), { i18n } = useTranslation();
   const [communicationsUnread, setCommunicationsUnread] = useState<number | null>(null);
+  const [siteAwarenessVisible, setSiteAwarenessVisible] = useState(false);
   const es = i18n.language.startsWith("es"), c = (en: string, spanish: string) => es ? spanish : en;
   const qc = useQueryClient();
   const brand = useBrand(), [failedLogos, setFailedLogos] = useState<string[]>([]);
@@ -103,12 +104,12 @@ export function WorkHubHome() {
     {!nativeWorkday && <WorkdayControls watchControl={companyLogo ? <img className="shift-card-logo" src={companyLogo} alt={brand.name ?? ""} onError={() => setFailedLogos((failed) => [...failed, companyLogo])} /> : undefined} />}
     {home.isError && <>{!(typeof window !== "undefined" && /^\/work-hub\/?$/.test(window.location.pathname)) && <p role="alert">{c("Work Hub summaries are unavailable. Open a row to check its records.", "Los resúmenes no están disponibles. Abra una fila para consultar sus registros.")}</p>}</>}
     <div className="hub-home-columns" key={JSON.stringify(identity)}>
-      {!nativeWorkday && <SiteAwarenessCard />}
+      {!nativeWorkday && siteAwarenessVisible && <SiteAwarenessCard />}
 
       {nativeCommunications ? <NativeTodaySlot card="communications" title={communicationsTitle} subtitle={communicationsSubtitle} onNavigate={navigate}
         rows={[...communicationSections.map(({ icon, ...row }) => ({ ...row, key: row.key === "chat" ? "chats" : row.key })),
           { key: "emails", label: emailLabel, value: emailValue }, ...emailRows]} />
-      : <CommunicationsWorkspace dashboard onUnreadTotalChange={setCommunicationsUnread} />}
+      : <CommunicationsWorkspace dashboard onUnreadTotalChange={setCommunicationsUnread} siteAwarenessVisible={siteAwarenessVisible} onToggleSiteAwareness={!nativeWorkday ? () => setSiteAwarenessVisible(visible => !visible) : undefined} />}
       {!nativeWorkday && <DashboardCalendar dashboard/>}
     </div>
 

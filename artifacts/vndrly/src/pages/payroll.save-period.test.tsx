@@ -1,0 +1,25 @@
+import * as React from "react";
+import { expect, it, vi } from "vitest";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+vi.mock("@/hooks/use-auth", () => ({ useAuth: () => ({ user: { userId: 99, role: "vendor", vendorId: 7, vendorRole: "office", activeMembershipId: 1, availableMemberships: [{ id: 1, orgName: "Test company", role: "admin" }] } }) }));
+import PayrollPage from "./payroll";
+it("saves period settings and restores them on reopening without a payroll submission", async () => {
+  localStorage.clear();
+  const fetchMock = vi.fn(async (url: string) => new Response(JSON.stringify(url.includes("accounting/connections") ? { connections: [] } : { employees: [] }), { status: 200, headers: { "Content-Type": "application/json" } }));
+  vi.stubGlobal("fetch", fetchMock);
+  const mount = () => render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><PayrollPage /></QueryClientProvider>);
+  const first = mount();
+  fireEvent.change(screen.getByLabelText("Daily overtime threshold (blank = disabled)"), { target: { value: "8" } });
+  fireEvent.change(screen.getByLabelText("Workweek starts"), { target: { value: "0" } });
+  fireEvent.click(screen.getByRole("button", { name: "Save pay period" }));
+  expect(screen.getByRole("status").textContent).toBe("Pay period saved on this device.");
+  expect(JSON.parse(localStorage.getItem("vndrly.payroll.period:99:7")!)).toMatchObject({ daily: "8", weekStartsOn: "0" });
+  first.unmount();
+  const second = mount();
+  expect((screen.getByLabelText("Daily overtime threshold (blank = disabled)") as HTMLInputElement).value).toBe("8");
+  expect((screen.getByLabelText("Workweek starts") as HTMLSelectElement).value).toBe("0");
+  expect(fetchMock.mock.calls.every(([, options]) => !options || options.method !== "POST")).toBe(true);
+  second.unmount();
+  localStorage.clear();
+});

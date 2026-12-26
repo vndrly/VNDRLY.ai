@@ -1,3 +1,6 @@
+import { isWorkHubScheduler, workHubModulePath } from "@/lib/work-hub-client";
+import { CheckSquare2, Library, UserRoundCheck } from "lucide-react";
+import { ContentCardHeader } from "@/components/ui/card";
 import { WorkHubFullscreenProvider } from "@/components/work-hub/sitecom-fullscreen";
 import { SiteComSelect } from "@/components/work-hub/sitecom-select";
 import { SiteComMiniButton } from "@/components/sitecom-mini-button";
@@ -15,7 +18,7 @@ import { useBrand } from "@/hooks/use-brand";
 import MeetingPreview from "@/components/work-hub/meeting-preview";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { WorkHubMiniCardButton } from "@/components/work-hub/chrome";
-import { ContentCardHeader } from "@/components/ui/card";
+
 import { CardHeading } from "@/components/ui/card-heading";
 import AssignedCards from "@/components/work-hub/library/assigned-cards";
 import FormCampaignsArea from "@/components/work-hub/form-campaigns";
@@ -28,7 +31,6 @@ import NativeOperations from "@/components/work-hub/native-operations";
 import WorkHubAvailability from "@/components/work-hub/work-availability";
 import DashboardTasks from "@/components/work-hub/dashboard-tasks";
 import { Subscriptions } from "@/components/implementation-a/subscriptions";
-import { ImportExportTools } from "@/components/work-hub/import-export";
 
 import { WorkHubExactItem } from "@/components/work-hub/exact-item";
 import { WorkPlanDetail, isWorkPlanDescription } from "@/components/work-hub/plan-detail";
@@ -58,23 +60,8 @@ import DayAgendaDialog from "@/components/work-hub/day-agenda-dialog";
 import "@/components/current-theme-page.css";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, Redirect, useLocation, useSearch } from "wouter";
-import {
-  CalendarDays,
-  Plus,
-  Eye,
-  CheckSquare2,
-  FileText,
-  Link2,
-  MessageSquare,
-  Search,
-  Headphones,
-  ClipboardList,
-  ListChecks,
-  Library,
-  CalendarClock,
-  UserRoundCheck,
-} from "lucide-react";
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { CalendarDays, Plus, Eye, FileText, Link2, MessageSquare, Search, Headphones, ClipboardList, ListChecks, CalendarClock } from "lucide-react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import MeetingWorkspace from "@/components/meeting-workspace";
 import { LiveMeetingsPanel,LiveMeetingLobby } from "@/components/work-hub/live-meetings";
 import MeetingInvitationResponse from "@/components/meeting-invitation-response";
@@ -92,16 +79,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { useAuth } from "@/hooks/use-auth";
-import {
-  canManageWorkHubChannels,
-  commandEnvelope,
-  createWorkHubOperationId,
-  isWorkHubAdmin,
-  isWorkHubScheduler,
-  ownerForUser,
-  workHubModulePath,
-  workHubRequest,
-} from "@/lib/work-hub-client";
+import { canManageWorkHubChannels, commandEnvelope, createWorkHubOperationId, isWorkHubAdmin, ownerForUser, workHubRequest } from "@/lib/work-hub-client";
 import {
   BrandedInput,
   BrandedSelect,
@@ -592,19 +570,21 @@ function Channels() {
   );
 }
 
+const StashedCrewHoursBilledVsCostCard = lazy(() => import("./reports").then(module => ({ default: module.StashedCrewHoursBilledVsCostCard })));
+
 function PrivateStash() {
   const {user}=useAuth();
   const access=useQuery<{allowed:boolean}>({queryKey:["work-hub","private-stash",user?.userId,user?.activeMembershipId],queryFn:()=>workHubRequest("/stash"),enabled:!!user,retry:false,staleTime:0,gcTime:0});
-  if(access.isPending)return null;
-  if(!access.data?.allowed)return <Redirect to="/work-hub" replace />;
-  return <CalendarModule stash />;
+  if(!access.isPending&&!access.data?.allowed)return <Redirect to="/work-hub" replace />;
+  const allowed=access.data?.allowed===true;
+  return <div inert={!allowed||undefined} aria-busy={!allowed||undefined}><CalendarModule stash enabled={allowed}/></div>;
 }
 
-export function CalendarModule({stash=false,dashboard=false}:{stash?:boolean;dashboard?:boolean}={}) {
+export function CalendarModule({stash=false,dashboard=false,enabled=true}:{stash?:boolean;dashboard?:boolean;enabled?:boolean}={}) {
   const { user } = useAuth();
   const search = useSearch(), employeeLink = calendarWorkerFromSearch(search), employeeView = employeeLink.requested;
-  const canManage = canAdministerCalendar(user) && !employeeView;
-  const companyOperations = useQuery<{ categories: string[] }>({ queryKey: ["company-operations", user?.vendorId], enabled: !!user?.vendorId && !["gatekeeper", "gate_supervisor"].includes(user?.vendorRole ?? ""),
+  const canManage = (!enabled || canAdministerCalendar(user)) && !employeeView;
+  const companyOperations = useQuery<{ categories: string[] }>({ queryKey: ["company-operations", user?.vendorId], enabled: enabled && !!user?.vendorId && !["gatekeeper", "gate_supervisor"].includes(user?.vendorRole ?? ""),
     queryFn: async () => { const response = await fetch(`/api/company-operations?vendorId=${user!.vendorId}`, { credentials: "include" }); if (!response.ok) throw new Error("Company operations unavailable"); return response.json(); } });
   const gateCompany = ["gatekeeper", "gate_supervisor"].includes(user?.vendorRole ?? "") || companyOperations.data?.categories.includes("gate") === true;
   const canDefineGateShifts = gateCompany && (canManage || user?.vendorRole === "gate_supervisor" && !user.managedSubcontractor);
@@ -614,9 +594,9 @@ export function CalendarModule({stash=false,dashboard=false}:{stash?:boolean;das
   const employeeContext = useQuery({
     queryKey: ["work-hub", "employee-calendar-context", ...context, employeeLink.userId],
     queryFn: ({ signal }) => readEmployeeCalendarContext({ userId: user!.userId, owner: clockOwner! }, employeeLink.userId!, path => workHubRequest(path, { signal, cache: "no-store" })),
-    enabled: Boolean(employeeView && employeeLink.userId && user && clockOwner), retry: false, refetchInterval: 15000,
+    enabled: enabled && Boolean(employeeView && employeeLink.userId && user && clockOwner), retry: false, refetchInterval: 15000,
   });
-  const calendarReady = !employeeView || Boolean(employeeContext.data && !employeeContext.isError && employeeLink.userId);
+  const calendarReady = enabled && (!employeeView || Boolean(employeeContext.data && !employeeContext.isError && employeeLink.userId));
   const clockWorkerId = employeeView ? employeeLink.userId : user?.userId;
   const linkedDay = calendarDayFromSearch(search);
   const [month, setMonth] = useState(() => { const date = linkedDay ? new Date(`${linkedDay}T12:00:00`) : new Date(); return new Date(date.getFullYear(), date.getMonth(), 1); });
@@ -632,22 +612,19 @@ export function CalendarModule({stash=false,dashboard=false}:{stash?:boolean;das
   const calendar = useQuery<Row>({
     queryKey: ["work-hub", "calendar", ...context, employeeLink.userId, start.toISOString(), end.toISOString()],
     enabled: Boolean(user) && calendarReady,
-    queryFn: () =>
-      workHubRequest(
+    queryFn: () => {
+      if (!enabled || !user) throw new Error("Calendar access is unavailable.");
+      return workHubRequest(
         `/calendar?start=${start.toISOString()}&end=${end.toISOString()}${employeeView || personalGatekeeper ? `&workerUserId=${employeeView ? employeeLink.userId : user?.userId}` : ""}`,
-      ),
+      );
+    },
   });
-  const operations = useOperationalCalendar(start.toISOString(), end.toISOString(), Boolean(user) && !employeeView && !personalGatekeeper);
-  const filterPeople = useQuery<Row[]>({queryKey:["work-hub","calendar-filter-people",...context],queryFn:()=>workHubRequest("/people"),enabled:Boolean(user) && !employeeView && !personalGatekeeper,retry:false});
+  const operations = useOperationalCalendar(start.toISOString(), end.toISOString(), enabled && Boolean(user) && !employeeView && !personalGatekeeper);
+  const filterPeople = useQuery<Row[]>({queryKey:["work-hub","calendar-filter-people",...context],queryFn:()=>workHubRequest("/people"),enabled:enabled && Boolean(user) && !employeeView && !personalGatekeeper,retry:false});
   const recordedHours = useQuery({
     queryKey: ["work-hub", "calendar-recorded-shifts", ...context, clockWorkerId, start.toISOString(), end.toISOString()],
     queryFn: ({ signal }) => readDashboardShiftHours({ userId: clockWorkerId!, owner: clockOwner!, start: start.toISOString(), end: end.toISOString() }, path => workHubRequest(path, { signal, cache: "no-store" })),
     enabled: Boolean(user && clockOwner && calendarReady && clockWorkerId), retry: false, refetchInterval: 15000,
-  });
-  const channelSummary = useQuery<Row[]>({
-    queryKey: ["work-hub", "channels", ...context],
-    enabled: Boolean(user) && !employeeView,
-    queryFn: () => workHubRequest("/channels"),
   });
   const { owner, command } = useCommand("/shifts", ["work-hub", "calendar"]);
   const [form, setForm] = useState({
@@ -683,7 +660,7 @@ export function CalendarModule({stash=false,dashboard=false}:{stash?:boolean;das
     () =>
       [
         ...(calendarReady ? recordedHours.data?.shifts ?? [] : []).map(shift => ({ id: `workday-${shift.id}`, workdayId: shift.id, workerUserId: clockWorkerId, employeeName: employeeView ? employeeContext.data?.employee.name : user?.displayName, recordedShift: true, title: employeeView ? `${employeeContext.data?.employee.name} — recorded shift` : "My recorded shift", kind: "Shift", startsAt: shift.startedAt, endsAt: shift.endedAt, timezone: shift.timezone, status: shift.state, recordedMilliseconds: shift.milliseconds })),
-        ...(!employeeView && !personalGatekeeper ? operations.data?.items ?? [] : []).map(item => ({ ...item, kind: item.kind === "field_ticket" ? "Field Ticket" : "Fleet Run" })),
+        ...(enabled && !employeeView && !personalGatekeeper ? operations.data?.items ?? [] : []).map(item => ({ ...item, kind: item.kind === "field_ticket" ? "Field Ticket" : "Fleet Run" })),
         ...(calendarReady ? calendar.data?.shifts ?? [] : []).map((x: Row) => ({
           ...x.item,
           kind: "Shift",
@@ -701,9 +678,9 @@ export function CalendarModule({stash=false,dashboard=false}:{stash?:boolean;das
           kind: "Meeting",
         })),
       ].sort((a, b) => String(a.startsAt).localeCompare(String(b.startsAt))),
-    [calendar.data, operations.data, recordedHours.data, calendarReady, employeeView, personalGatekeeper, clockWorkerId, employeeContext.data, user?.displayName],
+    [calendar.data, operations.data, recordedHours.data, calendarReady, enabled, employeeView, personalGatekeeper, clockWorkerId, employeeContext.data, user?.displayName],
   );
-  const calendarEmployees = useMemo(() => calendarFilterEmployees(items, filterPeople.data ?? []), [items, filterPeople.data]);
+  const calendarEmployees = useMemo(() => calendarFilterEmployees(items, enabled ? filterPeople.data ?? [] : []), [items, filterPeople.data, enabled]);
   const filteredItems = useMemo(() => items.filter(item => matchesCalendarFilters(item, calendarFilters, calendarEmployees)), [calendarFilters, items, calendarEmployees]);
   const calendarSites = Array.from(new Set(items.map((item) => String(item.siteName ?? item.locationName ?? "")).filter(Boolean))).sort();
   const calendarStatuses = Array.from(new Set(items.flatMap((item) => [String(item.scheduleStatus ?? item.status ?? item.milestoneStatus ?? ""), ...(item.assignmentStatuses ?? [])]).filter(Boolean))).sort();
@@ -712,10 +689,10 @@ export function CalendarModule({stash=false,dashboard=false}:{stash?:boolean;das
   const nativeAway = embeddedIosGatePage && new URLSearchParams(search).get("gateNativeAway") === "1";
   const nativeProjectTimeline = embeddedIosGatePage && new URLSearchParams(search).get("gateNativeProjectTimeline") === "1";
   const showShelved = stash || embeddedIosGatePage;
-  const awayReplies = showShelved && !employeeView && user?.userId && clockOwner ? nativeAway ? <NativeTodaySlot card="away" /> : (
-    <WorkHubAwaySettings miniCard key={`${user.userId}:${user.role}:${user.activeMembershipId}:${user.vendorId}:${user.partnerId}`}
-      identity={`${user.userId}:${user.role}:${user.activeMembershipId}:${user.vendorId}:${user.partnerId}`}
-      actorId={user.userId} owner={clockOwner} />
+  const awayReplies = showShelved && !employeeView ? nativeAway ? <NativeTodaySlot card="away" /> : (
+    <WorkHubAwaySettings miniCard key={`${user?.userId}:${user?.role}:${user?.activeMembershipId}:${user?.vendorId}:${user?.partnerId}`}
+      identity={`${user?.userId}:${user?.role}:${user?.activeMembershipId}:${user?.vendorId}:${user?.partnerId}`}
+      enabled={enabled && Boolean(user && clockOwner)} actorId={user?.userId} owner={clockOwner} />
   ) : null;
   const content = (
       <WorkHubFullscreenProvider><div className="hub-calendar-page" data-testid="work-hub-calendar-layout">
@@ -760,8 +737,9 @@ export function CalendarModule({stash=false,dashboard=false}:{stash?:boolean;das
           </>}
         />}
         </>}
-        {stash && !employeeView && <DashboardTasks ticketAttribution taskPath="/work-hub/stash" />}
-        {stash && !employeeView && <SiteShiftAdministration gateDefinitions={companyOperations.data?.categories.includes("gate")===true} />}
+        {stash && !employeeView && <DashboardTasks enabled={enabled} ticketAttribution taskPath="/work-hub/stash" />}
+        {stash && !employeeView && <SiteShiftAdministration enabled={enabled} gateDefinitions={enabled && companyOperations.data?.categories.includes("gate")===true} />}
+        {stash && enabled && !employeeView && user?.vendorId && <Suspense fallback={null}><StashedCrewHoursBilledVsCostCard vendorId={user.vendorId} /></Suspense>}
         <div className="hub-calendar-create-cards grid gap-4">
           {scheduling && form.calendarType === "project" && canManage && (
             <Card id="create-shift-card" className="border-2 border-[color:var(--brand-primary)] bg-white">
@@ -773,6 +751,7 @@ export function CalendarModule({stash=false,dashboard=false}:{stash?:boolean;das
                   className="grid gap-3 [&_input]:rounded-full [&_input]:border-2 [&_input]:border-[color:var(--brand-primary)] [&_input]:bg-white [&_select]:rounded-full [&_select]:border-2 [&_select]:border-[color:var(--brand-primary)] [&_select]:bg-white"
                   onSubmit={(e) => {
                     e.preventDefault();
+                    if (!enabled) return;
                     command.mutate({
                       context:
                         user?.vendorRole === "gate_supervisor"
@@ -973,7 +952,7 @@ export function CalendarModule({stash=false,dashboard=false}:{stash?:boolean;das
         {showShelved && !employeeView && (nativeProjectTimeline ? <NativeTodaySlot card="project-timeline" data={{
           start: start.toISOString(), end: end.toISOString(), filters: calendarFilters,
           workerUserId: personalGatekeeper ? user?.userId : undefined,
-        }} onAction={({ action }) => { if (action === "invalidate") void calendar.refetch(); }} />
+        }} onAction={({ action }) => { if (enabled && action === "invalidate") void calendar.refetch(); }} />
           : <ProjectTimeline unavailable={calendar.isError || calendar.isPending}
           items={filteredItems} canManage={canManage} onCreate={() => {
             setScheduling(true);
@@ -1631,15 +1610,12 @@ function MeetingsContent({ embedded = false, scheduleOnly = false }: { embedded?
     </MeetingPanelFrame>
   );
 }
-export function AdminImportExportPage() {
-  const { user } = useAuth();
-  if (!canUseOfficeNavigation(user)) return <p className="p-6">Import & Export requires administrative access.</p>;
-  return <WorkHubSurface legacyTheme><div className="office-sot-page import-export-page"><Shell module="settings"><ImportExportTools /></Shell></div></WorkHubSurface>;
-}
 
 function Home() {
+  const { user } = useAuth();
   const home = useQuery<Row>({
-    queryKey: ["work-hub", "home"],
+    queryKey: ["work-hub", "home", user?.userId, user?.activeMembershipId],
+    enabled: Boolean(user),
     queryFn: () => workHubRequest("/home"),
     retry: false,
   });
@@ -1713,8 +1689,8 @@ function WorkHubContent() {
   if (!module || moduleName === "activity") return <ActivityWorkspace />;
   if (moduleName === "stash") return <PrivateStash />;
   if (moduleName === "native-work") return <NativeOperations />;
-  if (moduleName === "implementation-exports") return <WorkHubSurface legacyTheme><Shell module="settings"><ImportExportTools /></Shell></WorkHubSurface>;
-  if (moduleName === "managed-crews") return <Redirect to="/work-hub" replace />;
+  if (moduleName === "implementation-exports") return <Redirect to="/admin/billing" />;
+  if (moduleName === "managed-crews") return <Redirect key="managed-crews-home" to="/work-hub" replace />;
   if (moduleName === "assets") return <Redirect to={`/equipment-tracking${window.location.search}${window.location.hash}`} replace />;
   if (moduleName === "subscriptions") return <Subscriptions key={`${user?.userId}:${user?.activeMembershipId}`} />;
   if (module === ("chat" as ModuleKey)) return <CollaborationWorkspace chat callsList={<WorkHubCalls listOnly />} meetingsPanel={<MeetingsModule embedded />} />;
@@ -1728,9 +1704,9 @@ function WorkHubContent() {
     calendar: <Redirect to={`/work-hub${window.location.search}`} replace />,
     meetings: <Redirect to={`/work-hub/chat?view=meetings&${new URLSearchParams(window.location.search)}`} replace />,
     search: new URLSearchParams(window.location.search).has("item")
-      ? <WorkHubExactItem subjectType={new URLSearchParams(window.location.search).get("type") ?? ""} itemId={new URLSearchParams(window.location.search).get("item") ?? ""} />
+      ? <WorkHubExactItem key={`${user?.userId}:${user?.activeMembershipId}`} enabled={Boolean(user)} subjectType={new URLSearchParams(window.location.search).get("type") ?? ""} itemId={new URLSearchParams(window.location.search).get("item") ?? ""} />
       : <Redirect to="/work-hub" replace />,
-    settings: <AdminImportExportPage />,
+    settings: <Redirect to="/admin/billing" />,
   };
   return pages[module] ?? <Home />;
 }

@@ -185,9 +185,9 @@ function sortRows(rows: PersonRow[], sort: { key: SortKey; dir: SortDir }) {
 
 export default function FieldEmployees() { return <EmployeeWorkspace />; }
 
-export function VendorStaffingCard() { return <EmployeeWorkspace staffingOnly />; }
+export function VendorStaffingCard({panelOnly=false}:{panelOnly?:boolean}={}) { return <EmployeeWorkspace staffingOnly panelOnly={panelOnly} />; }
 
-function EmployeeWorkspace({ staffingOnly = false }: { staffingOnly?: boolean }) {
+function EmployeeWorkspace({ staffingOnly = false, panelOnly = false }: { staffingOnly?: boolean; panelOnly?: boolean }) {
   const { t } = useTranslation();
   const { user } = useAuth();
   const { toast } = useToast();
@@ -281,13 +281,15 @@ function EmployeeWorkspace({ staffingOnly = false }: { staffingOnly?: boolean })
   // rows so they can be edited (or eventually reactivated). The list endpoint
   // defaults to active-only, so we opt back in here.
   const fieldQueryParams = vendorId ? { vendorId, includeInactive: true } : { includeInactive: true };
-  const { data: fieldEmployees, isLoading: isLoadingField } = useListFieldEmployees(fieldQueryParams, {
-    query: { queryKey: getListFieldEmployeesQueryKey(fieldQueryParams) },
+  const { data: fieldEmployeeData, isLoading: isLoadingField } = useListFieldEmployees(fieldQueryParams, {
+    query: { enabled: Boolean(user), queryKey: getListFieldEmployeesQueryKey(fieldQueryParams) },
   });
 
+  const fieldEmployees = user ? fieldEmployeeData : undefined;
   const officeQueryKey = ["vendor-contacts", vendorId ?? "all"];
-  const { data: officeEmployees, isLoading: isLoadingOffice } = useQuery<PersonRow[]>({
+  const { data: officeEmployeeData, isLoading: isLoadingOffice } = useQuery<PersonRow[]>({
     queryKey: officeQueryKey,
+    enabled: Boolean(user),
     queryFn: async () => {
       const url = vendorId ? `${BASE}/api/vendor-contacts?vendorId=${vendorId}` : `${BASE}/api/vendor-contacts`;
       const res = await fetch(url, { credentials: "include" });
@@ -296,6 +298,7 @@ function EmployeeWorkspace({ staffingOnly = false }: { staffingOnly?: boolean })
     },
   });
 
+  const officeEmployees = user ? officeEmployeeData : undefined;
   const { data: companyOperations, isError: operationsError } = useQuery<{ categories: string[] }>({
     queryKey: ["company-operations", vendorId], enabled: !!vendorId,
     queryFn: async () => { const response = await fetch(`/api/company-operations?vendorId=${vendorId}`, { credentials: "include" }); if (!response.ok) throw new Error("Unable to load company operations"); return response.json(); },
@@ -587,7 +590,7 @@ function EmployeeWorkspace({ staffingOnly = false }: { staffingOnly?: boolean })
     );
   };
 
-  const staffingCard = (vendorId && (isVendor || canManageSubcontractors) && <StaffingHostCard key={staffScope} title="Staffing" headerActions={<BulkLoginUploadDialog visible={(isAdmin || isVendor) && !isPartner} miniButton />} panels={[
+  const staffingCard = (vendorId && (isVendor || canManageSubcontractors) && <StaffingHostCard panelOnly={panelOnly} key={staffScope} title="Staffing" headerActions={<BulkLoginUploadDialog visible={(isAdmin || isVendor) && !isPartner} miniButton />} panels={[
         ...(canManageSubcontractors ? [{ id: "hours", label: "Subcontractor hours", content: <ManagedSubcontractorHoursPanel vendorId={vendorId} companies={hoursCompanies.data?.items ?? []} start={hoursRange.start} end={hoursRange.end} /> }] : []),
         { id: "subscriptions", label: "Subscriptions", content: <Subscriptions /> },
         { id: "groups", label: "Manage groups", content: <CollaborationWorkspace groupsEmbedded /> },
@@ -772,9 +775,6 @@ function EmployeeWorkspace({ staffingOnly = false }: { staffingOnly?: boolean })
             </Dialog>
           </CardHeader>
           <CardContent className="p-0">
-            {isLoadingPartnerContacts ? (
-              <div className="p-6 space-y-3">{[1, 2, 3].map((i) => <Skeleton key={i} className="h-10 w-full" />)}</div>
-            ) : partnerContacts && partnerContacts.length > 0 ? (
               <Table>
                 <TableHeader>
                   <TableRow>
@@ -786,7 +786,7 @@ function EmployeeWorkspace({ staffingOnly = false }: { staffingOnly?: boolean })
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {partnerContacts.map((c) => (
+                  {partnerContacts?.map((c) => (
                     <TableRow key={c.id} className="group cursor-pointer hover:bg-muted/50" onClick={() => openEditPartnerContact(c)} data-testid={`row-partner-contact-${c.id}`}>
                       <TableCell className="font-medium">{siteSecurityRoleLabel(c.jobTitle || "-")}</TableCell>
                       <TableCell className="font-medium">
@@ -807,7 +807,7 @@ function EmployeeWorkspace({ staffingOnly = false }: { staffingOnly?: boolean })
                   ))}
                 </TableBody>
               </Table>
-            ) : (
+            {!isLoadingPartnerContacts && partnerContacts?.length === 0 && (
               <div className="p-6 text-center text-muted-foreground text-sm">{t("fieldEmployees.noOffice")}</div>
             )}
           </CardContent>
@@ -826,14 +826,11 @@ function EmployeeWorkspace({ staffingOnly = false }: { staffingOnly?: boolean })
               {vendorId && <button type="button" className="vendor-mini-card-button" onClick={() => { setStaffTarget(null); setStaffCompanyId(vendorId); setStaffDefaultType("Office Staff"); setStaffOpen(true); }}>Add Office Staff</button>}
             </CardHeader>
             <CardContent className="p-0">
-              {isLoadingOffice ? (
-                <div className="p-6 space-y-3">{[1, 2, 3].map((i) => <Skeleton key={i} className="h-10 w-full" />)}</div>
-              ) : sortedOffice.length > 0 ? (
                 <Table>
                   {renderHeader(officeCols, officeSort, setOfficeSort)}
                   <TableBody>{sortedOffice.map((p) => renderRow(p, "office"))}</TableBody>
                 </Table>
-              ) : (
+              {!isLoadingOffice && sortedOffice.length === 0 && (
                 <div className="p-6 text-center text-muted-foreground text-sm">{t("fieldEmployees.noOffice")}</div>
               )}
             </CardContent>
@@ -845,7 +842,7 @@ function EmployeeWorkspace({ staffingOnly = false }: { staffingOnly?: boolean })
               {vendorId && <button type="button" className="vendor-mini-card-button" onClick={() => { setStaffTarget(null); setStaffCompanyId(vendorId); setStaffDefaultType(group.category === "gate" ? "Gatekeeper" : group.category === "fleet" ? "Driver" : "Field Employee"); setStaffOpen(true); }}>Add {group.category === "gate" ? "Site Security" : group.category === "fleet" ? "Driver" : "Field Employee"}</button>}
             </CardHeader>
             <CardContent className="p-0">
-              {group.people.length ? <Table>{renderHeader(group.category === "gate" ? officeCols : fieldCols, group.category === "gate" ? gateSort : fieldSort, group.category === "gate" ? setGateSort : setFieldSort)}<TableBody>{group.people.map(person => renderRow(person, group.category))}</TableBody></Table> : <p className="p-6 text-sm text-muted-foreground">No {group.title.toLowerCase()} yet</p>}
+              <Table>{renderHeader(group.category === "gate" ? officeCols : fieldCols, group.category === "gate" ? gateSort : fieldSort, group.category === "gate" ? setGateSort : setFieldSort)}<TableBody>{group.people.map(person => renderRow(person, group.category))}</TableBody></Table>{group.people.length === 0 && <p className="p-6 text-sm text-muted-foreground">No {group.title.toLowerCase()} yet</p>}
             </CardContent>
           </Card>)}
           {isVendorAdmin && vendorId && !guidedEmployeeRequested && <ManagedSubcontractorEmployeesCard vendorId={vendorId} />}

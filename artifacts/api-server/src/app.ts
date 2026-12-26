@@ -86,6 +86,17 @@ const corsMiddleware = cors({
 });
 
 app.use(corsMiddleware);
+// The local HTTP/1 web preview has six browser connections. Keep permanent
+// event streams on the existing API origin so document and data reads remain free.
+app.use((req, res, next) => {
+  const host=req.headers.host;
+  if ((host === "localhost:5173" || host === "127.0.0.1:5173") && req.method === "GET" && req.path.startsWith("/api/") && req.headers.accept?.includes("text/event-stream")) {
+    res.redirect(307, `http://localhost:8080${req.originalUrl}`);
+    return;
+  }
+  next();
+});
+
 app.options(/^\/api\//, corsMiddleware);
 app.use(helmet());
 app.use(cookieParser());

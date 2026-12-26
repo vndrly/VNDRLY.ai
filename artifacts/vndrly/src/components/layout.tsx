@@ -1,3 +1,4 @@
+import { canAccessWorkflows } from "@/lib/workflows-access";
 import { ProductNavigation } from "./product-navigation";
 import { activeProduct } from "@/lib/product-navigation";
 import "@/components/work-hub/formatting.css";
@@ -118,9 +119,8 @@ function useNavItems(user: {
     { href: "/mapping", label: t("nav.mapping"), icon: MapIcon, key: "gate-locations" },
     { href: "/tickets", label: t("nav.tracking"), icon: FileText, key: "tracking" },
     ...(canUseOfficeNavigation(user) ? [
-      { href: "/admin/billing", label: "Billing / Invoicing", icon: Receipt, key: "finance" },
+      { href: "/admin/billing", label: "Billing & Invoicing", icon: Receipt, key: "finance" },
     ] : []),
-    ...(canUseOfficeNavigation(user) ? [{ href: "/admin/import-export", label: "Import & Export", icon: FileText, key: "import-export" }] : []),
     { href: "/work-hub", label: "Work Hub", icon: BriefcaseBusiness, key: "work-hub" },
     { href: "/vndrly-u", label: "VNDRLY/U", icon: BookOpen, key: "vndrly-u" },
     { href: "/equipment-tracking", label: "ATLAS", icon: PackageSearch, key: "equipment-tracking" },
@@ -250,7 +250,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
     enabled: Boolean(portalNavigationNeeded && user?.vendorId && (user.role === "vendor" || user.role === "field_employee")), retry: false, staleTime: 30_000,
   });
   const existingNavItems = useNavItems(user);
-  const portalNavItems = canUseOfficeNavigation(user) ? [...existingNavItems, { key: "workflows", href: "/workflows", label: "Workflows", icon: Waypoints }] : existingNavItems;
+  const portalNavItems = canAccessWorkflows(user) ? [...existingNavItems, { key: "workflows", href: "/workflows", label: "Workflows", icon: Waypoints }] : existingNavItems;
   const siteFleetAccess = useQuery({ queryKey: ["fleet-site-choices", `${user?.userId}:${user?.activeMembershipId}:${user?.partnerId}`], queryFn: fleetClient.siteChoices, enabled: Boolean(portalNavigationNeeded && user?.partnerId), retry: false, staleTime: 30_000 });
   const canReadFleetSites = !siteFleetAccess.isError && siteFleetAccess.data?.capabilities.canReadSiteActivity === true;
   const canEnterFleet = Boolean(fleetAccess.data?.enabled && (fleetAccess.data.capabilities.canSetup || fleetAccess.data.capabilities.canDispatch || fleetAccess.data.capabilities.canDrive || fleetAccess.data.capabilities.canManage));

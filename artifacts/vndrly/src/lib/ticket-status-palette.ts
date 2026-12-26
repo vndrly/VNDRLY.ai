@@ -1,3 +1,4 @@
+import { VNDRLY_AMBER } from "@/lib/brand-color";
 import {
 
   ticketStatusMeta,
@@ -120,7 +121,7 @@ export const ticketLifecyclePills: Record<
 
     src: pillAmber,
 
-    hex: "#F59E0B",
+    hex: VNDRLY_AMBER,
 
   },
 

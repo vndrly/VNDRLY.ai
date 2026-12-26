@@ -1,3 +1,8 @@
+import { useVendorDashboardSurface } from "@/hooks/use-vendor-dashboard-surface";
+import ImagePill from "@/components/image-pill";
+import TicketLifecyclePill from "@/components/ticket-lifecycle-pill";
+import TicketStatusBadge from "@/components/ticket-status-badge";
+import RedButton from "@/components/red-button";
 import VendorDashboardSection from "@/components/vendor-dashboard-section";
 import VendorPartnerRelationshipsCard from "@/components/vendor-partner-relationships-card";
 import VendorJobOfferInbox from "@/components/service-marketplace/VendorJobOfferInbox";
@@ -29,19 +34,18 @@ import {
   getListSiteLocationsQueryKey,
   getListTicketsQueryKey,
 } from "@workspace/api-client-react";
-import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { cn } from "@/lib/utils";
-import { Card, CardContent, CardHeader, CardTitle, CARD_ICON_CLASS, CARD_ICON_ROW_CLASS, CARD_INNER_TILE_CLICKABLE_CLASS, CARD_MINI_CONTENT_CLASS, CARD_SURFACE_LINK_HOVER_CLASS, CARD_TITLE_ICON_CLASS } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle, CARD_ICON_CLASS, CARD_ICON_ROW_CLASS, CARD_INNER_TILE_CLICKABLE_CLASS, CARD_SURFACE_LINK_HOVER_CLASS, CARD_TITLE_ICON_CLASS } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import ImagePill from "@/components/image-pill";
-import TicketLifecyclePill from "@/components/ticket-lifecycle-pill";
-import TicketStatusBadge from "@/components/ticket-status-badge";
-import { Skeleton } from "@/components/ui/skeleton";
+
+
+
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer } from "recharts";
 import { Handshake, Users, MapPin, FileText, Clock, CheckCircle2, AlertTriangle, Flame, BarChart3, ChevronUp, ChevronDown, Wallet, ArrowRight, Repeat2, Send, CalendarDays, TimerReset, UserCheck, RotateCcw, Landmark, ShieldAlert, Hourglass, Droplet } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
-import RedButton from "@/components/red-button";
+
 import { PngPillButton } from "@/components/png-pill-rollover";
 import LightGreyRedButton from "@/components/light-grey-red-button";
 import { useRateLimitGate } from "@/hooks/use-rate-limit-gate";
@@ -64,14 +68,14 @@ import { brandImagePillSrc } from "@/components/png-pill-rollover";
 import ContentPaneBackLink from "@/components/content-pane-back-link";
 import DashboardStatCard from "@/components/dashboard-stat-card";
 
-const HotlistSection = lazy(() => import("@/components/hotlist-section"));
-const SafetyDashboardCard = lazy(() => import("@/components/safety-dashboard-card").then(module => ({ default: module.SafetyDashboardCard })));
-const VendorDashboardProfileCards = lazy(() => import("./vendor-detail").then(module => ({ default: module.VendorDashboardProfileCards })));
-const VendorStaffingCard = lazy(() => import("./employees").then(module => ({ default: module.VendorStaffingCard })));
-const VendorServiceCatalogCard = lazy(() => import("./vendor-catalog").then(module => ({ default: module.VendorServiceCatalogCard })));
-const TicketTrackingWorkspace = lazy(() => import("./tickets").then(module => ({ default: module.TicketTrackingWorkspace })));
-const GateCoverageMap = lazy(() => import("@/components/gate-coverage-map").then(module => ({ default: module.GateCoverageMap })));
-const SiteLocations = lazy(() => import("./site-locations"));
+import HotlistSection from "@/components/hotlist-section";
+import { SafetyDashboardCard } from "@/components/safety-dashboard-card";
+import { VendorDashboardProfileCards } from "./vendor-detail";
+import { VendorStaffingCard } from "./employees";
+import { VendorServiceCatalogCard } from "./vendor-catalog";
+import { TicketTrackingWorkspace } from "./tickets";
+import { GateCoverageMap } from "@/components/gate-coverage-map";
+import SiteLocations from "./site-locations";
 
 // Maps a raw ticket status key to the same i18n label that the
 // tracking-page "All Status" jump list (`pages/tickets.tsx` →
@@ -167,7 +171,7 @@ export default function Dashboard() {
     useGetDashboardSummary({
       query: {
         queryKey: getGetDashboardSummaryQueryKey(),
-        enabled: !rateLimitedState,
+        enabled: !!user && !rateLimitedState,
         retry: sharedRetry,
       },
     });
@@ -175,7 +179,7 @@ export default function Dashboard() {
     useGetRecentActivity({
       query: {
         queryKey: getGetRecentActivityQueryKey(),
-        enabled: !rateLimitedState && user?.role !== "vendor",
+        enabled: !!user && !rateLimitedState && user?.role !== "vendor",
         retry: sharedRetry,
       },
     });
@@ -185,7 +189,7 @@ export default function Dashboard() {
     useGetTicketStats({
       query: {
         queryKey: getGetTicketStatsQueryKey(),
-        enabled: !rateLimitedState,
+        enabled: !!user && !rateLimitedState,
         retry: sharedRetry,
       },
     });
@@ -230,10 +234,11 @@ export default function Dashboard() {
   const isPartner = user?.role === "partner";
   const isAdmin = user?.role === "admin";
   const isVendor = user?.role === "vendor";
+  const dashboardSurfaceRef = useVendorDashboardSurface(isVendor);
   const siteListQuery = useListSiteLocations(undefined, {
     query: {
       queryKey: getListSiteLocationsQueryKey(),
-      enabled: !rateLimitedState,
+      enabled: !!user && !rateLimitedState,
       retry: sharedRetry,
     },
   });
@@ -248,7 +253,7 @@ export default function Dashboard() {
   const siteTicketsQuery = useListTickets(siteTicketParams, {
     query: {
       queryKey: getListTicketsQueryKey(siteTicketParams),
-      enabled: !rateLimitedState,
+      enabled: !!user && !rateLimitedState,
       retry: sharedRetry,
       staleTime: 15_000,
     },
@@ -262,7 +267,7 @@ export default function Dashboard() {
       {
         query: {
           queryKey: getListDirectAssignmentsQueryKey({ status: "pending" }),
-          enabled: !rateLimitedState && isVendor,
+          enabled: !!user && !rateLimitedState && isVendor,
           retry: sharedRetry,
         },
       },
@@ -278,7 +283,7 @@ export default function Dashboard() {
     useGetAwaitingPaymentSummary({
       query: {
         queryKey: getGetAwaitingPaymentSummaryQueryKey(),
-        enabled: !rateLimitedState && isPartner,
+        enabled: !!user && !rateLimitedState && isPartner,
         retry: sharedRetry,
       },
     });
@@ -289,7 +294,7 @@ export default function Dashboard() {
     useGetAdminReassignmentAggregate({
       query: {
         queryKey: getGetAdminReassignmentAggregateQueryKey(),
-        enabled: !rateLimitedState && isAdmin,
+        enabled: !!user && !rateLimitedState && isAdmin,
         retry: sharedRetry,
       },
     });
@@ -666,13 +671,13 @@ export default function Dashboard() {
   return (
     <div
       className={cn("space-y-6 [&_[data-slot=card]]:!border-[color:var(--brand-primary)]", isVendor && "vendor-workspace-page")}
+      ref={dashboardSurfaceRef}
       data-testid="dashboard-page"
     >
       <div className="vendor-dashboard-heading flex items-center gap-3">
         <ContentPaneBackLink href="/" />
         <div>
           <h1 className="text-2xl font-bold tracking-tight" data-testid="text-page-title">{t(canUseOfficeNavigation(user) ? "dashboard.adminTitle" : "dashboard.title")}</h1>
-          <p className="text-muted-foreground text-sm mt-1">{(isVendor || isPartner) && brand.name ? t("dashboard.companyOperations", { company: brand.name }) : t("dashboard.subtitle")}</p>
         </div>
       </div>
 
@@ -699,7 +704,7 @@ export default function Dashboard() {
         </div>
       )}
 
-      {isVendor && (pendingDirectAssignments ?? []).length > 0 && (
+      {isVendor && user?.vendorId && <VendorDashboardSection key={`Vendor Profile:${user?.userId}:${user?.activeMembershipId}`} title="Vendor Profile" icon={<Users />} minHeight={640}><VendorDashboardProfileCards id={user.vendorId} panels={{safety:<SafetyDashboardCard panelOnly />,catalog:<VendorServiceCatalogCard panelOnly />,staffing:<VendorStaffingCard panelOnly />,history:<TicketTrackingWorkspace embedded panelOnly pendingOffersPanel={isVendor && (
         <Card data-testid="card-pending-direct-assignments">
           <CardHeader>
             <CardTitle className="text-lg flex items-center gap-2">
@@ -769,7 +774,7 @@ export default function Dashboard() {
             ))}
           </CardContent>
         </Card>
-      )}
+      )} approvalsPanel={user?.vendorId ? <div className="vendor-profile-page"><VendorPartnerRelationshipsCard vendorId={user.vendorId} /></div> : undefined} hotlistPanel={<><VendorDashboardSection key={`Hotlist:${user?.userId}:${user?.activeMembershipId}`} title="Hotlist" icon={<Flame />} minHeight={120}><HotlistSection /></VendorDashboardSection>{import.meta.env.VITE_SEMANTIC_SERVICE_MARKETPLACE_ENABLED === "true" && user?.vendorId && user.availableMemberships?.some(membership => membership.id === user.activeMembershipId && membership.orgType === "vendor" && membership.orgId === user.vendorId && membership.role === "admin") && <VendorJobOfferInbox vendorId={user.vendorId} embedded />}</>} />}} /></VendorDashboardSection>}
 
       <Dialog
         open={passDialogId !== null}
@@ -848,14 +853,12 @@ export default function Dashboard() {
       {isAdmin && <AssistantMetricsCard />}
 
       {displayedStats.length > 0 && <div className={cn("grid grid-cols-2 gap-3 md:grid-cols-4", isVendor ? "lg:grid-cols-5" : "lg:grid-cols-7")}>
-        {summaryLoading
-          ? displayedStats.map((stat) => <Skeleton key={stat.key} className="h-[82px] w-full" />)
-          : displayedStats.map((stat) => (
+        {displayedStats.map((stat) => (
               <DashboardStatCard
                 key={stat.key}
                 icon={stat.icon}
                 label={stat.label}
-                value={stat.value}
+                value={summaryLoading ? "" : stat.value}
                 definition={stat.definition}
                 destination={stat.destination}
                 iconColor={accentColor}
@@ -865,16 +868,13 @@ export default function Dashboard() {
             ))}
       </div>}
 
-      {isVendor && user?.vendorId && <VendorDashboardSection key={`Vendor Profile:${user?.userId}:${user?.activeMembershipId}`} title="Vendor Profile" icon={<Users />} minHeight={640}><VendorDashboardProfileCards id={user.vendorId} /></VendorDashboardSection>}
-      <div className={cn("vendor-dashboard-summary grid grid-cols-1 gap-6", (isPartner || isVendor) && "md:grid-cols-2")}>
+      {!isVendor && <div className={cn("vendor-dashboard-summary grid grid-cols-1 gap-6", (isPartner || isVendor) && "md:grid-cols-2")}>
         {!isVendor && (showTicketPanels ? <DashboardTicketJourneys scope={`${user?.role}:${user?.vendorId ?? user?.partnerId}`} enabled={ticketPanelsEnabled} showStale={isVendor} headerAction={<DashboardTicketLocationCount query={ticketPanels} />} /> : <Card className="min-w-0" data-testid="card-ticket-stats">
           <CardHeader>
             <CardTitle className="text-lg flex items-center gap-2"><BarChart3 className={CARD_TITLE_ICON_CLASS} style={iconStyle} />{t("dashboard.trackingStatus")}</CardTitle>
           </CardHeader>
           <CardContent>
-            {statsLoading ? (
-              <Skeleton className="h-[250px] w-full" />
-            ) : orderedStats && orderedStats.length > 0 ? (
+            {(
               <>
                 <ResponsiveContainer width="100%" height={250}>
                   {/*
@@ -885,7 +885,7 @@ export default function Dashboard() {
                     without being shrunk further than the axis footprint
                     itself requires.
                   */}
-                  <BarChart data={orderedStats} margin={{ top: 8, right: 30, left: 0, bottom: 0 }}>
+                  <BarChart data={orderedStats ?? []} margin={{ top: 8, right: 30, left: 0, bottom: 0 }}>
                     <XAxis dataKey="status" tick={{ fontSize: 11 }} tickFormatter={formatChartStatusLabel} />
                     <YAxis allowDecimals={false} width={30} />
                     <Tooltip
@@ -898,15 +898,11 @@ export default function Dashboard() {
                   </BarChart>
                 </ResponsiveContainer>
               </>
-            ) : (
-              <p className="text-muted-foreground text-sm text-center py-8">{t("dashboard.noTrackingData")}</p>
             )}
           </CardContent>
         </Card>)}
-        {(isPartner || isVendor) && <VendorDashboardSection key={`Safety program:${user?.userId}:${user?.activeMembershipId}`} title="Safety program" icon={<ShieldAlert />} minHeight={400}><SafetyDashboardCard /></VendorDashboardSection>}
-      </div>
-      {isVendor && <VendorDashboardSection key={`Staffing:${user?.userId}:${user?.activeMembershipId}`} title="Staffing" icon={<UserCheck />} minHeight={260}><VendorStaffingCard /></VendorDashboardSection>}
-      {isVendor && <VendorDashboardSection key={`Service Catalog Finder/Matcher:${user?.userId}:${user?.activeMembershipId}`} title="Service Catalog Finder/Matcher" icon={<FileText />} minHeight={640}><VendorServiceCatalogCard /></VendorDashboardSection>}
+        {isPartner && <VendorDashboardSection key={`Safety program:${user?.userId}:${user?.activeMembershipId}`} title="Safety program" icon={<ShieldAlert />} minHeight={400}><SafetyDashboardCard /></VendorDashboardSection>}
+      </div>}
 
       {isVendor && user?.vendorId ? (
         <DashboardSetup orgType="vendor" orgId={user.vendorId} section="next-steps" />
@@ -935,20 +931,13 @@ export default function Dashboard() {
         accentColor={accentColor}
       />
 
-      <div className="grid grid-cols-1 gap-6">
-        {isVendor ? <VendorDashboardSection key={`Ticket history:${user?.userId}:${user?.activeMembershipId}`} title="Ticket history" icon={<Clock />} minHeight="calc(100dvh - 240px)"><TicketTrackingWorkspace embedded approvalsPanel={user?.vendorId ? <div className="vendor-profile-page"><VendorPartnerRelationshipsCard vendorId={user.vendorId} /></div> : undefined} hotlistPanel={<><VendorDashboardSection key={`Hotlist:${user?.userId}:${user?.activeMembershipId}`} title="Hotlist" icon={<Flame />} minHeight={120}><HotlistSection /></VendorDashboardSection>{import.meta.env.VITE_SEMANTIC_SERVICE_MARKETPLACE_ENABLED === "true" && user?.vendorId && user.availableMemberships?.some(membership => membership.id === user.activeMembershipId && membership.orgType === "vendor" && membership.orgId === user.vendorId && membership.role === "admin") && <VendorJobOfferInbox vendorId={user.vendorId} embedded />}</>} /></VendorDashboardSection> : (
+      {!isVendor && <div className="grid grid-cols-1 gap-6">
         <Card data-testid="card-recent-activity">
           <CardHeader>
             <CardTitle className="text-lg flex items-center gap-2"><Clock className={CARD_TITLE_ICON_CLASS} style={iconStyle} />{t("dashboard.recentActivity")}<span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-white motion-safe:animate-pulse" /></CardTitle>
           </CardHeader>
           <CardContent>
-            {activityLoading ? (
-              <div className="space-y-3">
-                {[1, 2, 3].map((i) => (
-                  <Skeleton key={i} className="h-12 w-full" />
-                ))}
-              </div>
-            ) : activityList.length > 0 ? (
+            {activityList.length > 0 ? (
               <RecentTicketActivityScroll>
                   {visibleActivity.map((item) => {
                     const ticket = siteTickets.find(ticket => ticket.id === item.ticketId);
@@ -966,11 +955,10 @@ export default function Dashboard() {
             )}
           </CardContent>
         </Card>
-        )}
-      </div>
+      </div>}
 
       {isVendor && <div id="dashboard-map" className="current-theme-page current-theme-legacy gate-map-page" data-testid="gate-locations-page">
-        <VendorDashboardSection key={`Map:${user?.userId}:${user?.activeMembershipId}`} title="Map" icon={<MapPin />} minHeight={640}><GateCoverageMap key={[user?.userId, user?.activeMembershipId, user?.vendorId].join(":")} showGateSelector showStaffLocations={false} activityInMap siteListInMap administrationInMap siteList={<Suspense fallback={<Skeleton className="h-20 w-full" />}><SiteLocations embedded /></Suspense>} /></VendorDashboardSection>
+        <VendorDashboardSection key={`Map:${user?.userId}:${user?.activeMembershipId}`} title="Map" icon={<MapPin />} minHeight={640}><GateCoverageMap key={[user?.userId, user?.activeMembershipId, user?.vendorId].join(":")} showGateSelector showStaffLocations={false} activityInMap siteListInMap administrationInMap siteList={<SiteLocations embedded />} /></VendorDashboardSection>
       </div>}
 
       {isAdmin && <RateLimitBudgetsCard />}
@@ -1007,13 +995,7 @@ function DashboardAnalyticsCards({
             data-testid={`card-analytics-${card.key}`}
           >
             <CardContent className="flex h-full min-h-[128px] flex-col p-4">
-              {loading ? (
-                <div className="space-y-3">
-                  <Skeleton className="h-4 w-32" />
-                  <Skeleton className="h-7 w-24" />
-                  <Skeleton className="h-4 w-full" />
-                </div>
-              ) : (
+              {(
                 <>
                   <div className={CARD_ICON_ROW_CLASS}>
                     <Icon className={CARD_ICON_CLASS} style={{ color: accentColor }} />
@@ -1022,10 +1004,10 @@ function DashboardAnalyticsCards({
                     </p>
                   </div>
                   <p className="mt-3 truncate text-xl font-bold text-gray-950">
-                    {card.value}
+                    {loading ? "" : card.value}
                   </p>
-                  <p className="mt-1 text-sm font-medium text-gray-700">{card.detail}</p>
-                  {card.subdetail && (
+                  <p className="mt-1 text-sm font-medium text-gray-700">{loading ? "" : card.detail}</p>
+                  {!loading && card.subdetail && (
                     <p className="mt-auto pt-3 text-xs text-muted-foreground">
                       {card.subdetail}
                     </p>
@@ -1071,13 +1053,7 @@ function SiteLocationSnapshotCard({
         </CardTitle>
       </CardHeader>
       <CardContent>
-        {loading ? (
-          <div className="space-y-3">
-            {[1, 2, 3].map((i) => (
-              <Skeleton key={i} className="h-14 w-full" />
-            ))}
-          </div>
-        ) : rows.length === 0 ? (
+        {rows.length === 0 ? (
           <p className="text-muted-foreground text-sm text-center py-8">
             {t("dashboard.siteSnapshot.empty", { defaultValue: "No site workload yet" })}
           </p>
@@ -1201,13 +1177,7 @@ function AwaitingPaymentTile({
         data-testid="card-awaiting-payment"
       >
         <CardContent className="p-5">
-          {loading ? (
-            <div className="space-y-2">
-              <Skeleton className="h-5 w-40" />
-              <Skeleton className="h-8 w-24" />
-              <Skeleton className="h-4 w-56" />
-            </div>
-          ) : (
+          {(
             <div className="flex items-start gap-4">
               <Wallet
                 className="w-5 h-5 mt-0.5 shrink-0"
@@ -1243,7 +1213,7 @@ function AwaitingPaymentTile({
                         style={{ color: accentColor }}
                         data-testid="text-awaiting-payment-count"
                       >
-                        {count}
+                        {loading ? "" : count}
                       </p>
                       <p className="text-xs text-muted-foreground">
                         {t("dashboard.awaitingPayment.count", { count })}
@@ -1317,13 +1287,7 @@ function ReassignmentsTile({ loading, data, accentColor }: ReassignmentsTileProp
   return (
     <Card data-testid="card-reassignments">
       <CardContent className="p-5">
-        {loading ? (
-          <div className="space-y-2">
-            <Skeleton className="h-5 w-40" />
-            <Skeleton className="h-8 w-24" />
-            <Skeleton className="h-4 w-56" />
-          </div>
-        ) : (
+        {(
           <div className="flex items-start gap-4">
             <div className="rounded-md p-2" style={{ backgroundColor: `${accentColor}1a` }}>
               <Repeat2 className="w-5 h-5" style={{ color: accentColor }} />

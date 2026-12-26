@@ -1,3 +1,5 @@
+import { applyAccountingCardSurface } from "@/lib/accounting-card-surface";
+import { CARD_INNER_TILE_CLASS } from "@/components/ui/card";
 import { GateDropdown } from "@/components/gate-dropdown";
 import { EquipmentSelect } from "@/components/equipment/equipment-select";
 import { useReadSnapshotState } from "@/hooks/use-read-snapshot-state";
@@ -6,7 +8,7 @@ import { useCachedJson } from "@/hooks/use-cached-json";
 import PageHistoryLink from "@/components/page-history-link";
 import "./office-report-pages.css";
 import "./office-sot.css";
-import { WorkHubMiniCardButton } from "@/components/work-hub/chrome";
+import { WorkHubMiniCardButton, WorkHubSurface } from "@/components/work-hub/chrome";
 import { CardHeading } from "@/components/ui/card-heading";
 import {
   Fragment,
@@ -18,7 +20,6 @@ import {
   type ReactElement,
 } from "react";
 import { useTranslation } from "react-i18next";
-import { ACCOUNTING_ENABLED, TAX_REPORTING_ENABLED, reportEnabled } from "@/lib/release-features";
 import { translateApiError } from "@/lib/api-error";
 import {
   BarChart,
@@ -65,8 +66,6 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
-import { PngPillButton as PillButton } from "@/components/png-pill-rollover";
-import { PngPillButton } from "@/components/png-pill-rollover";
 import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -129,7 +128,6 @@ import { useQueryClient } from "@tanstack/react-query";
 import { readCsv, suggestCanonicalName, writeCsv } from "@/lib/csv";
 import { formatSnapshotBytes } from "@/lib/format-bytes";
 import { Link } from "wouter";
-import { WorkforceReports } from "@/components/work-hub/import-export";
 import SphereBackButton from "@/components/sphere-back-button";
 
 import {
@@ -154,7 +152,6 @@ import {
   type QbBulkActionCleanupAuditResponse,
 } from "./reports/bulk-actions-history";
 import { QbAccountMappingAuditCard } from "./reports/qb-mapping-audit";
-import { AccountingExportHub } from "@/components/accounting-export-hub";
 import { VendorQbAccountMappingCard } from "@/components/vendor-qb-account-mapping-card";
 
 // Re-export so existing test imports (./reports) keep resolving after
@@ -450,10 +447,11 @@ interface ReportCardProps {
 }
 
 function ReportCard(props: ReportCardProps): ReactElement | null {
-  return reportEnabled(props.apiPath) ? <EnabledReportCard {...props} /> : null;
+  return <EnabledReportCard {...props} />;
 }
 
 function EnabledReportCard(props: ReportCardProps): ReactElement {
+  const { user } = useAuth();
   const { t } = useTranslation();
   // Apply a matching deep-link as the initial period so the very first
   // fetch already uses the requested range (no flicker between the
@@ -507,8 +505,8 @@ function EnabledReportCard(props: ReportCardProps): ReactElement {
     period.preset !== "custom" ||
     Boolean(period.customStart && period.customEnd);
 
-  const projection = useCachedJson<unknown>(buildUrl(apiPath, { ...params, format: "json" }), canFetch);
-  const data = canFetch ? projection.data ?? null : null;
+  const projection = useCachedJson<unknown>(buildUrl(apiPath, { ...params, format: "json" }), Boolean(user) && canFetch);
+  const data = user && canFetch ? projection.data ?? null : null;
   const loading = canFetch && projection.isLoading;
   const err = projection.error?.message ?? null;
 
@@ -520,7 +518,7 @@ function EnabledReportCard(props: ReportCardProps): ReactElement {
       <CardHeader>
         <div className="flex items-start justify-between gap-4 flex-wrap">
           <div>
-            <CardTitle className="flex items-center gap-2">
+            <CardTitle>
               {props.icon && (
                 <props.icon
                   className="h-4 w-4 shrink-0"
@@ -542,7 +540,7 @@ function EnabledReportCard(props: ReportCardProps): ReactElement {
                 <SelectTrigger className="w-44" data-testid="select-group-by">
                   <SelectValue />
                 </SelectTrigger>
-                <SelectContent>
+                <SelectContent className="hub-form-popover">
                   {props.groups.map((g) => (
                     <SelectItem key={g.value} value={g.value}>
                       {g.label}
@@ -559,7 +557,7 @@ function EnabledReportCard(props: ReportCardProps): ReactElement {
                 <SelectTrigger className="w-28" data-testid="select-year">
                   <SelectValue />
                 </SelectTrigger>
-                <SelectContent>
+                <SelectContent className="hub-form-popover">
                   {[0, 1, 2, 3, 4].map((delta) => {
                     const y = String(new Date().getUTCFullYear() - delta);
                     return (
@@ -620,7 +618,7 @@ function EnabledReportCard(props: ReportCardProps): ReactElement {
             {err}
           </p>
         )}
-        {canFetch && !loading && !err && Boolean(data) && renderPreview(data)}
+        {renderPreview(data)}
       </CardContent>
     </Card>
   );
@@ -644,13 +642,13 @@ function ReportChart({
   rows: Array<Record<string, unknown>>;
   spec: ChartSpec;
 }): ReactElement | null {
+  const { t } = useTranslation();
   const data = rows.slice(0, 12).map((r) => ({
     label: String(r[spec.labelKey] ?? "").slice(0, 24),
     value: Number(r[spec.valueKey]) || 0,
   }));
-  if (data.length === 0) return null;
   return (
-    <div className="mb-4" data-testid="report-chart">
+    <div className="mb-4" data-testid="report-chart" style={{ position: "relative", color: "#ececec", paddingTop: 6 }}>
       {spec.title && (
         <p className="text-xs font-semibold text-muted-foreground mb-1">
           {spec.title}
@@ -662,10 +660,10 @@ function ReportChart({
           margin={{ top: 4, right: 8, left: 0, bottom: 0 }}
         >
           <CartesianGrid strokeDasharray="3 3" vertical={false} />
-          <XAxis dataKey="label" tick={{ fontSize: 11 }} interval={0} />
-          <YAxis tick={{ fontSize: 11 }} />
+          <XAxis dataKey="label" tick={{ fontSize: 11, fill: "#b8bec6" }} interval={0} />
+          <YAxis tick={{ fontSize: 11, fill: "#b8bec6" }} domain={data.every(row => row.value === 0) ? [0, 1] : undefined} ticks={data.every(row => row.value === 0) ? [0, 0.25, 0.5, 0.75, 1] : undefined} tickFormatter={value => Number(value).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} />
           <Tooltip
-            cursor={{ fill: "#ccc", fillOpacity: 0.5 }}
+            cursor={false}
             formatter={(v: number) =>
               v.toLocaleString(undefined, {
                 minimumFractionDigits: 2,
@@ -676,10 +674,11 @@ function ReportChart({
           <Bar
             dataKey="value"
             maxBarSize={28}
-            shape={(p: object) => <VerticalPillBarShape {...p} flatBottom />}
+            shape={(p: object) => { const point = p as { x?: number; y?: number; width?: number; payload?: { value?: number } }; return point.payload?.value === 0 ? <circle cx={(point.x ?? 0) + (point.width ?? 0) / 2} cy={point.y ?? 0} r={3} fill="var(--brand-primary)" /> : <VerticalPillBarShape {...p} flatBottom />; }}
           />
         </BarChart>
       </ResponsiveContainer>
+      {data.length === 0 && <p role="status" style={{ margin: "12px 0 0", font: "400 14px/20px Inter,sans-serif", color: "#b8bec6" }}>{t("reports.quickbooks.summary.empty")}</p>}
     </div>
   );
 }
@@ -714,13 +713,6 @@ function renderTable<T extends Record<string, unknown>>(
       ? allRows.filter((r) => decorate.match(r))
       : allRows;
   const rows = filteredRows.slice(0, 25);
-  if (rows.length === 0) {
-    return (
-      <p className="text-sm text-muted-foreground" data-testid="text-no-data">
-        No data for this period.
-      </p>
-    );
-  }
   return (
     <div className="overflow-x-auto">
       <Table>
@@ -761,21 +753,21 @@ function renderTable<T extends Record<string, unknown>>(
               </TableRow>
             );
           })}
-          {data.totals && (
+          {data?.totals && (
             <TableRow className="font-semibold border-t-2">
               {cols.map((c) => (
                 <TableCell
                   key={c.key}
                   className={c.align === "right" ? "text-right" : undefined}
                 >
-                  {String(data.totals?.[c.key] ?? "")}
+                  {String(data?.totals?.[c.key] ?? "")}
                 </TableCell>
               ))}
             </TableRow>
           )}
         </TableBody>
       </Table>
-      {(data.rows?.length ?? 0) > 25 && (
+      {(data?.rows?.length ?? 0) > 25 && (
         <p className="text-xs text-muted-foreground mt-2">
           Showing first 25 rows. Download CSV/PDF for full data.
         </p>
@@ -942,7 +934,7 @@ function ReconciliationInvoiceCell({
     return <span className="font-mono">{warning.identifier}</span>;
   }
   return (
-    <button
+    <WorkHubMiniCardButton
       type="button"
       className="font-mono text-left text-amber-900 underline-offset-2 hover:underline focus:underline focus:outline-none dark:text-amber-200 inline-flex items-center gap-1"
       onClick={() =>
@@ -958,7 +950,7 @@ function ReconciliationInvoiceCell({
     >
       <span className="break-all">{warning.identifier}</span>
       <ExternalLink className="h-3 w-3 shrink-0" aria-hidden="true" />
-    </button>
+    </WorkHubMiniCardButton>
   );
 }
 
@@ -1081,9 +1073,9 @@ function ReconciliationRePushControl({
     );
   }
   return (
-    <PillButton
+    <WorkHubMiniCardButton
       type="button"
-      color="image"
+      data-tone="image"
       className="h-6 text-xs px-2"
       disabled={state.status === "running"}
       onClick={() => void onClick()}
@@ -1097,7 +1089,7 @@ function ReconciliationRePushControl({
       ) : (
         t("reports.reconciliation.rePush.label")
       )}
-    </PillButton>
+    </WorkHubMiniCardButton>
   );
 }
 
@@ -1223,8 +1215,8 @@ function AuditDetailDialog({
     retriedFromAuditId !== null && chain.length < 2;
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent
-        className="reports-modal max-w-2xl"
+      <DialogContent hideClose
+        className="hub-form-dialog reports-modal max-w-2xl"
         data-testid="dialog-audit-details"
       >
         <DialogHeader>
@@ -1260,7 +1252,7 @@ function AuditDetailDialog({
                   : t("reports.audit.details.forget.providerQbo");
               return (
                 <div
-                  className="rounded-md border border-primary/30 bg-primary/5 px-3 py-2 text-xs space-y-1"
+                  className={`${CARD_INNER_TILE_CLASS} rounded-md border border-primary/30 bg-primary/5 px-3 py-2 text-xs space-y-1`}
                   data-testid="text-audit-detail-forget"
                 >
                   <p className="font-semibold">
@@ -1307,7 +1299,7 @@ function AuditDetailDialog({
             })()}
             {showSimpleRetryOf && (
               <div
-                className="rounded-md border border-primary/30 bg-primary/5 px-3 py-2 text-xs"
+                className={`${CARD_INNER_TILE_CLASS} rounded-md border border-primary/30 bg-primary/5 px-3 py-2 text-xs`}
                 data-testid="text-audit-detail-retry-of"
               >
                 {t("reports.audit.details.retryOf", {
@@ -1317,7 +1309,7 @@ function AuditDetailDialog({
             )}
             {retriedByAuditIds.length > 0 && (
               <div
-                className="rounded-md border border-primary/30 bg-primary/5 px-3 py-2 text-xs"
+                className={`${CARD_INNER_TILE_CLASS} rounded-md border border-primary/30 bg-primary/5 px-3 py-2 text-xs`}
                 data-testid="text-audit-detail-retried-by"
               >
                 {t("reports.audit.details.retriedBy", {
@@ -1387,7 +1379,7 @@ function AuditDetailDialog({
                               {t("reports.audit.details.chainCurrent")}
                             </Badge>
                           ) : (
-                            <button
+                            <WorkHubMiniCardButton
                               type="button"
                               className="text-primary underline-offset-2 hover:underline"
                               onClick={() => onJumpToRow(id)}
@@ -1401,7 +1393,7 @@ function AuditDetailDialog({
                               {isInWindow
                                 ? t("reports.audit.details.chainJump")
                                 : t("reports.audit.details.chainJumpToPage")}
-                            </button>
+                            </WorkHubMiniCardButton>
                           )}
                         </span>
                       </li>
@@ -1416,8 +1408,8 @@ function AuditDetailDialog({
                   <h4 className="text-sm font-semibold text-destructive">
                     {t("reports.audit.details.warningsHeading")} ({failed.length})
                   </h4>
-                  <PillButton
-                    color="image"
+                  <WorkHubMiniCardButton
+                    data-tone="image"
                     onClick={() =>
                       void copy(
                         formatPushWarningsForCopy(failed),
@@ -1428,10 +1420,10 @@ function AuditDetailDialog({
                   >
                     <Copy className="h-3 w-3 mr-1" />
                     {t("reports.push.copyAll")}
-                  </PillButton>
+                  </WorkHubMiniCardButton>
                 </div>
                 <div
-                  className="max-h-72 overflow-y-auto rounded-md border border-destructive/30"
+                  className={`${CARD_INNER_TILE_CLASS} max-h-72 overflow-y-auto rounded-md border border-destructive/30`}
                   data-testid="list-audit-warnings"
                 >
                   <Table>
@@ -1448,7 +1440,7 @@ function AuditDetailDialog({
                             {w.message}
                           </TableCell>
                           <TableCell className="w-8 align-top">
-                            <button
+                            <WorkHubMiniCardButton
                               type="button"
                               className="text-muted-foreground hover:text-foreground"
                               aria-label={t("reports.push.copyRow")}
@@ -1462,7 +1454,7 @@ function AuditDetailDialog({
                               data-testid={`button-audit-copy-warning-${i}`}
                             >
                               <Copy className="h-3 w-3" />
-                            </button>
+                            </WorkHubMiniCardButton>
                           </TableCell>
                         </TableRow>
                       ))}
@@ -1587,13 +1579,13 @@ function AuditDetailDialog({
           </div>
         )}
         <DialogFooter>
-          <PillButton
-            color="red"
+          <WorkHubMiniCardButton
+            data-tone="red"
             onClick={() => onOpenChange(false)}
             data-testid="button-audit-details-close"
           >
             {t("reports.audit.details.close")}
-          </PillButton>
+          </WorkHubMiniCardButton>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -2254,14 +2246,14 @@ export function AuditCard(): ReactElement {
               data-testid="input-audit-filter-to"
             />
           </div>
-          <PillButton
+          <WorkHubMiniCardButton
             type="button"
-            color="blue"
+            data-tone="blue"
             onClick={applyDraftFilters}
             data-testid="button-audit-filter-apply"
           >
             {t("reports.audit.filters.go")}
-          </PillButton>
+          </WorkHubMiniCardButton>
           <div
             className="flex flex-col gap-1"
             data-testid="row-audit-filter-presets"
@@ -2270,38 +2262,38 @@ export function AuditCard(): ReactElement {
               {t("reports.audit.filters.presetsLabel")}
             </Label>
             <div className="flex gap-1">
-              <PillButton
+              <WorkHubMiniCardButton
                 type="button"
-                color="image"
+                data-tone="image"
                 className="h-8"
                 onClick={() => applyDaysPreset(7)}
                 data-testid="button-audit-filter-preset-7"
               >
                 {t("reports.audit.filters.preset7")}
-              </PillButton>
-              <PillButton
+              </WorkHubMiniCardButton>
+              <WorkHubMiniCardButton
                 type="button"
-                color="image"
+                data-tone="image"
                 className="h-8"
                 onClick={() => applyDaysPreset(30)}
                 data-testid="button-audit-filter-preset-30"
               >
                 {t("reports.audit.filters.preset30")}
-              </PillButton>
-              <PillButton
+              </WorkHubMiniCardButton>
+              <WorkHubMiniCardButton
                 type="button"
-                color="image"
+                data-tone="image"
                 className="h-8"
                 onClick={() => applyDaysPreset(90)}
                 data-testid="button-audit-filter-preset-90"
               >
                 {t("reports.audit.filters.preset90")}
-              </PillButton>
+              </WorkHubMiniCardButton>
             </div>
           </div>
-          <PillButton
+          <WorkHubMiniCardButton
             type="button"
-            color="green"
+            data-tone="green"
             onClick={downloadCsv}
             disabled={downloadingCsv}
             title={t("reports.audit.csv.help")}
@@ -2311,21 +2303,21 @@ export function AuditCard(): ReactElement {
             {downloadingCsv
               ? t("reports.audit.csv.downloading")
               : t("reports.audit.csv.download")}
-          </PillButton>
+          </WorkHubMiniCardButton>
           {(filtersActive ||
             draftFilters.from ||
             draftFilters.to ||
             goToIdDraft ||
             onlyWarnings ||
             currentAnchorId !== null) && (
-            <PillButton
+            <WorkHubMiniCardButton
               type="button"
-              color="image"
+              data-tone="image"
               onClick={clearFilters}
               data-testid="button-audit-filter-clear"
             >
               {t("reports.audit.filters.clear")}
-            </PillButton>
+            </WorkHubMiniCardButton>
           )}
           <div className="ml-auto flex flex-col gap-1">
             <Label htmlFor="audit-goto-id" className="text-xs">
@@ -2348,15 +2340,15 @@ export function AuditCard(): ReactElement {
                 className="h-8 w-32"
                 data-testid="input-audit-goto-id"
               />
-              <PillButton
+              <WorkHubMiniCardButton
                 type="button"
-                color="blue"
+                data-tone="blue"
                 onClick={submitGoToId}
                 disabled={!goToIdDraft}
                 data-testid="button-audit-goto-id"
               >
                 {t("reports.audit.filters.go")}
-              </PillButton>
+              </WorkHubMiniCardButton>
             </div>
           </div>
         </div>
@@ -2380,7 +2372,7 @@ export function AuditCard(): ReactElement {
                 data-testid="chip-audit-filter-warnings"
               >
                 <span>{t("reports.audit.chips.warnings")}</span>
-                <button
+                <WorkHubMiniCardButton
                   type="button"
                   onClick={() => setOnlyWarnings(false)}
                   className="rounded-full p-0.5 hover:bg-foreground/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
@@ -2388,7 +2380,7 @@ export function AuditCard(): ReactElement {
                   data-testid="button-chip-remove-warnings"
                 >
                   <X className="h-3 w-3" />
-                </button>
+                </WorkHubMiniCardButton>
               </Badge>
             )}
             {appliedFilters.from && (
@@ -2402,7 +2394,7 @@ export function AuditCard(): ReactElement {
                     date: formatAuditFilterDate(appliedFilters.from),
                   })}
                 </span>
-                <button
+                <WorkHubMiniCardButton
                   type="button"
                   onClick={removeFromFilter}
                   className="rounded-full p-0.5 hover:bg-foreground/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
@@ -2410,7 +2402,7 @@ export function AuditCard(): ReactElement {
                   data-testid="button-chip-remove-from"
                 >
                   <X className="h-3 w-3" />
-                </button>
+                </WorkHubMiniCardButton>
               </Badge>
             )}
             {appliedFilters.to && (
@@ -2424,7 +2416,7 @@ export function AuditCard(): ReactElement {
                     date: formatAuditFilterDate(appliedFilters.to),
                   })}
                 </span>
-                <button
+                <WorkHubMiniCardButton
                   type="button"
                   onClick={removeToFilter}
                   className="rounded-full p-0.5 hover:bg-foreground/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
@@ -2432,7 +2424,7 @@ export function AuditCard(): ReactElement {
                   data-testid="button-chip-remove-to"
                 >
                   <X className="h-3 w-3" />
-                </button>
+                </WorkHubMiniCardButton>
               </Badge>
             )}
             {currentAnchorId !== null && (
@@ -2444,7 +2436,7 @@ export function AuditCard(): ReactElement {
                 <span>
                   {t("reports.audit.chips.anchor", { id: currentAnchorId })}
                 </span>
-                <button
+                <WorkHubMiniCardButton
                   type="button"
                   onClick={() => setCurrentAnchorId(null)}
                   className="rounded-full p-0.5 hover:bg-foreground/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
@@ -2452,7 +2444,7 @@ export function AuditCard(): ReactElement {
                   data-testid="button-chip-remove-anchor"
                 >
                   <X className="h-3 w-3" />
-                </button>
+                </WorkHubMiniCardButton>
               </Badge>
             )}
           </div>
@@ -2565,7 +2557,7 @@ export function AuditCard(): ReactElement {
                         <div className="flex flex-col gap-1">
                           <span>{r.reportKind}</span>
                           {retriedFromAuditId !== null && (
-                            <button
+                            <WorkHubMiniCardButton
                               type="button"
                               onClick={() =>
                                 jumpToAuditId(retriedFromAuditId)
@@ -2586,10 +2578,10 @@ export function AuditCard(): ReactElement {
                                   id: retriedFromAuditId,
                                 })}
                               </Badge>
-                            </button>
+                            </WorkHubMiniCardButton>
                           )}
                           {retriedByAuditIds.map((retryId) => (
-                            <button
+                            <WorkHubMiniCardButton
                               key={retryId}
                               type="button"
                               onClick={() => jumpToAuditId(retryId)}
@@ -2609,10 +2601,10 @@ export function AuditCard(): ReactElement {
                                   id: retryId,
                                 })}
                               </Badge>
-                            </button>
+                            </WorkHubMiniCardButton>
                           ))}
                           {showChainBadge && (
-                            <button
+                            <WorkHubMiniCardButton
                               type="button"
                               onClick={() => setDetailRow(r)}
                               className="self-start"
@@ -2627,7 +2619,7 @@ export function AuditCard(): ReactElement {
                                   count: chainLength,
                                 })}
                               </Badge>
-                            </button>
+                            </WorkHubMiniCardButton>
                           )}
                         </div>
                       </TableCell>
@@ -2670,7 +2662,7 @@ export function AuditCard(): ReactElement {
                       </TableCell>
                       <TableCell className="text-xs">
                         {hasDetails ? (
-                          <button
+                          <WorkHubMiniCardButton
                             type="button"
                             className="inline-flex flex-wrap items-center gap-1.5 text-primary underline-offset-2 hover:underline"
                             onClick={() => setDetailRow(r)}
@@ -2698,7 +2690,7 @@ export function AuditCard(): ReactElement {
                                 })}
                               </Badge>
                             )}
-                          </button>
+                          </WorkHubMiniCardButton>
                         ) : (
                           <span className="text-muted-foreground">
                             {t("reports.audit.details.none")}
@@ -2719,9 +2711,9 @@ export function AuditCard(): ReactElement {
             className="mt-3 flex items-center gap-2"
             data-testid="row-audit-pagination"
           >
-            <PillButton
+            <WorkHubMiniCardButton
               type="button"
-              color="image"
+              data-tone="image"
               onClick={() => {
                 setAnchorWarning(null);
                 setCurrentAnchorId(null);
@@ -2731,10 +2723,10 @@ export function AuditCard(): ReactElement {
               data-testid="button-audit-prev-page"
             >
               {t("reports.audit.pagination.prev")}
-            </PillButton>
-            <PillButton
+            </WorkHubMiniCardButton>
+            <WorkHubMiniCardButton
               type="button"
-              color="image"
+              data-tone="image"
               onClick={() => {
                 setAnchorWarning(null);
                 setCurrentAnchorId(null);
@@ -2744,7 +2736,7 @@ export function AuditCard(): ReactElement {
               data-testid="button-audit-next-page"
             >
               {t("reports.audit.pagination.next")}
-            </PillButton>
+            </WorkHubMiniCardButton>
             <span
               className="text-xs text-muted-foreground"
               data-testid="text-audit-pagination-summary"
@@ -2893,14 +2885,14 @@ export function PushResultPanel({
         {summary}
       </p>
       {failedCount > 0 && (
-        <div className="space-y-2 rounded-md border border-destructive/30 p-2">
+        <div className={`${CARD_INNER_TILE_CLASS} space-y-2 rounded-md border border-destructive/30 p-2`}>
           <div className="flex items-center justify-between gap-2 flex-wrap">
             <p className="text-xs font-semibold text-destructive">
               {t("reports.push.warningsHeading", { count: failedCount })}
             </p>
             <div className="flex items-center gap-2">
-              <PillButton
-                color="image"
+              <WorkHubMiniCardButton
+                data-tone="image"
                 onClick={() =>
                   void copy(
                     formatPushWarningsForCopy(result.warnings),
@@ -2911,16 +2903,16 @@ export function PushResultPanel({
               >
                 <Copy className="h-3 w-3 mr-1" />
                 {t("reports.push.copyAll")}
-              </PillButton>
+              </WorkHubMiniCardButton>
               {result.auditLogId !== null && (
-                <PillButton
-                  color="image"
+                <WorkHubMiniCardButton
+                  data-tone="image"
                   disabled={retrying}
                   onClick={onRetry}
                   data-testid="button-push-retry"
                 >
                   {retrying ? t("reports.push.retrying") : t("reports.push.retry")}
-                </PillButton>
+                </WorkHubMiniCardButton>
               )}
             </div>
           </div>
@@ -2942,7 +2934,7 @@ export function PushResultPanel({
                       {w.message}
                     </TableCell>
                     <TableCell className="w-8 align-top">
-                      <button
+                      <WorkHubMiniCardButton
                         type="button"
                         className="text-muted-foreground hover:text-foreground"
                         aria-label={t("reports.push.copyRow")}
@@ -2956,7 +2948,7 @@ export function PushResultPanel({
                         data-testid={`button-push-copy-warning-${i}`}
                       >
                         <Copy className="h-3 w-3" />
-                      </button>
+                      </WorkHubMiniCardButton>
                     </TableCell>
                   </TableRow>
                 ))}
@@ -3126,7 +3118,7 @@ function PrepareQboItemsPanel({
 
   return (
     <div
-      className="space-y-2 rounded-md border p-3"
+      className={`${CARD_INNER_TILE_CLASS} space-y-2 rounded-md border p-3`}
       data-testid="section-prepare-qbo-items"
     >
       <div className="flex items-start justify-between gap-3 flex-wrap">
@@ -3138,8 +3130,8 @@ function PrepareQboItemsPanel({
             {t("reports.prepareItems.description")}
           </p>
         </div>
-        <PillButton
-          color="image"
+        <WorkHubMiniCardButton
+          data-tone="image"
           onClick={() => void onPrepare()}
           disabled={disabled || running}
           data-testid="button-prepare-qbo-items"
@@ -3148,7 +3140,7 @@ function PrepareQboItemsPanel({
           {running
             ? t("reports.prepareItems.preparing")
             : t("reports.prepareItems.prepare")}
-        </PillButton>
+        </WorkHubMiniCardButton>
       </div>
       {error && (
         <p
@@ -3170,7 +3162,7 @@ function PrepareQboItemsPanel({
               failed: result.counts.failed,
             })}
           </p>
-          <div className="rounded-md border overflow-hidden">
+          <div className={`${CARD_INNER_TILE_CLASS} rounded-md border overflow-hidden`}>
             <Table>
               <TableHeader>
                 <TableRow>
@@ -3323,7 +3315,7 @@ function OaConnectDialog({
   };
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="reports-modal" data-testid="dialog-oa-connect">
+      <DialogContent hideClose className="hub-form-dialog reports-modal" data-testid="dialog-oa-connect">
         <DialogHeader>
           <DialogTitle>
             {t("reports.openaccountant.apiKeyTitle")}
@@ -3376,22 +3368,22 @@ function OaConnectDialog({
           )}
         </div>
         <DialogFooter>
-          <PillButton
-            color="red"
+          <WorkHubMiniCardButton
+            data-tone="red"
             onClick={() => onOpenChange(false)}
             disabled={saving}
           >
             {t("common.cancel")}
-          </PillButton>
-          <PillButton
-            color="blue"
+          </WorkHubMiniCardButton>
+          <WorkHubMiniCardButton
+            data-tone="blue"
             onClick={onSubmit}
             disabled={saving || apiKey.trim().length < 8}
             data-testid="button-oa-save"
           >
             {saving && <Loader2 className="h-4 w-4 mr-1 animate-spin" />}
             {t("reports.openaccountant.save")}
-          </PillButton>
+          </WorkHubMiniCardButton>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -3478,9 +3470,9 @@ function QbItemMapTable({ vendorId }: { vendorId: number }): ReactElement {
             {t("reports.quickbooks.itemMap.description")}
           </p>
         </div>
-        <PillButton
+        <WorkHubMiniCardButton
           type="button"
-          color="image"
+          data-tone="image"
           onClick={() => void fetchRows("refresh")}
           disabled={refreshing || loading}
         >
@@ -3492,7 +3484,7 @@ function QbItemMapTable({ vendorId }: { vendorId: number }): ReactElement {
           <span className="ml-1.5">
             {t("reports.quickbooks.itemMap.refresh")}
           </span>
-        </PillButton>
+        </WorkHubMiniCardButton>
       </div>
       {error && (
         <p className="text-xs text-destructive" role="alert">
@@ -3510,7 +3502,7 @@ function QbItemMapTable({ vendorId }: { vendorId: number }): ReactElement {
         </p>
       )}
       {rows && rows.length > 0 && (
-        <div className="rounded-md border overflow-x-auto">
+        <div className={`${CARD_INNER_TILE_CLASS} rounded-md border overflow-x-auto`}>
           <Table>
             <TableHeader>
               <TableRow>
@@ -3789,62 +3781,18 @@ function QbExportCard({ vendorId }: QbExportCardProps): ReactElement {
   }
 
   return (
-    <Card data-testid="card-quickbooks">
+    <Card ref={node => applyAccountingCardSurface(node)} data-testid="card-quickbooks">
       <CardHeader>
-        <div className="flex items-start justify-between gap-4 flex-wrap">
-          <div>
-            <CardTitle>{t("reports.quickbooks.title")}</CardTitle>
-            <p className="text-sm text-muted-foreground mt-1">
-              {t("reports.quickbooks.description")}
-            </p>
-          </div>
-          <div className="flex flex-col items-end gap-1">
-            <PeriodControls value={period} onChange={setPeriod} />
-            {/* Inline running-total chip — debounced fetch so users can
-             *  pick the right range without opening the preview dialog
-             *  to discover the period is empty. Hidden when the custom
-             *  range is incomplete (the "needs both dates" helper text
-             *  in the manual-download section already covers that). */}
-            {canDownload && (
-              <p
-                className="text-xs text-muted-foreground min-h-[1rem]"
-                data-testid="text-qb-export-summary"
-                aria-live="polite"
-              >
-                {summaryError ? (
-                  <span className="text-destructive">
-                    {t("reports.quickbooks.summary.error")}
-                  </span>
-                ) : summaryLoading && !summary ? (
-                  <span className="inline-flex items-center gap-1">
-                    <Loader2 className="h-3 w-3 animate-spin" />
-                    {t("reports.quickbooks.summary.loading")}
-                  </span>
-                ) : summary ? (
-                  summary.invoiceCount === 0 ? (
-                    t("reports.quickbooks.summary.empty")
-                  ) : (
-                    t("reports.quickbooks.summary.totals", {
-                      count: summary.invoiceCount,
-                      amount: formatMoney(summary.totalAmount),
-                    })
-                  )
-                ) : null}
-              </p>
-            )}
-          </div>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, width: "100%", flexWrap: "nowrap" }}>
+          <CardTitle style={{ flex: "1 1 auto", width: "auto", minWidth: 0 }}><Cloud aria-hidden="true" />{t("reports.quickbooks.title")}</CardTitle>
+          <div style={{ flex: "0 0 auto" }}><PeriodControls value={period} onChange={setPeriod} /></div>
         </div>
       </CardHeader>
       <CardContent className="space-y-4">
         {/* Live API push section */}
-        <div className="rounded-md border p-3 space-y-3">
+        <div className={`${CARD_INNER_TILE_CLASS} rounded-md border p-3 space-y-3`}>
           <div className="flex items-center justify-between gap-3 flex-wrap">
-            <div className="flex items-center gap-2">
-              <Plug className="h-4 w-4 text-muted-foreground" />
-              <span className="text-sm font-medium">
-                {t("reports.push.sectionTitle")}
-              </span>
-            </div>
+            <CardHeading icon={<Plug aria-hidden="true" />}>{t("reports.push.sectionTitle")}</CardHeading>
             <p className="text-xs text-muted-foreground">
               {t("reports.push.sectionDescription")}
             </p>
@@ -3852,8 +3800,8 @@ function QbExportCard({ vendorId }: QbExportCardProps): ReactElement {
 
           <div className="flex flex-wrap items-center gap-3">
             <div className="flex items-center gap-2">
-              <PngPillButton
-                color="green"
+              <WorkHubMiniCardButton
+                data-tone="green"
 
                 className="px-3 gap-2"
                 onClick={() => doPush("qbo")}
@@ -3866,34 +3814,34 @@ function QbExportCard({ vendorId }: QbExportCardProps): ReactElement {
                   <Cloud className="h-4 w-4" />
                 )}
                 {t("reports.push.qbo")}
-              </PngPillButton>
+              </WorkHubMiniCardButton>
               {!qbo ? (
-                <PngPillButton
-                  color="blue"
+                <WorkHubMiniCardButton
+                  data-tone="blue"
 
                   className="px-3"
                   onClick={connectQbo}
                   data-testid="button-connect-qbo"
                 >
                   {t("reports.connection.connectQbo")}
-                </PngPillButton>
+                </WorkHubMiniCardButton>
               ) : (
-                <PngPillButton
-                  color="red"
+                <WorkHubMiniCardButton
+                  data-tone="red"
 
                   className="px-3"
                   onClick={() => void remove(qbo.id)}
                   data-testid="button-disconnect-qbo"
                 >
                   {t("reports.connection.disconnect")}
-                </PngPillButton>
+                </WorkHubMiniCardButton>
               )}
-              <ConnectionStatus label="QBO" conn={qbo} />
+              
             </div>
 
             <div className="flex items-center gap-2">
-              <PngPillButton
-                color="green"
+              <WorkHubMiniCardButton
+                data-tone="green"
 
                 className="px-3 gap-2"
                 onClick={() => doPush("oa")}
@@ -3906,39 +3854,39 @@ function QbExportCard({ vendorId }: QbExportCardProps): ReactElement {
                   <Cloud className="h-4 w-4" />
                 )}
                 {t("reports.push.oa")}
-              </PngPillButton>
+              </WorkHubMiniCardButton>
               {!oa ? (
                 <>
-                  <PngPillButton
-                    color="blue"
+                  <WorkHubMiniCardButton
+                    data-tone="blue"
 
                     className="px-3"
                     onClick={connectOa}
                     data-testid="button-connect-oa"
                   >
                     {t("reports.connection.connectOa")}
-                  </PngPillButton>
-                  <button
+                  </WorkHubMiniCardButton>
+                  <WorkHubMiniCardButton
                     type="button"
                     onClick={() => setOaOpen(true)}
                     className="text-xs text-muted-foreground underline-offset-2 hover:underline"
                     data-testid="button-connect-oa-api-key"
                   >
                     {t("reports.openaccountant.useApiKey")}
-                  </button>
+                  </WorkHubMiniCardButton>
                 </>
               ) : (
-                <PngPillButton
-                  color="red"
+                <WorkHubMiniCardButton
+                  data-tone="red"
 
                   className="px-3"
                   onClick={() => void remove(oa.id)}
                   data-testid="button-disconnect-oa"
                 >
                   {t("reports.connection.disconnect")}
-                </PngPillButton>
+                </WorkHubMiniCardButton>
               )}
-              <ConnectionStatus label="OA" conn={oa} />
+              
             </div>
           </div>
 
@@ -4132,8 +4080,8 @@ function QbExportCard({ vendorId }: QbExportCardProps): ReactElement {
 
         {/* Manual download section (legacy fallbacks) */}
         <div className="flex flex-wrap gap-2">
-          <PngPillButton
-            color="green"
+          <WorkHubMiniCardButton
+            data-tone="green"
 
             className="px-3 gap-2"
             data-testid="link-download-iif"
@@ -4142,9 +4090,9 @@ function QbExportCard({ vendorId }: QbExportCardProps): ReactElement {
           >
             <Package className="h-4 w-4" />
             {t("reports.quickbooks.iif")}
-          </PngPillButton>
-          <PngPillButton
-            color="green"
+          </WorkHubMiniCardButton>
+          <WorkHubMiniCardButton
+            data-tone="green"
 
             className="px-3 gap-2"
             data-testid="link-download-qbo-zip"
@@ -4153,7 +4101,7 @@ function QbExportCard({ vendorId }: QbExportCardProps): ReactElement {
           >
             <Package className="h-4 w-4" />
             {t("reports.quickbooks.qboZip")}
-          </PngPillButton>
+          </WorkHubMiniCardButton>
           <a
             href={buildUrl(`${base}/openaccountant-export`, params)}
             download
@@ -4161,8 +4109,8 @@ function QbExportCard({ vendorId }: QbExportCardProps): ReactElement {
             aria-disabled={!canDownload}
             className="inline-flex"
           >
-            <PngPillButton
-              color="green"
+            <WorkHubMiniCardButton
+              data-tone="green"
 
               className="px-3 gap-2"
               data-testid="link-download-oa-zip"
@@ -4170,7 +4118,7 @@ function QbExportCard({ vendorId }: QbExportCardProps): ReactElement {
             >
               <Package className="h-4 w-4" />
               {t("reports.openaccountant.zip")}
-            </PngPillButton>
+            </WorkHubMiniCardButton>
           </a>
         </div>
         <QbExportPreviewDialog
@@ -4372,8 +4320,8 @@ function QbExportPreviewDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent
-        className="reports-modal max-w-3xl"
+      <DialogContent hideClose
+        className="hub-form-dialog reports-modal max-w-3xl"
         data-testid="dialog-qb-export-preview"
       >
         <DialogHeader>
@@ -4405,7 +4353,7 @@ function QbExportPreviewDialog({
           {data && (
             <>
               <div
-                className="rounded-md border p-3 space-y-1 text-sm"
+                className={`${CARD_INNER_TILE_CLASS} rounded-md border p-3 space-y-1 text-sm`}
                 data-testid="section-qb-preview-summary"
               >
                 <div className="font-medium">
@@ -4424,7 +4372,7 @@ function QbExportPreviewDialog({
                       {t("reports.quickbooks.preview.totalInvoices")}
                     </div>
                     <div className="text-base font-semibold">
-                      {data.totals.invoices}
+                      {data?.totals.invoices}
                     </div>
                   </div>
                   <div data-testid="text-preview-customer-count">
@@ -4432,7 +4380,7 @@ function QbExportPreviewDialog({
                       {t("reports.quickbooks.preview.totalCustomers")}
                     </div>
                     <div className="text-base font-semibold">
-                      {data.totals.customers}
+                      {data?.totals.customers}
                     </div>
                   </div>
                   <div data-testid="text-preview-vendor-count">
@@ -4440,7 +4388,7 @@ function QbExportPreviewDialog({
                       {t("reports.quickbooks.preview.totalVendors")}
                     </div>
                     <div className="text-base font-semibold">
-                      {data.totals.vendors}
+                      {data?.totals.vendors}
                     </div>
                   </div>
                   <div data-testid="text-preview-total-amount">
@@ -4448,13 +4396,13 @@ function QbExportPreviewDialog({
                       {t("reports.quickbooks.preview.totalAmount")}
                     </div>
                     <div className="text-base font-semibold">
-                      {formatMoney(data.totals.totalAmount)}
+                      {formatMoney(data?.totals.totalAmount)}
                     </div>
                   </div>
                 </div>
               </div>
 
-              {data.totals.invoices === 0 ? (
+              {data?.totals.invoices === 0 ? (
                 <p
                   className="text-sm text-muted-foreground"
                   data-testid="text-preview-empty"
@@ -4500,7 +4448,7 @@ function QbExportPreviewDialog({
                                 <TableCell>
                                   <div className="flex items-start gap-1">
                                     {hasInvoices && (
-                                      <button
+                                      <WorkHubMiniCardButton
                                         type="button"
                                         onClick={() =>
                                           toggleAccountExpanded(key)
@@ -4522,7 +4470,7 @@ function QbExportPreviewDialog({
                                         ) : (
                                           <ChevronRight className="h-3.5 w-3.5" />
                                         )}
-                                      </button>
+                                      </WorkHubMiniCardButton>
                                     )}
                                     <div>
                                       <div className="font-medium">
@@ -4677,22 +4625,22 @@ function QbExportPreviewDialog({
           )}
         </div>
         <DialogFooter>
-          <PillButton
-            color="red"
+          <WorkHubMiniCardButton
+            data-tone="red"
             onClick={() => onOpenChange(false)}
             data-testid="button-qb-preview-cancel"
           >
             {t("reports.quickbooks.preview.cancel")}
-          </PillButton>
-          <PillButton
-            color="image"
+          </WorkHubMiniCardButton>
+          <WorkHubMiniCardButton
+            data-tone="image"
             onClick={handleDownload}
             disabled={!data || loading || (data?.totals.invoices ?? 0) === 0}
             data-testid="button-qb-preview-download"
           >
             <Download className="h-4 w-4 mr-1" />
             {t("reports.quickbooks.preview.download")}
-          </PillButton>
+          </WorkHubMiniCardButton>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -4713,13 +4661,6 @@ function VendorReports({
   return (
     <div className="space-y-6">
       <h2 className="text-xl font-semibold">{t("reports.section.vendor")}</h2>
-      <AccountingExportHub
-        role="vendor"
-        orgId={vendorId}
-        deepLink={
-          deepLink?.cardId === "accountingExport" ? deepLink : null
-        }
-      />
       <ReportCard
         icon={Clock}
         title={t("reports.aging.title")}
@@ -4902,22 +4843,7 @@ function VendorReports({
           )
         }
       />
-      <ReportCard
-        icon={Users}
-        title={t("reports.crewCost.title")}
-        description={t("reports.crewCost.description")}
-        apiPath={`${base}/crew-cost`}
-        hasPeriod
-        renderPreview={(d) =>
-          renderTable(d as never, [
-            { key: "employeeName", label: t("reports.col.employee") },
-            { key: "hours", label: t("reports.col.hours"), align: "right" },
-            { key: "cost", label: t("reports.col.cost"), align: "right" },
-            { key: "billed", label: t("reports.col.billed"), align: "right" },
-            { key: "margin", label: t("reports.col.margin"), align: "right" },
-          ])
-        }
-      />
+
       <ReportCard
         icon={FileText}
         title={t("reports.nec1099.titleVendor")}
@@ -5021,9 +4947,9 @@ function VendorReports({
           );
         }}
       />
-      {TAX_REPORTING_ENABLED && <EDeliveryConsentCard vendorId={vendorId} />}
-      {ACCOUNTING_ENABLED && <VendorQbAccountMappingCard vendorId={vendorId} />}
-      {ACCOUNTING_ENABLED && <QbExportCard vendorId={vendorId} />}
+      {<EDeliveryConsentCard vendorId={vendorId} />}
+      {<VendorQbAccountMappingCard vendorId={vendorId} />}
+      {<QbExportCard vendorId={vendorId} />}
     </div>
   );
 }
@@ -5040,13 +4966,6 @@ function PartnerReports({
   return (
     <div className="space-y-6">
       <h2 className="text-xl font-semibold">{t("reports.section.partner")}</h2>
-      <AccountingExportHub
-        role="partner"
-        orgId={partnerId}
-        deepLink={
-          deepLink?.cardId === "accountingExport" ? deepLink : null
-        }
-      />
       <ReportCard
         icon={Clock}
         title={t("reports.aging.titleAp")}
@@ -5330,8 +5249,8 @@ function PartnerReports({
           );
         }}
       />
-      {TAX_REPORTING_ENABLED && <Dashboard1099Card scope={`partner/${partnerId}`} />}
-      {TAX_REPORTING_ENABLED && <FireExportCard scope={`partner/${partnerId}`} />}
+      {<Dashboard1099Card scope={`partner/${partnerId}`} />}
+      {<FireExportCard scope={`partner/${partnerId}`} />}
     </div>
   );
 }
@@ -5394,12 +5313,12 @@ function AdminReports({
           )
         }
       />
-      {ACCOUNTING_ENABLED && <QbAccountMappingCard />}
-      {ACCOUNTING_ENABLED && <QbAccountMappingAuditCard />}
-      {TAX_REPORTING_ENABLED && <Dashboard1099Card scope="admin" />}
-      {TAX_REPORTING_ENABLED && <CategoryChangeLogCard />}
-      {TAX_REPORTING_ENABLED && <FireExportCard scope="admin" />}
-      {ACCOUNTING_ENABLED && <AuditCard />}
+      {<QbAccountMappingCard />}
+      {<QbAccountMappingAuditCard />}
+      {<Dashboard1099Card scope="admin" />}
+      {<CategoryChangeLogCard />}
+      {<FireExportCard scope="admin" />}
+      {<AuditCard />}
     </div>
   );
 }
@@ -5538,20 +5457,20 @@ function CategoryChangeLogCard(): ReactElement {
               data-testid="input-catauditlog-year"
             />
           </div>
-          <PillButton
-            color="blue"
+          <WorkHubMiniCardButton
+            data-tone="blue"
             onClick={apply}
             data-testid="btn-catauditlog-apply"
           >
             {t("reports.categoryChangeLog.apply")}
-          </PillButton>
-          <PillButton
-            color="image"
+          </WorkHubMiniCardButton>
+          <WorkHubMiniCardButton
+            data-tone="image"
             onClick={clear}
             data-testid="btn-catauditlog-clear"
           >
             {t("reports.categoryChangeLog.clear")}
-          </PillButton>
+          </WorkHubMiniCardButton>
         </div>
         {err && (
           <p className="text-sm text-destructive" data-testid="text-catauditlog-error">
@@ -6279,15 +6198,15 @@ export function QbAccountMappingCard(): ReactElement {
                 },
               )}
             </span>
-            <PillButton
-              color="image"
+            <WorkHubMiniCardButton
+              data-tone="image"
               className="ml-auto"
               onClick={() => setBulkActionFilter(null)}
               data-testid="button-bulk-action-filter-clear"
             >
               <X className="h-4 w-4 mr-1" />
               {t("reports.qbMapping.bulkActionFilter.clear")}
-            </PillButton>
+            </WorkHubMiniCardButton>
           </div>
         )}
         {/*
@@ -6361,7 +6280,7 @@ export function QbAccountMappingCard(): ReactElement {
             <SelectTrigger className="w-56" data-testid="select-mapping-vendor">
               <SelectValue placeholder={t("reports.qbMapping.allVendors")} />
             </SelectTrigger>
-            <SelectContent>
+            <SelectContent className="hub-form-popover">
               {showAllVendorsOption && (
                 <SelectItem value="all">{t("reports.qbMapping.allVendors")}</SelectItem>
               )}
@@ -6384,7 +6303,7 @@ export function QbAccountMappingCard(): ReactElement {
             <SelectTrigger className="w-56" data-testid="select-mapping-partner">
               <SelectValue placeholder={t("reports.qbMapping.allPartners")} />
             </SelectTrigger>
-            <SelectContent>
+            <SelectContent className="hub-form-popover">
               {showAllPartnersOption && (
                 <SelectItem value="all">{t("reports.qbMapping.allPartners")}</SelectItem>
               )}
@@ -6396,8 +6315,8 @@ export function QbAccountMappingCard(): ReactElement {
             </SelectContent>
           </Select>
           <div className="ml-auto flex items-center gap-2 flex-wrap">
-            <PillButton
-              color="blue"
+            <WorkHubMiniCardButton
+              data-tone="blue"
               onClick={() => {
                 setImportResult(null);
                 setBulkOpen(true);
@@ -6406,9 +6325,9 @@ export function QbAccountMappingCard(): ReactElement {
             >
               <Layers className="h-4 w-4 mr-1" />
               {t("reports.qbMapping.bulkApply")}
-            </PillButton>
-            <PillButton
-              color="image"
+            </WorkHubMiniCardButton>
+            <WorkHubMiniCardButton
+              data-tone="image"
               onClick={() => setHistoryOpen(true)}
               data-testid="button-bulk-history"
             >
@@ -6428,9 +6347,9 @@ export function QbAccountMappingCard(): ReactElement {
                   })}
                 </Badge>
               )}
-            </PillButton>
-            <PillButton
-              color="image"
+            </WorkHubMiniCardButton>
+            <WorkHubMiniCardButton
+              data-tone="image"
               onClick={() => {
                 setCleanupMessage(null);
                 setCleanupOpen(true);
@@ -6439,9 +6358,9 @@ export function QbAccountMappingCard(): ReactElement {
             >
               <Trash2 className="h-4 w-4 mr-1" />
               {t("reports.qbMapping.cleanup.button")}
-            </PillButton>
-            <PillButton
-              color="image"
+            </WorkHubMiniCardButton>
+            <WorkHubMiniCardButton
+              data-tone="image"
               onClick={() => {
                 setRetentionMessage(null);
                 setRetentionOpen(true);
@@ -6450,17 +6369,17 @@ export function QbAccountMappingCard(): ReactElement {
             >
               <Settings2 className="h-4 w-4 mr-1" />
               {t("reports.qbMapping.retention.button")}
-            </PillButton>
-            <PillButton
-              color="green"
+            </WorkHubMiniCardButton>
+            <WorkHubMiniCardButton
+              data-tone="green"
               onClick={handleExportCsv}
               data-testid="button-export-csv"
             >
               <Download className="h-4 w-4 mr-1" />
               {t("reports.qbMapping.exportCsv")}
-            </PillButton>
-            <PillButton
-              color="green"
+            </WorkHubMiniCardButton>
+            <WorkHubMiniCardButton
+              data-tone="green"
               onClick={() => fileInputRef.current?.click()}
               disabled={importing || previewLoading}
               data-testid="button-import-csv"
@@ -6471,7 +6390,7 @@ export function QbAccountMappingCard(): ReactElement {
                 : importing
                   ? t("reports.qbMapping.importing")
                   : t("reports.qbMapping.importCsv")}
-            </PillButton>
+            </WorkHubMiniCardButton>
             <input
               ref={fileInputRef}
               type="file"
@@ -6512,17 +6431,17 @@ export function QbAccountMappingCard(): ReactElement {
                     })}
                   </span>
                 )}
-                <PillButton
-                  color="image"
+                <WorkHubMiniCardButton
+                  data-tone="image"
                   className="ml-auto"
                   onClick={() => setHistoryOpen(true)}
                   data-testid="button-banner-view-history"
                 >
                   <History className="h-4 w-4 mr-1" />
                   {t("reports.qbMapping.viewHistory")}
-                </PillButton>
-                <PillButton
-                  color="image"
+                </WorkHubMiniCardButton>
+                <WorkHubMiniCardButton
+                  data-tone="image"
                   disabled={undoing}
                   onClick={handleUndoLatest}
                   data-testid="button-undo-bulk"
@@ -6531,7 +6450,7 @@ export function QbAccountMappingCard(): ReactElement {
                   {undoing
                     ? t("reports.qbMapping.undoing")
                     : t("reports.qbMapping.undo")}
-                </PillButton>
+                </WorkHubMiniCardButton>
               </>
             ) : (
               <span
@@ -6550,14 +6469,14 @@ export function QbAccountMappingCard(): ReactElement {
           >
             <Trash2 className="h-4 w-4" />
             <span>{cleanupMessage}</span>
-            <PillButton
-              color="red"
+            <WorkHubMiniCardButton
+              data-tone="red"
               className="ml-auto"
               onClick={() => setCleanupMessage(null)}
               data-testid="button-cleanup-dismiss"
             >
               {t("reports.qbMapping.cleanup.dismiss")}
-            </PillButton>
+            </WorkHubMiniCardButton>
           </div>
         )}
         {retentionMessage && (
@@ -6567,19 +6486,19 @@ export function QbAccountMappingCard(): ReactElement {
           >
             <Settings2 className="h-4 w-4" />
             <span>{retentionMessage}</span>
-            <PillButton
-              color="red"
+            <WorkHubMiniCardButton
+              data-tone="red"
               className="ml-auto"
               onClick={() => setRetentionMessage(null)}
               data-testid="button-retention-dismiss"
             >
               {t("reports.qbMapping.retention.dismiss")}
-            </PillButton>
+            </WorkHubMiniCardButton>
           </div>
         )}
         {importResult && (
           <div
-            className="mt-2 rounded-md border p-2 text-sm"
+            className={`${CARD_INNER_TILE_CLASS} mt-2 rounded-md border p-2 text-sm`}
             data-testid="text-import-result"
           >
             <div>
@@ -6701,25 +6620,25 @@ export function QbAccountMappingCard(): ReactElement {
                       <TableCell className="text-right">
                         <div className="flex items-center justify-end gap-2">
                           {item.isOverride && (
-                            <PillButton
-                              color="image"
+                            <WorkHubMiniCardButton
+                              data-tone="image"
                               disabled={busy}
                               onClick={() => handleReset(item)}
                               data-testid={`button-reset-${item.lineType}`}
                             >
                               <RotateCcw className="h-3 w-3 mr-1" />
                               {t("reports.qbMapping.reset")}
-                            </PillButton>
+                            </WorkHubMiniCardButton>
                           )}
-                          <PillButton
-                            color="blue"
+                          <WorkHubMiniCardButton
+                            data-tone="blue"
                             disabled={!dirty || busy || !e.accountName.trim()}
                             onClick={() => handleSave(item)}
                             data-testid={`button-save-${item.lineType}`}
                           >
                             <Save className="h-3 w-3 mr-1" />
                             {t("reports.qbMapping.save")}
-                          </PillButton>
+                          </WorkHubMiniCardButton>
                         </div>
                       </TableCell>
                     </TableRow>
@@ -6912,8 +6831,8 @@ function EDeliveryConsentCard({
             data-testid="input-edelivery-email"
             className="max-w-xs"
           />
-          <PngPillButton
-            color="green"
+          <WorkHubMiniCardButton
+            data-tone="green"
 
             className="px-3"
             disabled={busy || email.length === 0}
@@ -6921,9 +6840,9 @@ function EDeliveryConsentCard({
             data-testid="btn-edelivery-grant"
           >
             {t("reports.eDelivery.grantBtn")}
-          </PngPillButton>
-          <PngPillButton
-            color="red"
+          </WorkHubMiniCardButton>
+          <WorkHubMiniCardButton
+            data-tone="red"
 
             className="px-3"
             disabled={busy || !state?.consent}
@@ -6931,7 +6850,7 @@ function EDeliveryConsentCard({
             data-testid="btn-edelivery-revoke"
           >
             {t("reports.eDelivery.revokeBtn")}
-          </PngPillButton>
+          </WorkHubMiniCardButton>
         </div>
       </CardContent>
     </Card>
@@ -7333,7 +7252,7 @@ function Dashboard1099EmailScheduleRow({
 
   return (
     <div
-      className="rounded border p-2 bg-muted/20 space-y-2"
+      className={`${CARD_INNER_TILE_CLASS} rounded border p-2 bg-muted/20 space-y-2`}
       data-testid="row-1099-email-schedule"
     >
       <div className="flex flex-wrap items-center gap-2 text-xs">
@@ -7362,8 +7281,8 @@ function Dashboard1099EmailScheduleRow({
             )}
           </span>
         )}
-        <PngPillButton
-          color="blue"
+        <WorkHubMiniCardButton
+          data-tone="blue"
 
           className="ml-auto"
           onClick={() => setOpen((v) => !v)}
@@ -7372,7 +7291,7 @@ function Dashboard1099EmailScheduleRow({
           {open
             ? t("common.cancel")
             : t("reports.dashboard1099.emailSchedule.configure")}
-        </PngPillButton>
+        </WorkHubMiniCardButton>
       </div>
       {loadErr && <p className="text-xs text-destructive">{loadErr}</p>}
       {open && state && (
@@ -7452,8 +7371,8 @@ function Dashboard1099EmailScheduleRow({
           </p>
           {saveErr && <p className="text-destructive">{saveErr}</p>}
           <div className="flex gap-2">
-            <PngPillButton
-              color="blue"
+            <WorkHubMiniCardButton
+              data-tone="blue"
 
               onClick={() => void onSave()}
               disabled={saving}
@@ -7461,9 +7380,9 @@ function Dashboard1099EmailScheduleRow({
             >
               {saving && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
               {t("common.saveChanges")}
-            </PngPillButton>
-            <PngPillButton
-              color="red"
+            </WorkHubMiniCardButton>
+            <WorkHubMiniCardButton
+              data-tone="red"
 
               onClick={() => {
                 setOpen(false);
@@ -7472,7 +7391,7 @@ function Dashboard1099EmailScheduleRow({
               data-testid="btn-email-schedule-cancel"
             >
               {t("common.cancel")}
-            </PngPillButton>
+            </WorkHubMiniCardButton>
           </div>
         </div>
       )}
@@ -7954,7 +7873,7 @@ function Dashboard1099Card({ scope }: DashboardScopeProps): ReactElement {
         {data && (
           <>
             <div
-              className="flex flex-wrap items-center gap-2 rounded border p-2 bg-muted/30"
+              className={`${CARD_INNER_TILE_CLASS} flex flex-wrap items-center gap-2 rounded border p-2 bg-muted/30`}
               data-testid="row-1099-deliver"
             >
               <span className="text-xs text-muted-foreground">
@@ -7973,8 +7892,8 @@ function Dashboard1099Card({ scope }: DashboardScopeProps): ReactElement {
                 <option value="MISC">1099-MISC</option>
                 <option value="K">1099-K</option>
               </EquipmentSelect>
-              <PngPillButton
-                color="blue"
+              <WorkHubMiniCardButton
+                data-tone="blue"
 
                 onClick={sendStatements}
                 disabled={delivering}
@@ -7984,7 +7903,7 @@ function Dashboard1099Card({ scope }: DashboardScopeProps): ReactElement {
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
                 )}
                 {t("reports.dashboard1099.deliver.send")}
-              </PngPillButton>
+              </WorkHubMiniCardButton>
               <span className="text-xs text-muted-foreground">
                 {t("reports.dashboard1099.deliver.help")}
               </span>
@@ -7998,8 +7917,8 @@ function Dashboard1099Card({ scope }: DashboardScopeProps): ReactElement {
                     : "Sending…"}
                 </span>
               )}
-              <PngPillButton
-                color="green"
+              <WorkHubMiniCardButton
+                data-tone="green"
 
                 className="ml-auto"
                 onClick={() => {
@@ -8016,9 +7935,9 @@ function Dashboard1099Card({ scope }: DashboardScopeProps): ReactElement {
               >
                 <Download className="h-3.5 w-3.5" />
                 {t("reports.dashboard1099.k.downloadCsv")}
-              </PngPillButton>
-              <PngPillButton
-                color="red"
+              </WorkHubMiniCardButton>
+              <WorkHubMiniCardButton
+                data-tone="red"
 
                 onClick={() => {
                   // Same scope/year as the CSV button; the server
@@ -8033,19 +7952,19 @@ function Dashboard1099Card({ scope }: DashboardScopeProps): ReactElement {
               >
                 <Download className="h-3.5 w-3.5" />
                 {t("reports.dashboard1099.k.downloadPdf")}
-              </PngPillButton>
+              </WorkHubMiniCardButton>
             </div>
             <Dashboard1099EmailScheduleRow scope={scope} />
             {isAdminScope && (
               <div
-                className="flex flex-wrap items-center gap-2 rounded border p-2 bg-muted/30"
+                className={`${CARD_INNER_TILE_CLASS} flex flex-wrap items-center gap-2 rounded border p-2 bg-muted/30`}
                 data-testid="row-1099-backfill"
               >
                 <span className="text-xs text-muted-foreground">
                   {t("reports.dashboard1099.backfill.label")}
                 </span>
-                <PngPillButton
-                  color="blue"
+                <WorkHubMiniCardButton
+                  data-tone="blue"
 
                   onClick={() => setBackfillOpen(true)}
                   disabled={backfillRunning}
@@ -8055,7 +7974,7 @@ function Dashboard1099Card({ scope }: DashboardScopeProps): ReactElement {
                     <Loader2 className="h-3.5 w-3.5 animate-spin" />
                   )}
                   {t("reports.dashboard1099.backfill.button")}
-                </PngPillButton>
+                </WorkHubMiniCardButton>
                 <span className="text-xs text-muted-foreground">
                   {t("reports.dashboard1099.backfill.help")}
                 </span>
@@ -8111,9 +8030,9 @@ function Dashboard1099Card({ scope }: DashboardScopeProps): ReactElement {
                   if (!backfillRunning) setBackfillOpen(open);
                 }}
               >
-                <AlertDialogContent className="reports-modal" data-testid="dialog-backfill-1099">
+                <AlertDialogContent ref={node => { node?.querySelector('button[aria-label="Close"]')?.remove(); }} className="hub-form-dialog reports-modal" data-testid="dialog-backfill-1099">
                   <AlertDialogHeader>
-                    <AlertDialogTitle>
+                    <AlertDialogTitle data-card-heading-title>
                       {t("reports.dashboard1099.backfill.dialog.title")}
                     </AlertDialogTitle>
                     <AlertDialogDescription asChild>
@@ -8142,13 +8061,13 @@ function Dashboard1099Card({ scope }: DashboardScopeProps): ReactElement {
                     </AlertDialogDescription>
                   </AlertDialogHeader>
                   <AlertDialogFooter>
-                    <AlertDialogCancel
+                    <AlertDialogCancel className="vendor-mini-card-button"
                       disabled={backfillRunning}
                       data-testid="button-backfill-cancel"
                     >
                       {t("common.cancel")}
                     </AlertDialogCancel>
-                    <AlertDialogAction
+                    <AlertDialogAction className="vendor-mini-card-button"
                       disabled={backfillRunning}
                       onClick={(e) => {
                         e.preventDefault();
@@ -8172,8 +8091,8 @@ function Dashboard1099Card({ scope }: DashboardScopeProps): ReactElement {
               >
                 <span>{recategorizeMessage}</span>
                 {recategorizeUndo && (
-                  <PillButton
-                    color="image"
+                  <WorkHubMiniCardButton
+                    data-tone="image"
                     disabled={undoingRecategorize}
                     onClick={() => {
                       void undoRecategorizeVendor();
@@ -8183,13 +8102,13 @@ function Dashboard1099Card({ scope }: DashboardScopeProps): ReactElement {
                     {undoingRecategorize
                       ? t("reports.dashboard1099.recategorize.undoing")
                       : t("reports.dashboard1099.recategorize.undo")}
-                  </PillButton>
+                  </WorkHubMiniCardButton>
                 )}
               </div>
             )}
             {deliverResult && (
               <div
-                className="rounded border p-2 text-xs space-y-1"
+                className={`${CARD_INNER_TILE_CLASS} rounded border p-2 text-xs space-y-1`}
                 data-testid="row-1099-deliver-result"
               >
                 <div className="font-medium">
@@ -8222,7 +8141,7 @@ function Dashboard1099Card({ scope }: DashboardScopeProps): ReactElement {
               </div>
             )}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
-              <div className="rounded border p-2">
+              <div className={`${CARD_INNER_TILE_CLASS} rounded border p-2`}>
                 <div className="text-muted-foreground">
                   {t("reports.dashboard1099.totalRecipients")}
                 </div>
@@ -8230,7 +8149,7 @@ function Dashboard1099Card({ scope }: DashboardScopeProps): ReactElement {
                   {data.summary.totalRecipients}
                 </div>
               </div>
-              <div className="rounded border p-2">
+              <div className={`${CARD_INNER_TILE_CLASS} rounded border p-2`}>
                 <div className="text-muted-foreground">
                   {t("reports.dashboard1099.totalReportable")}
                 </div>
@@ -8238,14 +8157,14 @@ function Dashboard1099Card({ scope }: DashboardScopeProps): ReactElement {
                   ${data.summary.totalReportable}
                 </div>
               </div>
-              <div className="rounded border p-2">
+              <div className={`${CARD_INNER_TILE_CLASS} rounded border p-2`}>
                 <div className="text-muted-foreground">NEC / MISC / K</div>
                 <div className="text-sm font-mono">
                   {data.summary.byForm.NEC ?? 0} / {data.summary.byForm.MISC ?? 0}{" "}
                   / {data.summary.byForm.K ?? 0}
                 </div>
               </div>
-              <div className="rounded border p-2">
+              <div className={`${CARD_INNER_TILE_CLASS} rounded border p-2`}>
                 <div className="text-muted-foreground">
                   {t("reports.dashboard1099.pending")}
                 </div>
@@ -8300,7 +8219,7 @@ function Dashboard1099Card({ scope }: DashboardScopeProps): ReactElement {
                       >
                         <TableCell>
                           {isK ? (
-                            <button
+                            <WorkHubMiniCardButton
                               type="button"
                               onClick={() =>
                                 setExpandedKKey(expanded ? null : key)
@@ -8321,7 +8240,7 @@ function Dashboard1099Card({ scope }: DashboardScopeProps): ReactElement {
                                 <ChevronRight className="h-3.5 w-3.5" />
                               )}
                               {r.formType}
-                            </button>
+                            </WorkHubMiniCardButton>
                           ) : (
                             r.formType
                           )}
@@ -8662,7 +8581,7 @@ function FireExportCard({ scope }: DashboardScopeProps): ReactElement {
             mode, so we re-fetch on the test toggle and label the
             section accordingly. */}
         <div
-          className="rounded-md border bg-muted/30 p-3 text-sm"
+          className={`${CARD_INNER_TILE_CLASS} rounded-md border bg-muted/30 p-3 text-sm`}
           data-testid="section-fire-transmitter"
         >
           <div className="font-medium text-sm mb-1">
@@ -8811,25 +8730,25 @@ function FireExportCard({ scope }: DashboardScopeProps): ReactElement {
         <div className="flex flex-wrap gap-2">
           {(["NEC", "MISC", "K"] as const).map((ft) =>
             blockRealDownload ? (
-              <PillButton
+              <WorkHubMiniCardButton
                 key={ft}
                 type="button"
-                color="image"
+                data-tone="image"
                 disabled
                 data-testid={`button-fire-${ft.toLowerCase()}-disabled`}
                 title={t("reports.fire.transmitter.downloadDisabledTitle")}
               >
                 {t("reports.fire.downloadFor", { form: `1099-${ft}` })}
-              </PillButton>
+              </WorkHubMiniCardButton>
             ) : (
               <a
                 key={ft}
                 href={url(ft)}
                 data-testid={`link-fire-${ft.toLowerCase()}`}
               >
-                <PillButton type="button" color="image">
+                <WorkHubMiniCardButton type="button" data-tone="image">
                   {t("reports.fire.downloadFor", { form: `1099-${ft}` })}
-                </PillButton>
+                </WorkHubMiniCardButton>
               </a>
             ),
           )}
@@ -8964,8 +8883,8 @@ export function BulkActionsCleanupDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent
-        className="reports-modal max-w-md"
+      <DialogContent hideClose
+        className="hub-form-dialog reports-modal max-w-md"
         data-testid="dialog-bulk-actions-cleanup"
       >
         <DialogHeader>
@@ -9041,16 +8960,16 @@ export function BulkActionsCleanupDialog({
           </p>
         )}
         <DialogFooter>
-          <PillButton
-            color="red"
+          <WorkHubMiniCardButton
+            data-tone="red"
             onClick={() => onOpenChange(false)}
             disabled={applying}
             data-testid="button-cleanup-cancel"
           >
             {t("reports.qbMapping.cleanup.cancel")}
-          </PillButton>
-          <PillButton
-            color="blue"
+          </WorkHubMiniCardButton>
+          <WorkHubMiniCardButton
+            data-tone="blue"
             disabled={
               applying || previewLoading || !hasPreview || nothingToDo
             }
@@ -9065,7 +8984,7 @@ export function BulkActionsCleanupDialog({
                     count: preview.deleted,
                   })
                 : t("reports.qbMapping.cleanup.confirmDisabled")}
-          </PillButton>
+          </WorkHubMiniCardButton>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -9280,8 +9199,8 @@ function BulkActionsRetentionDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent
-        className="reports-modal max-w-md"
+      <DialogContent hideClose
+        className="hub-form-dialog reports-modal max-w-md"
         data-testid="dialog-bulk-actions-retention"
       >
         <DialogHeader>
@@ -9365,7 +9284,7 @@ function BulkActionsRetentionDialog({
               </p>
             )}
             <div
-              className="mt-2 rounded-md border border-border/60 bg-muted/40 px-3 py-2 text-xs text-muted-foreground space-y-0.5"
+              className={`${CARD_INNER_TILE_CLASS} mt-2 rounded-md border border-border/60 bg-muted/40 px-3 py-2 text-xs text-muted-foreground space-y-0.5`}
               data-testid="text-retention-last-change"
             >
               <p className="font-medium text-foreground">
@@ -9410,26 +9329,26 @@ function BulkActionsRetentionDialog({
           </p>
         )}
         <DialogFooter>
-          <PillButton
-            color="red"
+          <WorkHubMiniCardButton
+            data-tone="red"
             onClick={() => onOpenChange(false)}
             disabled={saving}
             data-testid="button-retention-cancel"
           >
             {t("reports.qbMapping.retention.cancel")}
-          </PillButton>
+          </WorkHubMiniCardButton>
           {hasOverride && !wantsClear && (
-            <PillButton
-              color="image"
+            <WorkHubMiniCardButton
+              data-tone="image"
               onClick={() => setText("")}
               disabled={saving || loading}
               data-testid="button-retention-use-default"
             >
               {t("reports.qbMapping.retention.useDefault")}
-            </PillButton>
+            </WorkHubMiniCardButton>
           )}
-          <PillButton
-            color="blue"
+          <WorkHubMiniCardButton
+            data-tone="blue"
             onClick={handleSave}
             disabled={saving || loading || !isValid || noChange}
             data-testid="button-retention-save"
@@ -9440,7 +9359,7 @@ function BulkActionsRetentionDialog({
               : wantsClear
                 ? t("reports.qbMapping.retention.saveClear")
                 : t("reports.qbMapping.retention.save")}
-          </PillButton>
+          </WorkHubMiniCardButton>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -9550,8 +9469,8 @@ function BulkApplyDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent
-        className="reports-modal max-w-2xl"
+      <DialogContent hideClose
+        className="hub-form-dialog reports-modal max-w-2xl"
         data-testid="dialog-bulk-apply"
       >
         <DialogHeader>
@@ -9664,16 +9583,16 @@ function BulkApplyDialog({
           )}
         </div>
         <DialogFooter>
-          <PillButton
-            color="red"
+          <WorkHubMiniCardButton
+            data-tone="red"
             onClick={() => onOpenChange(false)}
             disabled={busy}
             data-testid="button-bulk-cancel"
           >
             {t("common.cancel")}
-          </PillButton>
-          <PillButton
-            color="blue"
+          </WorkHubMiniCardButton>
+          <WorkHubMiniCardButton
+            data-tone="blue"
             onClick={handleSubmit}
             disabled={!canSubmit}
             data-testid="button-bulk-submit"
@@ -9681,7 +9600,7 @@ function BulkApplyDialog({
             {busy
               ? t("reports.qbMapping.applying")
               : t("reports.qbMapping.applyButton", { count: scopeCount })}
-          </PillButton>
+          </WorkHubMiniCardButton>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -9704,28 +9623,28 @@ interface BulkPickerColumnProps {
 function BulkPickerColumn(props: BulkPickerColumnProps): ReactElement {
   const empty = props.picked.size === 0;
   return (
-    <div className="border rounded-md">
+    <div className={`${CARD_INNER_TILE_CLASS} border rounded-md`}>
       <div className="flex items-center justify-between px-3 py-2 border-b text-sm">
         <span data-testid={`text-${props.testIdPrefix}-title`}>
           {empty ? props.titleAll : props.titlePicked}
         </span>
         <div className="flex gap-2">
-          <button
+          <WorkHubMiniCardButton
             type="button"
             className="text-xs text-muted-foreground hover:underline"
             onClick={props.onSelectAll}
             data-testid={`button-${props.testIdPrefix}-select-all`}
           >
             {props.selectAllLabel}
-          </button>
-          <button
+          </WorkHubMiniCardButton>
+          <WorkHubMiniCardButton
             type="button"
             className="text-xs text-muted-foreground hover:underline"
             onClick={props.onClear}
             data-testid={`button-${props.testIdPrefix}-clear`}
           >
             {props.clearLabel}
-          </button>
+          </WorkHubMiniCardButton>
         </div>
       </div>
       <div className="max-h-60 overflow-y-auto p-2 space-y-1">
@@ -9765,7 +9684,7 @@ export default function ReportsPage(): ReactElement {
   const deepLink = useMemo(() => parseReportDeepLinkFromUrl(), []);
 
   return (
-    <div className="office-sot-page office-report-page financial-reports-page p-6 space-y-8">
+    <WorkHubSurface legacyTheme><div className="office-sot-page office-report-page financial-reports-page p-6 space-y-8" inert={!user}>
       <div className="office-page-heading flex items-center gap-3">
         <PageHistoryLink href="/" className="group inline-flex items-center" aria-label="Back" data-testid="button-back"><SphereBackButton size={40} /></PageHistoryLink>
         <div>
@@ -9778,21 +9697,37 @@ export default function ReportsPage(): ReactElement {
           </p>
         </div>
       </div>
+      {(!user || (user.role === "vendor" && user.vendorId)) && (
+        <VendorReports vendorId={user?.vendorId ?? 0} deepLink={deepLink} />
+      )}
+      {(!user || (user.role === "partner" && user.partnerId)) && (
+        <PartnerReports partnerId={user?.partnerId ?? 0} deepLink={deepLink} />
+      )}
+      {(!user || user.role === "admin") && <AdminReports deepLink={deepLink} />}
+    </div></WorkHubSurface>
+  );
+}
 
-      <WorkforceReports />
-      {user?.role === "vendor" && user.vendorId && (
-        <VendorReports vendorId={user.vendorId} deepLink={deepLink} />
-      )}
-      {(user?.role === "admin" || (user?.role === "vendor" && (user.vendorRole === "office" || user.vendorRole === "both" || user.availableMemberships.some((m) => m.id === user.activeMembershipId && m.role === "admin")))) && (
-        <Card data-testid="card-payroll-report"><CardHeader><CardTitle className="flex items-center gap-2"><FileSpreadsheet aria-hidden="true" />{t("payrollDraft.reportsLink")}</CardTitle></CardHeader><CardContent><Link href="/payroll" className="office-report-payroll-link">{t("payrollDraft.reportsLink")}</Link></CardContent></Card>
-      )}
-      {user?.role === "partner" && user.partnerId && (
-        <PartnerReports partnerId={user.partnerId} deepLink={deepLink} />
-      )}
-      {user?.role === "admin" && <AdminReports deepLink={deepLink} />}
-      {!user && (
-        <p className="text-sm text-muted-foreground">{t("common.loading")}</p>
-      )}
-    </div>
+// Moved to John's Stash at his request; no longer mounted on Financial Reports.
+export function StashedCrewHoursBilledVsCostCard({ vendorId }: { vendorId: number }) {
+  const { t } = useTranslation();
+  const base = `/api/reports/vendor/${vendorId}`;
+  return (
+<ReportCard
+        icon={Users}
+        title={t("reports.crewCost.title")}
+        description={t("reports.crewCost.description")}
+        apiPath={`${base}/crew-cost`}
+        hasPeriod
+        renderPreview={(d) =>
+          renderTable(d as never, [
+            { key: "employeeName", label: t("reports.col.employee") },
+            { key: "hours", label: t("reports.col.hours"), align: "right" },
+            { key: "cost", label: t("reports.col.cost"), align: "right" },
+            { key: "billed", label: t("reports.col.billed"), align: "right" },
+            { key: "margin", label: t("reports.col.margin"), align: "right" },
+          ])
+        }
+      />
   );
 }

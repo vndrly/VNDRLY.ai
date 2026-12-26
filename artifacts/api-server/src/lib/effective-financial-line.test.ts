@@ -16,3 +16,7 @@ it("restores exact invoice tax provenance and rejects a changed tax calculation"
  expect(()=>projectEffectiveInvoiceLine({...line,taxAmount:"8.73"})).toThrow("mismatch");
  expect(()=>projectEffectiveInvoiceLine({...line,fleetBillingMetadata:{...metadata,invoiceTax:{...metadata.invoiceTax,basis:"100"}}})).toThrow();
 });
+
+it("returns an exact manual-invoice jurisdiction rate instead of its rounded legacy display",()=>{
+ expect(projectEffectiveInvoiceLine({quantity:"1",unitPrice:"100",taxRate:"0.0863",preciseTaxRate:"0.08625",taxAmount:"8.63"})).toMatchObject({taxRate:"0.08625",taxAmount:"8.63"});
+});

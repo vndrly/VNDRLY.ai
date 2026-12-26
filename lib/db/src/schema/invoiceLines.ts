@@ -41,6 +41,7 @@ export const invoiceLinesTable = pgTable(
     taxable: boolean("taxable").notNull().default(true),
     taxState: text("tax_state"),
     taxRate: numeric("tax_rate", { precision: 6, scale: 4 }),
+    preciseTaxRate: numeric("precise_tax_rate", { precision: 24, scale: 9 }),
     taxAmount: numeric("tax_amount", { precision: 14, scale: 2 }).notNull().default("0"),
     isManualOverride: boolean("is_manual_override").notNull().default(false),
     sortOrder: integer("sort_order").notNull().default(0),

@@ -1,8 +1,9 @@
+import { canAccessWorkflows } from "./workflows-access";
 import { BookOpen, BriefcaseBusiness, Eye, LayoutDashboard, PackageSearch, Truck, Waypoints, type LucideIcon } from "lucide-react";
 import { canUseOfficeNavigation } from "./office-navigation";
 
 export type ProductNavItem = { key:string; href:string; label:string; icon:LucideIcon };
-type ProductUser = Parameters<typeof canUseOfficeNavigation>[0];
+type ProductUser = Parameters<typeof canUseOfficeNavigation>[0] & { username?: string | null };
 export function productNavigation(user:ProductUser):ProductNavItem[] {
   const items:ProductNavItem[]=[
     {key:"work-hub",href:"/work-hub",label:"Work Hub",icon:BriefcaseBusiness},
@@ -10,7 +11,7 @@ export function productNavigation(user:ProductUser):ProductNavItem[] {
     {key:"fleet",href:"/fleet",label:"V/PASS",icon:Truck},
     {key:"vndrly-u",href:"/vndrly-u",label:"VNDRLY/U",icon:BookOpen},
     {key:"equipment-tracking",href:"/equipment-tracking",label:"ATLAS",icon:PackageSearch},
-    {key:"workflows",href:"/workflows",label:"Workflows",icon:Waypoints},
+    ...(canAccessWorkflows(user) ? [{key:"workflows",href:"/workflows",label:"Workflows",icon:Waypoints}] : []),
   ];
   if(canUseOfficeNavigation(user))items.push({key:"admin",href:"/",label:"Admin",icon:LayoutDashboard});
   return items;

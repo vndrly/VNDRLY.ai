@@ -36,6 +36,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { ThemeProvider } from "@/hooks/use-theme";
 import { TAX_REPORTING_ENABLED } from "@/lib/release-features";
 import { NotificationsModalProvider } from "@/components/notifications-modal-context";
+import NotificationsModal from "@/components/notifications-modal";
 import Layout from "@/components/layout";
 import EmbeddedWorkspace from "@/components/work-hub/embedded-workspace";
 import "@/components/current-theme-page.css";
@@ -145,7 +146,6 @@ const ForemanCrewMapPage = lazy(() => import("@/pages/foreman-crew-map"));
 const ForemanAnalytics = lazy(() => import("@/pages/foreman-analytics"));
 const Admin1099Transmitter = lazy(() => import("@/pages/admin-1099-transmitter"));
 const BillingPayrollPage = lazy(() => import("@/pages/billing-payroll"));
-const AdminImportExportPage = lazy(() => import("@/pages/work-hub").then(module => ({ default: module.AdminImportExportPage })));
 const loadWorkHubPage = () => import("@/pages/work-hub");
 const WorkHubPage = lazy(loadWorkHubPage);
 // Local benchmark: load precisely the existing home UI without unrelated module imports.
@@ -154,7 +154,7 @@ const WorkHubHomePage = lazy(loadWorkHubHome);
 const loadWorkHubLanding = () => import("@/components/work-hub/home").then(module => ({ default: module.EmbeddedWorkHubHome }));
 const WorkHubLandingPage = lazy(loadWorkHubLanding);
 const EmbeddedWorkHubHome = lazy(() => import("@/components/work-hub/home").then(module => ({ default: module.EmbeddedWorkHubHome })));
-const FleetPage = lazy(() => import("@/pages/fleet"));
+const FleetPage = lazy(() => import("@/pages/fast-pass"));
 const MarketingHome = lazy(() => import("@/pages/marketing-home"));
 
 function RouteFallback() {
@@ -249,7 +249,7 @@ function AdminRoutes() {
         <Route path="/mapping/crew/:id">{(params) => <div className="current-theme-page current-theme-legacy"><CrewReplayPage employeeId={parseInt(params.id)} /></div>}</Route>
         <Route path="/site-map"><div className="current-theme-page current-theme-legacy"><SiteMapPage /></div></Route>
         <Route path="/gate-log"><Redirect to="/gate/history" /></Route>
-        <Route path="/payroll"><div className="current-theme-page current-theme-legacy"><PayrollPage /></div></Route>
+        <Route path="/payroll"><PayrollPage /></Route>
         <Route path="/catalog"><div className="current-theme-page current-theme-legacy"><Catalog /></div></Route>
         <Route path="/catalog-health"><div className="current-theme-page current-theme-legacy"><CatalogHealth /></div></Route>
         <Route path="/partner-catalog"><div className="current-theme-page current-theme-legacy"><PartnerCatalog /></div></Route>
@@ -285,7 +285,7 @@ function AdminRoutes() {
 function PersistentWorkHub({ renderProgressMethod }: { renderProgressMethod: boolean }) {
   return <Layout><Suspense fallback={<RouteFallback />}><Switch>
         <Route path="/work-hub/calendar"><Redirect to={`/work-hub${window.location.search}`} replace /></Route>
-        <Route path="/work-hub/settings"><Redirect to="/admin/import-export" /></Route>
+        <Route path="/work-hub/settings"><Redirect to="/admin/billing" /></Route>
         <Route path="/work-hub/subscriptions"><Redirect to="/field-employees#employee-subscriptions" /></Route>
         <Route path="/work-hub/administration/displays"><OperationsDisplayDirectory embedded /></Route>
         <Route path="/work-hub/form/:instanceId" component={FormCampaignLinkRedirect}/>
@@ -325,7 +325,6 @@ function AuthenticatedRouter() {
     const load = location === "/work-hub/profile" ? loadGateProfile
       : ["/work-hub/calendar", "/work-hub/stash"].includes(location) ? loadWorkHubPage
       : location === "/work-hub" ? loadWorkHubLanding
-      : location === "/site-security" || location === "/gate" ? loadSiteSecurityPage
       : location === "/equipment-tracking" ? loadEquipmentTrackingPage
       : location === "/workflows" ? loadWorkflowsPage
       : /^\/vndrly-u(?:\/|$)/.test(location) ? loadVndrlyUPage
@@ -353,6 +352,285 @@ function AuthenticatedRouter() {
   }
   if (!renderProgressMethod && embeddedIosGatePage && location === "/work-hub" && user) {
     return <EmbeddedWorkspace><Suspense fallback={null}><EmbeddedWorkHubHome /></Suspense></EmbeddedWorkspace>;
+  }
+  if (location === "/fleet" && (isLoading || user)) {
+    return <Layout><div inert={isLoading || undefined} aria-busy={isLoading || undefined}><Suspense fallback={<RouteFallback />}><FleetPage /></Suspense></div></Layout>;
+  }
+  if (location === "/vndrly-u" && (isLoading || user)) {
+    return <Layout><div inert={isLoading || undefined} aria-busy={isLoading || undefined}><Suspense fallback={<RouteFallback />}><VndrlyUPage /></Suspense></div></Layout>;
+  }
+  if (location === "/site-security" && (isLoading || user)) {
+    return <div inert={isLoading || undefined} aria-busy={isLoading || undefined}><Suspense fallback={<RouteFallback />}><GatePortalLayout returnToAdmin={!gateWorker}><SiteSecurityPage /></GatePortalLayout></Suspense></div>;
+  }
+  if (location === "/equipment-tracking" && (isLoading || user)) {
+    return <Layout><div inert={isLoading || undefined} aria-busy={isLoading || undefined}><Suspense fallback={<RouteFallback />}><EquipmentTrackingPage /></Suspense></div></Layout>;
+  }
+  if (location === "/workflows" && (isLoading || user)) {
+    const page = <div inert={isLoading || undefined} aria-busy={isLoading || undefined}><Suspense fallback={<RouteFallback />}><WorkflowsPage /></Suspense></div>;
+    return embeddedGatePage ? page : <Layout>{page}</Layout>;
+  }
+  if (location === "/admin/billing" && (isLoading || user)) {
+    const page = <div inert={isLoading || undefined} aria-busy={isLoading || undefined}><Suspense fallback={<RouteFallback />}><BillingPayrollPage page="billing" /></Suspense></div>;
+    return embeddedGatePage ? page : <Layout>{page}</Layout>;
+  }
+  if (location === "/admin/payroll" && (isLoading || user)) {
+    const page = <div inert={isLoading || undefined} aria-busy={isLoading || undefined}><Suspense fallback={<RouteFallback />}><BillingPayrollPage page="payroll" /></Suspense></div>;
+    return embeddedGatePage ? page : <Layout>{page}</Layout>;
+  }
+  if (location === "/gate/history" && (isLoading || user)) {
+    return <div inert={isLoading || undefined} aria-busy={isLoading || undefined}><Suspense fallback={<RouteFallback />}><GatePortalLayout returnToAdmin={!gateWorker}><GateHistoryPage /></GatePortalLayout></Suspense></div>;
+  }
+  if (location === "/gate/shift-notes" && (isLoading || user)) {
+    return <div inert={isLoading || undefined} aria-busy={isLoading || undefined}><Suspense fallback={<RouteFallback />}><GatePortalLayout returnToAdmin={!gateWorker}><GateShiftNotesPage /></GatePortalLayout></Suspense></div>;
+  }
+  if (location === "/gate/map" && (isLoading || user)) {
+    return <div inert={isLoading || undefined} aria-busy={isLoading || undefined}><Suspense fallback={<RouteFallback />}><GatePortalLayout returnToAdmin={!gateWorker}><GateMapPage /></GatePortalLayout></Suspense></div>;
+  }
+  if (location === "/gate/history/billing" && (isLoading || user)) {
+    return <div inert={isLoading || undefined} aria-busy={isLoading || undefined}><Suspense fallback={<RouteFallback />}><GatePortalLayout returnToAdmin={!gateWorker}><GateDailyBillingPage /></GatePortalLayout></Suspense></div>;
+  }
+  if (location === "/gate/compliance" && (isLoading || user)) {
+    return <div inert={isLoading || undefined} aria-busy={isLoading || undefined}><Suspense fallback={<RouteFallback />}><GatePortalLayout returnToAdmin={!gateWorker}><FieldCompliance /></GatePortalLayout></Suspense></div>;
+  }
+  if ((location === "/login" || location === "/login/") && (isLoading || !user)) {
+    return <div inert={isLoading || undefined} aria-busy={isLoading || undefined}><Suspense fallback={<RouteFallback />}><Login /></Suspense></div>;
+  }
+  if (location === "/forgot-password") {
+    return <Suspense fallback={<RouteFallback />}><ForgotPassword /></Suspense>;
+  }
+  if (location === "/reset-password") {
+    return <Suspense fallback={<RouteFallback />}><ResetPassword /></Suspense>;
+  }
+  if (location === "/activate-account") {
+    return <Suspense fallback={<RouteFallback />}><ActivateAccount /></Suspense>;
+  }
+  if (location === "/accept-lead-admin") {
+    return <Suspense fallback={<RouteFallback />}><AcceptLeadAdmin /></Suspense>;
+  }
+  if (location === "/signup") {
+    return <Suspense fallback={<RouteFallback />}><Signup /></Suspense>;
+  }
+  if (location === "/signup/vendor" || location === "/onboarding/vendor") {
+    return <Suspense fallback={<RouteFallback />}><OnboardingVendor /></Suspense>;
+  }
+  if (location === "/signup/partner" || location === "/onboarding/partner") {
+    return <Suspense fallback={<RouteFallback />}><OnboardingPartner /></Suspense>;
+  }
+  if (location === "/legal/privacy" || location === "/legal/privacy/" || location === "/es/legal/privacy/") {
+    return <Suspense fallback={<RouteFallback />}><LegalPrivacyPage /></Suspense>;
+  }
+  if (location === "/legal/terms" || location === "/legal/terms/" || location === "/es/legal/terms/") {
+    return <Suspense fallback={<RouteFallback />}><LegalTermsPage /></Suspense>;
+  }
+  if (location === "/legal/sms-enrollment-policy/" || location === "/es/legal/sms-enrollment-policy/") {
+    return <Suspense fallback={<RouteFallback />}><LegalSmsPolicyPage /></Suspense>;
+  }
+  if (["/legal/messaging", "/es/legal/messaging/", "/sms", "/sms/", "/es/sms/"].includes(location)) {
+    return <Suspense fallback={<RouteFallback />}><LegalMessagingConsentPage /></Suspense>;
+  }
+  if (["/legal/accessibility", "/legal/accessibility/", "/es/legal/accessibility", "/es/legal/accessibility/"].includes(location)) {
+    return <Suspense fallback={<RouteFallback />}><AccessibilityPage /></Suspense>;
+  }
+  if (location === "/legal/eula") {
+    return <Suspense fallback={<RouteFallback />}><PlatformEulaPage /></Suspense>;
+  }
+  if (location === "/operations-display") {
+    return <Suspense fallback={<RouteFallback />}><OperationsDisplayDirectory /></Suspense>;
+  }
+  if (location === "/organization-subscription") {
+    return <Suspense fallback={<RouteFallback />}><OrganizationSubscription /></Suspense>;
+  }
+  if (location === "/personal-agreements" && (isLoading || user)) {
+    return <div inert={isLoading || undefined} aria-busy={isLoading || undefined}><Suspense fallback={<RouteFallback />}><PersonalAgreements /></Suspense></div>;
+  }
+  if (["/work-hub/tasks", "/work-hub/managed-crews", "/work-hub/calendar", "/work-hub/settings", "/work-hub/stash", "/work-hub/administration/displays", "/work-hub/profile", "/work-hub/profile/edit", "/work-hub/operations-health", "/work-hub/library", "/work-hub/channels", "/work-hub/field-ops", "/work-hub/files", "/work-hub/assets", "/work-hub/finance", "/work-hub/implementation-exports", "/work-hub/administration", "/work-hub/calls", "/work-hub/meetings", "/work-hub/coverage", "/work-hub/workforce-coverage", "/work-hub/site-presence", "/work-hub/safety-response", "/work-hub/askv", "/work-hub/search", "/work-hub/activity", "/work-hub/native-work", "/work-hub/my-work"].includes(location) && (isLoading || user)) {
+    return <div inert={isLoading || undefined} aria-busy={isLoading || undefined}><PersistentWorkHub renderProgressMethod={renderProgressMethod} /></div>;
+  }
+  if (location === "/work-hub/subscriptions" && isLoading) {
+    return <Redirect to="/field-employees#employee-subscriptions" />;
+  }
+  if ((location === "/field-employees" || location === "/employees") && isLoading) {
+    return <Layout><div inert aria-busy><Suspense fallback={<RouteFallback />}><FieldEmployees /></Suspense></div></Layout>;
+  }
+  if (/^\/portal\/[^/]+$/.test(location)) {
+    return <Suspense fallback={<RouteFallback />}><Route path="/portal/:siteCode">{params => <Portal siteCode={params.siteCode} />}</Route></Suspense>;
+  }
+  if (location === "/visitor") {
+    return <Suspense fallback={<RouteFallback />}><VisitorEntryPage /></Suspense>;
+  }
+  if (/^\/visit\/[^/]+$/.test(location)) {
+    return <Suspense fallback={<RouteFallback />}><Route path="/visit/:siteCode">{params => <VisitPublicPage siteCode={params.siteCode} />}</Route></Suspense>;
+  }
+  if (/^\/verify\/employee\/[^/]+$/.test(location)) {
+    return <Suspense fallback={<RouteFallback />}><Route path="/verify/employee/:token">{params => <VerifyEmployeePage token={params.token} />}</Route></Suspense>;
+  }
+  if (/^\/onboarding\/field\/[^/]+$/.test(location)) {
+    return <Suspense fallback={<RouteFallback />}><OnboardingField /></Suspense>;
+  }
+  if (location === "/switch-account") {
+    return <div inert={isLoading || undefined} aria-busy={isLoading || undefined}><Suspense fallback={<RouteFallback />}><Login allowAccountSwitch /></Suspense></div>;
+  }
+  if (location === "/print-visitor-qrs") {
+    return <Suspense fallback={<RouteFallback />}><PrintVisitorQrsPage /></Suspense>;
+  }
+  if (/^\/print-visitor-qr\/[^/]+$/.test(location)) {
+    return <Suspense fallback={<RouteFallback />}><Route path="/print-visitor-qr/:id">{params => <PrintVisitorQrPage id={parseInt(params.id)} />}</Route></Suspense>;
+  }
+  if (/^\/print-ticket\/[^/]+$/.test(location)) {
+    return <Suspense fallback={<RouteFallback />}><Route path="/print-ticket/:id">{params => <PrintTicketPage id={parseInt(params.id)} />}</Route></Suspense>;
+  }
+  if (location === "/print-hotlist") {
+    return <Suspense fallback={<RouteFallback />}><PrintHotlistPage /></Suspense>;
+  }
+  if (location === "/partners" && isLoading) {
+    return <Layout><div inert aria-busy className="current-theme-page current-theme-legacy"><Suspense fallback={<RouteFallback />}><Partners /></Suspense></div></Layout>;
+  }
+  if (location === "/vendors" && isLoading) {
+    return <Layout><div inert aria-busy className="current-theme-page current-theme-legacy"><Suspense fallback={<RouteFallback />}><Vendors /></Suspense></div></Layout>;
+  }
+  if (/^\/partners\/[^/]+$/.test(location) && isLoading) {
+    return <Layout><div inert aria-busy className="current-theme-page current-theme-legacy"><Suspense fallback={<RouteFallback />}><Route path="/partners/:id">{params => <PartnerDetail id={parseInt(params.id)} />}</Route></Suspense></div></Layout>;
+  }
+  if (/^\/vendors\/[^/]+$/.test(location) && isLoading) {
+    return <Layout><div inert aria-busy><Suspense fallback={<RouteFallback />}><Route path="/vendors/:id">{params => <VendorDetail id={parseInt(params.id)} />}</Route></Suspense></div></Layout>;
+  }
+  if (/^\/field-employees\/[^/]+$/.test(location) && isLoading) {
+    return <Layout><div inert aria-busy className="current-theme-page current-theme-legacy"><Suspense fallback={<RouteFallback />}><Route path="/field-employees/:id">{params => <FieldEmployeeDetail id={parseInt(params.id)} />}</Route></Suspense></div></Layout>;
+  }
+  if (["/gate-locations", "/site-locations", "/crew-map"].includes(location) && isLoading) {
+    return <Redirect to={`/mapping${window.location.search}${window.location.hash}`} replace />;
+  }
+  if (location === "/mapping" && isLoading) {
+    return <Layout><div inert aria-busy className="current-theme-page current-theme-legacy"><Suspense fallback={<RouteFallback />}><GateLocations /></Suspense></div></Layout>;
+  }
+  if (/^\/site-locations\/[^/]+$/.test(location) && isLoading) {
+    return <Route path="/site-locations/:id">{params => <Redirect to={`/mapping/sites/${params.id}${window.location.search}`} replace />}</Route>;
+  }
+  if (/^\/mapping\/sites\/[^/]+$/.test(location) && isLoading) {
+    return <Layout><div inert aria-busy className="current-theme-page current-theme-legacy"><Suspense fallback={<RouteFallback />}><Route path="/mapping/sites/:id">{params => <SiteLocationDetail id={parseInt(params.id)} />}</Route></Suspense></div></Layout>;
+  }
+  if (/^\/mapping\/sites\/[^/]+\/cameras$/.test(location) && isLoading) {
+    return <Layout><div inert aria-busy><Suspense fallback={<RouteFallback />}><Route path="/mapping/sites/:id/cameras">{params => <CameraCenterPage siteId={parseInt(params.id)} enabled={false} />}</Route></Suspense></div></Layout>;
+  }
+  if (/^\/site-locations\/[^/]+\/cameras$/.test(location) && isLoading) {
+    return <Route path="/site-locations/:id/cameras">{params => <Redirect to={`/mapping/sites/${params.id}/cameras${window.location.search}`} replace />}</Route>;
+  }
+  if (/^\/crew-map\/[^/]+$/.test(location) && isLoading) {
+    return <Route path="/crew-map/:id">{params => <Redirect to={`/mapping/crew/${params.id}${window.location.search}`} replace />}</Route>;
+  }
+  if (/^\/mapping\/crew\/[^/]+$/.test(location) && isLoading) {
+    return <Layout><div inert aria-busy className="current-theme-page current-theme-legacy"><Suspense fallback={<RouteFallback />}><Route path="/mapping/crew/:id">{params => <CrewReplayPage employeeId={parseInt(params.id)} />}</Route></Suspense></div></Layout>;
+  }
+  if (location === "/tickets" && isLoading) {
+    return <Layout><Suspense fallback={<RouteFallback />}><Tickets /></Suspense></Layout>;
+  }
+  if (/^\/tickets\/[^/]+$/.test(location) && isLoading) {
+    return <Layout><Suspense fallback={<RouteFallback />}><Route path="/tickets/:id">{params => <TicketDetail id={parseInt(params.id)} />}</Route></Suspense></Layout>;
+  }
+  if (location === "/" && isLoading) {
+    return <Suspense fallback={<RouteFallback />}><MarketingHome /></Suspense>;
+  }
+  if (location === "/safety-rubric" && isLoading) {
+    return <Layout><div inert aria-busy><Suspense fallback={<RouteFallback />}><SafetyRubricPage /></Suspense></div></Layout>;
+  }
+  if (location === "/safety" && isLoading) {
+    return <Layout><div inert aria-busy className="current-theme-page current-theme-legacy"><Suspense fallback={<RouteFallback />}><SafetyInboxPage /></Suspense></div></Layout>;
+  }
+  if (location === "/foreman/safety" && isLoading) {
+    return <ForemanPortalLayout><div inert aria-busy><Suspense fallback={<RouteFallback />}><SafetyInboxPage /></Suspense></div></ForemanPortalLayout>;
+  }
+  if (location === "/safety-report" && isLoading) {
+    return <Layout><div inert aria-busy className="current-theme-page current-theme-legacy"><Suspense fallback={<RouteFallback />}><SafetyReportPage enabled={false} /></Suspense></div></Layout>;
+  }
+  if (location === "/foreman/safety-report" && isLoading) {
+    return <ForemanPortalLayout><div inert aria-busy><Suspense fallback={<RouteFallback />}><SafetyReportPage enabled={false} /></Suspense></div></ForemanPortalLayout>;
+  }
+  if (location === "/safety-training" && isLoading) {
+    return <Layout><div inert aria-busy className="current-theme-page current-theme-legacy"><Suspense fallback={<RouteFallback />}><SafetyTrainingPage /></Suspense></div></Layout>;
+  }
+  if (/^\/safety\/[^/]+$/.test(location) && isLoading) {
+    return <Layout><div inert aria-busy><Suspense fallback={<RouteFallback />}><SafetyEventDetailPage /></Suspense></div></Layout>;
+  }
+  if (/^\/foreman\/safety\/[^/]+$/.test(location) && isLoading) {
+    return <ForemanPortalLayout><div inert aria-busy><Suspense fallback={<RouteFallback />}><SafetyEventDetailPage /></Suspense></div></ForemanPortalLayout>;
+  }
+  if (location === "/site-map" && isLoading) {
+    return <Layout><div inert aria-busy className="current-theme-page current-theme-legacy"><Suspense fallback={<RouteFallback />}><SiteMapPage /></Suspense></div></Layout>;
+  }
+  if (location === "/payroll" && isLoading) {
+    return <Layout><div inert aria-busy><Suspense fallback={<RouteFallback />}><PayrollPage /></Suspense></div></Layout>;
+  }
+  if (location === "/catalog" && isLoading) {
+    return <Layout><div inert aria-busy className="current-theme-page current-theme-legacy"><Suspense fallback={<RouteFallback />}><Catalog /></Suspense></div></Layout>;
+  }
+  if (location === "/catalog-health" && isLoading) {
+    return <Layout><div inert aria-busy className="current-theme-page current-theme-legacy"><Suspense fallback={<RouteFallback />}><CatalogHealth /></Suspense></div></Layout>;
+  }
+  if (location === "/partner-catalog" && isLoading) {
+    return <Layout><div inert aria-busy className="current-theme-page current-theme-legacy"><Suspense fallback={<RouteFallback />}><PartnerCatalog /></Suspense></div></Layout>;
+  }
+  if (location === "/vendor-catalog" && isLoading) {
+    return <Layout><div inert aria-busy className="current-theme-page current-theme-legacy"><Suspense fallback={<RouteFallback />}><VendorCatalog /></Suspense></div></Layout>;
+  }
+  if (/^\/analytics\/vendor\/[^/]+$/.test(location) && isLoading) {
+    return <Layout><div inert aria-busy className="current-theme-page current-theme-legacy"><Suspense fallback={<RouteFallback />}><Route path="/analytics/vendor/:id">{params => <VendorAnalytics vendorId={parseInt(params.id)} />}</Route></Suspense></div></Layout>;
+  }
+  if (/^\/analytics\/partner\/[^/]+$/.test(location) && isLoading) {
+    return <Layout><div inert aria-busy className="current-theme-page current-theme-legacy"><Suspense fallback={<RouteFallback />}><Route path="/analytics/partner/:id">{params => <PartnerAnalytics partnerId={parseInt(params.id)} />}</Route></Suspense></div></Layout>;
+  }
+  if (location === "/notifications" && isLoading) {
+    return <NotificationsModal open onOpenChange={open => { if (!open) window.history.back(); }} />;
+  }
+  if (location === "/invoices" && isLoading) {
+    return <Layout><div inert aria-busy className="current-theme-page current-theme-legacy"><Suspense fallback={<RouteFallback />}><InvoicesPage /></Suspense></div></Layout>;
+  }
+  if (/^\/invoices\/[^/]+$/.test(location) && isLoading) {
+    return <Layout><div inert aria-busy className="current-theme-page current-theme-legacy"><Suspense fallback={<RouteFallback />}><Route path="/invoices/:id">{params => <InvoiceDetailPage id={parseInt(params.id)} />}</Route></Suspense></div></Layout>;
+  }
+  if (/^\/billing-settings\/[^/]+\/[^/]+$/.test(location) && isLoading) {
+    return <Layout><div inert aria-busy className="current-theme-page current-theme-legacy"><Suspense fallback={<RouteFallback />}><Route path="/billing-settings/:vendorId/:partnerId">{params => <BillingSettingsPage vendorId={parseInt(params.vendorId)} partnerId={parseInt(params.partnerId)} />}</Route></Suspense></div></Layout>;
+  }
+  if (location === "/bills-to-pay" && isLoading) {
+    return <Layout><div inert aria-busy className="current-theme-page current-theme-legacy"><Suspense fallback={<RouteFallback />}><BillsToPayPage /></Suspense></div></Layout>;
+  }
+  if (location === "/statement" && isLoading) {
+    return <Layout><div inert aria-busy className="current-theme-page current-theme-legacy"><Suspense fallback={<RouteFallback />}><StatementPage /></Suspense></div></Layout>;
+  }
+  if (location === "/reports" && isLoading) {
+    return <Layout><div inert aria-busy className="current-theme-page current-theme-legacy"><Suspense fallback={<RouteFallback />}><ReportsPage /></Suspense></div></Layout>;
+  }
+  if (/^\/visits\/[^/]+$/.test(location) && isLoading) {
+    return <Layout><div inert aria-busy className="current-theme-page current-theme-legacy"><Suspense fallback={<RouteFallback />}><Route path="/visits/:id">{params => params.id === demoVisitRecord.slug ? localDemoRoute() ? <DemoVisitRecordPage /> : <Redirect to="/work-hub/chat" replace /> : <VisitDetailPage id={params.id} />}</Route></Suspense></div></Layout>;
+  }
+  if (location === "/admin/vndrly" && isLoading) {
+    return <Layout><div inert aria-busy className="current-theme-page current-theme-legacy"><Suspense fallback={<RouteFallback />}><AdminVndrly /></Suspense></div></Layout>;
+  }
+  if (location === "/admin/rate-limits" && isLoading) {
+    return <Layout><div inert aria-busy className="current-theme-page current-theme-legacy"><Suspense fallback={<RouteFallback />}><AdminRateLimits /></Suspense></div></Layout>;
+  }
+  if (location === "/admin/removed-comments" && isLoading) {
+    return <Layout><div inert aria-busy className="current-theme-page current-theme-legacy"><Suspense fallback={<RouteFallback />}><AdminRemovedComments /></Suspense></div></Layout>;
+  }
+  if (location === "/admin/askv-audit" && isLoading) {
+    return <Layout><div inert aria-busy className="current-theme-page current-theme-legacy"><Suspense fallback={<RouteFallback />}><AdminAskVAudit /></Suspense></div></Layout>;
+  }
+  if (location === "/admin/communications-health" && isLoading) {
+    return <Layout><div inert aria-busy className="current-theme-page current-theme-legacy"><Suspense fallback={<RouteFallback />}><AdminCommunicationsHealth /></Suspense></div></Layout>;
+  }
+  if (location === "/admin/service-mappings" && isLoading) {
+    return <Layout><div inert aria-busy className="current-theme-page current-theme-legacy"><Suspense fallback={<RouteFallback />}><AdminServiceMappings /></Suspense></div></Layout>;
+  }
+  if (/^\/operations-display\/[^/]+\/[^/]+$/.test(location) && isLoading) {
+    return <Suspense fallback={<RouteFallback />}><Route path="/operations-display/:displayId/:monitorId">{params => <OperationsDisplayViewer displayId={params.displayId} monitorId={params.monitorId} />}</Route></Suspense>;
+  }
+  if (location === "/field" && isLoading) {
+    return <Suspense fallback={<RouteFallback />}><FieldPortalLayout><FieldHome /></FieldPortalLayout></Suspense>;
+  }
+  if (location === "/foreman" && isLoading) {
+    return <Suspense fallback={<RouteFallback />}><ForemanPortalLayout><ForemanHome /></ForemanPortalLayout></Suspense>;
+  }
+  if (location === "/field/schedule" && isLoading) {
+    return <Suspense fallback={<RouteFallback />}><FieldPortalLayout><FieldSchedule /></FieldPortalLayout></Suspense>;
   }
   if (isLoading) {
     return (
@@ -382,7 +660,7 @@ function AuthenticatedRouter() {
         {user && <Route path="/admin/payroll">{embeddedGatePage ? <BillingPayrollPage page="payroll" /> : <Layout><BillingPayrollPage page="payroll" /></Layout>}</Route>}
         {user && <Route path="/admin/billing-payroll"><Redirect to="/admin/billing" /></Route>}
         {user && <Route path="/admin/tasks-crews"><Redirect to="/work-hub" replace /></Route>}
-        {user && <Route path="/admin/import-export">{embeddedGatePage ? <AdminImportExportPage /> : <Layout><AdminImportExportPage /></Layout>}</Route>}
+        {user && <Route path="/admin/import-export"><Redirect to="/admin/billing" /></Route>}
         {user && <Route path="/admin/subscriptions"><Redirect to="/field-employees#employee-subscriptions" /></Route>}
         <Route path="/forgot-password" component={ForgotPassword} />
         <Route path="/reset-password" component={ResetPassword} />
@@ -481,7 +759,7 @@ function AuthenticatedRouter() {
         ) : !officeAccess && user.role === "field_employee" ? (
           <FieldPortalLayout>
             <Switch>
-              <Route path="/field" component={FieldHome} />
+              <Route path="/field"><FieldHome /></Route>
               <Route path="/field/schedule" component={FieldSchedule} />
               <Route path="/field/profile" component={FieldProfile} />
               <Route path="/field/profile/edit"><FieldEditProfile /></Route>

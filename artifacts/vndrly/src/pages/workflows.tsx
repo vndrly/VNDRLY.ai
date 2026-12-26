@@ -1,3 +1,5 @@
+import { Redirect } from "wouter";
+import { canAccessWorkflows } from "@/lib/workflows-access";
 import {useAskVSurfaceControls} from "@/hooks/use-askv-surface-controls";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { Waypoints, Search } from "lucide-react";
@@ -17,6 +19,13 @@ import "@/components/work-hub/home.css";
 import "./workflows.css";
 
 export default function WorkflowsPage() {
+  const { user, isLoading } = useAuth();
+  if (isLoading) return null;
+  if (!canAccessWorkflows(user)) return <Redirect to="/work-hub" replace />;
+  return <AllowedWorkflowsPage />;
+}
+
+function AllowedWorkflowsPage() {
   const { user } = useAuth();
   const next = useNextSteps();
   const catalog=useWorkflowCatalog();

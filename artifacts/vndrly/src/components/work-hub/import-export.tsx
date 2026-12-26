@@ -1,5 +1,10 @@
+import { SiteSecurityCardHeader } from "@/components/site-security-card-header";
+import { FieldError } from "@/components/ui/field";
+import { Separator } from "@/components/ui/separator";
+import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
+import { GateDropdown } from "@/components/gate-dropdown";
 import { EquipmentSelect } from "@/components/equipment/equipment-select";
-import { CardHeading } from "@/components/ui/card-heading";
+import { CardHeading, CardHeadingIcon } from "@/components/ui/card-heading";
 import "@/pages/office-report-pages.css";
 import "@/pages/office-sot.css";
 import { useEffect, useRef, useState, type ReactNode } from "react";
@@ -35,17 +40,28 @@ function column(header: string[], name: string) {
   return header.findIndex((cell) => cell.trim().toLowerCase() === name.toLowerCase());
 }
 
-function UtilityCard({ title, detail, children }: { title: string; detail: string; children: ReactNode }) {
+function UtilityCard({ title, detail, children, grouped = false, payroll = false }: { title: string; detail: string; children: ReactNode; grouped?: boolean; payroll?: boolean }) {
+  if (payroll) return <section><SiteSecurityCardHeader leading={<h2 className="hub-administration-sitecom-title"><CardHeadingIcon title={title} />{title}</h2>} /><CardContent className="hub-settings-cards"><CardDescription>{detail}</CardDescription><div className="gate-entry-actions">{children}</div></CardContent></section>;
   return (
-    <section data-card-layout className="rounded-xl border bg-card p-5">
-      <CardHeading as="h2" className="text-xl font-semibold">{title}</CardHeading>
+    <section data-card-layout={grouped ? undefined : true} className={grouped ? "import-export-card-section" : "rounded-xl border bg-card p-5"}>
+      {payroll ? <h2 className="hub-administration-sitecom-title"><CardHeadingIcon title={title} />{title}</h2> : <CardHeading as="h2" className="text-xl font-semibold">{title}</CardHeading>}
       <p className="my-3 text-sm text-muted-foreground">{detail}</p>
       {children}
     </section>
   );
 }
 
-export function ImportExportTools() {
+function CsvFilePicker({ label, disabled, onChange, payroll = false }: { label: string; disabled?: boolean; payroll?: boolean; onChange: import("react").ChangeEventHandler<HTMLInputElement> }) {
+  const input = useRef<HTMLInputElement>(null);
+  const [filename, setFilename] = useState("");
+  return <div className={payroll ? "gate-entry-actions" : "import-export-file-picker"}>
+    <WorkHubMiniCardButton disabled={disabled} aria-label={`Choose ${label}`} onClick={() => input.current?.click()}>Choose file</WorkHubMiniCardButton>
+    {filename && (payroll ? <CardDescription>{filename}</CardDescription> : <span className="import-export-filename">{filename}</span>)}
+    <input ref={input} hidden disabled={disabled} aria-label={label} type="file" accept=".csv,text/csv" onChange={event => { setFilename(event.target.files?.[0]?.name ?? ""); onChange(event); }} />
+  </div>;
+}
+
+export function ImportExportTools({ section }: { section?: "billing" | "payroll" } = {}) {
   const { user } = useAuth();
   const admin = isWorkHubAdmin(user);
   const [vendorChoice, setVendorChoice] = useState("");
@@ -56,7 +72,7 @@ export function ImportExportTools() {
   const running = useRef(false);
   const vendors = useQuery({
     queryKey: ["payroll-vendors"],
-    enabled: admin && user?.role === "admin",
+    enabled: section === "payroll" && admin && user?.role === "admin",
     queryFn: async () => (await api("/api/vendors")).json() as Promise<Array<{ id: number; name: string }>>,
   });
   async function exportInvoices() {
@@ -133,31 +149,36 @@ export function ImportExportTools() {
     try { await action(); } catch (caught) { setError(caught instanceof Error ? caught.message : "Request failed"); }
     finally { running.current = false; setBusy(false); }
   }
-  if (!admin) return null;
+  if (user && !admin) return null;
   return (
-    <div className="import-export-tools mt-5 grid gap-5" aria-busy={busy}>
-      {user?.role === "admin" && <label className="text-sm">Payroll company<EquipmentSelect disabled={busy} className="mt-1 block rounded border bg-background px-3 py-2" value={vendorChoice} onChange={(event) => { setVendorChoice(event.target.value); setError(""); setNotice(""); }}><option value="">Select company</option>{vendors.data?.map((vendor) => <option key={vendor.id} value={vendor.id}>{vendor.name}</option>)}</EquipmentSelect></label>}
-      {vendors.isError && <p role="alert">Payroll companies could not be loaded. <WorkHubMiniCardButton onClick={() => void vendors.refetch()}>Retry companies</WorkHubMiniCardButton></p>}
-      <UtilityCard title="Billing / Invoicing export" detail="Download the invoice register from this company's ledger: number, status, period, tax, total, paid, and due date.">
+    <div className={section === "payroll" ? "hub-settings-cards" : "import-export-tools mt-5 grid gap-5"} aria-busy={busy}>
+      {section === "payroll" && user?.role === "admin" && <label>Payroll company<GateDropdown exactWidth aria-label="Payroll company" disabled={busy} value={vendorChoice} onValueChange={(value) => { setVendorChoice(value); setError(""); setNotice(""); }} options={[{ value: "", label: "Select company" }, ...(vendors.data ?? []).map((vendor) => ({ value: String(vendor.id), label: vendor.name }))]} /></label>}
+      {section === "payroll" && vendors.isError && <p role="alert">Payroll companies could not be loaded. <WorkHubMiniCardButton onClick={() => void vendors.refetch()}>Retry companies</WorkHubMiniCardButton></p>}
+      {section === "billing" && <section data-card-layout aria-label="Billing & Invoicing" className="import-export-billing-card rounded-xl border bg-card p-5">
+      <UtilityCard grouped title="Billing & Invoicing export" detail="Download the invoice register from this company's ledger: number, status, period, tax, total, paid, and due date.">
         <WorkHubMiniCardButton disabled={busy} data-tone="green" onClick={() => run(exportInvoices)}>Export invoice register</WorkHubMiniCardButton>
       </UtilityCard>
-      <UtilityCard title="Billing / Invoicing import" detail="Record payments onto invoices already in the ledger. Columns: invoiceNumber, amount, paidAt, method, referenceNumber. Methods: check, ach, wire, cash, credit_card, other.">
-        <input disabled={busy} aria-label="Invoice payment CSV" type="file" accept=".csv,text/csv" onChange={(event) => { const file = event.target.files?.[0]; if (file) void run(() => importPayments(file)); }} />
+      <UtilityCard grouped title="Billing & Invoicing import" detail="Record payments onto invoices already in the ledger. Columns: invoiceNumber, amount, paidAt, method, referenceNumber. Methods: check, ach, wire, cash, credit_card, other.">
+        <CsvFilePicker disabled={busy} label="Invoice payment CSV" onChange={(event) => { const file = event.target.files?.[0]; if (file) void run(() => importPayments(file)); }} />
       </UtilityCard>
-      <UtilityCard title="Payroll export" detail="Download the employee list. Fill hourlyWage and deductions, then import the file onto the Payroll page.">
+      </section>}
+      {section === "payroll" && <Card aria-label="Payroll">
+      <UtilityCard grouped payroll title="Payroll export" detail="Download the employee list. Fill hourlyWage and deductions, then import the file onto the Payroll page.">
         <WorkHubMiniCardButton disabled={busy || !vendorId} data-tone="green" onClick={() => run(exportWages)}>Export wage sheet</WorkHubMiniCardButton>
       </UtilityCard>
-      <UtilityCard title="Payroll import" detail="Load hourly wages and deductions onto Payroll for this company. Columns: employeeId, hourlyWage, deductions.">
-        <input disabled={busy || !vendorId} aria-label="Payroll wage CSV" type="file" accept=".csv,text/csv" onChange={(event) => { const file = event.target.files?.[0]; if (file) void run(() => importWages(file)); }} />
+      <Separator />
+      <UtilityCard grouped payroll title="Payroll import" detail="Load hourly wages and deductions onto Payroll for this company. Columns: employeeId, hourlyWage, deductions.">
+        <CsvFilePicker payroll disabled={busy || !vendorId} label="Payroll wage CSV" onChange={(event) => { const file = event.target.files?.[0]; if (file) void run(() => importWages(file)); }} />
       </UtilityCard>
-      {error && <p role="alert">{error}</p>}
-      {notice && <p role="status">{notice}</p>}
-      <p className="text-sm"><a className="underline" href="/admin/billing">Billing / Invoicing</a>{" · "}<a className="underline" href="/admin/payroll">Payroll</a>{" · "}<a className="underline" href="/reports">Reports</a></p>
+      </Card>}
+      {error && (section === "payroll" ? <FieldError>{error}</FieldError> : <p role="alert">{error}</p>)}
+      {notice && (section === "payroll" ? <CardDescription role="status">{notice}</CardDescription> : <p role="status">{notice}</p>)}
+      {!section && <p className="text-sm"><a className="underline" href="/admin/billing">Billing & Invoicing</a>{" · "}<a className="underline" href="/admin/payroll">Payroll</a>{" · "}<a className="underline" href="/reports">Reports</a></p>}
     </div>
   );
 }
 
-export function WorkforceReports() {
+export function WorkforceReports({ pendingFrame = false }: { pendingFrame?: boolean } = {}) {
   const { user } = useAuth();
   const owner = ownerForUser(user);
   const scopeKey = `${user?.userId}:${user?.activeMembershipId}:${owner?.type}:${owner?.id}`;
@@ -192,22 +213,26 @@ export function WorkforceReports() {
       URL.revokeObjectURL(url);
     },
   });
-  if (!owner || (exportAccess.isFetched && allowedDatasets.length === 0)) return null;
+  if ((!owner && !pendingFrame) || (exportAccess.isFetched && allowedDatasets.length === 0)) return null;
   return (
-    <section data-card-layout className="rounded-xl border bg-card p-5">
-      <CardHeading as="h2" className="text-xl font-semibold">Workforce, inventory, and safety</CardHeading>
-      <p className="my-3 text-sm text-muted-foreground">Preview exactly what is included before creating an owner-scoped, audited CSV.</p>
-      {allowedDatasets.length > 0 ? <>
-      <EquipmentSelect aria-label="Implementation A export dataset" value={selectedImplementationDataset} onChange={(event) => setImplementationDataset(event.target.value as ImplementationExportDataset)}>{allowedDatasets.map((value) => <option key={value} value={value}>{implementationExportDescriptions[value].label}</option>)}</EquipmentSelect>
-      <div className="my-4 rounded-lg border p-4 text-sm" aria-live="polite">
+    <Card data-testid="card-workforce-export">
+      <CardHeader>
+      <CardTitle role="heading" aria-level={2}>CSV Reports</CardTitle>
+      <CardDescription>Preview exactly what is included before creating an owner-scoped, audited CSV.</CardDescription>
+      </CardHeader>
+      <CardContent>
+      {(allowedDatasets.length > 0 || pendingFrame || exportAccess.isPending) ? <>
+      <GateDropdown exactWidth aria-label="Implementation A export dataset" value={selectedImplementationDataset} onValueChange={value => setImplementationDataset(value as ImplementationExportDataset)} options={allowedDatasets.map(value => ({ value, label: implementationExportDescriptions[value].label }))} />
+      <Card aria-live="polite" data-testid="workforce-export-preview"><CardContent><div>
         <p><strong>Period:</strong> All retained authorized records</p>
         <p><strong>People and sites:</strong> Current company scope only</p>
         <p><strong>Included:</strong> {implementationExportDescriptions[selectedImplementationDataset].includes}</p>
         <p><strong>Excluded:</strong> {implementationExportDescriptions[selectedImplementationDataset].excludes}</p>
-      </div>
-      <WorkHubMiniCardButton data-tone="green" disabled={implementationExport.isPending} onClick={() => implementationExport.mutate()}>Create audited CSV</WorkHubMiniCardButton>
+      </div></CardContent></Card>
+      <div className="flex items-center gap-2"><WorkHubMiniCardButton data-tone="green" disabled={!owner || !allowedDatasets.length || implementationExport.isPending} onClick={() => implementationExport.mutate()}>Create audited CSV</WorkHubMiniCardButton></div>
       </> : null}
       {implementationExport.error instanceof Error && <p role="alert" className="mt-3 text-sm">{implementationExport.error.message}</p>}
-    </section>
+      </CardContent>
+    </Card>
   );
 }

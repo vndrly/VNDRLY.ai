@@ -1,3 +1,10 @@
+import { SiteSecurityCardHeader } from "@/components/site-security-card-header";
+import { CardHeadingIcon } from "@/components/ui/card-heading";
+import { WorkHubMiniCardButton } from "./chrome";
+import { FieldError } from "@/components/ui/field";
+import { PayrollReportCard } from "@/components/payroll-report-card";
+import { ImportExportTools, WorkforceReports } from "./import-export";
+import { AccountingExportHub } from "@/components/accounting-export-hub";
 import { EquipmentSelect } from "@/components/equipment/equipment-select";
 import { useEffect, useRef, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -80,7 +87,8 @@ function useFinance() {
   });
   return { owner, query, mutation };
 }
-function AccountingConnections({ vendorId }: { vendorId: number }) {
+function AccountingConnections({ vendorId, payroll = false }: { vendorId: number; payroll?: boolean }) {
+  const Header = payroll ? SiteSecurityCardHeader : CardHeader;
   const base = import.meta.env.BASE_URL.replace(/\/$/, "");
   const connections = useQuery({
     queryKey: ["accounting-connections", vendorId],
@@ -107,19 +115,17 @@ function AccountingConnections({ vendorId }: { vendorId: number }) {
   };
   return (
     <Card>
-      <CardHeader>
-        <CardTitle><WorkHubCardTitle icon={Receipt}>Optional port</WorkHubCardTitle></CardTitle>
-      </CardHeader>
-      <CardContent className="finance-optional-port">
+      {payroll ? <SiteSecurityCardHeader leading={<h2 className="hub-administration-sitecom-title"><Receipt aria-hidden="true" />Optional port</h2>} /> : <Header><CardTitle><WorkHubCardTitle icon={Receipt}>Optional port</WorkHubCardTitle></CardTitle></Header>}
+      <CardContent className={payroll ? "hub-settings-cards" : "finance-optional-port"}>
         <p>Invoices and payroll stay here. Connect only when you want to send them to QuickBooks or OpenAccountant.</p>
-        {connections.error && <p role="alert">{connections.error.message}</p>}
-        <div className="finance-port-row">
+        {connections.error && (payroll ? <FieldError>{connections.error.message}</FieldError> : <p role="alert">{connections.error.message}</p>)}
+        <div className={payroll ? "gate-entry-actions" : "finance-port-row"}>
           <p>{connections.isLoading ? "Loading connections…" : label("qbo", "QuickBooks")}</p>
-          <button type="button" className="vendor-mini-card-button" onClick={() => open("qbo")}>Port to QuickBooks</button>
+          <WorkHubMiniCardButton onClick={() => open("qbo")}>Port to QuickBooks</WorkHubMiniCardButton>
         </div>
-        <div className="finance-port-row">
+        <div className={payroll ? "gate-entry-actions" : "finance-port-row"}>
           <p>{connections.isLoading ? "Loading connections…" : label("oa", "OpenAccountant")}</p>
-          <button type="button" className="vendor-mini-card-button" onClick={() => open("oa")}>Port to OpenAccountant</button>
+          <WorkHubMiniCardButton onClick={() => open("oa")}>Port to OpenAccountant</WorkHubMiniCardButton>
         </div>
       </CardContent>
     </Card>
@@ -153,29 +159,32 @@ const payrollWorkflows = [
 function Workflows({ page }: { page: "billing" | "payroll" }) {
   const items = page === "billing" ? billingWorkflows : payrollWorkflows;
   return (
-    <nav className="finance-workflows" aria-label={page === "billing" ? "Billing workflows" : "Payroll workflows"}>
-      {items.map(([label, href]) => <a key={label} href={href}>{label}</a>)}
+    <nav className={page === "payroll" ? "gate-entry-actions" : "finance-workflows"} aria-label={page === "billing" ? "Billing workflows" : "Payroll workflows"}>
+      {items.map(([label, href]) => <a className={page === "payroll" ? "vendor-mini-card-button current-theme-mini" : undefined} key={label} href={href}>{label}</a>)}
     </nav>
   );
 }
 export function WorkHubFinance({ page }: { page: "billing" | "payroll" }) {
   const { user } = useAuth();
   const { owner, query } = useFinance();
-  const title = page === "billing" ? "Billing / Invoicing" : "Payroll";
-  if (!owner && user?.role !== "admin") return <p>Select a company to open {title}.</p>;
+  const title = page === "billing" ? "Billing & Invoicing" : "Payroll";
+  if (user && !owner && user.role !== "admin") return <p>Select a company to open {title}.</p>;
   const data = query.data;
   return (
-    <div className="office-sot-page current-theme-page current-theme-legacy billing-payroll-page hub-compact-forms space-y-4">
+    <div className={page === "payroll" ? "current-theme-page sitecom-workspace-card hub-settings-cards" : "current-theme-page current-theme-legacy billing-payroll-page office-sot-page hub-compact-forms space-y-4"} style={page === "payroll" ? { display: "grid", gap: "12px", minWidth: 0 } : undefined}>
       <WorkHubPageHeading module="finance" title={title} backFallbackHref="/" />
       {data?.frappe && (
         <p className="finance-provider-notice">
           <a href={page === "billing" ? data.frappe.billingUrl : data.frappe.payrollUrl} target="_blank" rel="noreferrer">{page === "billing" ? "Open invoices in Frappe" : "Open payroll in Frappe"}</a>
         </p>
       )}
-      <Workflows page={page} />
-      {query.error ? <p role="alert">{query.error.message}</p> : null}
+      {page === "payroll" && <Workflows page="payroll" />}
+      {query.error ? page === "payroll" ? <FieldError>{query.error.message}</FieldError> : <p role="alert">{query.error.message}</p> : null}
       {page === "billing" ? <InvoicesPage embedded /> : <PayrollPage embedded />}
-      {owner?.type === "vendor" && <AccountingConnections vendorId={owner.id} />}
+      {page === "payroll" && owner?.type === "vendor" && <AccountingConnections vendorId={owner.id} payroll />}
+      <div className={page === "payroll" ? "hub-settings-cards" : "import-export-page"} style={page === "payroll" ? { display: "grid", gap: "12px", minWidth: 0 } : undefined}><ImportExportTools section={page} /></div>
+      {page === "payroll" && <PayrollReportCard />}
+
     </div>
   );
 }
@@ -187,31 +196,22 @@ const financeAssignmentRoles = [
 ];
 
 export function FinanceRoleAssignments({ alphabetizeRoles = false }: { alphabetizeRoles?: boolean } = {}) {
+  const { isLoading: sessionLoading } = useAuth();
   const { owner, query, mutation } = useFinance();
   const [userId, setUserId] = useState("");
   const [roles, setRoles] = useState<string[]>([]);
-  if (!owner) return null;
-  if (query.error) return <p role="alert">{query.error.message}</p>;
-  if (!query.data) return (
-    <div className="finance-administration space-y-5">
-      <Card>
-        <CardHeader>
-          <CardTitle><WorkHubCardTitle icon={ShieldCheck}>Finance role assignments</WorkHubCardTitle></CardTitle>
-        </CardHeader>
-        <CardContent className="finance-role-fields" />
-      </Card>
-    </div>
-  );
-  if (!query.data.permissions.administer)
-    return null;
+  if (!sessionLoading && !owner) return null;
+  if (query.data && !query.data.permissions.administer) return null;
+  const canAssign = Boolean(owner && query.data?.permissions.administer);
   return (
-    <div className="finance-administration space-y-5">
+    <div className="finance-administration space-y-5" inert={!canAssign || undefined} aria-busy={!query.data || undefined}>
     <Card>
       <CardHeader>
         <CardTitle><WorkHubCardTitle icon={ShieldCheck}>Finance role assignments</WorkHubCardTitle></CardTitle>
       </CardHeader>
       <CardContent className="finance-role-fields">
 
+        {query.error && <p role="alert">{query.error.message}</p>}
         {mutation.error && <p role="alert">{mutation.error.message}</p>}
         <div className="finance-member-field">
           Company member
@@ -220,17 +220,18 @@ export function FinanceRoleAssignments({ alphabetizeRoles = false }: { alphabeti
               <EquipmentSelect
                 aria-label="Company member"
                 value={userId}
+                disabled={!canAssign}
                 onChange={(e) => {
                   setUserId(e.target.value);
                   setRoles(
-                    query.data!.grants.find(
+                    query.data?.grants.find(
                       (g) => g.data.userId === Number(e.target.value),
                     )?.data.roles ?? [],
                   );
                 }}
               >
                 <option value="">Select member</option>
-                {query.data.members.map((m) => (
+                {query.data?.members.map((m) => (
                   <option key={m.userId} value={m.userId}>
                     {m.displayName} ({m.role})
                   </option>
@@ -241,7 +242,7 @@ export function FinanceRoleAssignments({ alphabetizeRoles = false }: { alphabeti
               icon={<Save aria-hidden="true" />}
               aria-label="Save finance roles"
               title="Save finance roles"
-              disabled={!userId || mutation.isPending}
+              disabled={!canAssign || !userId || mutation.isPending}
               onClick={() =>
                 mutation.mutate({
                   action: "grant",
@@ -262,6 +263,7 @@ export function FinanceRoleAssignments({ alphabetizeRoles = false }: { alphabeti
               type="checkbox"
               className="mr-2"
               checked={roles.includes(role)}
+              disabled={!canAssign}
               onChange={(e) =>
                 setRoles(
                   e.target.checked
@@ -280,4 +282,21 @@ export function FinanceRoleAssignments({ alphabetizeRoles = false }: { alphabeti
     </Card>
     </div>
   );
+}
+
+export function BillingReportCards() {
+  const { user } = useAuth();
+  const owner = ownerForUser(user);
+  if (!owner) return null;
+  return <div className="office-sot-page office-report-page financial-reports-page" style={{ display: "grid", gap: 12, margin: 0, padding: 0, minWidth: 0 }}>
+    <WorkforceReports />
+    <AccountingExportHub role={owner.type} orgId={owner.id} showRecordDetails hideModalClose samplePreview={new URLSearchParams(window.location.search).get("accountingPreview") === "1"} />
+  </div>;
+}
+
+export function BillingOptionalPort() {
+  const { user } = useAuth();
+  const owner = ownerForUser(user);
+  if (!owner || owner.type !== "vendor") return null;
+  return <div className="current-theme-page current-theme-legacy billing-payroll-page office-sot-page hub-compact-forms space-y-4"><AccountingConnections vendorId={owner.id} /></div>;
 }

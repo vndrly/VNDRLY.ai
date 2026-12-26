@@ -1,7 +1,9 @@
+import catalogMetadata from "@/lib/vndrly-u-catalog-metadata.json";
+
 import TrainingPromotion from "@/components/work-hub/library/training-promotion";
 import TrainingSummaryCard from "@/components/work-hub/training-summary-card";
 import { VndrlyUWordmark } from "@/components/work-hub/vndrly-u-wordmark";
-import React, { lazy, Suspense } from "react";
+import { lazy, Suspense } from "react";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "@/hooks/use-auth";
 import { isWorkHubAdmin } from "@/lib/work-hub-client";
@@ -64,7 +66,7 @@ export default function LibraryPage({
         ) : id ? (
           <LibraryDetail key={id} itemId={id} />
         ) : (
-          <LibraryWorkspace promotion={<TrainingPromotion/>} summary={<TrainingSummaryCard />} canManage={isWorkHubAdmin(user)} signedInName={user?.displayName ?? ""} />
+          <LibraryWorkspace promotion={<TrainingPromotion/>} summary={<TrainingSummaryCard referenceCatalog={catalogMetadata} />} canManage={isWorkHubAdmin(user)} signedInName={user?.displayName ?? ""} />
         )}
         </Suspense>
       </div>

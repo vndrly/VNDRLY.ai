@@ -49,6 +49,7 @@ interface AuthUser {
   offlineOnly?: boolean;
   managedSubcontractor?: import("@/lib/managed-subcontractor-access").ManagedSubcontractor;
   userId: number;
+  username?: string;
   role: "admin" | "vendor" | "partner" | "field_employee";
   displayName: string;
   partnerId: number | null;
@@ -105,6 +106,7 @@ type RawAuthResponse = {
   sv?: unknown;
   managedSubcontractor?: unknown;
   userId?: unknown;
+  username?: unknown;
   id?: unknown;
   role?: unknown;
   displayName?: unknown;
@@ -164,6 +166,7 @@ function fromResponse(input: unknown): AuthUser {
       : null;
   return {
     userId: Number(data.userId ?? data.id ?? 0),
+    username: typeof data.username === "string" ? data.username : undefined,
     sv: typeof data.sv === "number" && Number.isFinite(data.sv) ? data.sv : undefined,
     iat: typeof data.iat === "number" && Number.isFinite(data.iat) ? data.iat : undefined,
     role,

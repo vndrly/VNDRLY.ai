@@ -1,8 +1,9 @@
+import { VNDRLY_AMBER } from "@/lib/brand-color";
 import type { HTMLAttributes } from "react";
 import { cn } from "@/lib/utils";
 
 export const INDICATOR_COLORS = {
-  amber: "#FBBF24", blue: "#60A5FA", green: "#4ADE80", red: "#F87171", grey: "#CBD5E1",
+  amber: VNDRLY_AMBER, blue: "#60A5FA", green: "#4ADE80", red: "#F87171", grey: "#CBD5E1",
 } as const;
 const readableColors: Record<string, string> = {
   "#f59e0b": INDICATOR_COLORS.amber, "#dc2626": INDICATOR_COLORS.red,

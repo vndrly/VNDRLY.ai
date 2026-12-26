@@ -1,3 +1,5 @@
+import accountingRecordAmendmentsRouter from "./accountingRecordAmendments";
+import accountingRecordAmendmentsRouter from "./accountingRecordAmendments";
 // Phase 4 Reports endpoints. All RBAC-gated; downloads (csv/pdf/iif/zip)
 // record one row in report_export_audit_log. JSON previews are NOT audited.
 
@@ -212,6 +214,8 @@ import {
 } from "../lib/accounting/pushedInvoices";
 
 const router: IRouter = Router();
+router.use(accountingRecordAmendmentsRouter);
+router.use(accountingRecordAmendmentsRouter);
 
 // ──────────────────────────────────────────────────────────────────
 // RBAC helpers

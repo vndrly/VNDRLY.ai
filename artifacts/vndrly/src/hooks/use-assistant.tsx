@@ -1,3 +1,5 @@
+import { subscribeSharedEventStream } from "@/lib/shared-notification-stream";
+import { useAuth } from "./use-auth";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { applyAskVClientIntentVerified, type AskVClientIntent } from '@/lib/askv-client-intents';
 import {
@@ -199,6 +201,7 @@ function windowConversation(key: string) {
  * lifecycle so the panel component can stay focused on rendering.
  */
 export function useAssistant(opts: AssistantOptions = {}) {
+  const { user: streamUser } = useAuth();
   const gateGuidance = useAskVGateGuidance();
   const gateGuidanceRef = useRef(gateGuidance);
   gateGuidanceRef.current = gateGuidance;
@@ -609,7 +612,7 @@ export function useAssistant(opts: AssistantOptions = {}) {
   // and never replace a local in-flight turn.
   useEffect(() => {
     if (!liveUpdates || stateless || streaming || typeof EventSource === "undefined") return;
-    const source = new EventSource(`${BASE}/api/work-hub/events`, { withCredentials: true });
+    if (!streamUser) return;
     let closed = false;
     const refresh = async (event: Event) => {
       let remoteConversationId: number | null = null;
@@ -644,13 +647,9 @@ export function useAssistant(opts: AssistantOptions = {}) {
       "work_hub.askv.confirmation_changed",
       "work_hub.askv.action_changed",
     ];
-    for (const eventName of eventNames) source.addEventListener(eventName, refresh);
-    return () => {
-      closed = true;
-      for (const eventName of eventNames) source.removeEventListener(eventName, refresh);
-      source.close();
-    };
-  }, [conversationId, liveUpdates, stateless, streaming]);
+    const unsubscribe = subscribeSharedEventStream(`${BASE}/api/work-hub/events`, `${streamUser.userId}:${streamUser.activeMembershipId ?? ""}:${streamUser.role}:${streamUser.vendorId ?? streamUser.partnerId ?? ""}`, (_type, event) => { void refresh(event); }, eventNames, "assistant-conversation");
+    return () => { closed = true; unsubscribe(); };
+  }, [conversationId, liveUpdates, stateless, streaming, streamUser?.userId, streamUser?.activeMembershipId, streamUser?.role, streamUser?.vendorId, streamUser?.partnerId]);
 
   // ── Pre-auth → post-auth hand-off ────────────────────────────
   // Whenever the panel runs in signupMode, mirror the visible chat
