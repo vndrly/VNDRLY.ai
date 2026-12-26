@@ -279,7 +279,7 @@ export function BrandProvider({ children }: { children: ReactNode }) {
       return /^#[0-9a-f]{6}$/i.test(value?.primary) && /^#[0-9a-f]{6}$/i.test(value?.accent) ? value : null;
     } catch { return null; }
   }, []);
-  const companyBrand = Boolean(partnerId || vendorId) && !resolvedBrand.isOrgBranded
+  const companyBrand = Boolean(partnerId || vendorId) && !partner && !vendor && !resolvedBrand.isOrgBranded
     ? gateCompanyBrand.data?.isOrgBranded ? gateCompanyBrand.data : cachedBrand ?? resolvedBrand
     : resolvedBrand;
   const brand = authLoading && !user && !isPublicSignupPath() && !/^\/(?:login)(?:\/|$)/.test(window.location.pathname)

@@ -17,7 +17,7 @@ describe("billing and payroll import export", () => {
   it("validates every payment row before writing any invoice payment", async () => {
     const fetcher = vi.fn(async () => ({ ok: true, json: async () => ({ items: [{ id: 1, invoiceNumber: "INV-1" }] }) }));
     vi.stubGlobal("fetch", fetcher);
-    mount(<ImportExportTools />);
+    mount(<ImportExportTools section="billing" />);
     const file = { text: async () => "invoiceNumber,amount,paidAt,method\nINV-1,10.00,2026-12-01,ach\nINV-1,broken,2026-12-02,ach" };
     fireEvent.change(screen.getByLabelText("Invoice payment CSV"), { target: { files: [file] } });
     expect((await screen.findByRole("alert")).textContent).toContain("Row 3 needs a positive payment amount");
@@ -29,7 +29,7 @@ describe("billing and payroll import export", () => {
       if (!init?.method) return { ok: true, json: async () => ({ items: [{ id: 1, invoiceNumber: "INV-1" }] }) };
       return ++posts === 1 ? { ok: true } : { ok: false, json: async () => ({ error: "Balance changed" }) };
     }));
-    mount(<ImportExportTools />);
+    mount(<ImportExportTools section="billing" />);
     const file = { text: async () => "invoiceNumber,amount,paidAt,method\nINV-1,10.00,2026-12-01,ach\nINV-1,20.00,2026-12-02,ach" };
     fireEvent.change(screen.getByLabelText("Invoice payment CSV"), { target: { files: [file] } });
     expect((await screen.findByRole("alert")).textContent).toContain("1 payments were recorded before row 3 failed");

@@ -23,9 +23,6 @@ export interface LineDetailRow {
   lineId?: number;
   siteLocationId?: number | null;
   fieldEmployeeId?: number | null;
-  lineId?: number;
-  siteLocationId?: number | null;
-  fieldEmployeeId?: number | null;
   invoiceId: number;
   invoiceNumber: string;
   invoiceStatus: string;

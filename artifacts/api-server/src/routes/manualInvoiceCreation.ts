@@ -78,7 +78,7 @@ router.post("/invoices/manual", async (req, res, next) => {
 
 const templateData = z.object({ partnerId: z.number().int().positive().optional(), lines: manualInvoiceBody.shape.lines }).strict();
 const templateBody = z.object({ id: z.string().uuid(), name: z.string().trim().min(1).max(100), vendorId: z.number().int().positive().optional(), data: templateData }).strict();
-function templateOwner(req: Parameters<typeof getSessionFromRequest>[0]) {
+function templateOwner(req: Parameters<typeof getSessionFromRequest>[0]): { error: string; status: number } | { vendorId: number; userId: number } {
   const session = getSessionFromRequest(req);
   if (!session?.userId) return { error: "Not authenticated", status: 401 } as const;
   if (session.publicDemo || session.managedSubcontractor || !["vendor", "admin"].includes(session.role ?? "")) return { error: "Cannot use invoice templates in this account", status: 403 } as const;
