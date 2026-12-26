@@ -21,8 +21,8 @@ it("lists five distinct invoices rather than only showing the count, without a c
  const dialog = await open("Invoices");
  for (let id = 1; id <= 5; id++) expect(await within(dialog).findByText(`INV-${id}`, { exact: true })).toBeTruthy();
  expect(within(dialog).getAllByRole("row")).toHaveLength(6);
- expect(within(dialog).queryByRole("button", { name: "Close", exact: true })).toBeNull();
- expect(within(dialog).getByRole("button", { name: "Cancel", exact: true })).toBeTruthy();
+ expect(within(dialog).queryByRole("button", { name: "Close" })).toBeNull();
+ expect(within(dialog).getByRole("button", { name: "Cancel" })).toBeTruthy();
  expect(fetcher.mock.calls.some(([url]) => url.includes("/vendor/7/line-detail-export?") && url.includes("format=json") && url.includes("preset=ytd"))).toBe(true);
 });
 it.each(["Labor", "Labor hours"])("shows only labor records for %s", async label => {
@@ -45,7 +45,7 @@ it("shows tax detail and the billed-total source records", async () => {
  expect(await within(dialog).findByText("Taxable supplies")).toBeTruthy();
  expect(within(dialog).queryByText("Untaxed work")).toBeNull();
  expect(within(dialog).getByText("8%")).toBeTruthy();
- fireEvent.click(within(dialog).getByRole("button", { name: "Cancel", exact: true }));
+ fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
  dialog = await open("Billed total");
  expect(await within(dialog).findByText("Untaxed work")).toBeTruthy();
  expect(within(dialog).getByText("Taxable supplies")).toBeTruthy();
@@ -68,8 +68,8 @@ it("provides exactly five sample records in every tile without fetching or chang
   await within(dialog).findByRole("table");
   expect(within(dialog).getAllByRole("row")).toHaveLength(6);
   expect(within(dialog).queryAllByRole("link")).toHaveLength(0);
-  expect(within(dialog).queryByRole("button", { name: "Close", exact: true })).toBeNull();
-  fireEvent.click(within(dialog).getByRole("button", { name: "Cancel", exact: true }));
+  expect(within(dialog).queryByRole("button", { name: "Close" })).toBeNull();
+  fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
  }
  expect(fetcher).not.toHaveBeenCalled();
  expect((screen.getByTestId("button-download-line-detail") as HTMLButtonElement).disabled).toBe(true);
@@ -85,7 +85,7 @@ it.each(["Invoices", "Labor", "Labor hours", "Parts & equip.", "Tax", "Billed to
  fireEvent.change(within(editor).getByLabelText("Employee", { exact: true }), { target: { value: "2" } });
  fireEvent.change(within(editor).getByLabelText("Site", { exact: true }), { target: { value: "3" } });
  fireEvent.change(within(editor).getByLabelText("Description", { exact: true }), { target: { value: "Corrected work" } });
- fireEvent.click(within(editor).getByRole("button", { name: "Save", exact: true }));
+ fireEvent.click(within(editor).getByRole("button", { name: "Save" }));
  await screen.findByText("SAMPLE-CORRECTED", { exact: true });
  expect(fetcher).not.toHaveBeenCalled();
 });
@@ -96,10 +96,10 @@ it("recalculates quantity four at fifty dollars to two hundred and updates the r
  const editor = await screen.findByRole("dialog", { name: "Edit record" });
  fireEvent.change(within(editor).getByLabelText("Quantity"), { target: { value: "4" } });
  expect(within(editor).getByText("Amount: $200.00")).toBeTruthy();
- fireEvent.click(within(editor).getByRole("button", { name: "Save", exact: true }));
+ fireEvent.click(within(editor).getByRole("button", { name: "Save" }));
  expect(await screen.findByText("$200.00", { exact: true })).toBeTruthy();
- dialog = screen.getByRole("dialog", { name: "Labor", exact: true });
- fireEvent.click(within(dialog).getByRole("button", { name: "Cancel", exact: true }));
+ dialog = screen.getByRole("dialog", { name: "Labor" });
+ fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
  expect(within(screen.getByTestId("accounting-export-summary-chips")).getByText("$600.00", { exact: true })).toBeTruthy();
  expect(within(screen.getByTestId("accounting-export-summary-chips")).getByText("$850.00", { exact: true })).toBeTruthy();
 });
@@ -109,7 +109,7 @@ it("cancels without changing the record", async () => {
  fireEvent.click(within(dialog).getAllByRole("row")[1]);
  const editor = await screen.findByRole("dialog", { name: "Edit record" });
  fireEvent.change(within(editor).getByLabelText("Quantity"), { target: { value: "4" } });
- fireEvent.click(within(editor).getByRole("button", { name: "Cancel", exact: true }));
+ fireEvent.click(within(editor).getByRole("button", { name: "Cancel" }));
  expect(screen.queryByText("$200.00", { exact: true })).toBeNull();
- expect(within(screen.getByRole("dialog", { name: "Labor", exact: true })).getAllByText("$100.00", { exact: true })).toHaveLength(5);
+ expect(within(screen.getByRole("dialog", { name: "Labor" })).getAllByText("$100.00", { exact: true })).toHaveLength(5);
 });

@@ -13,6 +13,7 @@ const afePillColors: PillColor[] = ["blue", "green", "amber", "grey", "red"];
 type Row = { afe: string; total: number };
 
 type Props = {
+  pending?: boolean;
   title: string;
   caption: string;
   emptyMessage: string;
@@ -25,6 +26,7 @@ type Props = {
 };
 
 export default function AnalyticsSpendByAfeCard({
+  pending = false,
   title,
   caption,
   emptyMessage,
@@ -44,7 +46,7 @@ export default function AnalyticsSpendByAfeCard({
         </CardTitle>
       </CardHeader>
       <CardContent>
-        {rows.length > 0 ? (
+        {pending || rows.length > 0 ? (
           <>
             <ResponsiveContainer width="100%" height={analyticsHorizontalChartHeight(rows.length)}>
               <BarChart

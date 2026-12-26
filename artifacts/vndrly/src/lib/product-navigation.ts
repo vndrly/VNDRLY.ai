@@ -3,7 +3,7 @@ import { BookOpen, BriefcaseBusiness, Eye, LayoutDashboard, PackageSearch, Truck
 import { canUseOfficeNavigation } from "./office-navigation";
 
 export type ProductNavItem = { key:string; href:string; label:string; icon:LucideIcon };
-type ProductUser = Parameters<typeof canUseOfficeNavigation>[0] & { username?: string | null };
+type ProductUser = (Parameters<typeof canUseOfficeNavigation>[0] & { username?: string | null }) | null | undefined;
 export function productNavigation(user:ProductUser):ProductNavItem[] {
   const items:ProductNavItem[]=[
     {key:"work-hub",href:"/work-hub",label:"Work Hub",icon:BriefcaseBusiness},

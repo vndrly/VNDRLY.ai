@@ -25,10 +25,11 @@ import {
   type AwayAttempt,
 } from "@/lib/work-hub-away-client";
 type Props = {
+  enabled?: boolean;
   miniCard?: boolean;
   identity: string;
-  actorId: number;
-  owner: { type: "vendor" | "partner"; id: number };
+  actorId: number | undefined;
+  owner: { type: "vendor" | "partner"; id: number } | null;
   request?: typeof awayRequest;
   storage?: Storage;
 };
@@ -37,6 +38,7 @@ const localTime = (value: Date) =>
     .toISOString()
     .slice(0, 16);
 export function WorkHubAwaySettings({
+  enabled = true,
   identity,
   actorId,
   owner,
@@ -45,7 +47,7 @@ export function WorkHubAwaySettings({
   miniCard = false,
 }: Props) {
   const ActionButton = miniCard ? ProfileActionButton : PngPillButton;
-  const scope = `${identity}:${actorId}:${owner.type}:${owner.id}`;
+  const scope = `${identity}:${actorId}:${owner?.type}:${owner?.id}`;
   const { i18n } = useTranslation();
   const es = i18n.language.startsWith("es");
   const copy = (en: string, spanish: string) => (es ? spanish : en);
@@ -74,6 +76,7 @@ export function WorkHubAwaySettings({
     bound: string,
     intent: AwayAttempt | null,
   ) {
+    if (!enabled || !actorId || !owner) return;
     const controller = new AbortController();
     controllers.current.add(controller);
     try {
@@ -124,6 +127,11 @@ export function WorkHubAwaySettings({
     }
   }
   useEffect(() => {
+    if (!enabled || !actorId || !owner) {
+      alive.current = false;
+      setSnapshot(null); setChannels([]); setPending(null);
+      return;
+    }
     alive.current = true;
     const epoch = ++generation.current;
     const retained = loadAwayAttempt(storage, scope);
@@ -146,9 +154,9 @@ export function WorkHubAwaySettings({
       for (const controller of controllers.current) controller.abort();
       controllers.current.clear();
     };
-  }, [scope]);
+  }, [scope, enabled]);
   async function submit(command: WorkHubAwayCommand, retry = false) {
-    if (busy) return;
+    if (!enabled || !actorId || !owner || busy) return;
     const epoch = generation.current,
       bound = scope;
     const intent = pending ?? {
@@ -236,7 +244,7 @@ export function WorkHubAwaySettings({
       if (active(epoch, bound)) setBusy(false);
     }
   }
-  const locked = busy || pending !== null || snapshot === null;
+  const locked = !enabled || !actorId || !owner || busy || pending !== null || snapshot === null;
   function configure() {
     try {
       const command = WorkHubAwayCommandSchema.parse({
@@ -267,7 +275,7 @@ export function WorkHubAwaySettings({
     }
   }
   return (
-    <Card id="away-replies" className="hub-away-card">
+    <Card id="away-replies" className="hub-away-card" inert={!enabled || !owner || !actorId || undefined}>
       <CardHeader className="hub-away-header">
         <CardTitle>
           <WorkHubCardTitle icon={MessageSquareText}>{copy("Away replies", "Respuestas durante tu ausencia")}</WorkHubCardTitle>

@@ -4,7 +4,7 @@ import { CardHeading } from "@/components/ui/card-heading";
 import GateLinkFields, { emptyGateLink, gateLinkPayload } from "@/components/gate-link-fields";
 import { useState, useMemo, useRef, useEffect, useCallback } from "react";
 import { useTranslation } from "react-i18next";
-import { useListSiteLocations, useListSiteOfferPreviews, useCreateSiteLocation, useUpdateSiteLocation, useListPartners, getListSiteLocationsQueryKey, getListSiteOfferPreviewsQueryKey } from "@workspace/api-client-react";
+import { useListSiteLocations, useListSiteOfferPreviews, useCreateSiteLocation, useUpdateSiteLocation, useListPartners, getListSiteLocationsQueryKey, getListSiteOfferPreviewsQueryKey, getListPartnersQueryKey } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Link, useLocation } from "wouter";
 import SphereBackButton from "@/components/sphere-back-button";
@@ -75,9 +75,10 @@ export default function SiteLocations({ embedded = false }: { embedded?: boolean
   const isVendor = user?.role === "vendor" && user.vendorId;
   const isPartner = user?.role === "partner" && !!user.partnerId;
   const siteParams = isPartner ? { partnerId: user!.partnerId! } : undefined;
-  const { data: sites, isLoading } = useListSiteLocations(siteParams, {
-    query: { queryKey: getListSiteLocationsQueryKey(siteParams), refetchInterval: isVendor ? 15_000 : false },
+  const { data: siteData, isLoading } = useListSiteLocations(siteParams, {
+    query: { enabled: Boolean(user), queryKey: getListSiteLocationsQueryKey(siteParams), refetchInterval: isVendor ? 15_000 : false },
   });
+  const sites = user ? siteData : undefined;
   const { data: offerPreviews, isError: offersUnavailable } = useListSiteOfferPreviews({
     query: {
       queryKey: [...getListSiteOfferPreviewsQueryKey(), user?.vendorId],
@@ -85,13 +86,14 @@ export default function SiteLocations({ embedded = false }: { embedded?: boolean
       refetchInterval: 15_000,
     },
   });
-  const { data: partners } = useListPartners();
+  const { data: partnerData } = useListPartners({ query: { enabled: Boolean(user), queryKey: getListPartnersQueryKey() } });
+  const partners = user ? partnerData : undefined;
   const createSite = useCreateSiteLocation();
   const updateSite = useUpdateSiteLocation();
   const queryClient = useQueryClient();
   const { toast } = useToast();
   const [, navigate] = useLocation();
-  const { data: safetyCaps } = useSafetyCapabilities();
+  const { data: safetyCaps } = useSafetyCapabilities(Boolean(user));
   const canReactivateSite =
     user?.role === "admin" || (user?.role === "partner" && safetyCaps?.isPartnerHse === true);
   const [reactivatingId, setReactivatingId] = useState<number | null>(null);
@@ -731,9 +733,6 @@ export default function SiteLocations({ embedded = false }: { embedded?: boolean
           {isVendor && offersUnavailable ? (
             <p role="status" className="px-4 py-2 text-sm text-muted-foreground">{t("siteLocations.offerPreviewsUnavailable")}</p>
           ) : null}
-          {isLoading ? (
-            <div className="p-6 space-y-3">{[1, 2, 3].map((i) => <Skeleton key={i} className="h-12 w-full" />)}</div>
-          ) : sortedSites.length > 0 ? (
             <div className="site-compact-list">
               <div className="site-sort-controls">
                 {!isVendor && <Checkbox data-testid="checkbox-select-all-sites" checked={allFilteredSelected} disabled={!filteredSites.length} aria-label="Select all sites" onCheckedChange={checked => setSelectedIds(previous => { const next = new Set(previous); for (const site of filteredSites) checked ? next.add(site.id) : next.delete(site.id); return next; })} />}
@@ -770,7 +769,7 @@ export default function SiteLocations({ embedded = false }: { embedded?: boolean
               })}
               {!filteredSites.length && <p className="p-8 text-center" data-testid="text-no-filter-matches">{t("siteLocations.noFilterMatches")}</p>}
             </div>
-          ) : (
+          {!isLoading && sortedSites.length === 0 && (
             <div className="p-12 text-center text-muted-foreground">
               <MapPin className="w-12 h-12 mx-auto mb-3 opacity-30" />
               <p>{t("siteLocations.empty")}</p>

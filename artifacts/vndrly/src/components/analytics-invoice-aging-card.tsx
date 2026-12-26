@@ -10,7 +10,7 @@ import {
 
 export type InvoiceAgingBucket = {
   bucket: string;
-  total: number;
+  total?: number;
   color: "green" | "blue" | "amber" | "red";
 };
 
@@ -23,8 +23,9 @@ export type InvoiceAgingCounterparty = {
 };
 
 type Props = {
+  pending?: boolean;
   title: string;
-  totals: { total: number };
+  totals?: { total?: number };
   buckets: InvoiceAgingBucket[];
   counterparties: InvoiceAgingCounterparty[];
   counterpartyCaption: string;
@@ -38,6 +39,7 @@ type Props = {
 };
 
 export default function AnalyticsInvoiceAgingCard({
+  pending = false,
   title,
   totals,
   buckets,
@@ -60,10 +62,10 @@ export default function AnalyticsInvoiceAgingCard({
         </CardTitle>
       </CardHeader>
       <CardContent>
-        {totals.total > 0 ? (
+        {pending || (totals?.total ?? 0) > 0 ? (
           <>
             <div className="flex justify-between items-baseline mb-3">
-              <p className="text-2xl font-bold">{formatFullCurrency(totals.total)}</p>
+              <p className="text-2xl font-bold">{totals?.total == null ? "" : formatFullCurrency(totals.total)}</p>
               <Link href={viewLinkHref} className="text-xs text-[var(--brand-primary)] hover:underline">
                 {viewLinkLabel}
               </Link>
@@ -100,7 +102,7 @@ export default function AnalyticsInvoiceAgingCard({
                     >
                       {row.name ?? row.fallbackLabel}
                     </Link>
-                    <span className="text-muted-foreground shrink-0">{formatFullCurrency(row.total)}</span>
+                    <span className="text-muted-foreground shrink-0">{row.total == null ? "" : formatFullCurrency(row.total)}</span>
                   </div>
                 ))}
               </div>

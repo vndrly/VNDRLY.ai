@@ -6,7 +6,6 @@ import { MailCheck, MessageSquareText, RefreshCcw, Smartphone } from "lucide-rea
 import ContentPaneBackLink from "@/components/content-pane-back-link";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Skeleton } from "@/components/ui/skeleton";
 import { PngPillButton as PillButton } from "@/components/png-pill-rollover";
 import { useAuth } from "@/hooks/use-auth";
 
@@ -46,11 +45,13 @@ type CommunicationsHealthResponse = {
   };
 };
 
-function statusVariant(status: HealthStatus): "default" | "destructive" {
+function statusVariant(status: HealthStatus | undefined): "default" | "destructive" | "secondary" {
+  if (!status) return "secondary";
   return status === "ready" ? "default" : "destructive";
 }
 
-function formatGeneratedAt(value: string): string {
+function formatGeneratedAt(value: string | undefined): string {
+  if (!value) return "";
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value;
   return date.toLocaleString();
@@ -79,7 +80,7 @@ function ServiceCard({
 }: {
   title: string;
   icon: typeof MailCheck;
-  service: ServiceHealth;
+  service?: ServiceHealth;
   children?: React.ReactNode;
   testId: string;
 }) {
@@ -91,14 +92,14 @@ function ServiceCard({
             <Icon className="h-5 w-5 text-muted-foreground" />
             {title}
           </CardTitle>
-          <Badge variant={statusVariant(service.status)}>
-            {service.status}
+          <Badge variant={statusVariant(service?.status)}>
+            {service?.status}
           </Badge>
         </div>
         {children}
       </CardHeader>
       <CardContent>
-        {service.checks.map((check) => (
+        {service?.checks.map((check) => (
           <CheckRow key={check.key} check={check} />
         ))}
       </CardContent>
@@ -113,7 +114,7 @@ function FeaturePill({
   testId,
 }: {
   label: string;
-  ready: boolean;
+  ready?: boolean;
   provider: string;
   testId: string;
 }) {
@@ -125,8 +126,8 @@ function FeaturePill({
             <CardHeading as="h3" className="text-sm font-medium">{label}</CardHeading>
             <div className="text-xs text-muted-foreground">{provider}</div>
           </div>
-          <Badge variant={ready ? "default" : "destructive"}>
-            {ready ? "Ready" : "Needs attention"}
+          <Badge variant={ready == null ? "secondary" : ready ? "default" : "destructive"}>
+            {ready == null ? "" : ready ? "Ready" : "Needs attention"}
           </Badge>
         </div>
       </CardContent>
@@ -138,7 +139,7 @@ export default function AdminCommunicationsHealth() {
   const { user } = useAuth();
   const isAdmin = user?.role === "admin";
 
-  const { data, isLoading, isError, error, refetch, isFetching } =
+  const { data: healthData, isError, error, refetch, isFetching } =
     useQuery<CommunicationsHealthResponse>({
       queryKey: ["admin", "communications-health"],
       queryFn: async () => {
@@ -154,7 +155,9 @@ export default function AdminCommunicationsHealth() {
       enabled: isAdmin,
     });
 
-  if (!isAdmin) {
+  const data = isAdmin ? healthData : undefined;
+
+  if (user && !isAdmin) {
     return (
       <div className="p-6 text-sm text-muted-foreground">
         Admin role required.
@@ -163,7 +166,7 @@ export default function AdminCommunicationsHealth() {
   }
 
   return (
-    <div className="admin-reviewed-surface p-6 space-y-6" data-testid="page-communications-health">
+    <div className="admin-reviewed-surface p-6 space-y-6" data-testid="page-communications-health" inert={!user}>
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div className="flex items-center gap-3">
           <ContentPaneBackLink href="/" />
@@ -180,16 +183,16 @@ export default function AdminCommunicationsHealth() {
         <div className="flex items-center gap-2">
           {data && (
             <Badge
-              variant={statusVariant(data.overallStatus)}
+              variant={statusVariant(data?.overallStatus)}
               data-testid="badge-communications-overall"
             >
-              {data.overallStatus}
+              {data?.overallStatus}
             </Badge>
           )}
           <PillButton
             color="image"
             onClick={() => refetch()}
-            disabled={isFetching}
+            disabled={!isAdmin || isFetching}
             data-testid="button-refresh-communications-health"
           >
             <RefreshCcw className={`w-4 h-4 mr-1 ${isFetching ? "animate-spin" : ""}`} />
@@ -197,14 +200,6 @@ export default function AdminCommunicationsHealth() {
           </PillButton>
         </div>
       </div>
-
-      {isLoading && (
-        <div className="grid gap-4 md:grid-cols-3">
-          {[0, 1, 2].map((i) => (
-            <Skeleton key={i} className="h-64 w-full" />
-          ))}
-        </div>
-      )}
 
       {isError && (
         <Card>
@@ -216,25 +211,24 @@ export default function AdminCommunicationsHealth() {
         </Card>
       )}
 
-      {data && (
         <>
           <div className="grid gap-3 md:grid-cols-3">
             <FeaturePill
               label="Password reset email"
               provider="SendGrid"
-              ready={data.features.passwordResetEmail.ready}
+              ready={data?.features.passwordResetEmail.ready}
               testId="feature-password-reset-email"
             />
             <FeaturePill
               label="Transactional SMS"
               provider="Twilio"
-              ready={data.features.transactionalSms.ready}
+              ready={data?.features.transactionalSms.ready}
               testId="feature-transactional-sms"
             />
             <FeaturePill
               label="Push notifications"
               provider="Expo"
-              ready={data.features.pushNotifications.ready}
+              ready={data?.features.pushNotifications.ready}
               testId="feature-push-notifications"
             />
           </div>
@@ -243,15 +237,15 @@ export default function AdminCommunicationsHealth() {
             <ServiceCard
               title="SendGrid"
               icon={MailCheck}
-              service={data.services.sendgrid}
+              service={data?.services.sendgrid}
               testId="card-communications-sendgrid"
             >
               <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-                <Badge variant={data.services.sendgrid.sandboxMode ? "destructive" : "secondary"}>
-                  {data.services.sendgrid.sandboxMode ? "sandbox on" : "live mode"}
+                <Badge variant={data?.services.sendgrid.sandboxMode ? "destructive" : "secondary"}>
+                  {data ? data.services.sendgrid.sandboxMode ? "sandbox on" : "live mode" : ""}
                 </Badge>
-                <Badge variant={data.services.sendgrid.domainAuthenticated ? "default" : "destructive"}>
-                  {data.services.sendgrid.domainAuthenticated ? "domain verified" : "domain pending"}
+                <Badge variant={!data ? "secondary" : data.services.sendgrid.domainAuthenticated ? "default" : "destructive"}>
+                  {data ? data.services.sendgrid.domainAuthenticated ? "domain verified" : "domain pending" : ""}
                 </Badge>
               </div>
             </ServiceCard>
@@ -259,17 +253,17 @@ export default function AdminCommunicationsHealth() {
             <ServiceCard
               title="Twilio SMS"
               icon={MessageSquareText}
-              service={data.services.twilio}
+              service={data?.services.twilio}
               testId="card-communications-twilio"
             >
               <div className="text-xs text-muted-foreground">
                 Sender mode:{" "}
                 <code className="rounded bg-muted px-1 py-0.5">
-                  {data.services.twilio.senderMode}
+                  {data?.services.twilio.senderMode}
                 </code>
                 <span className="mx-2">Registration:</span>
                 <code className="rounded bg-muted px-1 py-0.5">
-                  {data.services.twilio.registrationStatus}
+                  {data?.services.twilio.registrationStatus}
                 </code>
               </div>
             </ServiceCard>
@@ -277,16 +271,15 @@ export default function AdminCommunicationsHealth() {
             <ServiceCard
               title="Expo Push"
               icon={Smartphone}
-              service={data.services.expoPush}
+              service={data?.services.expoPush}
               testId="card-communications-push"
             />
           </div>
 
           <p className="text-xs text-muted-foreground">
-            Last checked {formatGeneratedAt(data.generatedAt)}. This page reports configuration readiness only; use the communications smoke script for live provider API checks.
+            Last checked {formatGeneratedAt(data?.generatedAt)}. This page reports configuration readiness only; use the communications smoke script for live provider API checks.
           </p>
         </>
-      )}
     </div>
   );
 }

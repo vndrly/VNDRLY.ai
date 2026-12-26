@@ -344,6 +344,7 @@ export function PartnerProductServiceCatalogCard({
   canManage,
   canAddToCatalog,
   showMarketplace = false,
+  enabled = true,
 }: {
   partnerId: number;
   canManage: boolean;
@@ -357,6 +358,7 @@ export function PartnerProductServiceCatalogCard({
    */
   canAddToCatalog: boolean;
   showMarketplace?: boolean;
+  enabled?: boolean;
 }) {
   const catalogBrand = useBrand();
   const { t } = useTranslation();
@@ -468,8 +470,9 @@ export function PartnerProductServiceCatalogCard({
     },
   });
 
-  const { data, isLoading } = useQuery({
+  const { data: catalogData, isLoading } = useQuery({
     queryKey,
+    enabled,
     queryFn: async () => {
       const res = await fetch(
         `${API_BASE}/api/partners/${partnerId}/work-type-afes`,
@@ -491,8 +494,9 @@ export function PartnerProductServiceCatalogCard({
     "partner-work-type-catalog-approval-summary",
     partnerId,
   ] as const;
-  const { data: summary } = useQuery({
+  const { data: summaryData } = useQuery({
     queryKey: summaryQueryKey,
+    enabled,
     queryFn: async () => {
       const res = await fetch(
         `${API_BASE}/api/partners/${partnerId}/work-type-approval-summary`,
@@ -540,6 +544,8 @@ export function PartnerProductServiceCatalogCard({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [filter]);
 
+  const data = enabled ? catalogData : undefined;
+  const summary = enabled ? summaryData : undefined;
   const items = data?.items ?? [];
   const filteredItems = useMemo(() => {
     const q = filter.trim().toLowerCase();
@@ -608,13 +614,6 @@ export function PartnerProductServiceCatalogCard({
           </div>
         </div>
 
-        {isLoading ? (
-          <Skeleton className="h-32 w-full" />
-        ) : items.length === 0 ? (
-          <p className="text-sm text-muted-foreground text-center py-6">
-            {t("partners.productServiceCatalog.empty")}
-          </p>
-        ) : (
           <div className="border rounded-md overflow-hidden">
             <Table>
               <TableHeader>
@@ -737,7 +736,6 @@ export function PartnerProductServiceCatalogCard({
               </TableBody>
             </Table>
           </div>
-        )}
       </CardContent>
       <Dialog
         open={addOpen}
@@ -1145,10 +1143,14 @@ export default function PartnerDetail({ id }: { id: number }) {
   const isOwnPartner = authUser?.role === "partner" && authUser.partnerId === id;
   const canEditPartner = authUser?.role === "admin" || isOwnPartner;
   const isAdmin = authUser?.role === "admin";
-  const { data: partner, isLoading } = useGetPartner(id, { query: { enabled: !!id, queryKey: getGetPartnerQueryKey(id) } });
-  const { data: sites } = useListSiteLocations({ partnerId: id }, { query: { enabled: !!id, queryKey: getListSiteLocationsQueryKey({ partnerId: id }) } });
-  const { data: contacts } = useListPartnerContacts(id, undefined, { query: { enabled: !!id, queryKey: getListPartnerContactsQueryKey(id) } });
-  const { data: notes } = useListPartnerNotes(id, { query: { enabled: !!id, queryKey: getListPartnerNotesQueryKey(id) } });
+  const { data: partnerData, isLoading } = useGetPartner(id, { query: { enabled: Boolean(authUser) && !!id, queryKey: getGetPartnerQueryKey(id) } });
+  const { data: siteData } = useListSiteLocations({ partnerId: id }, { query: { enabled: Boolean(authUser) && !!id, queryKey: getListSiteLocationsQueryKey({ partnerId: id }) } });
+  const { data: contactData } = useListPartnerContacts(id, undefined, { query: { enabled: Boolean(authUser) && !!id, queryKey: getListPartnerContactsQueryKey(id) } });
+  const { data: noteData } = useListPartnerNotes(id, { query: { enabled: Boolean(authUser) && !!id, queryKey: getListPartnerNotesQueryKey(id) } });
+  const partner = authUser ? partnerData : undefined;
+  const sites = authUser ? siteData : undefined;
+  const contacts = authUser ? contactData : undefined;
+  const notes = authUser ? noteData : undefined;
   const updatePartner = useUpdatePartner();
   const removePartner = useDeletePartner();
   const createContact = useCreatePartnerContact();
@@ -1746,11 +1748,9 @@ export default function PartnerDetail({ id }: { id: number }) {
     );
   };
 
-  if (isLoading) return <div className="space-y-4"><Skeleton className="h-8 w-48" /><Skeleton className="h-48 w-full" /></div>;
-  if (!partner) return <p className="text-muted-foreground">{t("partners.partnerNotFound")}</p>;
-
   return (
-    <div className="space-y-6" data-testid="partner-detail-page">
+    <div className="space-y-6" data-testid="partner-detail-page" inert={!partner || undefined} aria-busy={isLoading || undefined}>
+      {authUser && !isLoading && !partner && <p role="alert">{t("partners.partnerNotFound")}</p>}
       <CompanyTranscriptionPolicy partner />
 
       <SquareLogoCropDialog
@@ -1763,20 +1763,20 @@ export default function PartnerDetail({ id }: { id: number }) {
       />
       <div className="flex items-center gap-4">
         <PageHistoryLink href={authUser?.role === "vendor" && authUser.vendorId ? `/vendors/${authUser.vendorId}` : "/partners"} className="group inline-flex items-center gap-2" aria-label="Back" data-testid="button-back"><SphereBackButton size={40} /></PageHistoryLink>
-        {(partner.logoUrl || partner.logoSquareUrl) && (
+        {(partner?.logoUrl || partner?.logoSquareUrl) && (
           <div className="flex h-14 max-w-44 shrink-0 items-center justify-start" data-testid="partner-header-logo">
-            <img src={partner.logoUrl || partner.logoSquareUrl || ""} alt={t("partners.logoAlt", { name: partner.name })} className="h-full w-auto max-w-44 object-contain object-left" />
+            <img src={partner?.logoUrl || partner?.logoSquareUrl || ""} alt={t("partners.logoAlt", { name: partner?.name })} className="h-full w-auto max-w-44 object-contain object-left" />
           </div>
         )}
         <div>
-          <h1 className="text-2xl font-bold" data-testid="text-partner-name">{partner.name}</h1>
-          <p className="text-muted-foreground text-sm">{t("partners.partnerSince", { date: new Date(partner.createdAt).toLocaleDateString() })}</p>
+          <h1 className="text-2xl font-bold" data-testid="text-partner-name">{partner?.name}</h1>
+          <p className="text-muted-foreground text-sm">{partner ? t("partners.partnerSince", { date: new Date(partner.createdAt).toLocaleDateString() }) : ""}</p>
         </div>
         <div className="ml-auto">
-          {canEditPartner && (
+          {(!authUser || canEditPartner) && (
           <Dialog open={editOpen} onOpenChange={tryCloseEdit}>
             <DialogTrigger asChild>
-              <BrandPillButton tone="brand" onClick={openEditDialog} data-testid="button-edit-partner"><Pencil className="w-4 h-4" />{t("common.edit")}</BrandPillButton>
+              <BrandPillButton tone="brand" onClick={openEditDialog} data-testid="button-edit-partner" disabled={!authUser || !partner}><Pencil className="w-4 h-4" />{t("common.edit")}</BrandPillButton>
             </DialogTrigger>
             <DialogContent className="max-h-[90vh] overflow-y-auto">
               <DialogHeader><DialogTitle>{t("partners.editPartner")}</DialogTitle></DialogHeader>
@@ -1871,12 +1871,12 @@ export default function PartnerDetail({ id }: { id: number }) {
                   <Label>{t("partners.aboutUs")}</Label>
                   <Textarea value={form.blurb} onChange={(e) => setForm({ ...form, blurb: e.target.value })} placeholder={t("partners.aboutUsPlaceholder")} rows={4} data-testid="input-blurb" />
                 </div>
-                {canEditPartner && (
+                {(!authUser || canEditPartner) && (
                   <div className="space-y-3 pt-2 border-t">
                     <div className="flex items-start gap-4">
                       <div className="w-20 h-20 rounded-md border border-gray-200 bg-white flex items-center justify-center overflow-hidden shrink-0">
-                        {partner.logoUrl ? (
-                          <img src={partner.logoUrl} alt={t("partners.logoAlt", { name: partner.name })} className="w-full h-full object-contain" data-testid="img-edit-partner-logo" />
+                        {partner?.logoUrl ? (
+                          <img src={partner?.logoUrl} alt={t("partners.logoAlt", { name: partner?.name })} className="w-full h-full object-contain" data-testid="img-edit-partner-logo" />
                         ) : (
                           <ImageIcon className="w-7 h-7 text-gray-300" />
                         )}
@@ -1887,9 +1887,9 @@ export default function PartnerDetail({ id }: { id: number }) {
                         <input ref={logoInputRef} type="file" accept="image/*" className="hidden" onChange={handleLogoUpload} data-testid="input-logo-file" />
                         <div className="flex gap-2 flex-wrap">
                           <PngPillButton color="brand" type="button" onClick={() => logoInputRef.current?.click()} disabled={uploadingLogo} data-testid="button-upload-logo">
-                            <Upload className="w-4 h-4" />{uploadingLogo ? t("partners.uploadingLogo", { defaultValue: "Uploading..." }) : partner.logoUrl ? t("partners.replaceLogo", { defaultValue: "Replace Logo" }) : t("partners.uploadLogo", { defaultValue: "Upload Logo" })}
+                            <Upload className="w-4 h-4" />{uploadingLogo ? t("partners.uploadingLogo", { defaultValue: "Uploading..." }) : partner?.logoUrl ? t("partners.replaceLogo", { defaultValue: "Replace Logo" }) : t("partners.uploadLogo", { defaultValue: "Upload Logo" })}
                           </PngPillButton>
-                          {partner.logoUrl && (
+                          {partner?.logoUrl && (
                             <PngPillButton color="red" type="button" onClick={handleRemoveLogo} data-testid="button-remove-logo">
                               <Trash2 className="w-4 h-4" />{t("common.remove", { defaultValue: "Remove" })}
                             </PngPillButton>
@@ -1899,10 +1899,10 @@ export default function PartnerDetail({ id }: { id: number }) {
                     </div>
                     <div className="flex items-start gap-4">
                       <div className="w-20 h-20 rounded-md border border-gray-200 bg-white flex items-center justify-center overflow-hidden shrink-0">
-                        {partner.logoSquareUrl ? (
+                        {partner?.logoSquareUrl ? (
                           <img
-                            src={partner.logoSquareUrl}
-                            alt={t("partners.squareLogoAlt", { defaultValue: "{{name}} square logo", name: partner.name })}
+                            src={partner?.logoSquareUrl}
+                            alt={t("partners.squareLogoAlt", { defaultValue: "{{name}} square logo", name: partner?.name })}
                             className="w-full h-full object-contain"
                             data-testid="img-edit-partner-square-logo"
                           />
@@ -1934,11 +1934,11 @@ export default function PartnerDetail({ id }: { id: number }) {
                             <Upload className="w-4 h-4" />
                             {uploadingSquareLogo
                               ? t("partners.uploadingLogo", { defaultValue: "Uploading..." })
-                              : partner.logoSquareUrl
+                              : partner?.logoSquareUrl
                                 ? t("partners.replaceSquareLogo", { defaultValue: "Replace Square Logo" })
                                 : t("partners.uploadSquareLogo", { defaultValue: "Upload Square Logo" })}
                           </PngPillButton>
-                          {partner.logoSquareUrl && (
+                          {partner?.logoSquareUrl && (
                             <PngPillButton color="red" type="button" onClick={handleRemoveSquareLogo} data-testid="button-remove-square-logo">
                               <Trash2 className="w-4 h-4" />
                               {t("common.remove", { defaultValue: "Remove" })}
@@ -2120,17 +2120,17 @@ export default function PartnerDetail({ id }: { id: number }) {
           )}
         </CardHeader>
         <CardContent className="space-y-2">
-          <div><span className="text-sm text-muted-foreground">{t("partners.physicalAddressLabel")}</span> <span className="font-medium">{partner.physicalAddress || "-"}</span></div>
-          <div><span className="text-sm text-muted-foreground">{t("partners.billingAddressLabel")}</span> <span className="font-medium">{partner.billingAddress || "-"}</span></div>
-          <div><span className="text-sm text-muted-foreground">{t("partners.businessPhoneLabel")}</span> <span className="font-medium">{partner.businessPhone ? formatPhone(partner.businessPhone) : "-"}</span></div>
-          <div><span className="text-sm text-muted-foreground">{t("partners.hoursOfOperationLabel")}</span> <span className="font-medium">{partner.hoursOfOperation || "-"}</span></div>
+          <div><span className="text-sm text-muted-foreground">{t("partners.physicalAddressLabel")}</span> <span className="font-medium">{partner?.physicalAddress || "-"}</span></div>
+          <div><span className="text-sm text-muted-foreground">{t("partners.billingAddressLabel")}</span> <span className="font-medium">{partner?.billingAddress || "-"}</span></div>
+          <div><span className="text-sm text-muted-foreground">{t("partners.businessPhoneLabel")}</span> <span className="font-medium">{partner?.businessPhone ? formatPhone(partner?.businessPhone) : "-"}</span></div>
+          <div><span className="text-sm text-muted-foreground">{t("partners.hoursOfOperationLabel")}</span> <span className="font-medium">{partner?.hoursOfOperation || "-"}</span></div>
           <div className="grid grid-cols-2 gap-4">
-            <div><span className="text-sm text-muted-foreground">{t("partners.stateTaxIdLabel")}</span> <span className="font-medium">{partner.stateTaxId || "-"}</span></div>
-            <div><span className="text-sm text-muted-foreground">{t("partners.federalTaxIdLabel")}</span> <span className="font-medium">{partner.federalTaxId || "-"}</span></div>
+            <div><span className="text-sm text-muted-foreground">{t("partners.stateTaxIdLabel")}</span> <span className="font-medium">{partner?.stateTaxId || "-"}</span></div>
+            <div><span className="text-sm text-muted-foreground">{t("partners.federalTaxIdLabel")}</span> <span className="font-medium">{partner?.federalTaxId || "-"}</span></div>
           </div>
           <div className="pt-2 border-t mt-2">
             <div className="text-sm text-muted-foreground mb-1">{t("partners.aboutUs")}</div>
-            <p className="text-sm whitespace-pre-wrap">{partner.blurb || "-"}</p>
+            <p className="text-sm whitespace-pre-wrap">{partner?.blurb || "-"}</p>
           </div>
           {canEditPartner && <CommunicationConnections enabledProviders={["teams", "slack"]} />}
           {/* Brand-colors read-only display intentionally hidden from
@@ -2152,8 +2152,7 @@ export default function PartnerDetail({ id }: { id: number }) {
           )}
         </CardHeader>
         <CardContent className="p-0">
-          {sites && sites.length > 0 ? (
-            <>
+          <>
             <div className="px-6 pt-2 pb-3 flex items-center gap-3 flex-wrap">
               <div className="relative inline-flex items-center h-[23px] w-[180px] rounded-full bg-white border border-black/10">
                 <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-gray-500 pointer-events-none" />
@@ -2170,7 +2169,7 @@ export default function PartnerDetail({ id }: { id: number }) {
                 <span className="text-xs text-muted-foreground" data-testid="text-filtered-sites-count">
                   {t("partners.filteredSitesCount", {
                     shown: filteredSortedSites.length,
-                    total: sites.length,
+                    total: sites?.length ?? 0,
                   })}
                 </span>
               )}
@@ -2250,9 +2249,6 @@ export default function PartnerDetail({ id }: { id: number }) {
               </TableBody>
             </Table>
             </>
-          ) : (
-            <div className="p-6 text-center text-muted-foreground text-sm">{t("partners.noSitesYet")}</div>
-          )}
         </CardContent>
       </Card>
 
@@ -2270,12 +2266,13 @@ export default function PartnerDetail({ id }: { id: number }) {
                 {t("partners.showDeletedContacts")}
               </label>
             )}
-          {canEditPartner && (
+          {(!authUser || canEditPartner) && (
             <PngPillButton
               color="brand"
               onClick={() => setContactOpen(true)}
               className="px-2"
               data-testid="button-add-contact"
+              disabled={!authUser || !partner}
             >
               <Plus className="w-4 h-4" />
               {t("partners.addCompanyContact")}
@@ -2317,7 +2314,7 @@ export default function PartnerDetail({ id }: { id: number }) {
           </div>
         </CardHeader>
         <CardContent className="p-0">
-          {(contacts && contacts.length > 0) || (showDeletedContacts && deletedContacts.length > 0) ? (
+          <>
             <Table>
               <TableHeader>
                 <TableRow>
@@ -2361,7 +2358,7 @@ export default function PartnerDetail({ id }: { id: number }) {
                       </div>
                     </TableCell>
                     <TableCell onClick={(e) => e.stopPropagation()}>
-                      {canEditPartner && (
+                      {(!authUser || canEditPartner) && (
                         <AlertDialog>
                           <AlertDialogTrigger asChild>
                             <RemovePill data-testid={`button-delete-contact-${c.id}`} />
@@ -2431,9 +2428,7 @@ export default function PartnerDetail({ id }: { id: number }) {
                 ))}
               </TableBody>
             </Table>
-          ) : (
-            <div className="p-6 text-center text-muted-foreground text-sm">{t("partners.noContacts")}</div>
-          )}
+          </>
         </CardContent>
       </Card>
 
@@ -2454,6 +2449,7 @@ export default function PartnerDetail({ id }: { id: number }) {
       />
 
       <PartnerProductServiceCatalogCard
+        enabled={Boolean(authUser)}
         partnerId={id}
         canManage={
           authUser?.role === "admin" ||

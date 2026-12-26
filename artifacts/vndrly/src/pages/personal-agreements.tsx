@@ -28,6 +28,7 @@ export default function PersonalAgreements() {
     },
   });
   async function accept(document: string, title: string, version: string) {
+    if (!user || !version) return;
     if (document !== "eula" && !window.confirm(`Accept the VNDRLY ${title} (${version})?`)) return;
     setBusy(true);
     setError("");
@@ -74,7 +75,7 @@ export default function PersonalAgreements() {
       );
       return <div key={id} className="flex flex-wrap items-center gap-3">
         <a className="underline" href={href} target="_blank" rel="noreferrer">{title}</a>
-        {accepted ? <span>Accepted</span> : version && <button type="button" className="vendor-mini-card-button" disabled={busy} onClick={() => void accept(id, title, version)}>Accept {title}</button>}
+        {accepted ? <span>Accepted</span> : <button type="button" className="vendor-mini-card-button" disabled={busy || !version} onClick={() => { if (version) void accept(id, title, version); }}>Accept {title}</button>}
       </div>;
     })}
     <section className="public-legal messaging"><PublicLegalView kind="messaging" embedded /></section>

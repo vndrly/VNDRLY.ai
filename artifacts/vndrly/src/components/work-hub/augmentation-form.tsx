@@ -1,10 +1,11 @@
+import { trainingRenderState } from "./library/training-render-state";
 import {useState} from "react";
 import {AugmentationRequirementsSchema, type AugmentationRequirement} from "@workspace/api-zod/augmentation";
 import {useRepository, type RepositoryRecord} from "./repository-client";
 import {WorkHubFiles} from "./files";
 
-export default function AugmentationForm({initial,onClose,targetKind="course",onCreateAssessment}:{initial?:RepositoryRecord;onClose:()=>void;targetKind?:"course"|"certification";onCreateAssessment?:(baseId:string)=>void}) {
-  const repo=useRepository(), data=repo.data!;
+export default function AugmentationForm({initial,onClose,targetKind="course",onCreateAssessment,renderWithoutData=false}:{renderWithoutData?:boolean;initial?:RepositoryRecord;onClose:()=>void;targetKind?:"course"|"certification";onCreateAssessment?:(baseId:string)=>void}) {
+  const repo=useRepository(), data=renderWithoutData?trainingRenderState(repo.data,repo.user):repo.data!;
   const certification=targetKind==="certification";
   const baseOptions=certification?[...(data.certificationOptions??[]),...data.courses.filter(course=>course.kind==="bundle")]:data.courses.filter(course=>course.kind==="training");
   const [base,setBase]=useState(String(initial?.data.baseItemId??""));

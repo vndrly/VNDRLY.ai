@@ -18,13 +18,12 @@ export default function VWinPage() {
     return () => window.removeEventListener("storage", handleSessionChange);
   }, []);
 
-  if (isLoading) return null;
-  if (!user || user.offlineOnly || user.requiresContextChoice || user.mustChangePassword) {
+  if (!isLoading && (!user || user.offlineOnly || user.requiresContextChoice || user.mustChangePassword)) {
     return <main className="v-win-unavailable"><h1>V/WIN</h1><p>Sign in and select your company in VNDRLY to use this window.</p></main>;
   }
-  const scope = [user.userId, user.role, user.activeMembershipId, user.vendorId, user.partnerId].join(":");
+  const scope = user ? [user.userId, user.role, user.activeMembershipId, user.vendorId, user.partnerId].join(":") : "pending-session";
   return (
-    <main className="v-win" style={{
+    <main className="v-win" inert={isLoading || undefined} aria-busy={isLoading || undefined} style={{
       "--brand-primary": platformBrand?.brandPrimaryColor || DEFAULT_BRAND_PRIMARY,
       "--brand-accent": platformBrand?.brandAccentColor || DEFAULT_BRAND_ACCENT,
     } as CSSProperties}>

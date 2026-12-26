@@ -6,7 +6,7 @@ vi.mock("@/hooks/use-auth", () => ({ useAuth: () => ({ user: { userId: 99, role:
 import PayrollPage from "./payroll";
 it("saves period settings and restores them on reopening without a payroll submission", async () => {
   localStorage.clear();
-  const fetchMock = vi.fn(async (url: string) => new Response(JSON.stringify(url.includes("accounting/connections") ? { connections: [] } : { employees: [] }), { status: 200, headers: { "Content-Type": "application/json" } }));
+  const fetchMock = vi.fn(async (url: string, _options?: RequestInit) => new Response(JSON.stringify(url.includes("accounting/connections") ? { connections: [] } : { employees: [] }), { status: 200, headers: { "Content-Type": "application/json" } }));
   vi.stubGlobal("fetch", fetchMock);
   const mount = () => render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><PayrollPage /></QueryClientProvider>);
   const first = mount();

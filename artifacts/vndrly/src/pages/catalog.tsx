@@ -4,13 +4,13 @@ import { useState, useEffect, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import {
   useListVendors,
+  getListVendorsQueryKey,
   getGetVendorSiteAfesQueryOptions,
 } from "@workspace/api-client-react";
 import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "wouter";
 import { Card, CardContent } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Skeleton } from "@/components/ui/skeleton";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -18,6 +18,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, Dialog
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ShoppingCart, Plus, Pencil, Trash2, ArrowUp, ArrowDown, ArrowUpDown, Download, Upload, Activity } from "lucide-react";
 import { CARD_TITLE_ICON_CLASS } from "@/components/ui/card";
+import { useAuth } from "@/hooks/use-auth";
 import { useBrand } from "@/hooks/use-brand";
 import { PngPillButton } from "@/components/png-pill-rollover";
 import ContentPaneBackLink from "@/components/content-pane-back-link";
@@ -180,6 +181,7 @@ function parseCertList(raw: string): string[] | null {
 const PLATFORM_WORK_TYPES_KEY = ["work-types", "platform"] as const;
 
 export default function Catalog() {
+  const { user } = useAuth();
   const { t } = useTranslation();
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -187,13 +189,14 @@ export default function Catalog() {
   const iconStyle = { color: brand.isOrgBranded ? brand.primary : "#f59e0b" };
   const { data: rawWorkTypes, isLoading, isError, refetch } = useQuery({
     queryKey: PLATFORM_WORK_TYPES_KEY,
+    enabled: Boolean(user),
     queryFn: async () => {
       const res = await apiFetch("/api/work-types?scope=platform");
       if (!res.ok) throw new Error(`status ${res.status}`);
       return res.json() as Promise<WorkType[]>;
     },
   });
-  const { data: allVendors } = useListVendors();
+  const { data: allVendors } = useListVendors({ query: { enabled: Boolean(user), queryKey: getListVendorsQueryKey() } });
   const [workTypes, setWorkTypes] = useState<WorkType[]>([]);
   const [addOpen, setAddOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
@@ -235,10 +238,11 @@ export default function Catalog() {
   const [sortDir, setSortDir] = useState<"asc" | "desc">("asc");
 
   useEffect(() => {
+    if (!user) { setWorkTypes(current => current.length ? [] : current); return; }
     if (rawWorkTypes) {
       setWorkTypes(rawWorkTypes as unknown as WorkType[]);
     }
-  }, [rawWorkTypes]);
+  }, [rawWorkTypes, user]);
 
   const handleSort = (col: string) => {
     if (sortCol === col) {
@@ -289,12 +293,10 @@ export default function Catalog() {
   const vendorAfeQueries = useQueries({
     queries: uniqueVendorIds.map((vid) => ({
       ...getGetVendorSiteAfesQueryOptions(vid),
+      enabled: Boolean(user),
     })),
   });
 
-  const isLoadingBulkAfes =
-    uniqueVendorIds.length > 0 &&
-    vendorAfeQueries.some((q) => q.isLoading);
 
   // Aggregate per work-type: union of unique AFE values across every
   // (vendor, site) pair returned for vendors on that row. Blank AFEs
@@ -358,6 +360,7 @@ export default function Catalog() {
   // its owning partner's logo so the modal can show the first one on top.
   const [allSiteLocs, setAllSiteLocs] = useState<SiteLocOption[]>([]);
   useEffect(() => {
+    if (!user) return;
     let cancelled = false;
     const load = async () => {
       try {
@@ -397,7 +400,7 @@ export default function Catalog() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [user?.userId, user?.activeMembershipId]);
 
   // Send only the vendor AFEs that actually changed to avoid no-op writes,
   // and so that vendor entries left blank from the start are not classified
@@ -1170,9 +1173,7 @@ export default function Catalog() {
       <Card>
         <ContentCardHeader title="Services catalog" spanish="Catálogo de servicios" />
         <CardContent className="p-0">
-          {isError ? <p role="alert">The platform catalog could not be loaded. <button type="button" className="vendor-mini-card-button" onClick={() => void refetch()}>Retry catalog</button></p> : isLoading ? (
-            <div className="p-6 space-y-3">{[1, 2, 3].map((i) => <Skeleton key={i} className="h-12 w-full" />)}</div>
-          ) : workTypes && workTypes.length > 0 ? (
+          {<>{isError && (<p role="alert">The platform catalog could not be loaded. <button type="button" className="vendor-mini-card-button" onClick={() => void refetch()}>Retry catalog</button></p>)}
             <Table>
               <TableHeader>
                 <TableRow>
@@ -1209,12 +1210,7 @@ export default function Catalog() {
                         <ShoppingCart className="w-4 h-4 text-amber-500" />
                         {wt.name}
                       </button>
-                      {isLoadingBulkAfes ? (
-                        <Skeleton
-                          className="h-5 w-32 mt-1"
-                          data-testid={`afe-pills-loading-${wt.id}`}
-                        />
-                      ) : inlineAfes.length > 0 || overflowCount > 0 ? (
+                      {inlineAfes.length > 0 || overflowCount > 0 ? (
                         <div
                           className="flex flex-wrap items-center gap-1.5 mt-1"
                           data-testid={`afe-pills-${wt.id}`}
@@ -1267,12 +1263,12 @@ export default function Catalog() {
                 })}
               </TableBody>
             </Table>
-          ) : (
+          {!isLoading && !isError && rawWorkTypes?.length === 0 && ((
             <div className="p-12 text-center text-muted-foreground">
               <ShoppingCart className="w-12 h-12 mx-auto mb-3 opacity-30" />
               <p>{t("catalog.empty")}</p>
             </div>
-          )}
+          ))}</>}
         </CardContent>
       </Card>
 

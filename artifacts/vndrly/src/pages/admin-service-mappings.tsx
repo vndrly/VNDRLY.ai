@@ -55,7 +55,7 @@ function ReviewItem({
   busy,
   write,
 }: {
-  row: AdminServiceMappingRow;
+  row?: AdminServiceMappingRow;
   services: AdminCanonicalService[];
   busy: boolean;
   write: (value: Write, confirm?: boolean) => void;
@@ -63,12 +63,12 @@ function ReviewItem({
   const { t } = useTranslation();
   const label = (key: string) => t(`serviceMappings.${key}`);
   const [reason, setReason] = useState("");
-  const [concept, setConcept] = useState(String(row.canonicalServiceId ?? ""));
+  const [concept, setConcept] = useState(String(row?.canonicalServiceId ?? ""));
   const [alias, setAlias] = useState("");
   const review = (action: "approve" | "reject" | "remap") =>
-    write(
+    row && write(
       {
-        path: `/service-mappings/${row.id}/review`,
+        path: `/service-mappings/${row?.id}/review`,
         method: "POST",
         body: {
           action,
@@ -81,35 +81,35 @@ function ReviewItem({
       action === "remap",
     );
   return (
-    <Card>
+    <Card inert={!row}>
       <CardContent className="p-5 space-y-3">
         <CardHeading as="h2" className="font-semibold">
-          {row.subject?.name ?? `${row.subjectType} #${row.subjectId}`}
+          {row ? row.subject?.name ?? `${row.subjectType} #${row.subjectId}` : ""}
         </CardHeading>
-        <p>{row.subject?.description}</p>
+        <p>{row?.subject?.description}</p>
         <dl className="grid gap-2 sm:grid-cols-2">
           <div>
             <dt>{label("proposed")}</dt>
-            <dd>{row.canonicalService?.name ?? label("novel")}</dd>
+            <dd>{row ? row.canonicalService?.name ?? label("novel") : ""}</dd>
           </div>
           <div>
             <dt>{label("status")}</dt>
-            <dd>{label(row.status)}</dd>
+            <dd>{row ? label(row.status) : ""}</dd>
           </div>
           <div>
             <dt>{label("confidence")}</dt>
-            <dd>{Math.round(row.confidence * 100)}%</dd>
+            <dd>{row ? `${Math.round(row.confidence * 100)}%` : ""}</dd>
           </div>
           <div>
             <dt>{label("model")}</dt>
-            <dd>{row.modelVersion}</dd>
+            <dd>{row?.modelVersion}</dd>
           </div>
         </dl>
-        <p>{row.evidenceSummary}</p>
+        <p>{row?.evidenceSummary}</p>
         <details>
           <summary>{label("evidence")}</summary>
           <pre className="whitespace-pre-wrap break-words text-xs">
-            {JSON.stringify(row.evidence, null, 2)}
+            {JSON.stringify(row?.evidence, null, 2)}
           </pre>
         </details>
         <label className="block">
@@ -140,7 +140,7 @@ function ReviewItem({
         <div className="flex flex-wrap gap-2">
           <PillButton
             color="green"
-            disabled={busy || !reason.trim() || !row.canonicalService?.active}
+            disabled={busy || !reason.trim() || !row?.canonicalService?.active}
             onClick={() => review("approve")}
           >
             {label("approve")}
@@ -164,7 +164,7 @@ function ReviewItem({
             disabled={busy}
             onClick={() =>
               write({
-                path: `/service-subjects/${row.subjectType}/${row.subjectId}/reclassify`,
+                path: `/service-subjects/${row?.subjectType}/${row?.subjectId}/reclassify`,
                 method: "POST",
               })
             }
@@ -256,9 +256,9 @@ export default function AdminServiceMappings() {
     if (confirm) setConfirmation(value);
     else mutation.mutate(value);
   };
-  if (!isAdmin) return <div className="p-6">{label("adminRequired")}</div>;
+  if (user && !isAdmin) return <div className="p-6">{label("adminRequired")}</div>;
   return (
-    <div className="admin-reviewed-surface p-6 space-y-6">
+    <div className="admin-reviewed-surface p-6 space-y-6" inert={!user}>
       <h1 className="text-2xl font-semibold">{label("title")}</h1>
       <p>{label("description")}</p>
       {(queue.isError || services.isError || mutation.isError) && (
@@ -276,7 +276,7 @@ export default function AdminServiceMappings() {
       >
         {label("refresh")}
       </PillButton>
-      {queue.isLoading && <p>{label("loading")}</p>}
+      {!queue.data && <ReviewItem services={[]} busy write={write} />}
       {queue.data?.items.length === 0 && <p>{label("empty")}</p>}
       {queue.data?.items.map((row) => (
         <ReviewItem

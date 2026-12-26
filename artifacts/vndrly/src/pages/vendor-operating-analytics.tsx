@@ -1,6 +1,5 @@
-import { Skeleton } from "@/components/ui/skeleton";
 import { SiteComMiniButton } from "@/components/sitecom-mini-button";
-import { Component, lazy, Suspense, useState, type ReactNode } from "react";
+import { Component, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { Link } from "wouter";
@@ -26,7 +25,7 @@ import {
 } from "@/components/work-hub/chrome";
 import "./vendor-operating-analytics.css";
 
-const VendorAnalyticsTrend = lazy(() => import("./vendor-analytics-trend"));
+import VendorAnalyticsTrend from "./vendor-analytics-trend";
 
 class AnalyticsChartBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
   state = { failed: false };
@@ -36,7 +35,7 @@ class AnalyticsChartBoundary extends Component<{ children: ReactNode }, { failed
   }
 }
 
-const usd = (value: number) =>
+const usd = (value?: number) => value == null ? "" :
   new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(
     value,
   );
@@ -102,7 +101,7 @@ export default function VendorAnalytics({ vendorId }: { vendorId: number }) {
     retry: false,
     refetchInterval: 60000,
   });
-  const d = query.data,
+  const d = user ? query.data : undefined,
     windowLabel =
       days === "all"
         ? c("All history", "Todo el historial")
@@ -162,19 +161,8 @@ export default function VendorAnalytics({ vendorId }: { vendorId: number }) {
           )}
         </p>
       )}
-      {!d && <div className="analytics-loading-layout" aria-busy={query.isPending}>
-        <div className="vendor-insight-metrics">{[c("Awaiting review", "En revisión"), c("Overdue receivables", "Cuentas vencidas"), c("Work closed", "Trabajos cerrados"), c("Paid invoices", "Facturas pagadas")].map(title => <div key={title}><span>{title}</span><Skeleton className="h-8 w-full" /></div>)}</div>
-        <div className="vendor-insight-grid">{[
-          [c("Needs attention now", "Requiere atención ahora"), AlertTriangle],
-          [c("Where work stands", "Estado del trabajo"), ClipboardCheck],
-          [c("Invoice collection", "Cobranza de facturas"), CircleDollarSign],
-          [c("Work arriving & closing", "Trabajo recibido y cerrado"), BarChart3],
-          [c("Customers, sites & services", "Clientes, sitios y servicios"), MapPin],
-          [c("Delivery evidence", "Evidencia de ejecución"), Users],
-          [c("How complete is the picture?", "¿Qué tan completos están los datos?"), Database],
-        ].map(([title, Icon]) => <Panel key={title as string} title={title as string} icon={Icon as typeof BarChart3}><Skeleton className="h-32 w-full" /></Panel>)}</div>
-      </div>}
-      {d && (
+      
+      {(
         <>
           <div className="insight-context">
             <span>
@@ -184,35 +172,35 @@ export default function VendorAnalytics({ vendorId }: { vendorId: number }) {
               )}
             </span>
             <span>
-              {windowLabel} · {d.period.tickets}{" "}
+              {windowLabel} · {d?.period.tickets}{" "}
               {c("tickets created", "tickets creados")}
             </span>
-            <time dateTime={d.asOf}>
+            <time dateTime={d?.asOf}>
               {c("Updated", "Actualizado")}{" "}
-              {new Date(d.asOf).toLocaleTimeString(undefined, {
+              {d?.asOf ? new Date(d.asOf).toLocaleTimeString(undefined, {
                 hour: "numeric",
                 minute: "2-digit",
-              })}
+              }) : ""}
             </time>
           </div>
           <div className="vendor-insight-metrics">
             <div>
               <Clock />
               <span>{c("Awaiting review", "En revisión")}</span>
-              <strong>{d.queue.review.count}</strong>
+              <strong>{d?.queue.review.count}</strong>
               <small>
-                {usd(d.queue.review.amount)}{" "}
+                {usd(d?.queue.review.amount)}{" "}
                 {c("in ticket charges", "en cargos de tickets")} ·{" "}
-                {d.queue.reviewOlder7Days}{" "}
+                {d?.queue.reviewOlder7Days}{" "}
                 {c("older than 7 days", "con más de 7 días")}
               </small>
             </div>
             <div>
               <AlertTriangle />
               <span>{c("Overdue receivables", "Cuentas vencidas")}</span>
-              <strong>{usd(d.cash.overdue)}</strong>
+              <strong>{usd(d?.cash.overdue)}</strong>
               <small>
-                {d.cash.overdueCount}{" "}
+                {d?.cash.overdueCount}{" "}
                 {c(
                   "invoices past due · net of credits",
                   "facturas vencidas, netas de créditos",
@@ -222,7 +210,7 @@ export default function VendorAnalytics({ vendorId }: { vendorId: number }) {
             <div>
               <ClipboardCheck />
               <span>{c("Work closed", "Trabajos cerrados")}</span>
-              <strong>{d.delivery.closedTickets}</strong>
+              <strong>{d?.delivery.closedTickets}</strong>
               <small>
                 {windowLabel} ·{" "}
                 {c("recorded ticket closures", "cierres registrados")}
@@ -231,9 +219,9 @@ export default function VendorAnalytics({ vendorId }: { vendorId: number }) {
             <div>
               <CircleDollarSign />
               <span>{c("Paid invoices", "Facturas pagadas")}</span>
-              <strong>{usd(d.cash.paidInPeriod)}</strong>
+              <strong>{usd(d?.cash.paidInPeriod)}</strong>
               <small>
-                {windowLabel} · {d.cash.paidInvoiceCount}{" "}
+                {windowLabel} · {d?.cash.paidInvoiceCount}{" "}
                 {c(
                   "fully paid invoices, by payment date",
                   "facturas pagadas, por fecha de pago",
@@ -252,20 +240,20 @@ export default function VendorAnalytics({ vendorId }: { vendorId: number }) {
             >
               <div className="insight-attention-summary">
                 <span>
-                  {d.queue.reviewOlder7Days}{" "}
+                  {d?.queue.reviewOlder7Days}{" "}
                   {c("reviews >7 days", "revisiones >7 días")}
                 </span>
                 <span>
-                  {d.queue.corrections.count} {c("corrections", "correcciones")}
+                  {d?.queue.corrections.count} {c("corrections", "correcciones")}
                 </span>
                 <span>
-                  {d.cash.overdueCount}{" "}
+                  {d?.cash.overdueCount}{" "}
                   {c("overdue invoices", "facturas vencidas")}
                 </span>
               </div>
-              {d.attention.length ? (
+              {d?.attention.length ? (
                 <div className="insight-attention-list">
-                  {d.attention.map((row) => (
+                  {d?.attention.map((row) => (
                     <Link
                       key={`${row.kind}-${row.id}`}
                       href={
@@ -300,14 +288,14 @@ export default function VendorAnalytics({ vendorId }: { vendorId: number }) {
                     </Link>
                   ))}
                 </div>
-              ) : (
+              ) : (d && (
                 <p className="insight-empty">
                   {c(
                     "No review backlog, corrections, or overdue invoices recorded.",
                     "No hay revisiones pendientes, correcciones ni facturas vencidas registradas.",
                   )}
                 </p>
-              )}
+              ))}
             </Panel>
             <Panel
               title={c("Where work stands", "Estado del trabajo")}
@@ -321,24 +309,24 @@ export default function VendorAnalytics({ vendorId }: { vendorId: number }) {
                 {[
                   [
                     c("Offers awaiting acceptance", "Ofertas sin aceptar"),
-                    d.queue.awaitingAcceptance,
+                    d?.queue.awaitingAcceptance,
                   ],
                   [
                     c("Accepted / not started", "Aceptados / sin iniciar"),
-                    d.queue.ready,
+                    d?.queue.ready,
                   ],
-                  [c("Working", "En trabajo"), d.queue.working],
-                  [c("Awaiting review", "En revisión"), d.queue.review.count],
+                  [c("Working", "En trabajo"), d?.queue.working],
+                  [c("Awaiting review", "En revisión"), d?.queue.review.count],
                   [
                     c("Returned for correction", "Devueltos para corregir"),
-                    d.queue.corrections.count,
+                    d?.queue.corrections.count,
                   ],
                   [
                     c(
                       "Approved / awaiting payment",
                       "Aprobados / esperando pago",
                     ),
-                    d.queue.approved.count,
+                    d?.queue.approved.count,
                   ],
                 ].map(([label, value]) => (
                   <div key={label}>
@@ -348,7 +336,7 @@ export default function VendorAnalytics({ vendorId }: { vendorId: number }) {
                 ))}
               </dl>
               <div className="insight-callout">
-                <strong>{usd(d.queue.approved.amount)}</strong>
+                <strong>{usd(d?.queue.approved.amount)}</strong>
                 <span>
                   {c(
                     "approved ticket charges awaiting payment status",
@@ -373,26 +361,26 @@ export default function VendorAnalytics({ vendorId }: { vendorId: number }) {
             >
               <div className="insight-balance">
                 <span>{c("Open balance", "Saldo pendiente")}</span>
-                <strong>{usd(d.cash.open)}</strong>
+                <strong>{usd(d?.cash.open)}</strong>
               </div>
               <div className="insight-aging">
-                {d.cash.buckets.map((bucket) => (
+                {d?.cash.buckets.map((bucket) => (
                   <div key={bucket.label}>
                     <span>{bucket.label}</span>
                     <strong>{usd(bucket.amount)}</strong>
                     <div className="insight-meter">
                       <i
                         style={{
-                          width: `${d.cash.open ? (bucket.amount / d.cash.open) * 100 : 0}%`,
+                          width: `${d?.cash.open ? (bucket.amount / d?.cash.open) * 100 : 0}%`,
                         }}
                       />
                     </div>
                   </div>
                 ))}
               </div>
-              {!!d.cash.missingDueDateCount && (
+              {!!d?.cash.missingDueDateCount && (
                 <p className="insight-footnote">
-                  {d.cash.missingDueDateCount}{" "}
+                  {d?.cash.missingDueDateCount}{" "}
                   {c(
                     "open invoices have no due date; included in Current, not overdue.",
                     "facturas sin vencimiento: incluidas en Corriente, no vencidas.",
@@ -411,16 +399,10 @@ export default function VendorAnalytics({ vendorId }: { vendorId: number }) {
               icon={BarChart3}
               subtitle={`${windowLabel} · ${c("Created and closed each month; these can be different tickets.", "Creados y cerrados por mes; pueden ser tickets distintos.")}`}
             >
-              {d.trend.some((r) => r.tickets || r.closed) ? (
-                <AnalyticsChartBoundary key={`${vendorId}:${days}`}><Suspense fallback={<Skeleton className="h-[230px] w-full" />}><VendorAnalyticsTrend trend={d.trend} spanish={i18n.language.startsWith("es")} /></Suspense></AnalyticsChartBoundary>
-              ) : (
-                <p className="insight-empty">
-                  {c(
-                    "No recorded activity in this period.",
-                    "No hay actividad registrada en este período.",
-                  )}
-                </p>
+              {(
+                <AnalyticsChartBoundary key={`${vendorId}:${days}`}><VendorAnalyticsTrend trend={d?.trend ?? []} spanish={i18n.language.startsWith("es")} /></AnalyticsChartBoundary>
               )}
+              {d && !d.trend.some(row => row.tickets || row.closed) && <p className="insight-empty">{c("No recorded activity in this period.", "No hay actividad registrada en este período.")}</p>}
             </Panel>
           </div>
           <Panel
@@ -468,7 +450,7 @@ export default function VendorAnalytics({ vendorId }: { vendorId: number }) {
                   </tr>
                 </thead>
                 <tbody>
-                  {d[mix].map((row, index) => (
+                  {d?.[mix].map((row, index) => (
                     <tr key={index}>
                       <td>{row.name}</td>
                       <td>{row.tickets}</td>
@@ -478,7 +460,7 @@ export default function VendorAnalytics({ vendorId }: { vendorId: number }) {
                   ))}
                 </tbody>
               </table>
-              {!d[mix].length && (
+              {d && !d[mix].length && (
                 <p className="insight-empty">
                   {c(
                     "No tickets created in this period.",
@@ -498,12 +480,12 @@ export default function VendorAnalytics({ vendorId }: { vendorId: number }) {
                 <div>
                   <span>{c("Recorded labor hours", "Horas registradas")}</span>
                   <strong>
-                    {d.delivery.completedSessions
-                      ? d.delivery.recordedHours.toLocaleString()
+                    {d?.delivery.completedSessions
+                      ? d?.delivery.recordedHours.toLocaleString()
                       : "—"}
                   </strong>
                   <small>
-                    {d.delivery.completedSessions}{" "}
+                    {d?.delivery.completedSessions}{" "}
                     {c("completed sessions", "sesiones completas")}
                   </small>
                 </div>
@@ -512,8 +494,8 @@ export default function VendorAnalytics({ vendorId }: { vendorId: number }) {
                     {c("People with recorded hours", "Personas con horas")}
                   </span>
                   <strong>
-                    {d.delivery.completedSessions
-                      ? d.delivery.activePeople
+                    {d?.delivery.completedSessions
+                      ? d?.delivery.activePeople
                       : "—"}
                   </strong>
                   <small>
@@ -531,12 +513,12 @@ export default function VendorAnalytics({ vendorId }: { vendorId: number }) {
                     )}
                   </span>
                   <strong>
-                    {d.delivery.firstPassRate === null
+                    {d?.delivery.firstPassRate == null
                       ? "—"
-                      : `${d.delivery.firstPassRate}%`}
+                      : `${d?.delivery.firstPassRate}%`}
                   </strong>
                   <small>
-                    {d.delivery.reviewedTickets}{" "}
+                    {d?.delivery.reviewedTickets}{" "}
                     {c(
                       "tickets with approval / return history",
                       "tickets con historial de aprobación o devolución",
@@ -551,7 +533,7 @@ export default function VendorAnalytics({ vendorId }: { vendorId: number }) {
                     )}
                   </span>
                   <strong>
-                    {d.delivery.gpsObserved} / {d.delivery.gpsEligible}
+                    {d?.delivery.gpsObserved} / {d?.delivery.gpsEligible}
                   </strong>
                   <small>
                     {c(
@@ -583,25 +565,25 @@ export default function VendorAnalytics({ vendorId }: { vendorId: number }) {
                 {[
                   [
                     c("Tickets with charge lines", "Tickets con cargos"),
-                    d.coverage.pricedTickets,
+                    d?.coverage.pricedTickets,
                   ],
                   [
                     c("Tickets with check-in sessions", "Tickets con sesiones"),
-                    d.coverage.ticketsWithSessions,
+                    d?.coverage.ticketsWithSessions,
                   ],
                   [
                     c("Tickets with status history", "Tickets con historial"),
-                    d.coverage.ticketsWithHistory,
+                    d?.coverage.ticketsWithHistory,
                   ],
                   [
                     c("Tickets with schedules", "Tickets programados"),
-                    d.coverage.scheduledTickets,
+                    d?.coverage.scheduledTickets,
                   ],
                 ].map(([label, value]) => (
                   <div key={label}>
                     <dt>{label}</dt>
                     <dd>
-                      {value} / {d.coverage.totalTickets}
+                      {value} / {d?.coverage.totalTickets}
                     </dd>
                   </div>
                 ))}

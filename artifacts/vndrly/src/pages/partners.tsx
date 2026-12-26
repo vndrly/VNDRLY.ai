@@ -68,7 +68,8 @@ export default function Partners() {
   const iconStyle = { color: accentColor };
   const isVendor = user?.role === "vendor" && user.vendorId;
 
-  const { data: partners, isLoading, isError, refetch } = useListPartners();
+  const { data: partnerData, isLoading, isError, refetch } = useListPartners({ query: { enabled: Boolean(user), queryKey: getListPartnersQueryKey() } });
+  const partners = user ? partnerData : undefined;
   const createPartner = useCreatePartner();
   const queryClient = useQueryClient();
   const { toast } = useToast();
@@ -326,9 +327,7 @@ export default function Partners() {
           </CardTitle>
         </CardHeader>
         <CardContent className="p-0">
-          {isError ? <p role="alert">Partners could not be loaded. <button type="button" className="vendor-mini-card-button" onClick={() => void refetch()}>Retry partners</button></p> : isLoading ? (
-            <div className="p-6 space-y-3">{[1, 2, 3].map((i) => <Skeleton key={i} className="h-12 w-full" />)}</div>
-          ) : partners && partners.length > 0 ? (
+          {isError && <p role="alert">Partners could not be loaded. <button type="button" className="vendor-mini-card-button" onClick={() => void refetch()}>Retry partners</button></p>}
             <Table>
               <TableHeader>
                 <TableRow>
@@ -341,7 +340,7 @@ export default function Partners() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {sortedPartners!.filter((p) => {
+                {(sortedPartners ?? []).filter((p) => {
                   const q = searchQuery.trim().toLowerCase();
                   if (!q) return true;
                   return (
@@ -413,7 +412,7 @@ export default function Partners() {
                 })}
               </TableBody>
             </Table>
-          ) : (
+          {!isLoading && !isError && partners?.length === 0 && (
             <div className="p-12 text-center text-muted-foreground">
               <Handshake className="w-12 h-12 mx-auto mb-3 opacity-30" />
               <p>{t("partners.empty", { defaultValue: "No partners yet. Add your first partner to get started." })}</p>

@@ -826,23 +826,16 @@ export function MapboxMap({
     height: typeof height === "number" ? `${height}px` : height,
   };
 
-  if (!token) {
-    return (
-      <div data-map-ready="false" data-map-error={configuration.isError || !configuration.isPending} className={`flex items-center justify-center bg-muted text-sm text-muted-foreground ${className ?? ""}`} style={containerStyle}>
-        {className?.includes("gate-map-canvas") ? null : configuration.isPending ? "Loading map..." : configuration.isError ? "Map configuration unavailable." : "Mapbox is not configured."}
-      </div>
-    );
-  }
-
   return (
-    <div data-map-ready={mapReady} data-native-circles={className?.includes("gate-map-canvas") ? JSON.stringify(displayedCircles) : undefined} data-native-map-token={className?.includes("gate-map-canvas") && token?.startsWith("pk.") ? token : undefined} className={`vndrly-mapbox relative overflow-hidden ${className ?? ""}`.trim()} style={containerStyle}>
+    <div data-map-ready={Boolean(token) && mapReady} data-map-error={!token && (configuration.isError || !configuration.isPending) || undefined} data-native-circles={className?.includes("gate-map-canvas") ? JSON.stringify(displayedCircles) : undefined} data-native-map-token={className?.includes("gate-map-canvas") && token?.startsWith("pk.") ? token : undefined} className={`vndrly-mapbox relative overflow-hidden ${className ?? ""}`.trim()} style={containerStyle}>
       <div ref={containerRef} className="h-full w-full" />
+      {!token && !className?.includes("gate-map-canvas") && <div className="absolute inset-0 flex items-center justify-center bg-muted text-sm text-muted-foreground" role="status">{configuration.isPending ? "Loading map..." : configuration.isError ? "Map configuration unavailable." : "Mapbox is not configured."}</div>}
       {showSiteLocations === undefined && user?.userId && <div className="vndrly-site-locations-toggle"><WorkdayStatusSwitch active={sitesVisible} label={es ? "Ubicaciones de sitios" : "Site Locations"} onClick={() => setLocalSiteLocations(value => !value)} /></div>}
       {!className?.includes("gate-map-canvas") && sitesVisible && (siteRadii.isPending || siteRadii.isError) && <p className="vndrly-site-locations-status" role="status">{siteRadii.isError ? (es ? "No se pudieron cargar los sitios." : "Site locations could not be loaded.") : (es ? "Cargando sitios…" : "Loading site locations…")}</p>}
       {topControls && <div className="vndrly-map-top-controls">{topControls}</div>}
       {customZoomControls && <div className="vndrly-map-zoom" role="group" aria-label="Map zoom">
-        <button type="button" id={askvControlPrefix?`${askvControlPrefix}-zoom-in`:undefined} data-askv-action="activate" data-askv-saves="false" disabled={!mapReady} aria-label="Zoom in" title="Zoom in" onClick={()=>{userNavigated.current=true;mapRef.current?.zoomIn();}}><Plus aria-hidden="true" /></button>
-        <button type="button" id={askvControlPrefix?`${askvControlPrefix}-zoom-out`:undefined} data-askv-action="activate" data-askv-saves="false" disabled={!mapReady} aria-label="Zoom out" title="Zoom out" onClick={()=>{userNavigated.current=true;mapRef.current?.zoomOut();}}><Minus aria-hidden="true" /></button>
+        <button type="button" id={askvControlPrefix?`${askvControlPrefix}-zoom-in`:undefined} data-askv-action="activate" data-askv-saves="false" disabled={!token || !mapReady} aria-label="Zoom in" title="Zoom in" onClick={()=>{userNavigated.current=true;mapRef.current?.zoomIn();}}><Plus aria-hidden="true" /></button>
+        <button type="button" id={askvControlPrefix?`${askvControlPrefix}-zoom-out`:undefined} data-askv-action="activate" data-askv-saves="false" disabled={!token || !mapReady} aria-label="Zoom out" title="Zoom out" onClick={()=>{userNavigated.current=true;mapRef.current?.zoomOut();}}><Minus aria-hidden="true" /></button>
       </div>}
       {bottomControls && <div className="vndrly-map-bottom-controls">{bottomControls}</div>}
       {anchoredPopup && createPortal(anchoredPopup.content, popupNode)}

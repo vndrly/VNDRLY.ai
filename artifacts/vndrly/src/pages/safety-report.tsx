@@ -34,7 +34,7 @@ function readSearchParams(): { siteLocationId?: string; ticketId?: string } {
   };
 }
 
-export default function SafetyReportPage({ embedded = false, nativeGateIncident = false, initialSiteId, initialGateId, siteOptions, gateOptions, onSubmitted }: { siteOptions?: {id:number;name:string}[]; gateOptions?: {id:string;siteId:number;name:string}[]; embedded?: boolean; nativeGateIncident?: boolean; initialSiteId?: string; initialGateId?: string; onSubmitted?: () => void } = {}) {
+export default function SafetyReportPage({ enabled = true, embedded = false, nativeGateIncident = false, initialSiteId, initialGateId, siteOptions, gateOptions, onSubmitted }: { enabled?: boolean; siteOptions?: {id:number;name:string}[]; gateOptions?: {id:string;siteId:number;name:string}[]; embedded?: boolean; nativeGateIncident?: boolean; initialSiteId?: string; initialGateId?: string; onSubmitted?: () => void } = {}) {
   const { t, i18n } = useTranslation();
   const { toast } = useToast();
   const [location, navigate] = useLocation();
@@ -53,6 +53,7 @@ export default function SafetyReportPage({ embedded = false, nativeGateIncident 
   const [nativeError, setNativeError] = useState("");
   const useNativeIncidentConfirmation = nativeGateIncident && typeof window !== "undefined" && !!(window as Window & { ReactNativeWebView?: unknown }).ReactNativeWebView;
   useEffect(() => {
+    if (!enabled) return;
     const applyDraft = () => {
       const draft = readAskVSafetyDraft(); if (!draft) return;
       if (typeof draft.title === 'string') setTitle(draft.title);
@@ -66,9 +67,10 @@ export default function SafetyReportPage({ embedded = false, nativeGateIncident 
     };
     applyDraft(); window.addEventListener('askv:client-intent', applyDraft);
     return () => window.removeEventListener('askv:client-intent', applyDraft);
-  }, []);
+  }, [enabled]);
 
   const submit = async () => {
+    if (!enabled) return;
     if (!title.trim() || !siteLocationId) {
       setNativeError(t("safety.reportRequired"));
       if (!useNativeIncidentConfirmation) toast({ title: t("safety.reportErrorTitle"), description: t("safety.reportRequired"), variant: "destructive" });

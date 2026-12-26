@@ -21,7 +21,7 @@ export default function PartnerCatalogPage() {
         m.orgType === "partner" && m.orgId === partnerId && m.role === "admin",
     );
 
-  if (!partnerId) {
+  if (user && !partnerId) {
     return (
       <div className="p-6 text-muted-foreground">
         {t("partners.productServiceCatalog.partnerOnly")}
@@ -38,16 +38,17 @@ export default function PartnerCatalogPage() {
           {t("partners.productServiceCatalog.title")}
         </h1>
       </div>
-      {canManage && <PartnerCatalogImport key={partnerId} partnerId={partnerId} />}
+      {(!user || canManage) && <PartnerCatalogImport key={partnerId} partnerId={partnerId ?? undefined} />}
       <PartnerProductServiceCatalogCard
-        partnerId={partnerId}
-        canManage={canManage}
-        canAddToCatalog={canManage || user?.role === "admin"}
+        partnerId={partnerId ?? 0}
+        enabled={Boolean(user && partnerId)}
+        canManage={!user || canManage}
+        canAddToCatalog={!user || canManage || user.role === "admin"}
         showMarketplace={
           import.meta.env.VITE_SEMANTIC_SERVICE_MARKETPLACE_ENABLED === "true"
         }
       />
-      {import.meta.env.VITE_SEMANTIC_SERVICE_MARKETPLACE_ENABLED === "true" && <PartnerAcceptedJobs partnerId={partnerId} />}
+      {import.meta.env.VITE_SEMANTIC_SERVICE_MARKETPLACE_ENABLED === "true" && <PartnerAcceptedJobs partnerId={partnerId ?? 0} />}
     </div>
   );
 }

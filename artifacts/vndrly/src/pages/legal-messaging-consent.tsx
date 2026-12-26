@@ -4,10 +4,9 @@ import { useAuth } from "@/hooks/use-auth";
 
 export default function LegalPage() {
   const { user, isLoading } = useAuth();
-  if (isLoading) return null;
-  if (!user) {
+  if (!isLoading && !user) {
     const prefix = window.location.pathname.startsWith("/es/") ? "/es" : "";
     return <Redirect to={prefix + "/legal/sms-enrollment-policy/"} replace />;
   }
-  return <PublicLegalView kind="messaging" />;
+  return <div inert={isLoading || undefined} aria-busy={isLoading || undefined}><PublicLegalView kind="messaging" /></div>;
 }

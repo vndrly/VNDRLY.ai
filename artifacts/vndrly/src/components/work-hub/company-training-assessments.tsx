@@ -1,3 +1,4 @@
+import { trainingRenderState } from "./library/training-render-state";
 import TestBankCreator from "./test-bank-creator";
 import type {AugmentationRequirement} from "@workspace/api-zod/augmentation";
 import {useEffect,useState} from "react";
@@ -5,11 +6,11 @@ import AssessmentCreator from "./assessment-creator";
 import {ClipboardList} from "lucide-react";
 import {useRepository,type RepositoryRecord} from "./repository-client";
 import AugmentationCompletion from "./augmentation-completion";
-export default function CompanyTrainingAssessments({initialTarget=""}:{initialTarget?:string}){
+export default function CompanyTrainingAssessments({initialTarget="",renderWithoutData=false}:{initialTarget?:string;renderWithoutData?:boolean}){
  const repo=useRepository(),[employee,setEmployee]=useState(""),[target,setTarget]=useState("");
  useEffect(()=>{if(initialTarget)setTarget(initialTarget);},[initialTarget]);
- if(!repo.data?.canAssessTraining)return null;
- const data=repo.data;
+ const data=renderWithoutData?trainingRenderState(repo.data,repo.user):repo.data;
+ if(!data?.canAssessTraining)return null;
  const options=[...data.courses.filter(course=>["training","bundle"].includes(course.kind??"")),...(data.certificationCourses??[]),...(data.certificationOptions??[])].filter((course,index,all)=>all.findIndex(item=>item.id===course.id)===index);
  const assignments=data.augmentations.filter(a=>(a.data.requirements??[]).some((p:any)=>["supervisor","practical","quiz"].includes(p.kind)));
  const courses=[...new Set(assignments.map(a=>String(a.data.baseItemId??a.id)))].map(id=>({id,title:options.find(course=>course.id===id)?.title??assignments.find(a=>String(a.data.baseItemId??a.id)===id)!.data.title,augmentations:assignments.filter(a=>String(a.data.baseItemId??a.id)===id)})).filter(course=>(!target||course.id===target)&&(!employee||course.augmentations.some(a=>(a.data.userIds??[]).includes(Number(employee)))));

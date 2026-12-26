@@ -352,11 +352,12 @@ export default function NotificationsModal({ open, onOpenChange, initialTab = "a
             settings={
               <div className="flex shrink-0 flex-wrap items-center gap-1.5">
 
-                {(list?.some((n) => !n.isRead) || count > 0) && (
+                {(listPending || list?.some((n) => !n.isRead) || count > 0) && (
                   <FlatBubbleButton
                     theme={modalTheme}
                     tone="brand"
                     onClick={() => { if(realList?.some(row => !row.isRead) || count > 0) markAllRead.mutate(); if(demo.showSamples)demo.setRows(demo.rows.map(row => ({...row,isRead:true}))); }}
+                    disabled={!enabled || listPending || markAllRead.isPending}
                     data-testid="button-modal-mark-all-read"
                   >
                     {t("notifications.markAllRead")}

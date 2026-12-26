@@ -7,11 +7,11 @@ import { WorkHubCalls } from "@/components/work-hub/calls";
 
 const MeetingsModule = lazy(() => import("@/pages/work-hub").then(module => ({ default: module.MeetingsModule })));
 
-export function CommunicationsWorkspace({ dashboard = false, onUnreadTotalChange }: { dashboard?: boolean; onUnreadTotalChange?: (count: number) => void }) {
+export function CommunicationsWorkspace({ dashboard = false, onUnreadTotalChange, siteAwarenessVisible, onToggleSiteAwareness }: { dashboard?: boolean; onUnreadTotalChange?: (count: number) => void; siteAwarenessVisible?: boolean; onToggleSiteAwareness?: () => void }) {
   const { user } = useAuth();
   const scope = [user?.userId, user?.activeMembershipId, user?.vendorId, user?.partnerId].join(":");
   return <>
-    <CollaborationWorkspace key={scope} chat profilePanel={dashboard ? <DashboardProfileCard embedded idPrefix="comms-" /> : undefined} libraryPanel={dashboard ? <FilesAndNotes embedded /> : undefined} dashboard={dashboard} onUnreadTotalChange={onUnreadTotalChange} callsList={user ? <WorkHubCalls listOnly /> : undefined}
+    <CollaborationWorkspace key={scope} chat profilePanel={dashboard ? <DashboardProfileCard embedded idPrefix="comms-" /> : undefined} libraryPanel={dashboard ? <FilesAndNotes embedded /> : undefined} dashboard={dashboard} onUnreadTotalChange={onUnreadTotalChange} siteAwarenessVisible={siteAwarenessVisible} onToggleSiteAwareness={onToggleSiteAwareness} callsList={user ? <WorkHubCalls listOnly /> : undefined}
       meetingsPanel={user ? <Suspense fallback={null}><MeetingsModule embedded /></Suspense> : undefined} />
   </>;
 }

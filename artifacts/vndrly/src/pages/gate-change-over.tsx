@@ -277,10 +277,10 @@ function GateChangeOverContent({ history, selectionKey, stationPanel }: { histor
   const [before, setBefore] = useState("");
   const [gpsPosition,setGpsPosition]=useState<GateLocationObservation|null>(null);
   useEffect(()=>{
-    if(history || !navigator.geolocation)return;
+    if(!user || history || !navigator.geolocation)return;
     const id=navigator.geolocation.watchPosition(p=>setGpsPosition({latitude:p.coords.latitude,longitude:p.coords.longitude,accuracy:p.coords.accuracy,observedAt:p.timestamp}),()=>setGpsPosition(null),{enableHighAccuracy:true,timeout:15000,maximumAge:10000});
     return ()=>navigator.geolocation.clearWatch(id);
-  },[history]);
+  },[history,user?.userId]);
   const gateScope = [user?.userId, user?.activeMembershipId, user?.vendorId, user?.partnerId];
   const discovery = useGateSelectorOptions();
   const sites = { ...discovery, data: discovery.data ? { sites: discovery.data.sites } : undefined };
@@ -359,7 +359,7 @@ function GateChangeOverContent({ history, selectionKey, stationPanel }: { histor
   });
   const prep = current?.preparation;
   const revision = current?.snapshot?.revision ?? "";
-  const ownShift = current?.shift?.operator_id === user?.userId;
+  const ownShift = Boolean(user?.userId && current?.shift?.operator_id === user.userId);
   useEffect(()=>{ if(stationPanel?.handoffRequest && ownShift) setHandoffOpen(true); },[stationPanel?.handoffRequest]);
   const needsSignature = handoffRequired && ownShift && !current?.preparation?.summary.signature;
   useEffect(() => { setHandoffRequired(false); quickSignCommand.current = null; }, [stationId, current?.shift?.id, user?.userId]);

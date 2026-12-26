@@ -29,6 +29,7 @@ const LINE_TYPE_COLORS: Record<AnalyticsLineTypeBucket, PieColor> = {
 const BAR_CHART_THRESHOLD = 5;
 
 type Props = {
+  pending?: boolean;
   items: SpendByLineTypeItem[];
   formatCurrency: (value: number) => string;
   formatFullCurrency: (value: number) => string;
@@ -37,6 +38,7 @@ type Props = {
 };
 
 export default function SpendByLineTypeChart({
+  pending = false,
   items,
   formatCurrency,
   formatFullCurrency,
@@ -63,7 +65,7 @@ export default function SpendByLineTypeChart({
       });
   }, [items, t]);
 
-  if (chartData.length === 0) {
+  if (!pending && chartData.length === 0) {
     return <p className="text-muted-foreground text-sm text-center py-8">{emptyMessage}</p>;
   }
 

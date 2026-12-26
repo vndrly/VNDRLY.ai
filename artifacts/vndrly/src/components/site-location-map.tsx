@@ -1,13 +1,10 @@
-import { lazy, Suspense, useMemo } from "react";
-import type { MapboxCircle, MapboxPoint } from "@/components/mapbox-map";
+import { useMemo } from "react";
+import { MapboxMap, type MapboxCircle, type MapboxPoint } from "@/components/mapbox-map";
 
-const LazyMapboxMap = lazy(() =>
-  import("@/components/mapbox-map").then((mod) => ({ default: mod.MapboxMap })),
-);
 
 export type SiteLocationMapProps = {
-  lat: number;
-  lng: number;
+  lat?: number;
+  lng?: number;
   radiusMeters?: number | null;
   onMove?: (lat: number, lng: number) => void;
   height?: number | string;
@@ -29,7 +26,7 @@ export function SiteLocationMap({
   className,
 }: SiteLocationMapProps) {
   const points = useMemo<MapboxPoint[]>(
-    () => [
+    () => lat == null || lng == null ? [] : [
       {
         id: "site",
         latitude: lat,
@@ -43,7 +40,7 @@ export function SiteLocationMap({
   );
   const circles = useMemo<MapboxCircle[]>(
     () =>
-      typeof radiusMeters === "number" && radiusMeters > 0
+      lat != null && lng != null && typeof radiusMeters === "number" && radiusMeters > 0
         ? [
             {
               id: "site-radius",
@@ -67,20 +64,10 @@ export function SiteLocationMap({
       style={containerStyle}
       data-testid="site-location-map"
     >
-      <Suspense
-        fallback={
-          <div
-            className="flex items-center justify-center bg-muted/40 text-sm text-muted-foreground"
-            style={{ height: aspectRatio ? "100%" : height }}
-          >
-            Loading...
-          </div>
-        }
-      >
-        <LazyMapboxMap
+      <MapboxMap
           points={points}
           circles={circles}
-          center={[lng, lat]}
+          center={lng != null && lat != null ? [lng, lat] : undefined}
           zoom={15}
           styleKind={tileLayer}
           height={aspectRatio ? "100%" : height}
@@ -88,7 +75,6 @@ export function SiteLocationMap({
           fitToData={false}
           onPointDrag={draggable && onMove ? (_id, nextLat, nextLng) => onMove(nextLat, nextLng) : undefined}
         />
-      </Suspense>
     </div>
   );
 }

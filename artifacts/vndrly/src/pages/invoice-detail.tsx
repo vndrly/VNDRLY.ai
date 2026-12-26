@@ -11,7 +11,6 @@ import { PngPillButton as PillButton } from "@/components/png-pill-rollover";
 import { Badge } from "@/components/ui/badge";
 import ImagePill, { type ImagePillColor } from "@/components/image-pill";
 import { PngPillButton } from "@/components/png-pill-rollover";
-import { Skeleton } from "@/components/ui/skeleton";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -260,7 +259,8 @@ function statusVariant(
   }
 }
 
-function statusPillColor(status: InvoiceDetail["status"]): ImagePillColor {
+function statusPillColor(status?: InvoiceDetail["status"]): ImagePillColor {
+  if (status == null) return "grey";
   switch (status) {
     case "paid":
       return "green";
@@ -352,7 +352,8 @@ export default function InvoiceDetailPage({ id }: { id: number }) {
     setLoadingOlderResync(false);
   }, [id]);
 
-  const { data, isLoading } = useQuery<InvoiceDetail>({
+  const { data: invoiceData, isLoading } = useQuery<InvoiceDetail>({
+    enabled: Boolean(user),
     queryKey: ["invoices", "detail", id],
     queryFn: async () => {
       const res = await fetch(`${API_BASE}/api/invoices/${id}`, {
@@ -363,6 +364,7 @@ export default function InvoiceDetailPage({ id }: { id: number }) {
     },
   });
 
+  const data = user ? invoiceData : undefined;
   const isAdmin = user?.role === "admin";
   const isVendor =
     user?.role === "vendor" && data?.vendorId === user?.vendorId;
@@ -397,14 +399,14 @@ export default function InvoiceDetailPage({ id }: { id: number }) {
   // to reflect a single consistent snapshot.
   const formRouting = useMemo(() => {
     if (!data) return { perLine: new Map(), totals: sumByForm([]) };
-    const invoiceTotal = Number(data.total);
-    const payments = data.payments.map((p) => ({
+    const invoiceTotal = Number(data?.total);
+    const payments = data?.payments.map((p) => ({
       amount: p.amount,
       method: p.method,
     }));
     const perLine = new Map<number, ReturnType<typeof routeLine>>();
     const allAllocs: FormAllocation[] = [];
-    for (const line of data.lines) {
+    for (const line of data?.lines) {
       const r = routeLine({
         lineAmount: line.amount,
         category: line.incomeCategory,
@@ -424,7 +426,7 @@ export default function InvoiceDetailPage({ id }: { id: number }) {
   const suspectLines = useMemo(() => {
     if (!data) return [] as { line: InvoiceLine; suggested: IncomeCategory[] }[];
     const out: { line: InvoiceLine; suggested: IncomeCategory[] }[] = [];
-    for (const line of data.lines) {
+    for (const line of data?.lines) {
       const m = suspectMatch(line.lineType, line.incomeCategory);
       if (m.suspect) out.push({ line, suggested: m.suggested });
     }
@@ -579,7 +581,7 @@ export default function InvoiceDetailPage({ id }: { id: number }) {
       // snapshot includes both the prior category AND the prior manual-
       // override flag so undo is a true revert (not just another category
       // change that re-flags the row).
-      const snapshot = data.previousCategories ?? [];
+      const snapshot = data?.previousCategories ?? [];
       toast({
         title: t("invoices.toast.bulkCategorySet", { count: data.updated }),
         action:
@@ -811,7 +813,7 @@ export default function InvoiceDetailPage({ id }: { id: number }) {
     mutationFn: async () => {
       if (!data) throw new Error("invoice_not_loaded");
       const res = await fetch(
-        `${API_BASE}/api/reports/vendor/${data.vendorId}/invoices/${id}/qbo-resync`,
+        `${API_BASE}/api/reports/vendor/${data?.vendorId}/invoices/${id}/qbo-resync`,
         { method: "POST", credentials: "include" },
       );
       const json = await res.json().catch(() => ({}));
@@ -846,7 +848,7 @@ export default function InvoiceDetailPage({ id }: { id: number }) {
   const loadOlderResync = async () => {
     if (!data) return;
     if (loadingOlderResync) return;
-    const all = [...data.resyncHistory, ...olderResync];
+    const all = [...(data?.resyncHistory ?? []), ...olderResync];
     if (all.length === 0) return;
     const cursor =
       nextResyncCursor ?? all[all.length - 1]?.id ?? null;
@@ -880,7 +882,7 @@ export default function InvoiceDetailPage({ id }: { id: number }) {
     mutationFn: async () => {
       if (!data) throw new Error("invoice_not_loaded");
       const res = await fetch(
-        `${API_BASE}/api/reports/vendor/${data.vendorId}/invoices/${id}/oa-resync`,
+        `${API_BASE}/api/reports/vendor/${data?.vendorId}/invoices/${id}/oa-resync`,
         { method: "POST", credentials: "include" },
       );
       const json = await res.json().catch(() => ({}));
@@ -944,36 +946,28 @@ export default function InvoiceDetailPage({ id }: { id: number }) {
       }),
   });
 
-  if (isLoading || !data) {
-    return (
-      <div className="p-6 space-y-4">
-        <Skeleton className="h-8 w-64" />
-        <Skeleton className="h-32 w-full" />
-        <Skeleton className="h-64 w-full" />
-      </div>
-    );
-  }
+  
 
-  const isDraft = data.status === "draft";
-  const balanceNum = Number(data.balanceDue);
-  const isPaid = data.status === "paid" || balanceNum <= 0.005;
+  const isDraft = data?.status === "draft";
+  const balanceNum = Number(data?.balanceDue);
+  const isPaid = data?.status === "paid" || balanceNum <= 0.005;
   // Allow Send on draft/open (initial send) AND on `sent`/`overdue` so
   // the user can retry after a SendGrid failure or re-send a fresh PDF.
   // The action is hidden once the invoice is paid or cancelled.
   const sendable =
     canManageBilling &&
-    (data.status === "draft" ||
-      data.status === "open" ||
-      data.status === "sent" ||
-      data.status === "overdue");
-  const isResend = data.status === "sent" || data.status === "overdue";
+    (data?.status === "draft" ||
+      data?.status === "open" ||
+      data?.status === "sent" ||
+      data?.status === "overdue");
+  const isResend = data?.status === "sent" || data?.status === "overdue";
   const canPay = canManageBilling || isPartner;
-  const showAgingBadge = data.status === "overdue";
+  const showAgingBadge = data?.status === "overdue";
 
   const pdfUrl = `${API_BASE}/api/invoices/${id}/pdf`;
 
   return (
-    <div className="office-sot-page p-6 space-y-6">
+    <div className="office-sot-page p-6 space-y-6" data-testid="invoice-detail-page" inert={!data} aria-busy={isLoading || undefined}>
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div className="flex items-center gap-3">
           <PageHistoryLink
@@ -984,18 +978,18 @@ export default function InvoiceDetailPage({ id }: { id: number }) {
           >
             <SphereBackButton size={32} />
           </PageHistoryLink>
-          <h1 className="text-2xl font-semibold">{data.invoiceNumber}</h1>
-          <ImagePill color={statusPillColor(data.status)} data-testid="badge-status">
-            {t(`invoices.status.${data.status}`)}
+          <h1 className="text-2xl font-semibold">{data?.invoiceNumber}</h1>
+          <ImagePill color={statusPillColor(data?.status)} data-testid="badge-status">
+            {data ? t(`invoices.status.${data.status}`) : ""}
           </ImagePill>
-          {showAgingBadge && data.dueDate && (
+          {showAgingBadge && data?.dueDate && (
             <ImagePill color="red" data-testid="badge-aging">
               {t("invoices.agingBadge", {
                 // Calendar-day diff (UTC) so the badge label matches the
                 // server-side aging worker's day count regardless of
                 // time-of-day or DST shifts.
                 days: (() => {
-                  const due = new Date(data.dueDate);
+                  const due = new Date(data?.dueDate);
                   const now = new Date();
                   const dueDay = Date.UTC(
                     due.getUTCFullYear(),
@@ -1017,7 +1011,7 @@ export default function InvoiceDetailPage({ id }: { id: number }) {
           )}
         </div>
         <div className="flex items-center gap-2 flex-wrap">
-          {isDraft && (
+          {(!data || isDraft) && (
             <PngPillButton
               color="blue"
 
@@ -1036,12 +1030,12 @@ export default function InvoiceDetailPage({ id }: { id: number }) {
               {t("invoices.actions.downloadPdf")}
             </PngPillButton>
           </a>
-          {sendable && (
+          {(!data || sendable) && (
             <PngPillButton
               color="green"
 
               onClick={() => {
-                setSendTo(data.billingContactEmail ?? "");
+                setSendTo(data?.billingContactEmail ?? "");
                 setOpenSend(true);
               }}
               className="px-3 gap-2"
@@ -1053,12 +1047,12 @@ export default function InvoiceDetailPage({ id }: { id: number }) {
                 : t("invoices.actions.send")}
             </PngPillButton>
           )}
-          {canPay && !isPaid && data.status !== "draft" && (
+          {(!data || (canPay && !isPaid && data.status !== "draft")) && (
             <PngPillButton
               color="green"
 
               onClick={() => {
-                setPayAmount(data.balanceDue);
+                setPayAmount(data?.balanceDue ?? "");
                 setOpenPay(true);
               }}
               className="px-3 gap-2"
@@ -1068,7 +1062,7 @@ export default function InvoiceDetailPage({ id }: { id: number }) {
               {t("invoices.actions.recordPayment")}
             </PngPillButton>
           )}
-          {canManageBilling && !isPaid && data.status !== "draft" && (
+          {(!data || (canManageBilling && !isPaid && data.status !== "draft")) && (
             <PngPillButton
               color="brand"
 
@@ -1080,9 +1074,9 @@ export default function InvoiceDetailPage({ id }: { id: number }) {
               {t("invoices.actions.creditMemo")}
             </PngPillButton>
           )}
-          {canRemind &&
+          {(!data || (canRemind &&
             !isPaid &&
-            (data.status === "sent" || data.status === "overdue") && (
+            (data.status === "sent" || data.status === "overdue"))) && (
               <PngPillButton
                 color="blue"
 
@@ -1105,7 +1099,7 @@ export default function InvoiceDetailPage({ id }: { id: number }) {
               {t("invoices.col.total")}
             </div>
             <div className="font-semibold text-lg tabular-nums">
-              {formatMoney(data.total)}
+              {formatMoney(data?.total)}
             </div>
           </div>
           <div>
@@ -1113,7 +1107,7 @@ export default function InvoiceDetailPage({ id }: { id: number }) {
               {t("invoices.balance.paid")}
             </div>
             <div className="font-medium tabular-nums">
-              {formatMoney(data.paidAmount)}
+              {formatMoney(data?.paidAmount)}
             </div>
           </div>
           <div>
@@ -1121,7 +1115,7 @@ export default function InvoiceDetailPage({ id }: { id: number }) {
               {t("invoices.balance.credited")}
             </div>
             <div className="font-medium tabular-nums">
-              {formatMoney(data.creditedAmount)}
+              {formatMoney(data?.creditedAmount)}
             </div>
           </div>
           <div>
@@ -1131,11 +1125,11 @@ export default function InvoiceDetailPage({ id }: { id: number }) {
             <div
               className="font-bold text-lg tabular-nums"
               style={{
-                color: balanceNum > 0 ? "var(--brand-primary)" : "#059669",
+                color: !data ? undefined : balanceNum > 0 ? "var(--brand-primary)" : "#059669",
               }}
               data-testid="text-balance-due"
             >
-              {formatMoney(data.balanceDue)}
+              {formatMoney(data?.balanceDue)}
             </div>
           </div>
         </CardContent>
@@ -1153,7 +1147,7 @@ export default function InvoiceDetailPage({ id }: { id: number }) {
               {t("invoices.col.cadence")}
             </div>
             <div className="font-medium">
-              {t(`invoices.cadence.${data.cadence}`)}
+              {data ? t(`invoices.cadence.${data.cadence}`) : ""}
             </div>
           </div>
           <div>
@@ -1161,52 +1155,53 @@ export default function InvoiceDetailPage({ id }: { id: number }) {
               {t("invoices.col.period")}
             </div>
             <div className="font-medium">
-              {formatDate(data.periodStart)} – {formatDate(data.periodEnd)}
+              {formatDate(data?.periodStart)} – {formatDate(data?.periodEnd)}
             </div>
           </div>
           <div>
             <div className="text-muted-foreground">
               {t("invoices.col.due")}
             </div>
-            <div className="font-medium">{formatDate(data.dueDate)}</div>
+            <div className="font-medium">{formatDate(data?.dueDate)}</div>
           </div>
           <div>
             <div className="text-muted-foreground">
               {t("invoices.col.billingEmail")}
             </div>
             <div className="font-medium truncate">
-              {data.billingContactEmail ?? "—"}
+              {data?.billingContactEmail ?? "—"}
             </div>
           </div>
         </CardContent>
       </Card>
 
-      {canManageBilling && (
+      {(!data || canManageBilling) && (
         <LateFeeOverrideCard
-          invoiceId={data.id}
-          override={data.lateFeeRule}
-          effective={data.effectiveLateFeeRule}
-          status={data.status}
+          key={`${id}:${Boolean(data)}`}
+          invoiceId={id}
+          override={data?.lateFeeRule ?? null}
+          effective={data?.effectiveLateFeeRule ?? null}
+          status={data?.status}
         />
       )}
 
-      {isDraft && (
+      {(!data || isDraft) && (
         <Card data-testid="card-bulk-actions">
         <ContentCardHeader title="Line items" spanish="Partidas" />
           <CardContent className="flex flex-wrap items-center gap-3 pt-4">
             <Checkbox
               id="bulk-select-all"
               checked={
-                (data.lines.length > 0 &&
-                  selected.size === data.lines.length) ||
-                (selected.size > 0 && selected.size < data.lines.length
+                ((data?.lines.length ?? 0) > 0 &&
+                  selected.size === (data?.lines.length ?? 0)) ||
+                (selected.size > 0 && selected.size < (data?.lines.length ?? 0)
                   ? "indeterminate"
                   : false)
               }
               onCheckedChange={(checked) => {
                 setSelected(
                   checked === true
-                    ? new Set(data.lines.map((l) => l.id))
+                    ? new Set(data?.lines.map((l) => l.id))
                     : new Set(),
                 );
               }}
@@ -1219,7 +1214,7 @@ export default function InvoiceDetailPage({ id }: { id: number }) {
             >
               {t("invoices.bulk.selectionSummary", {
                 count: selected.size,
-                total: data.lines.length,
+                total: (data?.lines.length ?? 0),
               })}
             </Label>
             <div className="ml-auto flex flex-wrap items-center gap-2">
@@ -1283,6 +1278,29 @@ export default function InvoiceDetailPage({ id }: { id: number }) {
         />
       )}
 
+      {grouped.length === 0 && (
+        <Card data-testid="invoice-line-items-frame">
+          <CardContent className="p-0">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  {(!data || isDraft) && <TableHead className="w-10" />}
+                  <TableHead>{t("invoices.col.lineType")}</TableHead>
+                  <TableHead>{t("invoices.col.description")}</TableHead>
+                  <TableHead>{t("invoices.col.incomeCategory")}</TableHead>
+                  <TableHead className="text-right">{t("invoices.col.qty")}</TableHead>
+                  <TableHead className="text-right">{t("invoices.col.unitPrice")}</TableHead>
+                  <TableHead className="text-right">{t("invoices.col.amount")}</TableHead>
+                  <TableHead className="text-right">{t("invoices.col.tax")}</TableHead>
+                  {isDraft && <TableHead />}
+                </TableRow>
+              </TableHeader>
+              <TableBody />
+            </Table>
+          </CardContent>
+        </Card>
+      )}
+
       {grouped.map((group) => {
         const groupIds = group.lines.map((l) => l.id);
         const groupSelectedCount = groupIds.filter((id) =>
@@ -1325,7 +1343,7 @@ export default function InvoiceDetailPage({ id }: { id: number }) {
             <Table>
               <TableHeader>
                 <TableRow>
-                  {isDraft && (
+                  {(!data || isDraft) && (
                     <TableHead className="w-10">
                       <Checkbox
                         checked={
@@ -1378,7 +1396,7 @@ export default function InvoiceDetailPage({ id }: { id: number }) {
                       data-testid={`row-line-${line.id}`}
                       data-state={isSelected ? "selected" : undefined}
                     >
-                      {isDraft && (
+                      {(!data || isDraft) && (
                         <TableCell className="w-10">
                           <Checkbox
                             checked={isSelected}
@@ -1522,7 +1540,7 @@ export default function InvoiceDetailPage({ id }: { id: number }) {
                       <TableCell className="text-right tabular-nums">
                         {formatMoney(line.taxAmount)}
                       </TableCell>
-                      {isDraft && (
+                      {(!data || isDraft) && (
                         <TableCell className="text-right">
                           {edit ? (
                             <PillButton
@@ -1575,13 +1593,13 @@ export default function InvoiceDetailPage({ id }: { id: number }) {
         <CardContent className="flex justify-end pt-6">
           <div className="text-right space-y-1 tabular-nums">
             <div className="text-sm text-muted-foreground">
-              {t("invoices.col.subtotal")}: {formatMoney(data.subtotal)}
+              {t("invoices.col.subtotal")}: {formatMoney(data?.subtotal)}
             </div>
             <div className="text-sm text-muted-foreground">
-              {t("invoices.col.tax")}: {formatMoney(data.taxTotal)}
+              {t("invoices.col.tax")}: {formatMoney(data?.taxTotal)}
             </div>
             <div className="text-xl font-semibold">
-              {t("invoices.col.total")}: {formatMoney(data.total)}
+              {t("invoices.col.total")}: {formatMoney(data?.total)}
             </div>
           </div>
         </CardContent>
@@ -1590,7 +1608,7 @@ export default function InvoiceDetailPage({ id }: { id: number }) {
       <FormRoutingSummary totals={formRouting.totals} />
 
 
-      {(data.payments.length > 0 || data.creditMemos.length > 0) && (
+      {(!data || (((data?.payments.length ?? 0) > 0 || (data?.creditMemos.length ?? 0) > 0))) && (
         <Card data-testid="card-ledger">
           <CardHeader>
             <CardTitle className="text-base">
@@ -1611,7 +1629,7 @@ export default function InvoiceDetailPage({ id }: { id: number }) {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {data.payments.map((p) => (
+                {data?.payments.map((p) => (
                   <TableRow
                     key={`pay-${p.id}`}
                     data-testid={`row-payment-${p.id}`}
@@ -1649,7 +1667,7 @@ export default function InvoiceDetailPage({ id }: { id: number }) {
                     )}
                   </TableRow>
                 ))}
-                {data.creditMemos.map((c) => (
+                {data?.creditMemos.map((c) => (
                   <TableRow
                     key={`credit-${c.id}`}
                     data-testid={`row-credit-${c.id}`}
@@ -1673,22 +1691,22 @@ export default function InvoiceDetailPage({ id }: { id: number }) {
         </Card>
       )}
 
-      {(data.pushedTo.qbo ||
-        data.pushedTo.oa ||
-        data.resyncHistory.length > 0) && (
+      {(!data || ((data?.pushedTo.qbo ||
+        data?.pushedTo.oa ||
+        (data?.resyncHistory.length ?? 0) > 0))) && (
         <Card data-testid="card-pushed-to">
           <CardHeader>
             <CardTitle className="text-base flex items-center gap-2">
               <CloudCheck className="h-4 w-4 text-emerald-600" />
-              {data.pushedTo.qbo || data.pushedTo.oa
+              {data?.pushedTo.qbo || data?.pushedTo.oa
                 ? t("invoices.pushed.cardTitle")
                 : t("invoices.resyncHistory.cardTitle")}
             </CardTitle>
           </CardHeader>
           <CardContent className="text-sm space-y-3">
-            {!data.pushedTo.qbo &&
-              !data.pushedTo.oa &&
-              data.resyncHistory.length > 0 && (
+            {!data?.pushedTo.qbo &&
+              !data?.pushedTo.oa &&
+              (data?.resyncHistory.length ?? 0) > 0 && (
                 <div
                   className="text-xs text-muted-foreground"
                   data-testid="resync-history-empty-mapping-note"
@@ -1697,9 +1715,9 @@ export default function InvoiceDetailPage({ id }: { id: number }) {
                 </div>
               )}
             {(["qbo", "oa"] as const)
-              .filter((p) => data.pushedTo[p] !== null)
+              .filter((p) => data?.pushedTo[p] != null)
               .map((provider) => {
-                const status = data.pushedTo[provider]!;
+                const status = data?.pushedTo[provider]!;
                 const label =
                   provider === "qbo" ? "QuickBooks" : "OpenAccountant";
                 const isQbo = provider === "qbo";
@@ -1765,7 +1783,7 @@ export default function InvoiceDetailPage({ id }: { id: number }) {
                   </div>
                 );
               })}
-            {(data.resyncHistory.length > 0 || olderResync.length > 0) && (
+            {((data?.resyncHistory.length ?? 0) > 0 || olderResync.length > 0) && (
               <div
                 className="pt-2 space-y-2"
                 data-testid="resync-history"
@@ -1773,7 +1791,7 @@ export default function InvoiceDetailPage({ id }: { id: number }) {
                 <div className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
                   {t("invoices.resyncHistory.title")}
                 </div>
-                {[...data.resyncHistory, ...olderResync].map((entry) => {
+                {[...(data?.resyncHistory ?? []), ...olderResync].map((entry) => {
                   const providerLabel =
                     entry.provider === "qbo"
                       ? "QuickBooks"
@@ -1836,7 +1854,7 @@ export default function InvoiceDetailPage({ id }: { id: number }) {
                   if (isPartner) return null;
                   const couldHaveMore = resyncPaged
                     ? nextResyncCursor !== null
-                    : data.resyncHistory.length >= 10;
+                    : (data?.resyncHistory.length ?? 0) >= 10;
                   if (!couldHaveMore) return null;
                   return (
                     <div className="pt-1">
@@ -1860,7 +1878,7 @@ export default function InvoiceDetailPage({ id }: { id: number }) {
         </Card>
       )}
 
-      {(data.sendLog.length > 0 || data.reminderLog.length > 0) && (
+      {(!data || (((data?.sendLog.length ?? 0) > 0 || (data?.reminderLog.length ?? 0) > 0))) && (
         <Card data-testid="card-history">
           <CardHeader>
             <CardTitle className="text-base">
@@ -1868,7 +1886,7 @@ export default function InvoiceDetailPage({ id }: { id: number }) {
             </CardTitle>
           </CardHeader>
           <CardContent className="text-sm space-y-2">
-            {data.sendLog.map((s) => (
+            {data?.sendLog.map((s) => (
               <div
                 key={`send-${s.id}`}
                 className="flex justify-between border-b pb-2 last:border-0"
@@ -1889,7 +1907,7 @@ export default function InvoiceDetailPage({ id }: { id: number }) {
                 </div>
               </div>
             ))}
-            {data.reminderLog.map((r) => (
+            {data?.reminderLog.map((r) => (
               <div
                 key={`rem-${r.id}`}
                 className="flex justify-between border-b pb-2 last:border-0"
@@ -2052,7 +2070,7 @@ export default function InvoiceDetailPage({ id }: { id: number }) {
                 data-testid="input-payment-amount"
               />
               <p className="text-xs text-muted-foreground mt-1">
-                {t("invoices.balance.due")}: {formatMoney(data.balanceDue)}
+                {t("invoices.balance.due")}: {formatMoney(data?.balanceDue)}
               </p>
             </div>
             <div>
@@ -2574,7 +2592,7 @@ function LateFeeOverrideCard({
   invoiceId: number;
   override: LateFeeRuleClient | null;
   effective: LateFeeRuleClient | null;
-  status: InvoiceDetail["status"];
+  status?: InvoiceDetail["status"];
 }) {
   const { t } = useTranslation();
   const { toast } = useToast();

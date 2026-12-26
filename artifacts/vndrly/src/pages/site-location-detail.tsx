@@ -22,6 +22,8 @@ import {
   getListSiteAssignmentsQueryKey,
   getListSiteLocationsQueryKey,
   getListTicketsQueryKey,
+  getListWorkTypesQueryKey,
+  getListVendorsQueryKey,
   getListSiteDirectAssignmentsQueryKey,
 } from "@workspace/api-client-react";
 import { useQueryClient, useQuery } from "@tanstack/react-query";
@@ -54,10 +56,13 @@ import SiteSafetyReactivateDialog from "@/components/site-safety-reactivate-dial
 import FleetSiteTicketPolicy from "@/components/fleet-site-ticket-policy";
 
 export default function SiteLocationDetail({ id }: { id: number }) {
-  const { data: site, isLoading } = useGetSiteLocation(id, { query: { enabled: !!id, queryKey: getGetSiteLocationQueryKey(id) } });
-  const { data: qrData } = useGetSiteLocationQrCode(id, { query: { enabled: !!id, queryKey: getGetSiteLocationQrCodeQueryKey(id) } });
-  const { data: workTypes } = useListWorkTypes();
-  const { data: vendors } = useListVendors();
+  const { user } = useAuth();
+  const { data: siteData, isLoading, isError } = useGetSiteLocation(id, { query: { enabled: !!user && !!id, queryKey: getGetSiteLocationQueryKey(id) } });
+  const site = user ? siteData : undefined;
+  const { data: qrResult } = useGetSiteLocationQrCode(id, { query: { enabled: !!user && !!id, queryKey: getGetSiteLocationQrCodeQueryKey(id) } });
+  const qrData = user ? qrResult : undefined;
+  const { data: workTypes } = useListWorkTypes({ query: { enabled: !!user, queryKey: getListWorkTypesQueryKey() } });
+  const { data: vendors } = useListVendors({ query: { enabled: !!user, queryKey: getListVendorsQueryKey() } });
   const createAssignment = useCreateSiteAssignment();
   const deleteAssignment = useDeleteSiteAssignment();
   const updateAssignment = useUpdateSiteAssignment();
@@ -66,7 +71,6 @@ export default function SiteLocationDetail({ id }: { id: number }) {
   const [, navigate] = useLocation();
   const queryClient = useQueryClient();
   const { toast } = useToast();
-  const { user } = useAuth();
   const { t } = useTranslation();
   const brand = useBrand();
   const accentColor = brand.isOrgBranded ? brand.primary : "#f59e0b";
@@ -79,6 +83,7 @@ export default function SiteLocationDetail({ id }: { id: number }) {
     refetchInterval: 60000,
   });
   const canManageAssignments = user?.role === "admin" || user?.role === "partner";
+  const showManagementControls = !user || canManageAssignments;
   const [open, setOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [editingCoords, setEditingCoords] = useState(false);
@@ -166,8 +171,8 @@ export default function SiteLocationDetail({ id }: { id: number }) {
   const [expandSaving, setExpandSaving] = useState(false);
   const canRemove = user?.role === "admin" || user?.role === "partner";
   const siteTicketsParams = { siteLocationId: id, limit: 100, offset: 0 };
-  const { data: siteTicketsPage, isLoading: ticketsLoading } = useListTickets(siteTicketsParams, { query: { enabled: !!id, queryKey: getListTicketsQueryKey(siteTicketsParams), staleTime: 30_000 } });
-  const siteTickets = siteTicketsPage?.items ?? [];
+  const { data: siteTicketsPage } = useListTickets(siteTicketsParams, { query: { enabled: !!user && !!id, queryKey: getListTicketsQueryKey(siteTicketsParams), staleTime: 30_000 } });
+  const siteTickets = user ? siteTicketsPage?.items ?? [] : [];
 
   type RecentSortKey = "tracking" | "workType" | "employee" | "status" | "date";
   const [recentSortKey, setRecentSortKey] = useState<RecentSortKey>("date");
@@ -197,7 +202,7 @@ export default function SiteLocationDetail({ id }: { id: number }) {
   );
 
   const isAdmin = user?.role === "admin";
-  const { data: safetyCaps } = useSafetyCapabilities();
+  const { data: safetyCaps } = useSafetyCapabilities(Boolean(user));
   const canReactivateSite =
     isAdmin || (user?.role === "partner" && safetyCaps?.isPartnerHse === true);
   const siteIsInactive = site?.status === "inactive" || site?.isActive === false;
@@ -747,18 +752,17 @@ export default function SiteLocationDetail({ id }: { id: number }) {
     );
   };
 
-  if (isLoading) return <div className="vendor-workspace-page site-location-detail space-y-4"><Skeleton className="h-8 w-48" /><Skeleton className="h-48 w-full" /></div>;
-  if (!site) return <p className="vendor-workspace-page text-muted-foreground">{t("siteLocations.siteNotFound")}</p>;
 
   return (
-    <div className="vendor-workspace-page site-location-detail space-y-6" data-testid="site-location-detail-page">
+    <div className="vendor-workspace-page site-location-detail space-y-6" data-testid="site-location-detail-page" inert={!site} aria-busy={isLoading || undefined}>
+      {isError && <p role="alert">{t("siteLocations.siteNotFound")}</p>}
       <div className="flex items-center gap-4">
         <PageHistoryLink href="/mapping" className="group inline-flex items-center" aria-label="Back" data-testid="button-back"><SphereBackButton size={40} /></PageHistoryLink>
         <div className="min-w-0 flex-1">
-          <h1 className="text-2xl font-bold" data-testid="text-site-name">{site.name}</h1>
-          <p className="text-muted-foreground text-sm">{site.address}</p>
+          <h1 className="text-2xl font-bold" data-testid="text-site-name">{site?.name}</h1>
+          <p className="text-muted-foreground text-sm">{site?.address}</p>
         </div>
-        {(user?.role === "admin" || user?.role === "partner") && (
+        {showManagementControls && (
           <Link
             href={`/mapping/sites/${id}/cameras`}
             className="vendor-mini-card-button"
@@ -774,19 +778,19 @@ export default function SiteLocationDetail({ id }: { id: number }) {
         <Card>
           <CardHeader><CardTitle className="flex items-center gap-2"><Info className="w-5 h-5" style={iconStyle} />{t("siteLocations.siteInfo")}</CardTitle></CardHeader>
           <CardContent className="space-y-3">
-            <div><span className="text-sm text-muted-foreground">{t("siteLocations.partnerLabel")}</span> <span className="font-medium">{site.partnerName}</span></div>
-            <div><span className="text-sm text-muted-foreground">{t("siteLocations.siteCodeLabel")}</span> <code className="text-xs bg-muted px-2 py-1 rounded">{site.siteCode}</code></div>
+            <div><span className="text-sm text-muted-foreground">{t("siteLocations.partnerLabel")}</span> <span className="font-medium">{site?.partnerName}</span></div>
+            <div><span className="text-sm text-muted-foreground">{t("siteLocations.siteCodeLabel")}</span> <code className="text-xs bg-muted px-2 py-1 rounded">{site?.siteCode}</code></div>
             <div className="flex items-center gap-2">
               <span className="text-sm text-muted-foreground">{t("siteLocations.afeLabel")}</span>
               {!editingAfe ? (
                 <>
-                  {site.afe ? (
-                    <AfePill data-testid="text-site-afe">{site.afe}</AfePill>
+                  {site?.afe ? (
+                    <AfePill data-testid="text-site-afe">{site?.afe}</AfePill>
                   ) : (
-                    <span className="text-xs italic text-muted-foreground" data-testid="text-site-afe-empty">{t("siteLocations.afeNotSet")}</span>
+                    <span className="text-xs italic text-muted-foreground" data-testid="text-site-afe-empty">{site ? t("siteLocations.afeNotSet") : ""}</span>
                   )}
-                  {canManageAssignments && (
-                    <button onClick={() => { setEditAfe(site.afe ?? ""); setEditingAfe(true); }} data-testid="button-edit-afe">
+                  {showManagementControls && (
+                    <button onClick={() => { setEditAfe(site?.afe ?? ""); setEditingAfe(true); }} data-testid="button-edit-afe">
                       <Pencil className="w-3.5 h-3.5 text-muted-foreground hover:text-[var(--brand-primary)] transition-colors" />
                     </button>
                   )}
@@ -801,20 +805,20 @@ export default function SiteLocationDetail({ id }: { id: number }) {
             </div>
             <div className="flex items-center gap-2" data-testid="text-site-tax-jurisdiction">
               <span className="text-sm text-muted-foreground">{t("siteLocations.taxJurisdictionLabel")}</span>
-              {site.taxJurisdictionLabel ? (
-                <span className="text-sm font-medium">{site.taxJurisdictionLabel}</span>
-              ) : site.combinedTaxRate ? (
+              {site?.taxJurisdictionLabel ? (
+                <span className="text-sm font-medium">{site?.taxJurisdictionLabel}</span>
+              ) : site?.combinedTaxRate ? (
                 <span className="text-sm font-medium">
-                  {(parseFloat(String(site.combinedTaxRate)) * 100).toFixed(2)}%
+                  {(parseFloat(String(site?.combinedTaxRate)) * 100).toFixed(2)}%
                 </span>
               ) : (
                 <span className="text-xs italic text-muted-foreground">{t("siteLocations.taxJurisdictionPending")}</span>
               )}
             </div>
-            {site.taxJurisdictionPostalCode ? (
+            {site?.taxJurisdictionPostalCode ? (
               <div className="flex items-center gap-2" data-testid="text-site-tax-jurisdiction-zip">
                 <span className="text-sm text-muted-foreground">{t("siteLocations.taxJurisdictionZipLabel")}</span>
-                <span className="text-sm font-medium">{site.taxJurisdictionPostalCode}</span>
+                <span className="text-sm font-medium">{site?.taxJurisdictionPostalCode}</span>
               </div>
             ) : null}
             <div>
@@ -822,9 +826,9 @@ export default function SiteLocationDetail({ id }: { id: number }) {
                 <span className="text-sm text-muted-foreground">{t("siteLocations.coordinatesLabel")}</span>
                 {!editingCoords ? (
                   <>
-                    <span className="text-sm">{site.latitude.toFixed(4)}, {site.longitude.toFixed(4)}</span>
-                    {canManageAssignments && (
-                      <button onClick={() => { setEditLat(String(site.latitude)); setEditLng(String(site.longitude)); setEditingCoords(true); }} data-testid="button-edit-coords">
+                    <span className="text-sm">{site?.latitude?.toFixed(4)}, {site?.longitude?.toFixed(4)}</span>
+                    {showManagementControls && (
+                      <button onClick={() => { setEditLat(String(site?.latitude)); setEditLng(String(site?.longitude)); setEditingCoords(true); }} data-testid="button-edit-coords">
                         <Pencil className="w-3.5 h-3.5 text-muted-foreground hover:text-[var(--brand-primary)] transition-colors" />
                       </button>
                     )}
@@ -875,17 +879,17 @@ export default function SiteLocationDetail({ id }: { id: number }) {
                 {!editingRadius ? (
                   <>
                     <span className="text-sm" data-testid="text-radius-value">
-                      {site.siteRadiusMeters
+                      {!site ? "" : site.siteRadiusMeters
                         ? t("siteLocations.radiusMeters", {
                             defaultValue: "{{meters}} m",
-                            meters: site.siteRadiusMeters,
+                            meters: site?.siteRadiusMeters,
                           })
                         : t("siteLocations.radiusDefault", { defaultValue: "Default" })}
                     </span>
-                    {canManageAssignments && (
+                    {showManagementControls && (
                       <button
                         onClick={() => {
-                          setEditRadius(site.siteRadiusMeters ? String(site.siteRadiusMeters) : "");
+                          setEditRadius(site?.siteRadiusMeters ? String(site?.siteRadiusMeters) : "");
                           setEditingRadius(true);
                         }}
                         data-testid="button-edit-radius"
@@ -952,7 +956,7 @@ export default function SiteLocationDetail({ id }: { id: number }) {
                   ) : null}
                 </>
               ) : (
-                <StatusBadge status={site.status} className="w-[100px] justify-center" />
+                <span className="w-[100px]">{site && <StatusBadge status={site.status} className="w-[100px] justify-center" />}</span>
               )}
               <AlertDialog open={reactivateOpen} onOpenChange={(o) => { if (!reactivating) setReactivateOpen(o); }}>
                 <AlertDialogContent className="vendor-workspace-page site-location-dialog">
@@ -994,7 +998,7 @@ export default function SiteLocationDetail({ id }: { id: number }) {
               <div className="flex items-center justify-between mb-2">
                 <span className="text-sm text-muted-foreground">{t("siteLocations.locationLabel")}</span>
                 <a
-                  href={`https://www.google.com/maps/dir/?api=1&destination=${site.latitude},${site.longitude}`}
+                  href={`https://www.google.com/maps/dir/?api=1&destination=${site?.latitude},${site?.longitude}`}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="text-xs font-medium hover:opacity-80 transition-opacity"
@@ -1011,9 +1015,9 @@ export default function SiteLocationDetail({ id }: { id: number }) {
                   draggable here; geofence radius circle is rendered
                   when the site has one configured. */}
               <SiteLocationMap
-                lat={editingCoords ? parseFloat(editLat) || site.latitude : site.latitude}
-                lng={editingCoords ? parseFloat(editLng) || site.longitude : site.longitude}
-                radiusMeters={site.siteRadiusMeters ?? null}
+                lat={editingCoords ? parseFloat(editLat) || site?.latitude : site?.latitude}
+                lng={editingCoords ? parseFloat(editLng) || site?.longitude : site?.longitude}
+                radiusMeters={site?.siteRadiusMeters ?? null}
                 aspectRatio="4 / 3"
                 tileLayer="satellite"
                 draggable={editingCoords && canManageAssignments}
@@ -1028,7 +1032,7 @@ export default function SiteLocationDetail({ id }: { id: number }) {
               />
             </div>
           </CardContent>
-          {isAdmin && site.hidden && (
+          {isAdmin && site?.hidden && (
             <div className="px-6 pt-2 pb-2">
               <div
                 className="rounded-lg border border-amber-500/50 bg-amber-950/40 p-3 space-y-2"
@@ -1039,8 +1043,8 @@ export default function SiteLocationDetail({ id }: { id: number }) {
                   <div className="text-sm">
                     <p className="font-medium text-amber-200" data-testid="text-hidden-banner">{t("siteLocations.hiddenBannerTitle")}</p>
                     <p className="text-xs text-amber-200 mt-1">
-                      {site.supersededAt
-                        ? t("siteLocations.hiddenBannerSupersededDesc", { date: new Date(site.supersededAt).toLocaleDateString() })
+                      {site?.supersededAt
+                        ? t("siteLocations.hiddenBannerSupersededDesc", { date: new Date(site?.supersededAt).toLocaleDateString() })
                         : t("siteLocations.hiddenBannerDesc")}
                     </p>
                   </div>
@@ -1064,7 +1068,7 @@ export default function SiteLocationDetail({ id }: { id: number }) {
                 </DialogTrigger>
                 <DialogContent className="vendor-workspace-page site-location-dialog">
                   <DialogHeader><DialogTitle>{t("siteLocations.removeSiteTitle")}</DialogTitle></DialogHeader>
-                  <p className="text-sm text-muted-foreground">{t("siteLocations.removeSiteConfirmPrefix")} <strong>{site.name}</strong>{t("siteLocations.removeSiteConfirmSuffix")}</p>
+                  <p className="text-sm text-muted-foreground">{t("siteLocations.removeSiteConfirmPrefix")} <strong>{site?.name}</strong>{t("siteLocations.removeSiteConfirmSuffix")}</p>
                   <div className="flex gap-3 justify-end mt-4">
                     <button className="vendor-mini-card-button" type="button" onClick={() => setDeleteOpen(false)}>{t("common.cancel")}</button>
                     <button className="vendor-mini-card-button" type="button" onClick={handleDeleteSite} data-testid="button-confirm-remove">{deleteSite.isPending ? t("siteLocations.removing") : t("siteLocations.removeSite")}</button>
@@ -1099,17 +1103,11 @@ export default function SiteLocationDetail({ id }: { id: number }) {
                 <Users className="w-4 h-4" style={iconStyle} />
                 <h4 className="text-sm font-semibold">{t("siteLocations.recentVisitorsTitle")}</h4>
               </div>
-              {siteVisits === undefined ? (
-                <div className="space-y-2">
-                  <Skeleton className="h-10 w-full" />
-                  <Skeleton className="h-10 w-full" />
-                  <Skeleton className="h-10 w-full" />
-                </div>
-              ) : siteVisits.length === 0 ? (
+              {siteVisits?.length === 0 ? (
                 <p className="text-xs text-muted-foreground" data-testid="text-no-recent-visitors">{t("siteLocations.noRecentVisitors")}</p>
               ) : (
                 <ul className="space-y-2" data-testid="list-recent-visitors">
-                  {siteVisits.slice(0, 5).map((v) => {
+                  {(siteVisits ?? []).slice(0, 5).map((v) => {
                     const checkIn = new Date(v.checkInTime);
                     const checkOut = v.checkOutTime ? new Date(v.checkOutTime) : null;
                     const durationMin = checkOut ? Math.max(0, Math.round((checkOut.getTime() - checkIn.getTime()) / 60000)) : null;
@@ -1163,7 +1161,7 @@ export default function SiteLocationDetail({ id }: { id: number }) {
 
       <Card>
         <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3">
-          <CardTitle className="flex items-center gap-2"><Briefcase className="w-5 h-5" style={iconStyle} />{t("siteLocations.workAssignmentsCount", { count: isVendor && user?.vendorId ? (site.assignments ?? []).filter((a: any) => a.vendorId === user.vendorId).length : (site.assignments?.length ?? 0) })}</CardTitle>
+          <CardTitle className="flex items-center gap-2"><Briefcase className="w-5 h-5" style={iconStyle} />{t("siteLocations.workAssignmentsCount", { count: isVendor && user?.vendorId ? (site?.assignments ?? []).filter((a: any) => a.vendorId === user.vendorId).length : (site?.assignments?.length ?? 0) })}</CardTitle>
           <div className="flex items-center gap-2">
             <Dialog open={expandOpen} onOpenChange={setExpandOpen}>
               <DialogTrigger asChild>
@@ -1193,7 +1191,7 @@ export default function SiteLocationDetail({ id }: { id: number }) {
                   {(() => {
                     const targetVendorId = isVendor && user?.vendorId ? user.vendorId : (expandVendorId ? parseInt(expandVendorId) : null);
                     const existingIds = new Set(
-                      (site.assignments ?? []).filter((a: any) => a.vendorId === targetVendorId).map((a: any) => a.workTypeId),
+                      (site?.assignments ?? []).filter((a: any) => a.vendorId === targetVendorId).map((a: any) => a.workTypeId),
                     );
                     const eligibleWorkTypes = (workTypes ?? []).filter(
                       (wt) =>
@@ -1267,7 +1265,7 @@ export default function SiteLocationDetail({ id }: { id: number }) {
                 </div>
               </DialogContent>
             </Dialog>
-            {canManageAssignments && (
+            {showManagementControls && (
               <Dialog open={open} onOpenChange={setOpen}>
               <DialogTrigger asChild>
                 <button className="vendor-mini-card-button" type="button" data-testid="button-add-assignment"><Plus className="w-4 h-4" />{t("common.add", { defaultValue: "Add" })}</button>
@@ -1303,9 +1301,9 @@ export default function SiteLocationDetail({ id }: { id: number }) {
         <CardContent className="p-0">
           {(() => {
             const filteredAssignments = isVendor && user?.vendorId
-              ? (site.assignments ?? []).filter((a: any) => a.vendorId === user.vendorId)
-              : (site.assignments ?? []);
-            return filteredAssignments.length > 0 ? (
+              ? (site?.assignments ?? []).filter((a: any) => a.vendorId === user.vendorId)
+              : (site?.assignments ?? []);
+            return (<>
               <Table>
                 <TableHeader>
                   <TableRow>
@@ -1314,7 +1312,7 @@ export default function SiteLocationDetail({ id }: { id: number }) {
                     {!isVendor && <TableHead>{t("siteLocations.vendor")}</TableHead>}
                     <TableHead>{t("siteLocations.afeColumn")}</TableHead>
                     <TableHead>{t("siteLocations.gateContractor")}</TableHead>
-                    {canManageAssignments && <TableHead></TableHead>}
+                    {showManagementControls && <TableHead></TableHead>}
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -1324,8 +1322,8 @@ export default function SiteLocationDetail({ id }: { id: number }) {
                       <TableCell><span className="font-medium">{a.workTypeName}</span></TableCell>
                       {!isVendor && <TableCell>{a.vendorName}</TableCell>}
                       <TableCell>
-                        {site.afe ? (
-                          <AfePill data-testid={`text-assignment-afe-${a.id}`}>{site.afe}</AfePill>
+                        {site?.afe ? (
+                          <AfePill data-testid={`text-assignment-afe-${a.id}`}>{site?.afe}</AfePill>
                         ) : (
                           <span className="text-xs italic text-muted-foreground" data-testid={`text-assignment-afe-empty-${a.id}`}>
                             {t("siteLocations.afeNotSet")}
@@ -1346,7 +1344,7 @@ export default function SiteLocationDetail({ id }: { id: number }) {
                           />
                         ) : t(a.isGateContractor ? "siteLocations.gateContractorAssigned" : "siteLocations.gateContractorNotAssigned")}
                       </TableCell>
-                      {canManageAssignments && (
+                      {showManagementControls && (
                         <TableCell>
                           <button
                             type="button"
@@ -1363,9 +1361,9 @@ export default function SiteLocationDetail({ id }: { id: number }) {
                   ))}
                 </TableBody>
               </Table>
-            ) : (
+            {site && filteredAssignments.length === 0 && (
               <div className="p-6 space-y-3">
-                {canManageAssignments && (
+                {showManagementControls && (
                   <div
                     className="rounded-lg border border-blue-400/50 bg-blue-950/40 p-3 text-sm text-blue-200"
                     data-testid="banner-no-vendors-assigned"
@@ -1375,7 +1373,7 @@ export default function SiteLocationDetail({ id }: { id: number }) {
                 )}
                 <div className="text-center text-muted-foreground text-sm">{t("siteLocations.noWorkAssignments")}</div>
               </div>
-            );
+            )}</>);
           })()}
         </CardContent>
       </Card>
@@ -1388,14 +1386,14 @@ export default function SiteLocationDetail({ id }: { id: number }) {
           their pending offers from the Dashboard, not from this page —
           the per-site GET endpoint is partner-scoped, so showing it
           here for vendors would just produce a 403. */}
-      {canManageAssignments && (
+      {showManagementControls && (
         <Card data-testid="card-direct-assignments">
           <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3">
             <CardTitle className="flex items-center gap-2">
               <Send className="w-5 h-5" style={iconStyle} />
               {t("directAssignment.sectionTitle")}
             </CardTitle>
-            {canManageAssignments && (
+            {showManagementControls && (
               <Dialog open={directOpen} onOpenChange={setDirectOpen}>
                 <DialogTrigger asChild>
                   <button type="button" className="vendor-mini-card-button px-2" data-testid="button-add-direct-assignment">
@@ -1515,13 +1513,12 @@ export default function SiteLocationDetail({ id }: { id: number }) {
             )}
           </CardHeader>
           <CardContent className="p-0">
-            {directAssignmentsQuery.isLoading ? (
-              <div className="p-6"><Skeleton className="h-24 w-full" /></div>
-            ) : (directAssignmentsQuery.data ?? []).length === 0 ? (
+            {directAssignmentsQuery.data?.length === 0 && (
               <div className="p-6 text-center text-muted-foreground text-sm">
                 {t("directAssignment.empty")}
               </div>
-            ) : (
+            )}
+            {(
               <Table>
                 <TableHeader>
                   <TableRow>
@@ -1529,7 +1526,7 @@ export default function SiteLocationDetail({ id }: { id: number }) {
                     <TableHead>{t("directAssignment.datesCol")}</TableHead>
                     <TableHead>{t("directAssignment.scopeCol")}</TableHead>
                     <TableHead>{t("directAssignment.statusCol")}</TableHead>
-                    {canManageAssignments && <TableHead></TableHead>}
+                    {showManagementControls && <TableHead></TableHead>}
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -1571,7 +1568,7 @@ export default function SiteLocationDetail({ id }: { id: number }) {
                             {t(`directAssignment.status.${a.status}`)}
                           </ImagePill>
                         </TableCell>
-                        {canManageAssignments && (
+                        {showManagementControls && (
                           <TableCell className="text-right">
                             {a.status === "pending" && (
                               <button type="button"
@@ -1599,13 +1596,11 @@ export default function SiteLocationDetail({ id }: { id: number }) {
           <CardTitle className="flex items-center gap-2"><Clock className="w-5 h-5" style={iconStyle} />{t("siteLocations.recentActivityTitle")}</CardTitle>
         </CardHeader>
         <CardContent className="p-0">
-          {ticketsLoading ? (
-            <div className="p-6"><Skeleton className="h-32 w-full" /></div>
-          ) : siteTickets && siteTickets.length > 0 ? (() => {
+          {(() => {
             const vendorFiltered = isVendor && user?.vendorId
               ? siteTickets.filter((t) => t.vendorId === user.vendorId)
               : siteTickets;
-            if (vendorFiltered.length === 0) return <div className="p-6 text-center text-muted-foreground text-sm">{t("siteLocations.noRecentActivity")}</div>;
+
             const recent = [...vendorFiltered].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()).slice(0, 10);
             const dir = recentSortDir === "asc" ? 1 : -1;
             const sorted = [...recent].sort((a, b) => {
@@ -1626,6 +1621,13 @@ export default function SiteLocationDetail({ id }: { id: number }) {
             });
             return (
               <div className="divide-y">
+                {Object.keys(grouped).length === 0 && <Table><TableHeader><TableRow>
+                  <RecentSortableHead label={t("siteLocations.vndrlyTrackingCol")} column="tracking" />
+                  <RecentSortableHead label={t("siteLocations.workType")} column="workType" />
+                  <RecentSortableHead label={t("siteLocations.fieldEmployeeCol")} column="employee" />
+                  <RecentSortableHead label={t("siteLocations.statusLabel").replace(":", "")} column="status" />
+                  <RecentSortableHead label={t("siteLocations.dateCol")} column="date" />
+                </TableRow></TableHeader><TableBody /></Table>}
                 {Object.entries(grouped).map(([vendorName, tickets]) => (
                   <div key={vendorName} className="px-6 py-4">
                     <h3 className="font-semibold text-sm mb-3">{vendorName === "__UNKNOWN_VENDOR__" ? t("siteLocations.unknownVendor") : vendorName}</h3>
@@ -1660,9 +1662,7 @@ export default function SiteLocationDetail({ id }: { id: number }) {
                 ))}
               </div>
             );
-          })() : (
-            <div className="p-6 text-center text-muted-foreground text-sm">{t("siteLocations.noRecentActivity")}</div>
-          )}
+          })()}
         </CardContent>
       </Card>
 

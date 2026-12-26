@@ -37,7 +37,7 @@ function gapSummary(gap: CoverageGap) {
   const status=gap.id.includes('vacancy:')?`${gap.required} open`:gap.detail;
   return `${month}/${day}/${year.slice(-2)} · ${clock(gap.shift.starts)}–${clock(gap.shift.ends)} · ${status}`;
 }
-export function CoverageGaps({ owner }: { owner: WorkHubOwner }) {
+export function CoverageGaps({ owner, enabled = true }: { owner: WorkHubOwner | null; enabled?:boolean }) {
   const brand = useBrand();
   const [flyoutOpen, setFlyoutOpen] = useState(false);
   const [from] = useState(() => localDay(new Date())),
@@ -65,12 +65,13 @@ export function CoverageGaps({ owner }: { owner: WorkHubOwner }) {
     Date.parse(through) - Date.parse(from) < 93 * 86400000,
   );
   const query = useQuery({
-    queryKey: ["coverage-board", owner.type, owner.id, from, through],
-    enabled: valid,
+    queryKey: ["coverage-board", owner?.type, owner?.id, from, through],
+    enabled: enabled && Boolean(owner) && valid,
     retry: false,
     refetchOnWindowFocus: false,
     refetchInterval: 15000,
     queryFn: async () => {
+      if (!enabled || !owner) throw new Error("Select an authorized company first.");
       const { sites } = await workHubRequest<{
         sites: { id: number; name: string }[];
       }>(`/site-shift-plans?type=${owner.type}&id=${owner.id}`);
@@ -105,17 +106,18 @@ export function CoverageGaps({ owner }: { owner: WorkHubOwner }) {
       return { gaps, schedules, readOnly: facts.readOnly };
     },
   });
-  const chosen = query.data?.gaps.find((g) => g.id === selectedId);
-  const schedule = query.data?.schedules.find(
+  const data = enabled ? query.data : undefined;
+  const chosen = data?.gaps.find((g) => g.id === selectedId);
+  const schedule = data?.schedules.find(
     (s) => s.site.id === chosen?.siteId,
   )?.data;
   const candidates = useQuery({
-    queryKey: ["coverage-candidates", owner.type, owner.id, chosen?.shift?.id, chosen?.shift?.version, chosen?.originalUserId, kind],
-    enabled: Boolean(chosen?.shift && chosen.requestStatus!=='pending' && (!chosen.awaitingAcknowledgment || reassigning)), retry: false,
+    queryKey: ["coverage-candidates", owner?.type, owner?.id, chosen?.shift?.id, chosen?.shift?.version, chosen?.originalUserId, kind],
+    enabled: enabled && Boolean(owner && chosen?.shift && chosen.requestStatus!=='pending' && (!chosen.awaitingAcknowledgment || reassigning)), retry: false,
     queryFn: () => workHubRequest<{people:{id:number;name:string;pickupExtraShifts:boolean;scheduleConflict?:boolean}[];truncated:boolean}>(
-      `/site-shift-plans/coverage-candidates?type=${owner.type}&id=${owner.id}&shiftId=${chosen!.shift!.id}&kind=${kind}${chosen?.originalUserId ? `&originalUserId=${chosen.originalUserId}` : ""}`),
+      `/site-shift-plans/coverage-candidates?type=${owner!.type}&id=${owner!.id}&shiftId=${chosen!.shift!.id}&kind=${kind}${chosen?.originalUserId ? `&originalUserId=${chosen.originalUserId}` : ""}`),
   });
-  const people = candidates.isSuccess && !candidates.isFetching ? candidates.data.people : [];
+  const people = enabled && candidates.isSuccess && !candidates.isFetching ? candidates.data.people : [];
   const effectiveShifts = chosen?.shift
     ? kind === "temporary"
       ? [chosen.shift]
@@ -163,7 +165,7 @@ export function CoverageGaps({ owner }: { owner: WorkHubOwner }) {
   }
   function closeFlyout() { if (!saving) setFlyoutOpen(false); }
   async function save() {
-    if (!canReview || query.data?.readOnly || saving) return;
+    if (!enabled || !owner || !canReview || data?.readOnly || saving) return;
     setSaving(true);
     const envelope =
       attempt ??
@@ -194,7 +196,7 @@ export function CoverageGaps({ owner }: { owner: WorkHubOwner }) {
     }
   }
   async function decide(decision:'approved'|'declined'){
-    if(!chosen?.requestId||!chosen.shift||saving||query.data?.readOnly)return;
+    if(!enabled||!owner||!chosen?.requestId||!chosen.shift||saving||data?.readOnly)return;
     if(decisionAttempt&&decisionAttempt.decision!==decision)return;
     const envelope=decisionAttempt?.envelope??commandEnvelope(owner,{requestId:chosen.requestId,shiftId:chosen.shift.id,decision});
     setDecisionAttempt({decision,envelope});setSaving(true);setMessage('');
@@ -220,11 +222,11 @@ export function CoverageGaps({ owner }: { owner: WorkHubOwner }) {
           <div className="hub-coverage-list">
             {coverageCategories.map((c) => {
                 const rows =
-                  query.data?.gaps.filter((g) => g.category === c) ?? [];
+                  data?.gaps.filter((g) => g.category === c) ?? [];
                 return (
                   <section className="hub-task-group" key={c}>
                     <WorkspaceRow icon={CalendarDays} label={c}
-                      value={query.isError ? "Unavailable" : query.data ? String(rows.length) : embeddedIosGatePage ? undefined : "Loading…"}
+                      value={query.isError ? "Unavailable" : data ? String(rows.length) : embeddedIosGatePage ? undefined : "Loading…"}
                       expanded={category === c} onClick={() => { if (!attempt&&!decisionAttempt) setCategory(category === c ? null : c); }} />
                     {category === c && <div className="hub-inline-panel hub-task-list" role="region" aria-label={`${c} details`}>
                     {!rows.length && query.isSuccess && (
@@ -245,8 +247,8 @@ export function CoverageGaps({ owner }: { owner: WorkHubOwner }) {
                         {g.shift&&<p>{gapSummary(g)} · {g.shift.timezone}</p>}
                         {!g.shift ? <p>Use Set/Edit a recurring shift to define this gate’s staffing first.</p> : <>
                           {g.requestStatus==='pending'&&<div className="hub-gap-assignment-row">
-                            <PngPillButton color="brand" disabled={query.data?.readOnly||Boolean(decisionAttempt&&decisionAttempt.decision!=='approved')} onClick={()=>void decide('approved')}>{decisionAttempt?.decision==='approved'?'Retry approval':'Approve'}</PngPillButton>
-                            <PngPillButton color="brand" disabled={query.data?.readOnly||Boolean(decisionAttempt&&decisionAttempt.decision!=='declined')} onClick={()=>void decide('declined')}>{decisionAttempt?.decision==='declined'?'Retry decline':'Decline'}</PngPillButton>
+                            <PngPillButton color="brand" disabled={data?.readOnly||Boolean(decisionAttempt&&decisionAttempt.decision!=='approved')} onClick={()=>void decide('approved')}>{decisionAttempt?.decision==='approved'?'Retry approval':'Approve'}</PngPillButton>
+                            <PngPillButton color="brand" disabled={data?.readOnly||Boolean(decisionAttempt&&decisionAttempt.decision!=='declined')} onClick={()=>void decide('declined')}>{decisionAttempt?.decision==='declined'?'Retry decline':'Decline'}</PngPillButton>
                           </div>}
                           {g.awaitingAcknowledgment && <div className="hub-gap-assignment-row">
                             <PngPillButton color="brand" onClick={()=>{navigate(`/work-hub/chat?view=calls&person=${g.originalUserId}`);}}>Call</PngPillButton>
@@ -276,13 +278,13 @@ export function CoverageGaps({ owner }: { owner: WorkHubOwner }) {
                           {review && chosen.originalUserId && <div className="hub-gap-transfer" role="group" aria-label="Confirm shift transfer">
                             <p>This shift is assigned to {g.shift.assigneeNames?.[String(chosen.originalUserId)] ?? schedule?.people.find(p=>p.id===chosen.originalUserId)?.name ?? 'another site security'}. Transfer responsibility to {people.find(p=>p.id===Number(worker))?.name}?</p>
                             <PngPillButton color="brand" disabled={Boolean(attempt)||saving} onClick={()=>setReview(false)}>Cancel</PngPillButton>
-                            <PngPillButton color="brand" disabled={!canReview||query.data?.readOnly||saving} onClick={()=>void save()}>{saving?'Saving…':attempt?'Retry transfer':'Yes Reassign Shift'}</PngPillButton>
+                            <PngPillButton color="brand" disabled={!canReview||data?.readOnly||saving} onClick={()=>void save()}>{saving?'Saving…':attempt?'Retry transfer':'Yes Reassign Shift'}</PngPillButton>
                           </div>}
                           </>}
                         </>}
                         {message&&<p role="status">{message}</p>}
                         <div className="hub-gap-actions">
-                          {g.shift&&g.requestStatus!=='pending'&&(!g.awaitingAcknowledgment||reassigning)&&<PngPillButton color="brand" disabled={!canReview||query.data?.readOnly||saving} onClick={()=>chosen.originalUserId?setReview(true):void save()}>{saving?'Assigning…':attempt?'Retry (Re)Assign':'(Re)Assign'}</PngPillButton>}
+                          {g.shift&&g.requestStatus!=='pending'&&(!g.awaitingAcknowledgment||reassigning)&&<PngPillButton color="brand" disabled={!canReview||data?.readOnly||saving} onClick={()=>chosen.originalUserId?setReview(true):void save()}>{saving?'Assigning…':attempt?'Retry (Re)Assign':'(Re)Assign'}</PngPillButton>}
 
                         </div>
                       </div></VendorEditFlyout></Dialog.Root>}
@@ -295,7 +297,7 @@ export function CoverageGaps({ owner }: { owner: WorkHubOwner }) {
           </div>
         </fieldset>
       </div>
-      {query.data?.readOnly && <p role="status">Read-only preview: assignments are not saved.</p>}
+      {data?.readOnly && <p role="status">Read-only preview: assignments are not saved.</p>}
       {message && <p role="status">{message}</p>}
     </div>
   );

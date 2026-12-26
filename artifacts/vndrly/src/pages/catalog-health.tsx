@@ -12,7 +12,7 @@ import {
   CardTitle,
   CARD_TITLE_ICON_CLASS,
 } from "@/components/ui/card";
-import { Skeleton } from "@/components/ui/skeleton";
+import { useAuth } from "@/hooks/use-auth";
 import { useBrand } from "@/hooks/use-brand";
 
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
@@ -47,11 +47,13 @@ type CatalogHealthResponse = {
 
 export default function CatalogHealthPage() {
   const { t } = useTranslation();
+  const { user } = useAuth();
   const brand = useBrand();
   const iconStyle = { color: brand.isOrgBranded ? brand.primary : "#f59e0b" };
 
-  const { data, isLoading, isError } = useQuery({
+  const { data: result, isError } = useQuery({
     queryKey: ["catalog-health"],
+    enabled: Boolean(user),
     queryFn: async () => {
       const res = await fetch(`${BASE}/api/admin/catalog-health`, {
         credentials: "include",
@@ -61,6 +63,7 @@ export default function CatalogHealthPage() {
     },
   });
 
+  const data = user ? result : undefined;
   return (
     <div className="p-6 space-y-6" data-testid="page-catalog-health">
       <div className="flex items-center gap-3">
@@ -80,20 +83,17 @@ export default function CatalogHealthPage() {
         {t("serviceMappings.title")}
       </Link>
 
-      {isLoading ? (
-        <Skeleton className="h-48 w-full" />
-      ) : isError ? (
-        <p className="text-destructive">{t("catalogHealth.loadError")}</p>
-      ) : data ? (
+      {isError && <p className="text-destructive">{t("catalogHealth.loadError")}</p>}
+      {(
         <>
           <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
             {(
               [
-                ["platformWorkTypes", data.totals.platformWorkTypes],
-                ["vendorSelections", data.totals.vendorSelections],
-                ["siteAssignments", data.totals.siteAssignments],
-                ["approvals", data.totals.approvals],
-                ["vendorsWithCatalog", data.totals.vendorsWithCatalog],
+                ["platformWorkTypes", data?.totals.platformWorkTypes],
+                ["vendorSelections", data?.totals.vendorSelections],
+                ["siteAssignments", data?.totals.siteAssignments],
+                ["approvals", data?.totals.approvals],
+                ["vendorsWithCatalog", data?.totals.vendorsWithCatalog],
               ] as const
             ).map(([key, value]) => (
               <Card key={key}>
@@ -115,22 +115,22 @@ export default function CatalogHealthPage() {
             <CardContent className="space-y-4 text-sm">
               <IssueBlock
                 title={t("catalogHealth.noVendors")}
-                count={data.issueCounts.platformWorkTypesWithoutVendors}
-                items={data.issues.platformWorkTypesWithoutVendors.map(
+                count={data?.issueCounts.platformWorkTypesWithoutVendors}
+                items={data?.issues.platformWorkTypesWithoutVendors.map(
                   (r) => r.name,
                 )}
               />
               <IssueBlock
                 title={t("catalogHealth.missingPrice")}
-                count={data.issueCounts.vendorSelectionsMissingPrice}
-                items={data.issues.vendorSelectionsMissingPrice.map(
+                count={data?.issueCounts.vendorSelectionsMissingPrice}
+                items={data?.issues.vendorSelectionsMissingPrice.map(
                   (r) => `${r.vendorName} · work type #${r.workTypeId}`,
                 )}
               />
               <IssueBlock
                 title={t("catalogHealth.swaWithoutCatalog")}
-                count={data.issueCounts.siteAssignmentsWithoutCatalogRow}
-                items={data.issues.siteAssignmentsWithoutCatalogRow.map(
+                count={data?.issueCounts.siteAssignmentsWithoutCatalogRow}
+                items={data?.issues.siteAssignmentsWithoutCatalogRow.map(
                   (r) =>
                     t("catalogHealth.swaRow", {
                       siteId: r.siteLocationId,
@@ -149,7 +149,7 @@ export default function CatalogHealthPage() {
             {t("catalogHealth.backToCatalog")}
           </PageHistoryLink>
         </>
-      ) : null}
+      )}
     </div>
   );
 }
@@ -157,11 +157,11 @@ export default function CatalogHealthPage() {
 function IssueBlock({
   title,
   count,
-  items,
+  items = [],
 }: {
   title: string;
-  count: number;
-  items: string[];
+  count?: number;
+  items?: string[];
 }) {
   return (
     <div>

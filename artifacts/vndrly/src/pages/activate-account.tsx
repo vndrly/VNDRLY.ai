@@ -41,7 +41,7 @@ export default function ActivateAccount() {
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
-    if (!ready) return;
+    if (status?.state !== "pending" || !ready) return;
     setSubmitting(true);
     setError("");
     try {
@@ -70,24 +70,23 @@ export default function ActivateAccount() {
     <main className="min-h-screen bg-slate-100 px-4 py-12 flex items-center justify-center">
       <section className="w-full max-w-lg rounded-2xl border-2 border-cyan-600 bg-white p-6 shadow-sm" aria-live="polite">
         <p className="text-sm font-semibold uppercase tracking-wide text-cyan-700">VNDRLY account activation</p>
-        {!status ? (
-          <p className="mt-4 text-slate-600">Checking your secure invitation…</p>
-        ) : done ? (
+        {!status && <p role="status" className="mt-4 text-slate-600">Checking your secure invitation…</p>}
+        {done ? (
           <>
             <h1 className="mt-3 text-2xl font-bold text-slate-950">Your account is ready</h1>
             <p className="mt-2 text-slate-600">Sign in with the password you just created to finish your employee profile.</p>
             <button className="mt-6 min-h-11 w-full rounded-xl bg-cyan-700 px-4 font-semibold text-white" onClick={() => navigate("/login")}>Continue to sign in</button>
           </>
-        ) : status.state !== "pending" ? (
+        ) : status && status.state !== "pending" ? (
           <>
             <h1 className="mt-3 text-2xl font-bold text-slate-950">This invitation is unavailable</h1>
             <p className="mt-2 text-slate-600">It may have expired, been revoked, or already been used. Ask your company administrator to resend it.</p>
           </>
         ) : (
           <>
-            <h1 className="mt-3 text-2xl font-bold text-slate-950">{status.sponsorName} created your account</h1>
-            <p className="mt-2 text-slate-600">Your username is <strong>{status.username}</strong>. Create your own password; VNDRLY never sends a temporary password.</p>
-            <form className="mt-6 space-y-4" onSubmit={submit}>
+            <h1 className="mt-3 text-2xl font-bold text-slate-950">{status ? `${status.sponsorName} created your account` : ""}</h1>
+            <p className="mt-2 text-slate-600">Your username is <strong>{status?.username}</strong>. Create your own password; VNDRLY never sends a temporary password.</p>
+            <form className="mt-6 space-y-4" onSubmit={submit} inert={!status || undefined} aria-busy={!status || undefined}>
               <div>
                 <Label htmlFor="activation-password">Create password</Label>
                 <Input id="activation-password" aria-label="Create password" type="password" autoComplete="new-password" value={password} onChange={(event) => setPassword(event.target.value)} />

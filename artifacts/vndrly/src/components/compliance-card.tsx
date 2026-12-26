@@ -11,6 +11,7 @@ const API_BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
 
 type Props = {
   employeeId: number;
+  enabled?: boolean;
   firstName: string;
   lastName: string;
   jobTitle?: string | null;
@@ -33,18 +34,21 @@ function statusFor(expirationDate: string | null | undefined) {
   return <ImagePill color="green">Valid</ImagePill>;
 }
 
-export function ComplianceCard({ employeeId, firstName, lastName, jobTitle, vendorName, vendorLogoUrl, photoUrl, profilePhotoPath }: Props) {
-  const { data: certs, isLoading } = useListEmployeeCertifications(employeeId, { query: { queryKey: getListEmployeeCertificationsQueryKey(employeeId) } });
+export function ComplianceCard({ employeeId, enabled = true, firstName, lastName, jobTitle, vendorName, vendorLogoUrl, photoUrl, profilePhotoPath }: Props) {
+  const { data: certificateData, isLoading } = useListEmployeeCertifications(employeeId, { query: { enabled: enabled && Boolean(employeeId), queryKey: getListEmployeeCertificationsQueryKey(employeeId) } });
+  const certs = enabled ? certificateData : undefined;
   const [verifyUrl, setVerifyUrl] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
+    setVerifyUrl(null);
+    if (!enabled || !employeeId) return;
     fetch(`${API_BASE}/api/field-employees/${employeeId}/compliance-token`, { credentials: "include" })
       .then(r => r.ok ? r.json() : null)
       .then(d => { if (!cancelled && d?.verifyUrl) setVerifyUrl(d.verifyUrl); })
       .catch(() => undefined);
     return () => { cancelled = true; };
-  }, [employeeId]);
+  }, [employeeId, enabled]);
 
   const photo = photoUrl || (profilePhotoPath
     ? (profilePhotoPath.startsWith("http") ? profilePhotoPath : `${API_BASE}/api/storage${profilePhotoPath.startsWith("/") ? profilePhotoPath : `/${profilePhotoPath}`}`)
@@ -107,7 +111,7 @@ export function ComplianceCard({ employeeId, firstName, lastName, jobTitle, vend
               </div>
             </>
           ) : (
-            <Skeleton className="h-[140px] w-[140px]" />
+            <div style={{ width: 140, height: 140 }} aria-busy />
           )}
         </div>
       </CardContent>

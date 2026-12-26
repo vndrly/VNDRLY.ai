@@ -1,3 +1,4 @@
+import { useAuth } from "@/hooks/use-auth";
 import { CardHeading } from "@/components/ui/card-heading";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { QRCodeSVG } from "qrcode.react";
@@ -47,11 +48,13 @@ async function loadLogoForPdf(url: string): Promise<LoadedLogo | null> {
 }
 
 export default function PrintVisitorQrPage({ id }: { id: number }) {
+  const { user } = useAuth();
   const validId = Number.isFinite(id) && id > 0;
-  const { data: site, isLoading, isError } = useGetSiteLocation(id, {
-    query: { enabled: validId, queryKey: getGetSiteLocationQueryKey(id) },
+  const { data: siteData, isLoading, isError } = useGetSiteLocation(id, {
+    query: { enabled: Boolean(user) && validId, queryKey: getGetSiteLocationQueryKey(id) },
   });
 
+  const site = user ? siteData : undefined;
   const partnerId = site?.partnerId;
   const { data: partner, isLoading: partnerLoading } = useGetPartner(partnerId ?? 0, {
     query: {
@@ -229,27 +232,6 @@ export default function PrintVisitorQrPage({ id }: { id: number }) {
     );
   }
 
-  if (isError) {
-    return (
-      <div className="min-h-screen flex flex-col items-center justify-center gap-3 p-8 text-center" data-testid="print-visitor-qr-error">
-        <p className="text-lg font-semibold">Unable to load site QR</p>
-        <p className="text-sm text-muted-foreground">Please check that the site exists and try again.</p>
-        <div className="flex gap-2">
-          <button onClick={() => window.location.reload()} className="px-4 py-2 rounded bg-amber-500 text-white font-semibold hover:bg-amber-600">Retry</button>
-          <button onClick={() => window.close()} className="px-4 py-2 rounded border border-gray-300 hover:bg-gray-100">Close</button>
-        </div>
-      </div>
-    );
-  }
-
-  if (isLoading || !site) {
-    return (
-      <div className="min-h-screen flex items-center justify-center text-muted-foreground">
-        Loading...
-      </div>
-    );
-  }
-
   const showLogo = !!partnerLogoUrl && !logoFailed;
 
   return (
@@ -265,18 +247,20 @@ export default function PrintVisitorQrPage({ id }: { id: number }) {
         }
       `}</style>
 
+      {isError && <p role="alert">Unable to load site QR. Please check that the site exists and try again.</p>}
       <div className="no-print w-full max-w-2xl flex justify-end mb-4 gap-2">
         <button
           onClick={() => window.print()}
           className="px-4 py-2 rounded bg-amber-500 text-white font-semibold hover:bg-amber-600"
           data-testid="button-trigger-print"
+          disabled={!readyToPrint || isLoading || isError}
         >
           Print
         </button>
         <PngPillButton
           color="red"
           onClick={handleDownloadPdf}
-          disabled={downloading}
+          disabled={downloading || !readyToPrint || isError}
           data-testid="button-download-pdf"
         >
           {downloading ? "Preparing..." : "Download PDF"}
@@ -315,23 +299,23 @@ export default function PrintVisitorQrPage({ id }: { id: number }) {
           Visitor Sign-In
         </h1>
         <p className="text-xl font-semibold mb-1" data-testid="text-print-site-name">
-          {site.name}
+          {site?.name}
         </p>
-        {site.address && (
+        {site?.address && (
           <p className="text-sm text-gray-600 mb-6" data-testid="text-print-address">
-            {site.address}
+            {site?.address}
           </p>
         )}
 
-        <div className="bg-white p-4 border-2 mb-6" style={{ borderColor: primaryColor }}>
-          <QRCodeSVG
+        <div className="bg-white p-4 border-2 mb-6" style={{ borderColor: primaryColor, minWidth: 384, minHeight: 384 }}>
+          {visitUrl && <QRCodeSVG
             ref={qrRef}
             value={visitUrl}
             size={384}
             level="H"
             marginSize={2}
             data-testid="qr-visitor"
-          />
+          />}
         </div>
 
         <div className="text-left max-w-md w-full">
@@ -354,7 +338,7 @@ export default function PrintVisitorQrPage({ id }: { id: number }) {
               <span className="mx-2">•</span>
             </>
           ) : null}
-          Site Code: <span className="font-mono font-semibold">{site.siteCode}</span>
+          Site Code: <span className="font-mono font-semibold">{site?.siteCode}</span>
         </div>
       </div>
     </div>

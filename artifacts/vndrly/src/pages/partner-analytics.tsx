@@ -11,7 +11,6 @@ import {
   type PartnerAnalytics,
 } from "@workspace/api-client-react";
 import { Card, CardContent, CardHeader, CardTitle, CARD_MINI_CONTENT_CLASS, CARD_ICON_ROW_CLASS, CARD_ICON_CLASS } from "@/components/ui/card";
-import { Skeleton } from "@/components/ui/skeleton";
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer } from "recharts";
 import { DollarSign, FileText, CheckCircle2, AlertTriangle, Shield, TrendingUp, Users, MapPin, BarChart3 } from "lucide-react";
 import SpendByLineTypeChart from "@/components/spend-by-line-type-chart";
@@ -37,14 +36,14 @@ import {
 
 const sitePillColors: PillColor[] = ["amber", "blue", "green", "red", "grey"];
 
-const formatCurrency = (val: number) =>
+const formatCurrency = (val?: number) => val == null ? "" :
   val >= 1000000
     ? `$${(val / 1000000).toFixed(1)}M`
     : val >= 1000
     ? `$${(val / 1000).toFixed(1)}K`
     : `$${val.toFixed(2)}`;
 
-const formatFullCurrency = (val: number) =>
+const formatFullCurrency = (val?: number) => val == null ? "" :
   new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(val);
 
 const EMPTY_SPEND_PIPELINE: PartnerAnalytics["spendPipeline"] = {
@@ -112,7 +111,7 @@ function normalizePartnerAnalytics(data: PartnerAnalytics): PartnerAnalytics {
 // Task #858 helper. Converts a duration in seconds (or null) into a short
 // human label. The aggregate may legitimately be null when no invites have
 // been accepted yet, so a dedicated formatter centralises the empty state.
-function formatSecondsAsDuration(seconds: number | null): string {
+function formatSecondsAsDuration(seconds: number | null | undefined): string {
   if (seconds == null || !Number.isFinite(seconds)) return "—";
   if (seconds < 60) return `${Math.round(seconds)}s`;
   if (seconds < 3600) return `${Math.round(seconds / 60)}m`;
@@ -135,37 +134,28 @@ export default function PartnerAnalytics({ partnerId }: { partnerId: number }) {
   const accentColor = brand.isOrgBranded ? brand.primary : "#f59e0b";
   const iconStyle = { color: accentColor };
   const isOwnPartner = user?.role === "partner" && user.partnerId === partnerId;
-  const { data: partner } = useGetPartner(partnerId, { query: { enabled: !!partnerId, queryKey: getGetPartnerQueryKey(partnerId) } });
-  const { data, isLoading, isError } = usePartnerAnalytics(partnerId, { query: { enabled: !!partnerId, queryKey: getPartnerAnalyticsQueryKey(partnerId) } });
+  const { data: partner } = useGetPartner(partnerId, { query: { enabled: Boolean(user) && !!partnerId, queryKey: getGetPartnerQueryKey(partnerId) } });
+  const { data, isLoading, isError } = usePartnerAnalytics(partnerId, { query: { enabled: Boolean(user) && !!partnerId, queryKey: getPartnerAnalyticsQueryKey(partnerId) } });
   // Task #858 — partner KPI: mean time-to-acceptance computed from
   // `ticket_status_history`. Independent fetch so a slow rollup never
   // blocks the rest of the page.
   const { data: transitionAggregate } = useGetPartnerTransitionAggregate(partnerId, {
     query: {
-      enabled: !!partnerId,
+      enabled: Boolean(user) && !!partnerId,
       queryKey: getGetPartnerTransitionAggregateQueryKey(partnerId),
     },
   });
 
-  if (isLoading) return <div className="space-y-4"><Skeleton className="h-8 w-48" /><Skeleton className="h-48 w-full" /><Skeleton className="h-48 w-full" /></div>;
-  if (isError || !data) {
-    return (
-      <p className="text-muted-foreground">
-        {t("partnerAnalytics.loadFailed", { defaultValue: "Could not load analytics. Try refreshing the page." })}
-      </p>
-    );
-  }
-
-  const analytics = normalizePartnerAnalytics(data);
+  const analytics = user && data ? normalizePartnerAnalytics(data) : undefined;
 
   const statCards = [
-    { label: t("partnerAnalytics.totalTickets", { defaultValue: "Total Tickets" }), value: analytics.totalTickets, icon: FileText },
-    { label: t("partnerAnalytics.active", { defaultValue: "Active" }), value: analytics.activeTickets, icon: TrendingUp },
-    { label: t("partnerAnalytics.awaitingReview", { defaultValue: "Awaiting Review" }), value: analytics.submittedTickets, icon: AlertTriangle },
-    { label: t("partnerAnalytics.approved", { defaultValue: "Approved" }), value: analytics.approvedTickets, icon: CheckCircle2 },
-    { label: t("partnerAnalytics.totalCost", { defaultValue: "Total Cost" }), value: formatFullCurrency(analytics.totalCost), icon: DollarSign },
-    { label: t("partnerAnalytics.kickbackRate", { defaultValue: "Kickback Rate" }), value: `${analytics.kickbackRate}%`, icon: AlertTriangle },
-    { label: t("partnerAnalytics.gpsCompliance", { defaultValue: "GPS Compliance" }), value: `${analytics.gpsCompliance.rate}%`, icon: Shield },
+    { label: t("partnerAnalytics.totalTickets", { defaultValue: "Total Tickets" }), value: analytics?.totalTickets, icon: FileText },
+    { label: t("partnerAnalytics.active", { defaultValue: "Active" }), value: analytics?.activeTickets, icon: TrendingUp },
+    { label: t("partnerAnalytics.awaitingReview", { defaultValue: "Awaiting Review" }), value: analytics?.submittedTickets, icon: AlertTriangle },
+    { label: t("partnerAnalytics.approved", { defaultValue: "Approved" }), value: analytics?.approvedTickets, icon: CheckCircle2 },
+    { label: t("partnerAnalytics.totalCost", { defaultValue: "Total Cost" }), value: formatFullCurrency(analytics?.totalCost), icon: DollarSign },
+    { label: t("partnerAnalytics.kickbackRate", { defaultValue: "Kickback Rate" }), value: analytics ? `${analytics.kickbackRate}%` : "", icon: AlertTriangle },
+    { label: t("partnerAnalytics.gpsCompliance", { defaultValue: "GPS Compliance" }), value: analytics ? `${analytics.gpsCompliance.rate}%` : "", icon: Shield },
   ];
 
   const pipelineSegments = [
@@ -173,35 +163,36 @@ export default function PartnerAnalytics({ partnerId }: { partnerId: number }) {
       key: "pendingReview",
       label: t("partnerAnalytics.pipelinePendingReview", { defaultValue: "Pending review" }),
       caption: t("partnerAnalytics.pipelinePendingReviewCaption", { defaultValue: "Submitted or in review" }),
-      ...analytics.spendPipeline.pendingReview,
+      ...analytics?.spendPipeline.pendingReview,
       href: "/tickets?status=pending_review",
     },
     {
       key: "awaitingPayment",
       label: t("partnerAnalytics.pipelineAwaitingPayment", { defaultValue: "Awaiting payment" }),
       caption: t("partnerAnalytics.pipelineAwaitingPaymentCaption", { defaultValue: "Approved work, payment owed" }),
-      ...analytics.spendPipeline.awaitingPayment,
+      ...analytics?.spendPipeline.awaitingPayment,
       href: "/tickets?status=awaiting_payment",
     },
     {
       key: "approvedUnpaid",
       label: t("partnerAnalytics.pipelineApprovedUnpaid", { defaultValue: "Approved, not dispersed" }),
       caption: t("partnerAnalytics.pipelineApprovedUnpaidCaption", { defaultValue: "Ready for disbursement" }),
-      ...analytics.spendPipeline.approvedUnpaid,
+      ...analytics?.spendPipeline.approvedUnpaid,
       href: "/tickets?status=approved",
     },
   ];
 
   const agingChartData = [
-    { bucket: t("partnerAnalytics.agingCurrent", { defaultValue: "Current" }), total: analytics.invoiceAging.totals.current, color: "green" as const },
-    { bucket: t("partnerAnalytics.aging1_15", { defaultValue: "1–15 days" }), total: analytics.invoiceAging.totals.bucket1_15, color: "blue" as const },
-    { bucket: t("partnerAnalytics.aging16_30", { defaultValue: "16–30 days" }), total: analytics.invoiceAging.totals.bucket16_30, color: "amber" as const },
-    { bucket: t("partnerAnalytics.aging31_60", { defaultValue: "31–60 days" }), total: analytics.invoiceAging.totals.bucket31_60, color: "red" as const },
-    { bucket: t("partnerAnalytics.aging60Plus", { defaultValue: "60+ days" }), total: analytics.invoiceAging.totals.bucket60_plus, color: "red" as const },
+    { bucket: t("partnerAnalytics.agingCurrent", { defaultValue: "Current" }), total: analytics?.invoiceAging.totals.current, color: "green" as const },
+    { bucket: t("partnerAnalytics.aging1_15", { defaultValue: "1–15 days" }), total: analytics?.invoiceAging.totals.bucket1_15, color: "blue" as const },
+    { bucket: t("partnerAnalytics.aging16_30", { defaultValue: "16–30 days" }), total: analytics?.invoiceAging.totals.bucket16_30, color: "amber" as const },
+    { bucket: t("partnerAnalytics.aging31_60", { defaultValue: "31–60 days" }), total: analytics?.invoiceAging.totals.bucket31_60, color: "red" as const },
+    { bucket: t("partnerAnalytics.aging60Plus", { defaultValue: "60+ days" }), total: analytics?.invoiceAging.totals.bucket60_plus, color: "red" as const },
   ];
 
   return (
     <div className="office-sot-page space-y-6" data-testid="partner-analytics-page">
+      {isError && <p role="alert">{t("partnerAnalytics.loadFailed", { defaultValue: "Could not load analytics. Try refreshing the page." })}</p>}
       <div className="flex items-center gap-4">
         {!isOwnPartner && <PageHistoryLink href={`/partners/${partnerId}`} className="group inline-flex items-center" aria-label="Back"><SphereBackButton size={40} /></PageHistoryLink>}
         <div>
@@ -224,7 +215,7 @@ export default function PartnerAnalytics({ partnerId }: { partnerId: number }) {
         ))}
       </div>
 
-      {transitionAggregate && (
+      {(
         <Card data-testid="card-partner-time-to-acceptance">
           <CardHeader>
             <CardTitle className="text-lg flex items-center gap-2">
@@ -237,7 +228,7 @@ export default function PartnerAnalytics({ partnerId }: { partnerId: number }) {
               <div className="text-center">
                 <p className="text-xs text-gray-700 font-medium">{t("partnerAnalytics.meanTimeToAcceptance", { defaultValue: "Mean time to acceptance" })}</p>
                 <p className="text-2xl font-bold mt-1" data-testid="text-mean-time-to-acceptance">
-                  {formatSecondsAsDuration(transitionAggregate.meanTimeToAcceptanceSeconds)}
+                  {formatSecondsAsDuration(transitionAggregate?.meanTimeToAcceptanceSeconds)}
                 </p>
                 <p className="text-xs text-muted-foreground mt-1">
                   {t("partnerAnalytics.timeToAcceptanceCaption", {
@@ -247,7 +238,7 @@ export default function PartnerAnalytics({ partnerId }: { partnerId: number }) {
               </div>
               <div className="text-center">
                 <p className="text-xs text-gray-700 font-medium">{t("partnerAnalytics.invitesAccepted", { defaultValue: "Invites accepted" })}</p>
-                <p className="text-2xl font-bold mt-1">{transitionAggregate.acceptedInviteCount}</p>
+                <p className="text-2xl font-bold mt-1">{transitionAggregate?.acceptedInviteCount}</p>
               </div>
             </div>
           </CardContent>
@@ -266,8 +257,9 @@ export default function PartnerAnalytics({ partnerId }: { partnerId: number }) {
           testId="card-spend-pipeline"
         />
         <AnalyticsKickbackTrendCard
+          pending={!analytics}
           title={t("partnerAnalytics.kickbackTrendTitle", { defaultValue: "Kickback trend" })}
-          rows={analytics.kickbackTrendByMonth}
+          rows={analytics?.kickbackTrendByMonth ?? []}
           emptyMessage={t("partnerAnalytics.noKickbackTrend", { defaultValue: "No kickbacks recorded yet" })}
           caption={t("partnerAnalytics.kickbackTrendCaption", {
             defaultValue: "Kickbacks recorded each month vs tickets created that month.",
@@ -282,22 +274,24 @@ export default function PartnerAnalytics({ partnerId }: { partnerId: number }) {
 
       <div className="grid lg:grid-cols-3 gap-6">
         <AnalyticsSpendByAfeCard
+          pending={!analytics}
           title={t("partnerAnalytics.spendByAfeTitle", { defaultValue: "Spend by AFE" })}
           caption={t("partnerAnalytics.spendByAfeCaption", {
             defaultValue: "Ticket spend grouped by AFE code (assignment override, then site default).",
           })}
           emptyMessage={t("partnerAnalytics.noAfeData", { defaultValue: "No AFE-tagged spend yet" })}
           valueLabel={t("partnerAnalytics.cost", { defaultValue: "Cost" })}
-          rows={analytics.spendByAfe}
+          rows={analytics?.spendByAfe ?? []}
           formatCurrency={formatCurrency}
           formatFullCurrency={formatFullCurrency}
           iconStyle={iconStyle}
         />
         <AnalyticsInvoiceAgingCard
+          pending={!analytics}
           title={t("partnerAnalytics.invoiceAgingTitle", { defaultValue: "Open bills aging" })}
-          totals={analytics.invoiceAging.totals}
+          totals={analytics?.invoiceAging.totals}
           buckets={agingChartData}
-          counterparties={analytics.invoiceAging.topVendors.map((vendor) => ({
+          counterparties={(analytics?.invoiceAging.topVendors ?? []).map((vendor) => ({
             id: vendor.vendorId,
             name: vendor.vendorName,
             total: vendor.total,
@@ -309,7 +303,7 @@ export default function PartnerAnalytics({ partnerId }: { partnerId: number }) {
           }))}
           counterpartyCaption={t("partnerAnalytics.invoiceAgingCaption", {
             defaultValue: "{{count}} vendors with open invoices (sent, open, or overdue).",
-            count: analytics.invoiceAging.vendorCount,
+            count: analytics?.invoiceAging.vendorCount,
           })}
           emptyMessage={t("partnerAnalytics.noOpenBills", { defaultValue: "No open bills" })}
           viewLinkHref="/bills-to-pay"
@@ -320,15 +314,16 @@ export default function PartnerAnalytics({ partnerId }: { partnerId: number }) {
           testId="card-invoice-aging"
         />
         <AnalyticsNec1099Card
+          pending={!analytics}
           title={t("partnerAnalytics.nec1099Title", {
             defaultValue: "1099-NEC exposure ({{year}})",
-            year: analytics.nec1099Exposure.year,
+            year: analytics?.nec1099Exposure.year ?? "",
           })}
-          year={analytics.nec1099Exposure.year}
-          threshold={analytics.nec1099Exposure.threshold}
-          entityCount={analytics.nec1099Exposure.vendorCount}
-          totalPaid={analytics.nec1099Exposure.totalPaid}
-          entities={analytics.nec1099Exposure.vendors.map((vendor) => ({
+          year={analytics?.nec1099Exposure.year}
+          threshold={analytics?.nec1099Exposure.threshold}
+          entityCount={analytics?.nec1099Exposure.vendorCount}
+          totalPaid={analytics?.nec1099Exposure.totalPaid}
+          entities={(analytics?.nec1099Exposure.vendors ?? []).map((vendor) => ({
             id: vendor.vendorId,
             name: vendor.vendorName,
             totalPaid: vendor.totalPaid,
@@ -338,12 +333,12 @@ export default function PartnerAnalytics({ partnerId }: { partnerId: number }) {
           box1Label={t("partnerAnalytics.nec1099Box1", { defaultValue: "Box 1 NEC" })}
           entityCountLabel={t("partnerAnalytics.nec1099VendorsOverThreshold", {
             defaultValue: "Vendors ≥ ${{threshold}}",
-            threshold: analytics.nec1099Exposure.threshold,
+            threshold: analytics?.nec1099Exposure.threshold ?? "",
           })}
           totalPaidLabel={t("partnerAnalytics.nec1099TotalPaid", { defaultValue: "Total NEC paid YTD" })}
           emptyMessage={t("partnerAnalytics.noNec1099Exposure", {
             defaultValue: "No vendors at or above the ${{threshold}} NEC threshold yet this year.",
-            threshold: analytics.nec1099Exposure.threshold,
+            threshold: analytics?.nec1099Exposure.threshold ?? "",
           })}
           viewReportsLabel={t("partnerAnalytics.view1099Reports", { defaultValue: "Full 1099 reports" })}
           sharedEinWarningTitle={t("partnerAnalytics.sharedEinWarning", {
@@ -360,9 +355,9 @@ export default function PartnerAnalytics({ partnerId }: { partnerId: number }) {
         <Card>
           <CardHeader><CardTitle className="text-lg flex items-center gap-2"><BarChart3 className="w-5 h-5" style={iconStyle} />{t("partnerAnalytics.trackingStatusBreakdown", { defaultValue: "Tracking Status Breakdown" })}</CardTitle></CardHeader>
           <CardContent>
-            {analytics.statusBreakdown.length > 0 ? (
+            {(!analytics || analytics.statusBreakdown.length > 0) ? (
               <ResponsiveContainer width="100%" height={ANALYTICS_VERTICAL_CHART_HEIGHT}>
-                <BarChart data={analytics.statusBreakdown}>
+                <BarChart data={analytics?.statusBreakdown}>
                   <XAxis dataKey="status" tick={{ fontSize: 11 }} tickFormatter={formatStatusLabel} />
                   <YAxis allowDecimals={false} />
                   <Tooltip cursor={{ fill: "#ccc", fillOpacity: 0.5 }} />
@@ -379,7 +374,8 @@ export default function PartnerAnalytics({ partnerId }: { partnerId: number }) {
           <CardHeader><CardTitle className="text-lg flex items-center gap-2"><DollarSign className="w-5 h-5" style={iconStyle} />{t("partnerAnalytics.spendByLineType", { defaultValue: "Spend by line type" })}</CardTitle></CardHeader>
           <CardContent>
             <SpendByLineTypeChart
-              items={analytics.costByType}
+          pending={!analytics}
+              items={analytics?.costByType ?? []}
               formatCurrency={formatCurrency}
               formatFullCurrency={formatFullCurrency}
               emptyMessage={t("partnerAnalytics.noCostData", { defaultValue: "No cost data" })}
@@ -393,7 +389,7 @@ export default function PartnerAnalytics({ partnerId }: { partnerId: number }) {
           <CardHeader><CardTitle className="text-lg flex items-center gap-2"><TrendingUp className="w-5 h-5" style={iconStyle} />{t("partnerAnalytics.monthlySpend", { defaultValue: "Monthly Spend" })}</CardTitle></CardHeader>
           <CardContent>
             <ResponsiveContainer width="100%" height={ANALYTICS_VERTICAL_CHART_HEIGHT}>
-              <BarChart data={analytics.costByMonth.map((m) => ({ ...m, color: "green" as const }))}>
+              <BarChart data={(analytics?.costByMonth ?? []).map((m) => ({ ...m, color: "green" as const }))}>
                 <XAxis dataKey="month" tick={{ fontSize: 11 }} />
                 <YAxis tickFormatter={(v) => formatCurrency(v)} />
                 <Tooltip cursor={{ fill: "#ccc", fillOpacity: 0.5 }} formatter={(value: number) => formatFullCurrency(value)} />
@@ -407,7 +403,7 @@ export default function PartnerAnalytics({ partnerId }: { partnerId: number }) {
           <CardHeader><CardTitle className="text-lg flex items-center gap-2"><TrendingUp className="w-5 h-5" style={iconStyle} />{t("partnerAnalytics.yearlySpend", { defaultValue: "Yearly Spend" })}</CardTitle></CardHeader>
           <CardContent>
             <ResponsiveContainer width="100%" height={ANALYTICS_VERTICAL_CHART_HEIGHT}>
-              <BarChart data={(analytics.costByYear ?? []).map((y) => ({ ...y, color: "green" as const }))}>
+              <BarChart data={(analytics?.costByYear ?? []).map((y) => ({ ...y, color: "green" as const }))}>
                 <XAxis dataKey="year" tick={{ fontSize: 11 }} />
                 <YAxis tickFormatter={(v) => formatCurrency(v)} />
                 <Tooltip cursor={{ fill: "#ccc", fillOpacity: 0.5 }} formatter={(value: number) => formatFullCurrency(value)} />
@@ -421,7 +417,7 @@ export default function PartnerAnalytics({ partnerId }: { partnerId: number }) {
       <Card>
         <CardHeader><CardTitle className="text-lg flex items-center gap-2"><Users className="w-5 h-5" style={iconStyle} />{t("partnerAnalytics.vendorPerformance", { defaultValue: "Vendor Performance" })}</CardTitle></CardHeader>
         <CardContent className="p-0">
-          {analytics.costByVendor.length > 0 ? (
+          {(!analytics || analytics.costByVendor.length > 0) ? (
             <Table>
               <TableHeader>
                 <TableRow>
@@ -435,7 +431,7 @@ export default function PartnerAnalytics({ partnerId }: { partnerId: number }) {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {analytics.costByVendor.map((v) => (
+                {analytics?.costByVendor.map((v) => (
                   <TableRow key={v.vendorId}>
                     <TableCell>
                       <Link href={`/vendors/${v.vendorId}`} className="font-medium text-gray-700 hover:text-[var(--brand-primary)] transition-colors">
@@ -476,11 +472,11 @@ export default function PartnerAnalytics({ partnerId }: { partnerId: number }) {
         <Card>
           <CardHeader><CardTitle className="text-lg flex items-center gap-2"><MapPin className="w-5 h-5" style={iconStyle} />{t("partnerAnalytics.costBySite", { defaultValue: "Cost by Site" })}</CardTitle></CardHeader>
           <CardContent>
-            {analytics.costBySite.length > 0 ? (
+            {(!analytics || analytics.costBySite.length > 0) ? (
               <>
-                <ResponsiveContainer width="100%" height={analyticsHorizontalChartHeight(analytics.costBySite.length)}>
+                <ResponsiveContainer width="100%" height={analyticsHorizontalChartHeight(analytics?.costBySite.length ?? 0)}>
                   <BarChart
-                    data={analytics.costBySite.map((s, idx) => ({ ...s, color: sitePillColors[idx % sitePillColors.length] }))}
+                    data={analytics?.costBySite.map((s, idx) => ({ ...s, color: sitePillColors[idx % sitePillColors.length] }))}
                     layout="vertical"
                   >
                     <XAxis type="number" tickFormatter={(v) => formatCurrency(v)} />
@@ -490,7 +486,7 @@ export default function PartnerAnalytics({ partnerId }: { partnerId: number }) {
                   </BarChart>
                 </ResponsiveContainer>
                 <div className="mt-4 space-y-2">
-                  {analytics.costBySite.map((s) => (
+                  {analytics?.costBySite.map((s) => (
                     <div key={s.siteId} className="flex justify-between text-sm">
                       <Link href={`/mapping/sites/${s.siteId}`} className="font-medium text-gray-700 hover:text-[var(--brand-primary)] transition-colors">{s.siteName}</Link>
                       <span className="text-muted-foreground">{t("partnerAnalytics.ticketsAndCost", { defaultValue: "{{count}} tickets · {{cost}}", count: s.ticketCount, cost: formatFullCurrency(s.totalCost) })}</span>
@@ -507,7 +503,7 @@ export default function PartnerAnalytics({ partnerId }: { partnerId: number }) {
         <Card>
           <CardHeader><CardTitle className="text-lg flex items-center gap-2"><FileText className="w-5 h-5" style={iconStyle} />{t("partnerAnalytics.topWorkTypes", { defaultValue: "Top Work Types" })}</CardTitle></CardHeader>
           <CardContent className="p-0">
-            {analytics.topWorkTypes.length > 0 ? (
+            {(!analytics || analytics.topWorkTypes.length > 0) ? (
               <Table>
                 <TableHeader>
                   <TableRow>
@@ -517,7 +513,7 @@ export default function PartnerAnalytics({ partnerId }: { partnerId: number }) {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {analytics.topWorkTypes.map((wt, idx) => (
+                  {analytics?.topWorkTypes.map((wt, idx) => (
                     <TableRow key={idx}>
                       <TableCell className="font-medium">{wt.workType}</TableCell>
                       <TableCell className="text-center">{wt.count}</TableCell>

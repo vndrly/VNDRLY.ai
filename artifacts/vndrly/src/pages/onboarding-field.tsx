@@ -140,7 +140,7 @@ export default function OnboardingField() {
   const currentStep = STEPS[stepIndex];
 
   const uploadPhoto = async (file: File) => {
-    if (!token) {
+    if (!token || tokenValid !== true) {
       toast({ title: t("fieldOnboarding.toasts.missingToken"), variant: "destructive" });
       return;
     }
@@ -191,7 +191,7 @@ export default function OnboardingField() {
     if (info.preferredLanguage === lang) return;
     setInfo((prev) => ({ ...prev, preferredLanguage: lang }));
     void i18n.changeLanguage(lang);
-    if (!token) return;
+    if (!token || tokenValid !== true) return;
     try {
       await onboardingApi.updateFieldLanguageByToken(token, lang);
     } catch {
@@ -201,6 +201,7 @@ export default function OnboardingField() {
   };
 
   const persistProgress = async (next: { currentStep: StepKey; completedKey?: StepKey; skippedKey?: StepKey }) => {
+    if (tokenValid !== true) return;
     const newCompleted = next.completedKey ? Array.from(new Set([...completed, next.completedKey])) : completed;
     // Drop the now-completed step from the skipped list so the
     // dashboard's Finish-setup widget doesn't keep nagging the user
@@ -260,6 +261,7 @@ export default function OnboardingField() {
   };
 
   const goNext = async () => {
+    if (tokenValid !== true) return;
     if (stepIndex + 1 >= STEPS.length) return;
     const err = validateCurrentStep();
     if (err) {
@@ -271,6 +273,7 @@ export default function OnboardingField() {
   };
 
   const submit = async () => {
+    if (tokenValid !== true) return;
     if (!info.firstName.trim() || !info.lastName.trim()) {
       toast({ title: t("fieldOnboarding.toasts.fillFirstLastName"), variant: "destructive" });
       setStepIndex(0);
@@ -307,22 +310,6 @@ export default function OnboardingField() {
     }
   };
 
-  if (tokenValid === false) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50 px-4">
-        <div className="max-w-md text-center bg-white rounded-xl p-8 shadow-sm border border-gray-200" data-testid="invalid-token-card">
-          <h1 className="text-xl font-bold text-gray-900 mb-2">{t("fieldOnboarding.invalidTokenTitle")}</h1>
-          <p className="text-sm text-gray-600">{t("fieldOnboarding.invalidTokenBody")}</p>
-          <PillButton color="image" className="mt-6" onClick={() => navigateBackInApp(navigate, "/")}>{t("fieldOnboarding.backToSignIn")}</PillButton>
-        </div>
-      </div>
-    );
-  }
-
-  if (tokenValid === null) {
-    return <div className="min-h-screen flex items-center justify-center text-gray-500">{t("fieldOnboarding.loading")}</div>;
-  }
-
   // Resolve the headline vendor name once: the API returns the real
   // vendor when the token is valid; until then we render a localised
   // placeholder so a Spanish invitee never briefly sees "your employer".
@@ -337,6 +324,7 @@ export default function OnboardingField() {
       style={{ "--brand-primary": brandColor, "--brand-icon-color": brandIconColor(brandColor) } as CSSProperties}
     >
       <div className="max-w-xl mx-auto">
+        {tokenValid === false && <div role="alert" className="max-w-md text-center bg-white rounded-xl p-8 shadow-sm border border-gray-200" data-testid="invalid-token-card"><h1 className="text-xl font-bold text-gray-900 mb-2">{t("fieldOnboarding.invalidTokenTitle")}</h1><p className="text-sm text-gray-600">{t("fieldOnboarding.invalidTokenBody")}</p><PillButton color="image" className="mt-6" onClick={() => navigateBackInApp(navigate, "/")}>{t("fieldOnboarding.backToSignIn")}</PillButton></div>}
         <div
           className="mb-6 overflow-hidden rounded-2xl border-2 shadow-lg"
           style={{ borderColor: brandColor }}
@@ -383,6 +371,7 @@ export default function OnboardingField() {
           className="rounded-2xl border-2 bg-white"
           style={{ borderColor: brandColor }}
           data-testid="field-onboarding-card"
+          inert={tokenValid !== true || undefined} aria-busy={tokenValid === null || undefined}
         >
           <CardContent className="p-6 pt-6">
             <OnboardingStepper primaryColor={brandColor} steps={STEPS} currentIndex={stepIndex} completedKeys={completed} skippedKeys={skipped} className="mb-8" />

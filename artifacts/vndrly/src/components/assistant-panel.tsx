@@ -361,6 +361,7 @@ export function AssistantPanel({ open, onOpenChange, tokenMode, signupMode, embe
   const archiveScope = [user?.userId, user?.activeMembershipId, user?.vendorId, user?.partnerId].join(":");
   const archiveScopeRef = useRef(archiveScope); archiveScopeRef.current = archiveScope;
   const refreshArchive = async () => {
+    if (askVUserId === null) return undefined;
     const scope = archiveScopeRef.current;
     const response = await fetch(`${import.meta.env.BASE_URL.replace(/\/$/, "")}/api/assistant/conversations?archived=true`, { credentials: "include" });
     if (!response.ok) throw new Error("Archive unavailable");

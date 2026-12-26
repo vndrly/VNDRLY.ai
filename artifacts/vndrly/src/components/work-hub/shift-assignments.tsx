@@ -19,7 +19,7 @@ export type AdministrationMode = "define" | "assign" | "gaps";
 const days = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 function today() { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`; }
 function weekEnd() { const d = new Date(); d.setDate(d.getDate()+6); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`; }
-export function ShiftAssignments({ siteId, owner, mode, siteChooser }: { siteId: number; owner: WorkHubOwner; mode: "assign" | "gaps"; siteChooser?:ReactNode }) {
+export function ShiftAssignments({ siteId, owner, mode, siteChooser, enabled = true }: { siteId: number; owner: WorkHubOwner | null; mode: "assign" | "gaps"; siteChooser?:ReactNode; enabled?:boolean }) {
   const cache = useQueryClient();
   const linked = new URLSearchParams(window.location.search), linkedShift=linked.get("shiftId");
   const validLinkedDay = calendarDayFromSearch(window.location.search);
@@ -36,9 +36,9 @@ export function ShiftAssignments({ siteId, owner, mode, siteChooser }: { siteId:
   const [savedAssignment, setSavedAssignment] = useState(false);
   const helper = useNextSteps();
   const validRange = Boolean(from && rangeThrough && rangeThrough >= from && (Date.parse(rangeThrough)-Date.parse(from))/86400000 < 93);
-  const query = useQuery({ queryKey: ["site-shift-schedule", "company-staff", owner.type, owner.id, siteId, from, rangeThrough], enabled: validRange && Boolean(siteId), retry: false, refetchOnWindowFocus: false,
-    queryFn: () => workHubRequest<ScheduleData>(`/site-shift-plans/${siteId}/schedule?type=${owner.type}&id=${owner.id}&from=${from}&through=${rangeThrough}`) });
-  const data = query.data;
+  const query = useQuery({ queryKey: ["site-shift-schedule", "company-staff", owner?.type, owner?.id, siteId, from, rangeThrough], enabled: enabled && validRange && Boolean(owner && siteId), retry: false, refetchOnWindowFocus: false,
+    queryFn: () => { if (!enabled || !owner) throw new Error("Select an authorized company first."); return workHubRequest<ScheduleData>(`/site-shift-plans/${siteId}/schedule?type=${owner.type}&id=${owner.id}&from=${from}&through=${rangeThrough}`); } });
+  const data = enabled ? query.data : undefined;
   const available = (data?.shifts ?? []).filter(shift=>!linkedShift || shift.id===linkedShift);
   const assignedCells = assignedWeekdayCells(available, Number(employee));
   const gaps = available.filter(s => s.assignees.length < s.required);
@@ -49,12 +49,12 @@ export function ShiftAssignments({ siteId, owner, mode, siteChooser }: { siteId:
   const transfers = replacement ? removed.filter(s => !s.assignees.includes(Number(replacement))) : [];
   const conflicts = [...assignmentConflicts(selected, Number(employee), (data?.busy ?? []).filter(b => !(b.userId === Number(employee) && removed.some(s => s.id === b.shiftId)))), ...assignmentConflicts(transfers, Number(replacement), data?.busy ?? [])];
   const full = selected.filter(s => s.assignees.length >= s.required && !s.assignees.includes(confirmedTransfers[s.id]));
-  const canReview = Boolean(employee && (selected.length || removed.length) && !conflicts.length && !full.length && !query.isFetching && !query.isError);
+  const canReview = enabled && Boolean(owner && employee && (selected.length || removed.length) && !conflicts.length && !full.length && !query.isFetching && !query.isError);
   const changes = [...selected.map(s => ({ id:s.id,version:s.version,addUserId:Number(employee),...(confirmedTransfers[s.id] ? {removeUserId:confirmedTransfers[s.id]} : {}) })), ...removed.map(s => ({ id:s.id,version:s.version,removeUserId:Number(employee),...(replacement && !s.assignees.includes(Number(replacement)) ? {addUserId:Number(replacement)} : {}) }))];
   const employeeName = (id:string) => data?.people.find(p => p.id === Number(id))?.name ?? available.find(s => s.assigneeNames?.[id])?.assigneeNames?.[id] ?? `Staff ${id}`;
   const transferRows = available.filter(s => (weekly ? shiftCell(s) === transferCell : s.id === transferCell) && !s.assignees.includes(Number(employee)) && s.assignees.length > 0);
   const guideContext = { siteId, stationId: linked.get("stationId") ?? undefined, shiftId: linkedShift, day: validLinkedDay ?? undefined };
-  usePageWorkflows(["gate-shift-scheduling"], guideContext, Boolean(siteId));
+  usePageWorkflows(["gate-shift-scheduling"], guideContext, enabled && Boolean(owner && siteId));
   const formScope = gateGuideScope("assignment", guideContext), reviewScope = gateGuideScope("assignment-review", guideContext);
   const focusedShift = available.find(s => s.id === (linkedShift ?? helper?.selected?.context?.shiftId));
   const guided = gateGuideMatches(helper?.selected, "gate-shift-scheduling", guideContext) || gateGuideMatches(helper?.selected, "first-watch", guideContext) || !savedAssignment && gateGuideMatches(helper?.selected, "gate-staffing-recovery", guideContext);
@@ -76,7 +76,7 @@ export function ShiftAssignments({ siteId, owner, mode, siteChooser }: { siteId:
   function resetReview() { setReview(false); setMessage(""); }
   function toggle(value: string, list: string[], set: (values: string[]) => void) { set(list.includes(value) ? list.filter(v => v !== value) : [...list, value]); resetReview(); }
   async function save() {
-    if (!canReview || data?.readOnly || saving) return;
+    if (!enabled || !owner || !canReview || data?.readOnly || saving) return;
     const request = pending ?? commandEnvelope(owner, { changes });
     setPending(request); setSaving(true);
     try {

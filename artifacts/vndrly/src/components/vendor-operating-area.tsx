@@ -6,10 +6,11 @@ import { Popover, PopoverTrigger, PopoverContent } from "./ui/popover";
 import { Input } from "./ui/input";
 import { useToast } from "@/hooks/use-toast";
 
-export default function VendorOperatingArea({ vendorId, canEdit }: { vendorId: number; canEdit: boolean }) {
+export default function VendorOperatingArea({ vendorId, canEdit, enabled = true }: { vendorId: number; canEdit: boolean; enabled?: boolean }) {
   const cache = useQueryClient(), { toast } = useToast();
   const key = ["hotlist", "operating-area", vendorId];
-  const { data: area } = useQuery({ queryKey: key, queryFn: () => hotlistApi.getOperatingArea(vendorId), enabled: !!vendorId });
+  const { data: areaData } = useQuery({ queryKey: key, queryFn: () => hotlistApi.getOperatingArea(vendorId), enabled: enabled && !!vendorId });
+  const area = enabled ? areaData : undefined;
   const [open, setOpen] = useState(false), [radius, setRadius] = useState("");
   const [currentLocation, setCurrentLocation] = useState(false), [saving, setSaving] = useState(false), [error, setError] = useState("");
   const generation = useRef(0);
@@ -19,6 +20,7 @@ export default function VendorOperatingArea({ vendorId, canEdit }: { vendorId: n
     setSaving(false); setOpen(value);
   };
   const save = async () => {
+    if (!enabled || !canEdit) return;
     const miles = radius.trim() === "" ? null : Number(radius);
     if (miles !== null && (!/^(?:\d+(?:\.\d*)?|\.\d+)$/.test(radius.trim()) || !Number.isFinite(miles) || miles < 0 || miles > 5000)) { setError("Enter a radius between 0 and 5,000 miles."); return; }
     const attempt = generation.current;
@@ -44,7 +46,7 @@ export default function VendorOperatingArea({ vendorId, canEdit }: { vendorId: n
   return <div className="vendor-operating-radius-control" data-testid="operating-area-section">
     <div className="vendor-operating-radius-label">Operating Radius</div>
     {canEdit ? <div className="vendor-radius-anchor"><Popover open={open} onOpenChange={changeOpen}>
-      <PopoverTrigger asChild><button type="button" className="vendor-radius-mini-card" data-testid="button-edit-operating-area"><MapPin aria-hidden="true" className="h-4 w-4" /><span><strong data-testid="text-operating-radius">{summary}</strong></span></button></PopoverTrigger>
+      <PopoverTrigger asChild><button type="button" className="vendor-radius-mini-card" data-testid="button-edit-operating-area" disabled={!enabled}><MapPin aria-hidden="true" className="h-4 w-4" /><span><strong data-testid="text-operating-radius">{summary}</strong></span></button></PopoverTrigger>
       <PopoverContent inline side="top" align="start" sideOffset={8} avoidCollisions={false} className="vendor-radius-flyout" aria-label="Set operating radius">
         <h3>Operating Radius</h3>
         <form onSubmit={event => { event.preventDefault(); void save(); }}>

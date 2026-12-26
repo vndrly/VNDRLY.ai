@@ -8,7 +8,6 @@ import SphereBackButton from "@/components/sphere-back-button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { PngPillButton as PillButton } from "@/components/png-pill-rollover";
 import { Badge } from "@/components/ui/badge";
-import { Skeleton } from "@/components/ui/skeleton";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -105,6 +104,7 @@ export default function BillsToPayPage() {
   // human-readable names instead of raw numeric ids.
   const { data: vendors = [] } = useQuery<Array<{ id: number; name: string }>>({
     queryKey: ["vendors-for-bills"],
+    enabled: Boolean(user),
     queryFn: async () => {
       const r = await fetch(`${API_BASE}/api/vendors`, {
         credentials: "include",
@@ -121,7 +121,7 @@ export default function BillsToPayPage() {
   const vendorLabel = (vid: number): string =>
     vendorNameById.get(vid) ?? `#${vid}`;
 
-  const { data, isLoading } = useQuery<InvoiceListItem[]>({
+  const { data: invoiceData } = useQuery<InvoiceListItem[]>({
     queryKey: ["bills-to-pay", user?.partnerId, user?.role],
     queryFn: async () => {
       const params = new URLSearchParams();
@@ -141,6 +141,8 @@ export default function BillsToPayPage() {
     },
     enabled: !!user,
   });
+
+  const data = user ? invoiceData : undefined;
 
   // Distinct vendor IDs for the vendor filter dropdown. Vendors get
   // their humanized name from the existing /api/vendors list if present;
@@ -235,19 +237,10 @@ export default function BillsToPayPage() {
     return { total, overdue, count: filteredItems.length };
   }, [filteredItems]);
 
-  if (isLoading) {
-    return (
-      <div className="p-6 space-y-4">
-        <Skeleton className="h-8 w-64" />
-        <Skeleton className="h-64 w-full" />
-      </div>
-    );
-  }
-
   const items = data ?? [];
 
   return (
-    <div className="p-6 space-y-6">
+    <div className="p-6 space-y-6" inert={!user}>
       <div className="flex items-center gap-3">
         <PageHistoryLink href="/" className="group inline-flex items-center" aria-label="Back" data-testid="button-back"><SphereBackButton size={40} /></PageHistoryLink>
         <h1 className="text-2xl font-semibold" data-testid="text-bills-title">
@@ -263,7 +256,7 @@ export default function BillsToPayPage() {
             </CardTitle>
           </CardHeader>
           <CardContent className="text-2xl font-semibold tabular-nums">
-            {summary.count}
+            {data ? summary.count : ""}
           </CardContent>
         </Card>
         <Card>
@@ -273,7 +266,7 @@ export default function BillsToPayPage() {
             </CardTitle>
           </CardHeader>
           <CardContent className="text-2xl font-semibold tabular-nums">
-            {formatMoney(String(summary.total))}
+            {formatMoney(data ? String(summary.total) : undefined)}
           </CardContent>
         </Card>
         <Card>
@@ -287,7 +280,7 @@ export default function BillsToPayPage() {
               summary.overdue > 0 ? "text-destructive" : ""
             }`}
           >
-            {formatMoney(String(summary.overdue))}
+            {formatMoney(data ? String(summary.overdue) : undefined)}
           </CardContent>
         </Card>
       </div>
@@ -386,14 +379,14 @@ export default function BillsToPayPage() {
           </div>
         </CardHeader>
         <CardContent className="p-0">
-          {filteredItems.length === 0 ? (
+          {data && filteredItems.length === 0 && (
             <div
               className="p-12 text-center text-muted-foreground"
               data-testid="text-empty"
             >
               {t("billsToPay.empty")}
             </div>
-          ) : (
+          )}
             <Table>
               <TableHeader>
                 <TableRow>
@@ -462,7 +455,6 @@ export default function BillsToPayPage() {
                 })}
               </TableBody>
             </Table>
-          )}
         </CardContent>
       </Card>
 

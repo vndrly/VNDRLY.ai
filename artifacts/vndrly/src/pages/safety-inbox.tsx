@@ -10,6 +10,7 @@ import {
   CARD_INNER_TILE_CLICKABLE_CLASS,
   CARD_TITLE_ICON_CLASS,
 } from "@/components/ui/card";
+import { useAuth } from "@/hooks/use-auth";
 import { useBrand } from "@/hooks/use-brand";
 import { cn } from "@/lib/utils";
 
@@ -29,13 +30,15 @@ type SafetyEventRow = {
 
 export default function SafetyInboxPage() {
   const { t } = useTranslation();
+  const { user } = useAuth();
   const brand = useBrand();
   const [location] = useLocation();
   const safetyBase = location.startsWith("/foreman/") ? "/foreman/safety" : "/safety";
   const iconStyle = { color: brand.isOrgBranded ? brand.primary : "#dc2626" };
 
   const { data, isLoading } = useQuery({
-    queryKey: ["safety-events"],
+    queryKey: ["safety-events", user?.userId, user?.activeMembershipId],
+    enabled: Boolean(user),
     queryFn: async () => {
       const r = await fetch(`${API_BASE}/api/safety/events?openOnly=true&limit=50`, {
         credentials: "include",
@@ -47,10 +50,10 @@ export default function SafetyInboxPage() {
     refetchInterval: 30_000,
   });
 
-  const events = data ?? [];
+  const events = user ? data ?? [] : [];
 
   return (
-    <div className="space-y-4 p-4 md:p-6 max-w-4xl mx-auto">
+    <div className="space-y-4 p-4 md:p-6 max-w-4xl mx-auto" data-testid="safety-inbox-page">
       <div>
         <h1 className="text-2xl font-bold flex items-center gap-2">
           <ShieldAlert className="h-6 w-6" style={iconStyle} />
@@ -67,9 +70,7 @@ export default function SafetyInboxPage() {
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-2">
-          {isLoading ? (
-            <p className="text-sm text-muted-foreground">{t("common.loading")}</p>
-          ) : events.length === 0 ? (
+          {data && !isLoading && events.length === 0 ? (
             <p className="text-sm text-muted-foreground">{t("safety.inboxEmpty")}</p>
           ) : (
             events.map((event) => (

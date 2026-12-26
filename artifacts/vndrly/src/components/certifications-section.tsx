@@ -86,8 +86,8 @@ export default function CertificationsSection({
   const [industryOpen, setIndustryOpen] = useState(false);
   const qc = useQueryClient();
   const { toast } = useToast();
-  const { data: certs, isLoading } = useListEmployeeCertifications(employeeId, { query: { queryKey: getListEmployeeCertificationsQueryKey(employeeId) } });
-  const { data: catalogNames } = useListCertificationNames({ query: { queryKey: getListCertificationNamesQueryKey() } });
+  const { data: certs, isLoading } = useListEmployeeCertifications(employeeId, { query: { queryKey: getListEmployeeCertificationsQueryKey(employeeId), enabled: Boolean(employeeId) } });
+  const { data: catalogNames } = useListCertificationNames({ query: { queryKey: getListCertificationNamesQueryKey(), enabled: Boolean(employeeId) } });
   const create = useCreateEmployeeCertification();
   const update = useUpdateEmployeeCertification();
   const remove = useDeleteEmployeeCertification();

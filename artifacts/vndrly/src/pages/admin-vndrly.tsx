@@ -33,7 +33,6 @@ import { PngPillButton } from "@/components/png-pill-rollover";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Skeleton } from "@/components/ui/skeleton";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Plus, Upload, X, ShieldCheck, Copy, Languages, Undo2 } from "lucide-react";
@@ -145,12 +144,6 @@ export default function AdminVndrly() {
   // Source file for the SquareLogoCropDialog. Set on non-square
   // selection in onLogoFile; cleared on confirm/cancel.
   const [pendingSquareLogoFile, setPendingSquareLogoFile] = useState<File | null>(null);
-
-  if (user?.role !== "admin") {
-    return (
-      <div className="p-6 text-sm text-muted-foreground">Admin role required.</div>
-    );
-  }
 
   const persistLogo = (key: "logoUrl" | "logoSquareUrl", value: string | null) => {
     const body: UpdatePlatformSettingsBody = { [key]: value };
@@ -296,8 +289,14 @@ export default function AdminVndrly() {
     }
   };
 
+  if (user && user.role !== "admin") {
+    return (
+      <div className="p-6 text-sm text-muted-foreground">Admin role required.</div>
+    );
+  }
+
   return (
-    <div className="admin-settings-page space-y-6" data-testid="admin-vndrly-page">
+    <div className="admin-settings-page space-y-6" data-testid="admin-vndrly-page" inert={!user}>
       <SquareLogoCropDialog
         file={pendingSquareLogoFile}
         onConfirm={async (cropped) => {
@@ -322,10 +321,8 @@ export default function AdminVndrly() {
           <CardTitle>Company Information</CardTitle>
         </CardHeader>
         <CardContent>
-          {settingsError ? <p role="alert">Company settings could not be loaded. <button type="button" className="vendor-mini-card-button" onClick={() => void retrySettings()}>Retry</button></p> : settingsLoading ? (
-            <div className="space-y-3">{[1, 2, 3, 4].map((i) => <Skeleton key={i} className="h-9 w-full" />)}</div>
-          ) : (
-            <form onSubmit={handleSave} className="space-y-4">
+          {settingsError && <p role="alert">Company settings could not be loaded. <button type="button" className="vendor-mini-card-button" onClick={() => void retrySettings()}>Retry</button></p>}
+            <form onSubmit={handleSave} className="space-y-4" inert={!settings || settingsError}>
               <div>
                 <Label htmlFor="input-company-name">Company Name</Label>
                 <Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required id="input-company-name" data-testid="input-company-name" />
@@ -418,7 +415,6 @@ export default function AdminVndrly() {
                 {updateSettings.isPending ? "Saving..." : "Save Changes"}
               </PngPillButton>
             </form>
-          )}
         </CardContent>
       </Card>
 
@@ -537,9 +533,7 @@ export default function AdminVndrly() {
           </Dialog>
         </CardHeader>
         <CardContent className="p-0">
-          {adminsError ? <p role="alert">System administrators could not be loaded. <button type="button" className="vendor-mini-card-button" onClick={() => void retryAdmins()}>Retry</button></p> : adminsLoading ? (
-            <div className="p-6 space-y-3">{[1, 2, 3].map((i) => <Skeleton key={i} className="h-10 w-full" />)}</div>
-          ) : admins && admins.length > 0 ? (
+          {adminsError && <p role="alert">System administrators could not be loaded. <button type="button" className="vendor-mini-card-button" onClick={() => void retryAdmins()}>Retry</button></p>}
             <Table>
               <TableHeader>
                 <TableRow>
@@ -549,7 +543,7 @@ export default function AdminVndrly() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {admins.map((a) => (
+                {admins?.map((a) => (
                   <TableRow key={a.id} data-testid={`row-admin-${a.id}`}>
                     <TableCell className="font-medium">{a.displayName}</TableCell>
                     <TableCell>{a.email ?? a.username}</TableCell>
@@ -564,9 +558,7 @@ export default function AdminVndrly() {
                 ))}
               </TableBody>
             </Table>
-          ) : (
-            <div className="p-6 text-center text-muted-foreground text-sm">No system administrators yet.</div>
-          )}
+          {admins?.length === 0 && <div className="p-6 text-center text-muted-foreground text-sm">No system administrators yet.</div>}
         </CardContent>
       </Card>
 
@@ -584,10 +576,11 @@ export default function AdminVndrly() {
 // a code deploy. Saving an empty input clears the override and falls
 // back to the source default.
 function DemoUserLabelsCard() {
+  const { user } = useAuth();
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const { data, isLoading, isError, refetch } = useListDemoUserLabels({
-    query: { queryKey: getListDemoUserLabelsQueryKey() },
+    query: { enabled: user?.role === "admin", queryKey: getListDemoUserLabelsQueryKey() },
   });
   const upsert = useUpsertDemoUserLabel();
 
@@ -595,24 +588,8 @@ function DemoUserLabelsCard() {
   // Keyed by `${username}|${locale}` -> current input string.
   const [drafts, setDrafts] = useState<Record<string, string>>({});
 
-  if (isError) return <Card><CardHeader><CardTitle>Demo Account Labels</CardTitle></CardHeader><CardContent><p role="alert">Demo labels could not be loaded. <button type="button" className="vendor-mini-card-button" onClick={() => void refetch()}>Retry</button></p></CardContent></Card>;
-  if (isLoading || !data) {
-    return (
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Languages className="w-5 h-5 text-amber-500" />
-            Demo Account Labels
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="space-y-3">{[1, 2, 3].map((i) => <Skeleton key={i} className="h-9 w-full" />)}</div>
-        </CardContent>
-      </Card>
-    );
-  }
-
-  const { locales, entries } = data;
+  const locales = data?.locales ?? [];
+  const entries = data?.entries ?? [];
 
   const draftKey = (username: string, locale: string) => `${username}|${locale}`;
 
@@ -655,6 +632,7 @@ function DemoUserLabelsCard() {
         </p>
       </CardHeader>
       <CardContent className="p-0">
+        {isError && <p role="alert">Demo labels could not be loaded. <button type="button" className="vendor-mini-card-button" onClick={() => void refetch()}>Retry</button></p>}
         <Table>
           <TableHeader>
             <TableRow>

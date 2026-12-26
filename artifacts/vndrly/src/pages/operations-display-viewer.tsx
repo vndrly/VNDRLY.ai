@@ -7,7 +7,7 @@ import OperationsDisplayPage from "./operations-display";
 
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
 export default function OperationsDisplayViewer({ displayId, monitorId }: { displayId: string; monitorId: string }) {
-  const { user } = useAuth();
+  const { user, isLoading } = useAuth();
   const { i18n } = useTranslation();
   const spanish = i18n.language.startsWith("es");
   const identity = `${user?.userId}:${user?.role}:${user?.vendorId}:${user?.partnerId}:${user?.activeMembershipId}:${displayId}:${monitorId}`;
@@ -20,7 +20,8 @@ export default function OperationsDisplayViewer({ displayId, monitorId }: { disp
       return data;
     } });
   const visible = query.isError ? { data: null, error: true } : query.data ? { data: query.data, error: false } : null;
-  if (!user || visible?.error) return <main className="min-h-screen bg-slate-950 p-8 text-white"><h1>{spanish ? "Pantalla no disponible" : "Display unavailable"}</h1><p>{spanish ? "Inicie sesión en la cuenta autorizada y revise el monitor guardado." : "Sign in to the authorized account and check the saved monitor."}</p></main>;
-  if (!visible?.data) return <main className="min-h-screen bg-slate-950 p-8 text-white">{spanish ? "Cargando registros autorizados…" : "Loading authorized records…"}</main>;
-  return <OperationsDisplayPage data={visible.data} spanish={spanish} />;
+  return <>
+    {((!user && !isLoading) || visible?.error) && <div role="alert" className="bg-slate-950 p-8 text-white"><h1>{spanish ? "Pantalla no disponible" : "Display unavailable"}</h1><p>{spanish ? "Inicie sesión en la cuenta autorizada y revise el monitor guardado." : "Sign in to the authorized account and check the saved monitor."}</p></div>}
+    <OperationsDisplayPage data={user ? visible?.data ?? undefined : undefined} spanish={spanish} />
+  </>;
 }

@@ -2,11 +2,11 @@
    Keep shared Work Hub components unchanged outside this product. */
 .library-page {
   --training-shell:#242426;
-  --training-card:#38383d;
+  --training-card:#242426;
   --training-hover:#303034;
   --training-field:#303236;
   --training-muted:#b9b9bf;
-  --training-scroll:color-mix(in srgb,#242426 85%,white 15%);
+  --training-scroll:var(--training-shell);
   --training-header-shadow:0 8px 10px -5px #0009;
   --training-footer-shadow:0 -8px 10px -5px #0009;
   font:400 14px/20px Inter,sans-serif;
@@ -258,3 +258,4 @@
 .library-page .library-certification-filter-row { display:flex; align-items:center; gap:8px; min-width:0; }
 .library-page .library-certification-filter-row input.library-search-input { width:min(320px,calc(100% - 112px)); min-width:0; flex:0 1 320px; }
 .library-page .library-certification-filter-row > [role="group"] { margin-left:auto; display:flex; gap:8px; flex-shrink:0; }
+.library-page [data-certification-card] [data-certification-progress] { min-height:18px; }

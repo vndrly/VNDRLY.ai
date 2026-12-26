@@ -34,7 +34,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Skeleton } from "@/components/ui/skeleton";
 import { WorkHubMiniCardButton } from "@/components/work-hub/chrome";
 import { useBrand, brandStyleVars } from "@/hooks/use-brand";
 import "@/components/sitecom-surface.css";
@@ -169,16 +168,16 @@ export default function BillingSettingsPage({
   const canEdit = isAdmin || isOwningVendor || isOwningPartnerAdmin;
 
   const { data: vendor } = useGetVendor(vendorId, {
-    query: { enabled: !!vendorId, queryKey: getGetVendorQueryKey(vendorId) },
+    query: { enabled: Boolean(user) && !!vendorId, queryKey: getGetVendorQueryKey(vendorId) },
   });
   const { data: partner } = useGetPartner(partnerId, {
-    query: { enabled: !!partnerId, queryKey: getGetPartnerQueryKey(partnerId) },
+    query: { enabled: Boolean(user) && !!partnerId, queryKey: getGetPartnerQueryKey(partnerId) },
   });
 
   const settingsQuery = useQuery({
     queryKey: ["vendor-partner-billing-settings", vendorId, partnerId],
     queryFn: () => fetchSettings(vendorId, partnerId),
-    enabled: !!vendorId && !!partnerId,
+    enabled: Boolean(user) && !!vendorId && !!partnerId,
   });
 
   // Local editor state: per line type, either a concrete category or
@@ -291,7 +290,7 @@ export default function BillingSettingsPage({
   const backHref = `/vendors/${vendorId}`;
 
   return (
-    <div className="billing-settings-page">
+    <div className="billing-settings-page" inert={!user || settingsQuery.isPending}>
       <div className="billing-settings-heading">
         <div className="billing-settings-heading-row">
           <PageHistoryLink
@@ -326,9 +325,6 @@ export default function BillingSettingsPage({
           </p>
         </CardHeader>
         <CardContent>
-          {settingsQuery.isLoading ? (
-            <Skeleton className="h-64 w-full" />
-          ) : (
             <Table>
               <TableHeader>
                 <TableRow>
@@ -394,7 +390,6 @@ export default function BillingSettingsPage({
                 })}
               </TableBody>
             </Table>
-          )}
         </CardContent>
       </Card>
 
@@ -408,9 +403,6 @@ export default function BillingSettingsPage({
           </p>
         </CardHeader>
         <CardContent className="space-y-4">
-          {settingsQuery.isLoading ? (
-            <Skeleton className="h-32 w-full" />
-          ) : (
             <>
               <div className="space-y-2 max-w-xs">
                 <Label htmlFor="late-fee-kind">
@@ -519,7 +511,6 @@ export default function BillingSettingsPage({
                 </div>
               )}
             </>
-          )}
         </CardContent>
       </Card>
 

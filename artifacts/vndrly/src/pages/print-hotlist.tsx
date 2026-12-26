@@ -90,11 +90,11 @@ export default function PrintHotlistPage() {
   });
 
   const jobs: HotlistJobRow[] = useMemo(() => {
-    if (!list) return [];
+    if (!user || !list) return [];
     if (Array.isArray(list)) return list;
     if (isVendorListResponse(list)) return list.jobs;
     return [];
-  }, [list]);
+  }, [list, user]);
 
   const partnerName = partner?.name ?? null;
   const { primary: primaryColor, accent: accentColor } = getBrandColors(partner);
@@ -120,7 +120,7 @@ export default function PrintHotlistPage() {
     return parts.join("  •  ");
   }, [statusFilter, deadlineWindow]);
 
-  const ready = !jobsLoading && (!partnerId || !partnerLoading);
+  const ready = Boolean(user && list) && !isError && !jobsLoading && (!partnerId || !partnerLoading);
 
   const toggleStatus = (value: string) => {
     setStatusFilter((prev) => {
@@ -134,6 +134,7 @@ export default function PrintHotlistPage() {
   const [downloading, setDownloading] = useState(false);
 
   const handleDownloadPdf = async () => {
+    if (!ready) return;
     setDownloading(true);
     try {
       const { jsPDF } = await import("jspdf");
@@ -265,23 +266,6 @@ export default function PrintHotlistPage() {
     }
   };
 
-  if (!user) {
-    return (
-      <div className="min-h-screen flex items-center justify-center text-muted-foreground">Loading...</div>
-    );
-  }
-  if (isError) {
-    return (
-      <div className="min-h-screen flex flex-col items-center justify-center gap-3 p-8 text-center" data-testid="print-hotlist-error">
-        <p className="text-lg font-semibold">Unable to load hotlist</p>
-        <button onClick={() => window.location.reload()} className="px-4 py-2 rounded bg-amber-500 text-white font-semibold hover:bg-amber-600">Retry</button>
-      </div>
-    );
-  }
-  if (!ready) {
-    return <div className="min-h-screen flex items-center justify-center text-muted-foreground">Loading...</div>;
-  }
-
   return (
     <div className="min-h-screen bg-white text-black flex flex-col items-center p-8 print:p-0" data-testid="print-hotlist-page">
       <style>{`
@@ -292,6 +276,7 @@ export default function PrintHotlistPage() {
         }
       `}</style>
 
+      {isError && <p role="alert">Unable to load hotlist</p>}
       <div className="no-print w-full max-w-2xl mb-4 space-y-3" data-testid="print-hotlist-filters">
         <div data-card-layout className="rounded-md border border-gray-200 bg-gray-50 p-4 space-y-3">
           <div data-card-header-row className="flex items-baseline justify-between gap-2 flex-wrap">
@@ -337,8 +322,8 @@ export default function PrintHotlistPage() {
         </div>
 
         <div className="flex justify-end gap-2">
-          <button onClick={() => window.print()} className="px-4 py-2 rounded bg-amber-500 text-white font-semibold hover:bg-amber-600" data-testid="button-trigger-print">Print</button>
-          <PngPillButton color="red" onClick={handleDownloadPdf} disabled={downloading} data-testid="button-download-pdf">
+          <button onClick={() => window.print()} className="px-4 py-2 rounded bg-amber-500 text-white font-semibold hover:bg-amber-600" data-testid="button-trigger-print" disabled={!ready}>Print</button>
+          <PngPillButton color="red" onClick={handleDownloadPdf} disabled={downloading || !ready} data-testid="button-download-pdf">
             {downloading ? "Preparing..." : "Download PDF"}
           </PngPillButton>
           <button onClick={() => window.close()} className="px-4 py-2 rounded border border-gray-300 hover:bg-gray-100" data-testid="button-close">Close</button>

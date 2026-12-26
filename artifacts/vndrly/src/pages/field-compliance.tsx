@@ -1,4 +1,5 @@
 import { useCachedJson } from "@/hooks/use-cached-json";
+import { useAuth } from "@/hooks/use-auth";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Shield, User as UserIcon } from "lucide-react";
@@ -79,10 +80,11 @@ function statusOf(
 }
 
 export default function FieldCompliance() {
+  const { user } = useAuth();
   const { t } = useTranslation();
   const portalBase = usePortalBase();
-  const meQuery = useCachedJson<FieldMe>(`${BASE}/api/field/me`);
-  const me = meQuery.data ?? null;
+  const meQuery = useCachedJson<FieldMe>(`${BASE}/api/field/me`, Boolean(user));
+  const me = user ? meQuery.data ?? null : null;
   const tokenQuery = useCachedJson<ComplianceToken>(`${BASE}/api/field-employees/${me?.employeeId}/compliance-token`, me?.employeeId != null, false);
   const token = tokenQuery.data ?? null;
   const error = meQuery.error?.message ?? tokenQuery.error?.message ?? null;
@@ -99,20 +101,16 @@ export default function FieldCompliance() {
         <h1 className="text-xl font-bold">{t("compliance.title")}</h1>
       </div>
 
-      {error ? (
+      {error && (
         <p className="text-sm text-destructive text-center py-8">{error}</p>
-      ) : !me ? (
-        <div className="flex items-center justify-center py-12">
-          <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-[color:var(--brand-primary)]" />
-        </div>
-      ) : (
+      )}
         <div className="rounded-[14px] border-2 border-[var(--brand-primary)] bg-[#242426] text-[#ececec] p-4 space-y-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2 text-[color:var(--brand-primary)]">
               <Shield className="w-4 h-4" />
               <span className="text-[11px] font-bold uppercase tracking-widest">{t("compliance.brand")}</span>
             </div>
-            <span className="text-[11px] text-muted-foreground">{t("compliance.id", { id: me.employeeId })}</span>
+            <span className="text-[11px] text-muted-foreground">{me ? t("compliance.id", { id: me.employeeId }) : ""}</span>
           </div>
 
           <div className="flex items-center gap-3">
@@ -125,33 +123,26 @@ export default function FieldCompliance() {
             )}
             <div className="min-w-0">
               <p className="text-lg font-bold truncate">
-                {me.firstName} {me.lastName}
+                {me?.firstName} {me?.lastName}
               </p>
-              {me.jobTitle ? <p className="text-sm text-muted-foreground truncate">{me.jobTitle}</p> : null}
-              {me.vendorName ? <p className="text-sm font-semibold mt-0.5 truncate">{me.vendorName}</p> : null}
+              <p className="text-sm text-muted-foreground truncate">{me?.jobTitle}</p>
+              <p className="text-sm font-semibold mt-0.5 truncate">{me?.vendorName}</p>
             </div>
           </div>
 
-          <CertificationsSection
-            employeeId={me.employeeId}
+          <div inert={!me || undefined} aria-busy={!me || undefined}><CertificationsSection
+            employeeId={me?.employeeId ?? 0}
             variant="inline"
             testIdPrefix="field-self-certifications"
-          />
+          /></div>
 
           <div className="flex flex-col items-center pt-4 border-t border-border">
-            {token ? (
-              <>
-                <div className="bg-card p-3 rounded-lg border border-border" data-testid="compliance-qr">
-                  <QRCodeSVG value={token.verifyUrl} size={180} />
+                <div className="bg-card p-3 rounded-lg border border-border" data-testid="compliance-qr" aria-busy={!token || undefined}>
+                  {token ? <QRCodeSVG value={token.verifyUrl} size={180} /> : <div style={{ width: 180, height: 180 }} />}
                 </div>
                 <p className="text-xs text-muted-foreground mt-2 text-center">{t("compliance.qrCaption")}</p>
-              </>
-            ) : (
-              <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-[color:var(--brand-primary)]" />
-            )}
           </div>
         </div>
-      )}
     </div>
   );
 }

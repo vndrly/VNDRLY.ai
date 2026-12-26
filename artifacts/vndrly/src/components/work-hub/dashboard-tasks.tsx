@@ -13,10 +13,10 @@ import { DashboardTaskTicketLink } from "./dashboard-task-ticket-link";
 import { WorkspacePanel, WorkspaceRow } from "./workspace-panel";
 import { BrandedSelect } from "./chrome";
 
-function AdminTaskCreateAction(props: { requireAssignment: boolean; createLabel?: string; iconOnly: boolean }) {
+function AdminTaskCreateAction(props: { requireAssignment: boolean; createLabel?: string; iconOnly: boolean; enabled: boolean }) {
   const {user}=useAuth();
   const [choice,setChoice]=useState("");
-  const companies=useQuery({queryKey:["admin-task-companies",user?.userId,user?.activeMembershipId],queryFn:async()=>{
+  const companies=useQuery({queryKey:["admin-task-companies",user?.userId,user?.activeMembershipId],enabled:props.enabled,queryFn:async()=>{
     const read=async(type:"vendor"|"partner")=>{
       const response=await fetch(`/api/${type}s`,{credentials:"include"});
       if(!response.ok)throw new Error("Companies could not be loaded.");
@@ -24,25 +24,26 @@ function AdminTaskCreateAction(props: { requireAssignment: boolean; createLabel?
     };
     return (await Promise.all([read("vendor"),read("partner")])).flat().sort((a,b)=>a.name.localeCompare(b.name));
   }});
-  const company=companies.data?.find(row=>row.value===choice);
+  const company=props.enabled ? companies.data?.find(row=>row.value===choice) : undefined;
   return <div className="flex flex-wrap items-center gap-2">
-    <BrandedSelect aria-label="Assignment company" value={choice} onChange={event=>setChoice(event.target.value)} disabled={companies.isPending}><option value="">Select assignment company</option>{companies.data?.map(row=><option key={row.value} value={row.value}>{row.name} ({row.type})</option>)}</BrandedSelect>
+    <BrandedSelect aria-label="Assignment company" value={choice} onChange={event=>setChoice(event.target.value)} disabled={!props.enabled || companies.isPending}><option value="">Select assignment company</option>{props.enabled && companies.data?.map(row=><option key={row.value} value={row.value}>{row.name} ({row.type})</option>)}</BrandedSelect>
     {companies.isError&&<span role="alert">Companies could not be loaded. <button className="vendor-mini-card-button" onClick={()=>void companies.refetch()}>Retry companies</button></span>}
     {company&&<CalendarTaskFlyout key={`${user?.userId}:${user?.activeMembershipId}:${choice}`} requireAssignment={props.requireAssignment} owner={{type:company.type,id:company.id}} companyScope iconOnly={props.iconOnly} canAssign triggerLabel={props.createLabel??"Create task"}/>}
   </div>;
 }
 
-export function DashboardTaskCreateAction({ requireAssignment = false, createLabel, iconOnly = false }: { requireAssignment?: boolean; createLabel?: string; iconOnly?: boolean }) {
+export function DashboardTaskCreateAction({ requireAssignment = false, createLabel, iconOnly = false, enabled = true }: { requireAssignment?: boolean; createLabel?: string; iconOnly?: boolean; enabled?: boolean }) {
   const { user } = useAuth(), { i18n } = useTranslation();
   const es = (i18n?.language ?? "en").startsWith("es");
-  if(user?.role==='admin')return <AdminTaskCreateAction requireAssignment={requireAssignment} createLabel={createLabel} iconOnly={iconOnly}/>;
+  if(user?.role==='admin')return <AdminTaskCreateAction enabled={enabled} requireAssignment={requireAssignment} createLabel={createLabel} iconOnly={iconOnly}/>;
   const owner = ownerForUser(user);
-  if (!owner) return null;
-  return <CalendarTaskFlyout requireAssignment={requireAssignment} owner={owner} canAssign={isWorkHubAdmin(user) || user?.vendorRole === "office" || user?.vendorRole === "both"} iconOnly={iconOnly} triggerLabel={createLabel ?? (es ? "Crear tarea" : "Create task")} />;
+  if (user && !owner) return null;
+  return <CalendarTaskFlyout enabled={enabled && Boolean(user && owner)} requireAssignment={requireAssignment} owner={owner} canAssign={isWorkHubAdmin(user) || user?.vendorRole === "office" || user?.vendorRole === "both"} iconOnly={iconOnly} triggerLabel={createLabel ?? (es ? "Crear tarea" : "Create task")} />;
 }
 
 /** The server returns personal tasks or the authorized company's complete task list. */
-export default function DashboardTasks({ title, createLabel, requireAssignment = false, embedded = false, liveScope, taskPath = "/work-hub/tasks", startupRead = workHubRequest, ticketAttribution = false, actions, trailingAction }: {
+export default function DashboardTasks({ title, createLabel, requireAssignment = false, embedded = false, liveScope, taskPath = "/work-hub/tasks", startupRead = workHubRequest, ticketAttribution = false, actions, trailingAction, enabled = true }: {
+  enabled?: boolean;
   title?: string;
   createLabel?: string;
   requireAssignment?: boolean;
@@ -63,13 +64,16 @@ export default function DashboardTasks({ title, createLabel, requireAssignment =
   const [now, setNow] = useState(Date.now);
   const taskPanel = panel && panel !== "hours" ? panel : null;
   const refreshInterval = liveScope ? 5000 : 15000;
-  const summary = useQuery({ queryKey: ["work-hub", "dashboard-task-summary", user?.userId, user?.activeMembershipId, user?.vendorId, user?.partnerId, user?.role, user?.vendorRole],
-    queryFn: ({ signal }) => readDashboardTaskSummary(path => startupRead(path, { signal, cache: "no-store" })), enabled: Boolean(user), retry: false, refetchInterval: refreshInterval });
-  const tasks = useQuery({ queryKey: ["work-hub", "dashboard-tasks", user?.userId, user?.activeMembershipId, user?.vendorId, user?.partnerId, user?.role, user?.vendorRole],
+  const summaryQuery = useQuery({ queryKey: ["work-hub", "dashboard-task-summary", user?.userId, user?.activeMembershipId, user?.vendorId, user?.partnerId, user?.role, user?.vendorRole],
+    queryFn: ({ signal }) => readDashboardTaskSummary(path => startupRead(path, { signal, cache: "no-store" })), enabled: enabled && Boolean(user), retry: false, refetchInterval: refreshInterval });
+  const summary = {...summaryQuery, data: enabled ? summaryQuery.data : undefined, isError: enabled && summaryQuery.isError};
+  const tasksQuery = useQuery({ queryKey: ["work-hub", "dashboard-tasks", user?.userId, user?.activeMembershipId, user?.vendorId, user?.partnerId, user?.role, user?.vendorRole],
     queryFn: ({ signal }) => readDashboardTasks(path => workHubRequest(path, { signal, cache: "no-store" })),
-    enabled: Boolean(user && !requireAssignment && (selectedTaskId || taskPanel || summary.data === null)), retry: false, refetchInterval: selectedTaskId || taskPanel || summary.data === null ? refreshInterval : false });
-  const tickets = useQuery({ queryKey: ["tickets", "assignment-builder", user?.userId, user?.activeMembershipId, user?.vendorId, user?.partnerId, user?.role],
-    queryFn: () => readAssignedTickets(), enabled: Boolean(user && requireAssignment), retry: false, refetchInterval: refreshInterval });
+    enabled: enabled && Boolean(user && !requireAssignment && (selectedTaskId || taskPanel || summary.data === null)), retry: false, refetchInterval: selectedTaskId || taskPanel || summary.data === null ? refreshInterval : false });
+  const tasks = {...tasksQuery, data: enabled ? tasksQuery.data : undefined, isError: enabled && tasksQuery.isError};
+  const ticketsQuery = useQuery({ queryKey: ["tickets", "assignment-builder", user?.userId, user?.activeMembershipId, user?.vendorId, user?.partnerId, user?.role],
+    queryFn: () => readAssignedTickets(), enabled: enabled && Boolean(user && requireAssignment), retry: false, refetchInterval: refreshInterval });
+  const tickets = {...ticketsQuery, data: enabled ? ticketsQuery.data : undefined, isError: enabled && ticketsQuery.isError};
   const company = requireAssignment ? user?.role !== "field_employee" : summary.data?.scope === "company" || summary.data === null && tasks.data?.scope === "company";
   useEffect(() => setPanel(null), [user?.userId, user?.activeMembershipId, user?.vendorId, user?.partnerId, user?.role, user?.vendorRole]);
   useEffect(() => { const timer = setInterval(() => setNow(Date.now()), 30000); return () => clearInterval(timer); }, []);
@@ -195,6 +199,6 @@ export default function DashboardTasks({ title, createLabel, requireAssignment =
       </div>;
     })}
   </>;
-  if (embedded) return <div className="hub-task-overview" role="region" aria-label={title ?? c("Tasks", "Tareas")} data-required-assignment={requireAssignment ? "true" : undefined}><div className="ticket-assignment-builder-actions">{createLabel === "Add Ticket Assignment" && <span className="ticket-assignment-builder-label">Add ticket assignment/Manage crews</span>}{actions ?? <DashboardTaskCreateAction requireAssignment={requireAssignment} createLabel={createLabel} iconOnly={createLabel === "Add Ticket Assignment"} />}{trailingAction}</div>{body}</div>;
-  return <WorkspacePanel title={title ?? c("Tasks", "Tareas")} subtitle={c("Work assignments, standalone or linked to an existing ticket", "Asignaciones de trabajo, independientes o vinculadas a un ticket existente")} icon={CheckSquare2} className="hub-task-overview" actions={actions ?? <DashboardTaskCreateAction requireAssignment={requireAssignment} createLabel={createLabel} iconOnly={createLabel === "Add Ticket Assignment"} />}>{body}</WorkspacePanel>;
+  if (embedded) return <div className="hub-task-overview" role="region" aria-label={title ?? c("Tasks", "Tareas")} data-required-assignment={requireAssignment ? "true" : undefined}><div className="ticket-assignment-builder-actions">{createLabel === "Add Ticket Assignment" && <span className="ticket-assignment-builder-label">Add ticket assignment/Manage crews</span>}{actions ?? <DashboardTaskCreateAction enabled={enabled} requireAssignment={requireAssignment} createLabel={createLabel} iconOnly={createLabel === "Add Ticket Assignment"} />}{trailingAction}</div>{body}</div>;
+  return <WorkspacePanel title={title ?? c("Tasks", "Tareas")} subtitle={c("Work assignments, standalone or linked to an existing ticket", "Asignaciones de trabajo, independientes o vinculadas a un ticket existente")} icon={CheckSquare2} className="hub-task-overview" actions={actions ?? <DashboardTaskCreateAction enabled={enabled} requireAssignment={requireAssignment} createLabel={createLabel} iconOnly={createLabel === "Add Ticket Assignment"} />}>{body}</WorkspacePanel>;
 }

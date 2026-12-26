@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Bell, ClipboardList, Copy, Maximize2, Minimize2, Plus, RefreshCw, Search, ShieldCheck, Wrench } from "lucide-react";
 import { FIELD_WORK_QUEUES, filterFieldWork, type FieldWorkQueue, type FieldWorkTicket } from "@workspace/ticket-status-meta";
@@ -14,20 +14,20 @@ import { useNotificationsModal } from "@/components/notifications-modal-context"
 import { isForemanPersona, PortalBaseProvider } from "@/lib/portal-base";
 import "./field-workspace.css";
 
-const TicketDetail = lazy(() => import("./ticket-detail"));
-const FieldNewTicket = lazy(() => import("./field-new-ticket"));
-const FieldCompliance = lazy(() => import("./field-compliance"));
-const FieldSchedule = lazy(() => import("./field-schedule"));
-const CrewMap = lazy(() => import("./foreman-crew-map"));
-const SafetyInbox = lazy(() => import("./safety-inbox"));
+import TicketDetail from "./ticket-detail";
+import FieldNewTicket from "./field-new-ticket";
+import FieldCompliance from "./field-compliance";
+import FieldSchedule from "./field-schedule";
+import CrewMap from "./foreman-crew-map";
+import SafetyInbox from "./safety-inbox";
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
 type Panel = "jobs" | "new" | "job" | "qualifications" | "schedule" | "crew" | "safety";
 
-export default function FieldHome() {
+export default function FieldHome({ foremanView = false }: { foremanView?: boolean } = {}) {
   const {user}=useAuth();
-  return <FieldWorkspace key={JSON.stringify([user?.userId,user?.activeMembershipId,user?.vendorId,user?.partnerId])}/>;
+  return <FieldWorkspace foremanView={foremanView} key={JSON.stringify([user?.userId,user?.activeMembershipId,user?.vendorId,user?.partnerId])}/>;
 }
-function FieldWorkspace() {
+function FieldWorkspace({ foremanView }: { foremanView: boolean }) {
   const { t } = useTranslation();
   const { user } = useAuth();
   const [panel, setPanel] = useState<Panel>("jobs");
@@ -39,10 +39,10 @@ function FieldWorkspace() {
   const [qualificationsOpened, setQualificationsOpened] = useState(false);
   const [visited,setVisited]=useState(()=>new Set<Panel>(["jobs"]));
   const [companyWide,setCompanyWide]=useState(false);
-  const foreman=isForemanPersona(user);
+  const foreman=isForemanPersona(user) || (!user && foremanView);
   const notifications=useNotificationsModal();
-  const query = useCachedJson<FieldWorkTicket[]>(`${BASE}/api/field/open-tickets${foreman && companyWide ? "?vendorWide=1" : ""}`);
-  const tickets = query.data ?? [];
+  const query = useCachedJson<FieldWorkTicket[]>(`${BASE}/api/field/open-tickets${foreman && companyWide ? "?vendorWide=1" : ""}`, Boolean(user));
+  const tickets = user ? query.data ?? [] : [];
   const queue = selectedQueue ?? FIELD_WORK_QUEUES.find(key => filterFieldWork(tickets,key).length > 0) ?? "working";
   const rows = filterFieldWork(tickets, queue, search);
   const title = panel === "new" ? t("fieldWorkspace.newJob") : panel === "job" ? t("fieldWorkspace.job", {id:ticketId})
@@ -54,7 +54,7 @@ function FieldWorkspace() {
     return () => document.removeEventListener("keydown", escape);
   }, [fullscreen]);
   const openJob = (id: number) => { setTicketId(id); setPanel("job"); };
-  const canCreate = user?.role === "field_employee";
+  const canCreate = !user || user.role === "field_employee";
   const registerHelp = useNextSteps()?.registerPageHelp;
   useEffect(() => {
     if (!registerHelp) return;
@@ -64,7 +64,7 @@ function FieldWorkspace() {
         {id:"field-qualifications",title:t("fieldWorkspace.qualifications"),start:()=>{setQualificationsOpened(true);setPanel("qualifications");}}] : []),
     ]);
   },[registerHelp,canCreate,t]);
-  return <section className="field-workspace" data-fullscreen={fullscreen} data-testid="field-home" aria-label={t("fieldWorkspace.title")}>
+  return <section className="field-workspace" data-fullscreen={fullscreen} data-testid="field-home" inert={!user} aria-label={t("fieldWorkspace.title")}>
     <header className="field-workspace-heading">
       <SiteComMiniButton icon={<Copy />} aria-label={t("fieldWorkspace.jobs")} onClick={() => setPanel("jobs")} />
       <h1><Wrench aria-hidden="true" />{title}</h1>
@@ -102,13 +102,13 @@ function FieldWorkspace() {
           <TicketStatusBadge status={ticket.status} />
         </button>)}</div>}
     </div>
-    <Suspense fallback={<p role="status">{t("fieldWorkspace.loading")}</p>}>
+    <>
       {newOpened && <div className="field-workspace-body" hidden={panel !== "new"}><FieldNewTicket embedded onCreated={id => {setNewOpened(false);openJob(id);void query.refetch();}} /></div>}
       {ticketId != null && <div className="field-workspace-body" hidden={panel !== "job"}><TicketDetail key={ticketId} id={ticketId} embedded /></div>}
       {qualificationsOpened && <div className="field-workspace-body" hidden={panel !== "qualifications"}><FieldCompliance /></div>}
       {visited.has("schedule") && <div className="field-workspace-body" hidden={panel!=="schedule"}><PortalBaseProvider base={foreman?"/foreman":"/field"}><FieldSchedule/></PortalBaseProvider></div>}
       {visited.has("crew") && <div className="field-workspace-body" hidden={panel!=="crew"}><CrewMap/></div>}
       {visited.has("safety") && <div className="field-workspace-body" hidden={panel!=="safety"}><SafetyInbox/></div>}
-    </Suspense>
+    </>
   </section>;
 }

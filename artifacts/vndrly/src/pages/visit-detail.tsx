@@ -1,6 +1,6 @@
 import PageHistoryLink from "@/components/page-history-link";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { lazy, Suspense, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { useAuth } from "@/hooks/use-auth";
 import { PngPillButton } from "@/components/png-pill-rollover";
 import { Save } from "lucide-react";
@@ -15,13 +15,11 @@ import SphereBackButton from "@/components/sphere-back-button";
 import type { MapboxPoint } from "@/components/mapbox-map";
 import { formatPlateForDisplay } from "@/lib/plate-display";
 
-const LazyMapboxMap = lazy(() =>
-  import("@/components/mapbox-map").then((mod) => ({ default: mod.MapboxMap })),
-);
+import { MapboxMap } from "@/components/mapbox-map";
 
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
 
-function fmt(ts: string | null) {
+function fmt(ts: string | null | undefined) {
   if (!ts) return "—";
   return new Date(ts).toLocaleString();
 }
@@ -57,10 +55,10 @@ export default function VisitDetailPage({ id }: { id: string }) {
   // server. There's no poll to suspend, but we still want to (a) avoid
   // burning the limiter budget with retry storms and (b) replace the
   // generic error wall with a calm "slowing down" notice.
-  const { data, isLoading, error } = useQuery({
+  const { data: visitData, error } = useQuery({
     queryKey: ["visit", visitId],
     queryFn: () => visitsApi.get(visitId),
-    enabled: Number.isFinite(visitId),
+    enabled: Boolean(user) && Number.isFinite(visitId),
     retry: (failureCount: number, err: unknown) => {
       const status = (err as { status?: number } | null)?.status;
       if (status === 429) return false;
@@ -72,68 +70,44 @@ export default function VisitDetailPage({ id }: { id: string }) {
     "visits.rate_limited",
   );
 
-  if (isLoading) {
-    return <div className="p-6 text-sm text-muted-foreground">{t("common.loading")}</div>;
-  }
-  if (rateLimited) {
-    return (
-      <div
-        className="p-6 flex items-center gap-1.5 text-sm text-amber-800"
-        data-testid="visit-detail-slow-down"
-        role="status"
-        aria-live="polite"
-      >
-        <Clock className="w-4 h-4 shrink-0" />
-        <span>
-          {retryAfterSeconds != null
-            ? t("common.slowDown.retryIn", { seconds: retryAfterSeconds })
-            : t("common.slowDown.brief")}
-        </span>
-      </div>
-    );
-  }
-  if (error) {
-    return <div className="p-6 text-sm text-destructive">{(error as Error).message}</div>;
-  }
-  if (!data) {
-    return <div className="p-6 text-sm text-muted-foreground">{t("visitor.detail.notFound")}</div>;
-  }
+  const data = user ? visitData : undefined;
 
   const hasPin =
-    typeof data.checkInLatitude === "number" &&
-    typeof data.checkInLongitude === "number";
+    typeof data?.checkInLatitude === "number" &&
+    typeof data?.checkInLongitude === "number";
   const mapPoints: MapboxPoint[] = hasPin
     ? [
         {
           id: "check-in",
-          latitude: data.checkInLatitude as number,
-          longitude: data.checkInLongitude as number,
+          latitude: data?.checkInLatitude as number,
+          longitude: data?.checkInLongitude as number,
           color: "var(--brand-primary)",
           label: "IN",
           title: t("visitor.detail.popupCheckIn"),
-          popupHtml: `<div class="text-xs"><div class="font-semibold">${escapeHtml(t("visitor.detail.popupCheckIn"))}</div><div>${escapeHtml(fmt(data.checkInTime))}</div></div>`,
+          popupHtml: `<div class="text-xs"><div class="font-semibold">${escapeHtml(t("visitor.detail.popupCheckIn"))}</div><div>${escapeHtml(fmt(data?.checkInTime))}</div></div>`,
         },
-        ...(typeof data.checkOutLatitude === "number" &&
-        typeof data.checkOutLongitude === "number"
+        ...(typeof data?.checkOutLatitude === "number" &&
+        typeof data?.checkOutLongitude === "number"
           ? [
               {
                 id: "check-out",
-                latitude: data.checkOutLatitude,
-                longitude: data.checkOutLongitude,
+                latitude: data?.checkOutLatitude,
+                longitude: data?.checkOutLongitude,
                 color: "#6b7280",
                 label: "OUT",
                 title: t("visitor.detail.popupCheckOut"),
-                popupHtml: `<div class="text-xs"><div class="font-semibold">${escapeHtml(t("visitor.detail.popupCheckOut"))}</div><div>${escapeHtml(fmt(data.checkOutTime))}</div></div>`,
+                popupHtml: `<div class="text-xs"><div class="font-semibold">${escapeHtml(t("visitor.detail.popupCheckOut"))}</div><div>${escapeHtml(fmt(data?.checkOutTime))}</div></div>`,
               } satisfies MapboxPoint,
             ]
           : []),
       ]
     : [];
-  const platePhoto = resolveVisitPhotoUrl(data.platePhotoUrl);
-  const vehiclePhoto = resolveVisitPhotoUrl(data.vehiclePhotoUrl);
+  const platePhoto = resolveVisitPhotoUrl(data?.platePhotoUrl);
+  const vehiclePhoto = resolveVisitPhotoUrl(data?.vehiclePhotoUrl);
 
   return (
-    <div className="p-6 max-w-5xl mx-auto" data-testid="visit-detail">
+    <div className="p-6 max-w-5xl mx-auto" data-testid="visit-detail" inert={!data}>
+      {Boolean(error) && <p role="status" className="text-sm text-destructive" data-testid={rateLimited ? "visit-detail-slow-down" : undefined}>{rateLimited ? retryAfterSeconds != null ? t("common.slowDown.retryIn", { seconds: retryAfterSeconds }) : t("common.slowDown.brief") : (error as Error).message}</p>}
       {/* Canonical back-button + header layout matched to the other
           *-detail pages (ticket-detail, partner-detail,
           site-location-detail, field-employee-detail): SphereBackButton
@@ -151,10 +125,10 @@ export default function VisitDetailPage({ id }: { id: string }) {
           </PageHistoryLink>
           <div>
             <h1 className="text-2xl font-bold">
-              {data.firstName} {data.lastName}
+              {data?.firstName} {data?.lastName}
             </h1>
-            {data.company ? (
-              <div className="text-sm text-muted-foreground">{data.company}</div>
+            {data?.company ? (
+              <div className="text-sm text-muted-foreground">{data?.company}</div>
             ) : null}
           </div>
         </div>
@@ -164,16 +138,16 @@ export default function VisitDetailPage({ id }: { id: string }) {
               currently on-site (active alert color, matches the
               "Currently On Site" red count badge on the visitors
               list and the rest of the status palette). */}
-          {data.checkOutTime ? (
+          {data?.checkOutTime ? (
             <ImagePill color="red" data-testid="badge-visit-status">
               {t("visitor.detail.checkedOut")}
             </ImagePill>
           ) : (
-            <ImagePill color="amber" data-testid="badge-visit-status">
-              {t("visitor.detail.onSite")}
+            <ImagePill color={data ? "amber" : "grey"} data-testid="badge-visit-status">
+              {data ? t("visitor.detail.onSite") : ""}
             </ImagePill>
           )}
-          {data.autoCheckedOut && <Badge variant="outline">{t("visitor.detail.autoCheckout")}</Badge>}
+          {data?.autoCheckedOut && <Badge variant="outline">{t("visitor.detail.autoCheckout")}</Badge>}
         </div>
       </div>
 
@@ -189,19 +163,19 @@ export default function VisitDetailPage({ id }: { id: string }) {
             </CardTitle>
           </CardHeader>
           <CardContent className="text-sm space-y-2">
-            <Row label={t("visitor.detail.site")} value={data.siteName ?? "—"} />
+            <Row label={t("visitor.detail.site")} value={data?.siteName ?? "—"} />
             <Row
               label={t("visitor.detail.host")}
               value={
-                data.hostType === "partner"
-                  ? data.hostPartnerName ?? "—"
-                  : data.hostVendorName ?? "—"
+                data?.hostType === "partner"
+                  ? data?.hostPartnerName ?? "—"
+                  : data?.hostVendorName ?? "—"
               }
             />
-            <Row label={t("visitor.detail.purpose")} value={data.purpose ?? "—"} />
-            <Row label={t("gateReport.category")} value={t(`gateReport.${data.entryCategory || "unclassified"}`)} />
-            {user && ["admin", "partner", "vendor"].includes(user.role) && <div className="flex flex-wrap items-center gap-2">
-              <select aria-label={t("gateReport.category")} className="h-10 rounded-md border bg-background px-2" value={categoryDraft ?? data.entryCategory ?? ""} onChange={event => setCategoryDraft(event.target.value)}>
+            <Row label={t("visitor.detail.purpose")} value={data?.purpose ?? "—"} />
+            <Row label={t("gateReport.category")} value={t(`gateReport.${data?.entryCategory || "unclassified"}`)} />
+            {(!user || ["admin", "partner", "vendor"].includes(user.role)) && <div className="flex flex-wrap items-center gap-2">
+              <select aria-label={t("gateReport.category")} className="h-10 rounded-md border bg-background px-2" value={categoryDraft ?? data?.entryCategory ?? ""} onChange={event => setCategoryDraft(event.target.value)}>
                 {["", "visitor", "routine_vendor_work", "partner_admin", "vendor_admin"].map(value => <option key={value} value={value}>{t(`gateReport.${value || "unclassified"}`)}</option>)}
               </select>
               <PngPillButton color="blue" disabled={savingCategory || categoryDraft === undefined} aria-label={t("gateReport.saveCategory")} title={t("gateReport.saveCategory")} onClick={async () => {
@@ -212,30 +186,30 @@ export default function VisitDetailPage({ id }: { id: string }) {
               }}><Save className="h-4 w-4" /></PngPillButton>
               {categoryError && <p role="alert" className="text-destructive">{categoryError}</p>}
             </div>}
-            <Row label={t("visitor.detail.phone")} value={data.phone ?? "—"} />
-            <Row label={t("visitor.detail.email")} value={data.email ?? "—"} />
+            <Row label={t("visitor.detail.phone")} value={data?.phone ?? "—"} />
+            <Row label={t("visitor.detail.email")} value={data?.email ?? "—"} />
             <Row
               label={t("visitor.detail.vehiclePlate")}
               value={formatPlateForDisplay(
-                data.plateState,
-                data.vehiclePlate,
+                data?.plateState,
+                data?.vehiclePlate,
                 t("gatekeeper.plateStateUnconfirmed"),
               ) ?? "—"}
             />
             <Row
               label={t("visitor.detail.expectedDuration")}
               value={
-                data.expectedDurationMinutes
-                  ? `${data.expectedDurationMinutes} ${t("visitor.detail.minutes")}`
+                data?.expectedDurationMinutes
+                  ? `${data?.expectedDurationMinutes} ${t("visitor.detail.minutes")}`
                   : "—"
               }
             />
-            <Row label={t("visitor.detail.checkedIn")} value={fmt(data.checkInTime)} />
-            <Row label={t("visitor.detail.checkedOutLabel")} value={fmt(data.checkOutTime)} />
+            <Row label={t("visitor.detail.checkedIn")} value={fmt(data?.checkInTime)} />
+            <Row label={t("visitor.detail.checkedOutLabel")} value={fmt(data?.checkOutTime)} />
           </CardContent>
         </Card>
 
-        {(platePhoto || vehiclePhoto) && (
+        {(!data || platePhoto || vehiclePhoto) && (
           <Card>
             <CardHeader>
               <CardTitle className="text-base flex items-center gap-2">
@@ -264,30 +238,17 @@ export default function VisitDetailPage({ id }: { id: string }) {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            {hasPin ? (
-              <div className="h-[320px] rounded-md overflow-hidden border">
-                <Suspense
-                  fallback={
-                    <div className="flex h-full items-center justify-center bg-muted/40 text-sm text-muted-foreground">
-                      {t("common.loading")}
-                    </div>
-                  }
-                >
-                  <LazyMapboxMap
-                    points={mapPoints}
-                    center={[data.checkInLongitude as number, data.checkInLatitude as number]}
-                    zoom={16}
-                    styleKind="street"
-                    height="100%"
-                    scrollZoom={false}
-                  />
-                </Suspense>
-              </div>
-            ) : (
-              <div className="text-sm text-muted-foreground">
-                {t("visitor.detail.noGps")}
-              </div>
-            )}
+            <div className="h-[320px] rounded-md overflow-hidden border">
+              <MapboxMap
+                points={mapPoints}
+                center={hasPin ? [data?.checkInLongitude as number, data?.checkInLatitude as number] : undefined}
+                zoom={16}
+                styleKind="street"
+                height="100%"
+                scrollZoom={false}
+              />
+            </div>
+            {data && !hasPin && <div className="text-sm text-muted-foreground">{t("visitor.detail.noGps")}</div>}
           </CardContent>
         </Card>
       </div>

@@ -121,17 +121,19 @@ export async function completeSafetyTrainingModule(moduleId: number): Promise<vo
   }
 }
 
-export function useSafetyCapabilities() {
+export function useSafetyCapabilities(enabled = true) {
   return useQuery({
     queryKey: ["safety-capabilities"],
+    enabled,
     queryFn: fetchSafetyCapabilities,
     staleTime: 60_000,
   });
 }
 
-export function useSafetyTrainingStatus() {
+export function useSafetyTrainingStatus(enabled = true) {
   return useQuery({
     queryKey: ["safety-training-status"],
+    enabled,
     queryFn: fetchSafetyTrainingStatus,
     staleTime: 60_000,
   });

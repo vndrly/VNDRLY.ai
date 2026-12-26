@@ -58,9 +58,10 @@ export default function PrintTicketPage({ id }: { id: number }) {
   const { user } = useAuth();
   const submittedProof = useSubmittedProof(id, !!user && ["vendor", "partner", "admin"].includes(user.role));
   const validId = Number.isFinite(id) && id > 0;
-  const { data: ticket, isLoading, isError } = useGetTicket(id, {
-    query: { enabled: validId, queryKey: getGetTicketQueryKey(id) },
+  const { data: ticketData, isLoading, isError } = useGetTicket(id, {
+    query: { enabled: Boolean(user) && validId, queryKey: getGetTicketQueryKey(id) },
   });
+  const ticket = user ? ticketData : undefined;
   const siteLocationId = ticket?.siteLocationId;
   const { data: site, isLoading: siteLoading } = useGetSiteLocation(siteLocationId ?? 0, {
     query: { enabled: !!siteLocationId, queryKey: getGetSiteLocationQueryKey(siteLocationId ?? 0) },
@@ -69,9 +70,10 @@ export default function PrintTicketPage({ id }: { id: number }) {
   const { data: partner, isLoading: partnerLoading } = useGetPartner(partnerId ?? 0, {
     query: { enabled: !!partnerId, queryKey: getGetPartnerQueryKey(partnerId ?? 0) },
   });
-  const { data: lineItems } = useGetTicketLineItems(id, {
-    query: { enabled: validId, queryKey: getGetTicketLineItemsQueryKey(id) },
+  const { data: lineItemData } = useGetTicketLineItems(id, {
+    query: { enabled: Boolean(user) && validId, queryKey: getGetTicketLineItemsQueryKey(id) },
   });
+  const lineItems = user ? lineItemData : undefined;
   const siteState = site?.state ?? "";
   const { data: taxRate, isLoading: taxRateLoading } = useGetTaxRateByState(siteState, {
     query: { enabled: !!siteState, queryKey: getGetTaxRateByStateQueryKey(siteState) },
@@ -383,21 +385,6 @@ export default function PrintTicketPage({ id }: { id: number }) {
       </div>
     );
   }
-  if (isError) {
-    return (
-      <div className="min-h-screen flex flex-col items-center justify-center gap-3 p-8 text-center" data-testid="print-ticket-error">
-        <p className="text-lg font-semibold">Unable to load ticket</p>
-        <div className="flex gap-2">
-          <button onClick={() => window.location.reload()} className="px-4 py-2 rounded bg-amber-500 text-white font-semibold hover:bg-amber-600">Retry</button>
-          <button onClick={() => window.close()} className="px-4 py-2 rounded border border-gray-300 hover:bg-gray-100">Close</button>
-        </div>
-      </div>
-    );
-  }
-  if (isLoading || !ticket) {
-    return <div className="min-h-screen flex items-center justify-center text-muted-foreground">Loading...</div>;
-  }
-
   return (
     <div className="min-h-screen bg-white text-black flex flex-col items-center p-8 print:p-0" data-testid="print-ticket-page">
       <style>{`
@@ -408,10 +395,11 @@ export default function PrintTicketPage({ id }: { id: number }) {
         }
       `}</style>
 
-      <div className="w-full max-w-2xl"><TicketSubmittedProof history={submittedProof.data} /></div>
+      {isError && <p role="alert">Unable to load ticket</p>}
+      <div className="w-full max-w-2xl"><TicketSubmittedProof history={user ? submittedProof.data : undefined} /></div>
       <div className="no-print w-full max-w-2xl flex justify-end mb-4 gap-2">
-        <button onClick={() => window.print()} className="px-4 py-2 rounded bg-amber-500 text-white font-semibold hover:bg-amber-600" data-testid="button-trigger-print">Print</button>
-        <PngPillButton color="red" onClick={handleDownloadPdf} disabled={downloading || submittedProof.isFetching || submittedProof.isError} data-testid="button-download-pdf">
+        <button onClick={() => window.print()} className="px-4 py-2 rounded bg-amber-500 text-white font-semibold hover:bg-amber-600" data-testid="button-trigger-print" disabled={!readyToPrint || isLoading || isError}>Print</button>
+        <PngPillButton color="red" onClick={handleDownloadPdf} disabled={downloading || !readyToPrint || isError} data-testid="button-download-pdf">
           {downloading ? "Preparing..." : "Download PDF"}
         </PngPillButton>
         <button onClick={() => window.close()} className="px-4 py-2 rounded border border-gray-300 hover:bg-gray-100" data-testid="button-close">Close</button>
@@ -426,14 +414,14 @@ export default function PrintTicketPage({ id }: { id: number }) {
           {partnerName ? `${partnerName} — Tracking Ticket` : "Tracking Ticket"}
         </h1>
         <p className="text-sm text-gray-600 text-center mt-1" data-testid="text-ticket-number">
-          Tracking #{String(ticket.id).padStart(8, "0")}
+          Tracking #{ticket ? String(ticket.id).padStart(8, "0") : ""}
         </p>
 
         <hr className="my-4" style={{ borderColor: accentColor }} />
 
         <dl className="grid grid-cols-3 gap-y-2 text-sm">
           <dt className="font-semibold" style={{ color: accentColor }}>Site</dt>
-          <dd className="col-span-2">{ticket.siteName ?? "-"}</dd>
+          <dd className="col-span-2">{ticket?.siteName ?? "-"}</dd>
           {site?.address && (
             <>
               <dt className="font-semibold" style={{ color: accentColor }}>Address</dt>
@@ -441,17 +429,17 @@ export default function PrintTicketPage({ id }: { id: number }) {
             </>
           )}
           <dt className="font-semibold" style={{ color: accentColor }}>Vendor</dt>
-          <dd className="col-span-2">{ticket.vendorName ?? "-"}</dd>
+          <dd className="col-span-2">{ticket?.vendorName ?? "-"}</dd>
           <dt className="font-semibold" style={{ color: accentColor }}>Work Type</dt>
-          <dd className="col-span-2">{ticket.workTypeName ?? "-"}</dd>
+          <dd className="col-span-2">{ticket?.workTypeName ?? "-"}</dd>
           <dt className="font-semibold" style={{ color: accentColor }}>Field Employee</dt>
-          <dd className="col-span-2">{ticket.fieldEmployeeName ?? "-"}</dd>
+          <dd className="col-span-2">{ticket?.fieldEmployeeName ?? "-"}</dd>
           <dt className="font-semibold" style={{ color: accentColor }}>Status</dt>
-          <dd className="col-span-2">{STATUS_LABELS[ticket.status] ?? ticket.status}</dd>
+          <dd className="col-span-2">{STATUS_LABELS[ticket?.status ?? ""] ?? ticket?.status}</dd>
           <dt className="font-semibold" style={{ color: accentColor }}>Check In</dt>
-          <dd className="col-span-2">{formatDateTime(ticket.checkInTime)}</dd>
+          <dd className="col-span-2">{formatDateTime(ticket?.checkInTime)}</dd>
           <dt className="font-semibold" style={{ color: accentColor }}>Check Out</dt>
-          <dd className="col-span-2">{formatDateTime(ticket.checkOutTime)}</dd>
+          <dd className="col-span-2">{formatDateTime(ticket?.checkOutTime)}</dd>
         </dl>
 
         <section className="mt-6" data-testid="proof-packet-summary">
@@ -463,7 +451,7 @@ export default function PrintTicketPage({ id }: { id: number }) {
               </p>
             </div>
             <div className="text-right text-sm font-semibold" style={{ color: proofPacket.status === "complete" ? primaryColor : accentColor }} data-testid="proof-packet-progress">
-              {proofPacket.completedCount} of {proofPacket.totalCount} complete
+              {ticket ? `${proofPacket.completedCount} of ${proofPacket.totalCount} complete` : ""}
             </div>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-3 text-sm">
@@ -477,34 +465,34 @@ export default function PrintTicketPage({ id }: { id: number }) {
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-semibold" style={{ color: accentColor }}>{section.label}</span>
                   <span className={section.complete ? "text-green-700" : "text-gray-500"}>
-                    {section.complete ? "Complete" : "Needs"}
+                    {ticket ? section.complete ? "Complete" : "Needs" : ""}
                   </span>
                 </div>
-                <p className="text-xs text-gray-700 mt-1">{section.detail}</p>
+                <p className="text-xs text-gray-700 mt-1">{ticket ? section.detail : ""}</p>
               </div>
             ))}
           </div>
-          {proofPacket.missingEvidence.length > 0 && (
+          {ticket && proofPacket.missingEvidence.length > 0 && (
             <p className="text-xs text-gray-600 mt-2" data-testid="proof-packet-missing">
               Missing: {proofPacket.missingEvidence.join(", ")}
             </p>
           )}
         </section>
 
-        {ticket.description && (
+        {(!ticket || ticket.description) && (
           <>
             <CardHeading as="h2" className="text-base font-bold mt-4" style={{ color: accentColor }}>Description</CardHeading>
-            <p className="text-sm whitespace-pre-wrap mt-1">{ticket.description}</p>
+            <p className="text-sm whitespace-pre-wrap mt-1">{ticket?.description}</p>
           </>
         )}
-        {ticket.notes && (
+        {(!ticket || ticket.notes) && (
           <>
             <h2 className="text-base font-bold mt-4" style={{ color: accentColor }}>Notes</h2>
-            <p className="text-sm whitespace-pre-wrap mt-1">{ticket.notes}</p>
+            <p className="text-sm whitespace-pre-wrap mt-1">{ticket?.notes}</p>
           </>
         )}
 
-        {lineItems && lineItems.length > 0 && (
+        {(!lineItems || lineItems.length > 0) && (
           <div className="mt-6">
             <h2 className="text-lg font-bold" style={{ color: primaryColor }}>Line Items</h2>
             <table className="w-full mt-2 text-sm">
@@ -518,7 +506,7 @@ export default function PrintTicketPage({ id }: { id: number }) {
                 </tr>
               </thead>
               <tbody>
-                {lineItems.map((it) => {
+                {lineItems?.map((it) => {
                   const qty = parseFloat(it.quantity);
                   const unit = parseFloat(it.unitPrice);
                   return (
@@ -536,56 +524,56 @@ export default function PrintTicketPage({ id }: { id: number }) {
                 <tr>
                   <td colSpan={3}></td>
                   <td className="py-2 text-right font-bold" style={{ color: primaryColor }} data-testid="print-subtotal-label">Subtotal</td>
-                  <td className="py-2 text-right font-bold" style={{ color: primaryColor }} data-testid="print-subtotal-value">{formatMoney(subtotal)}</td>
+                  <td className="py-2 text-right font-bold" style={{ color: primaryColor }} data-testid="print-subtotal-value">{lineItems ? formatMoney(subtotal) : ""}</td>
                 </tr>
                 <tr>
                   <td colSpan={3}></td>
                   <td className="py-1 text-right text-sm" data-testid="print-tax-label">
-                    Tax ({taxLabelState} — {taxLabelPct}%)
+                    Tax{siteState && taxRate ? ` (${taxLabelState} — ${taxLabelPct}%)` : ""}
                   </td>
-                  <td className="py-1 text-right text-sm" data-testid="print-tax-value">{formatMoney(taxAmount)}</td>
+                  <td className="py-1 text-right text-sm" data-testid="print-tax-value">{lineItems ? formatMoney(taxAmount) : ""}</td>
                 </tr>
                 <tr className="border-t" style={{ borderColor: accentColor }}>
                   <td colSpan={3}></td>
                   <td className="py-2 text-right font-bold" style={{ color: primaryColor }} data-testid="print-total-label">Total</td>
-                  <td className="py-2 text-right font-bold" style={{ color: primaryColor }} data-testid="print-total-value">{formatMoney(grandTotal)}</td>
+                  <td className="py-2 text-right font-bold" style={{ color: primaryColor }} data-testid="print-total-value">{lineItems ? formatMoney(grandTotal) : ""}</td>
                 </tr>
               </tfoot>
             </table>
           </div>
         )}
 
-        {ticket.paymentDispersedAt && (
+        {(!ticket || ticket.paymentDispersedAt) && (
           <div className="mt-6" data-testid="print-payment-details">
             <h2 className="text-lg font-bold" style={{ color: primaryColor }}>Payment Details</h2>
             <hr className="mt-1 mb-2" style={{ borderColor: accentColor }} />
             <dl className="grid grid-cols-3 gap-y-1 text-sm">
               <dt className="font-semibold" style={{ color: accentColor }}>Method</dt>
               <dd className="col-span-2" data-testid="print-payment-method">
-                {ticket.paymentMethod
-                  ? (PAYMENT_METHOD_LABELS[ticket.paymentMethod] ?? ticket.paymentMethod)
+                {ticket?.paymentMethod
+                  ? (PAYMENT_METHOD_LABELS[ticket?.paymentMethod] ?? ticket?.paymentMethod)
                   : "-"}
               </dd>
-              {ticket.paymentReference && (
+              {ticket?.paymentReference && (
                 <>
                   <dt className="font-semibold" style={{ color: accentColor }}>Reference</dt>
-                  <dd className="col-span-2" data-testid="print-payment-reference">{ticket.paymentReference}</dd>
+                  <dd className="col-span-2" data-testid="print-payment-reference">{ticket?.paymentReference}</dd>
                 </>
               )}
               <dt className="font-semibold" style={{ color: accentColor }}>Dispersed On</dt>
               <dd className="col-span-2" data-testid="print-payment-dispersed-at">
-                {formatDateTime(ticket.paymentDispersedAt)}
+                {formatDateTime(ticket?.paymentDispersedAt)}
               </dd>
-              {ticket.paymentDispersedByName && (
+              {ticket?.paymentDispersedByName && (
                 <>
                   <dt className="font-semibold" style={{ color: accentColor }}>Dispersed By</dt>
-                  <dd className="col-span-2" data-testid="print-payment-dispersed-by">{ticket.paymentDispersedByName}</dd>
+                  <dd className="col-span-2" data-testid="print-payment-dispersed-by">{ticket?.paymentDispersedByName}</dd>
                 </>
               )}
-              {ticket.paymentNote && (
+              {ticket?.paymentNote && (
                 <>
                   <dt className="font-semibold" style={{ color: accentColor }}>Note</dt>
-                  <dd className="col-span-2 whitespace-pre-wrap" data-testid="print-payment-note">{ticket.paymentNote}</dd>
+                  <dd className="col-span-2 whitespace-pre-wrap" data-testid="print-payment-note">{ticket?.paymentNote}</dd>
                 </>
               )}
             </dl>

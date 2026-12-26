@@ -1,3 +1,4 @@
+import { useAuth } from "@/hooks/use-auth";
 import { navigateBackInApp } from "@/lib/in-app-navigation";
 import { useState, useEffect, useRef, useMemo } from "react";
 import { useUnsavedChanges } from "@/hooks/use-unsaved-changes";
@@ -40,11 +41,14 @@ import { translateApiError } from "@/lib/api-error";
 const BASE_PATH = import.meta.env.BASE_URL.replace(/\/$/, "");
 
 export default function FieldEmployeeDetail({ id }: { id: number }) {
+  const { user: authUser } = useAuth();
   const { t } = useTranslation();
-  const { data: employee, isLoading } = useGetFieldEmployee(id, { query: { enabled: !!id, queryKey: getGetFieldEmployeeQueryKey(id) } });
+  const { data: employeeData, isLoading } = useGetFieldEmployee(id, { query: { enabled: Boolean(authUser) && !!id, queryKey: getGetFieldEmployeeQueryKey(id) } });
+  const employee = authUser ? employeeData : undefined;
   const updateEmployee = useUpdateFieldEmployee();
   const deleteEmployee = useDeleteFieldEmployee();
-  const { data: notes } = useListFieldEmployeeNotes(id, { query: { enabled: !!id, queryKey: getListFieldEmployeeNotesQueryKey(id) } });
+  const { data: noteData } = useListFieldEmployeeNotes(id, { query: { enabled: Boolean(authUser) && !!id, queryKey: getListFieldEmployeeNotesQueryKey(id) } });
+  const notes = authUser ? noteData : undefined;
   const createNote = useCreateFieldEmployeeNote();
   const deleteNote = useDeleteFieldEmployeeNote();
   const queryClient = useQueryClient();
@@ -61,9 +65,10 @@ export default function FieldEmployeeDetail({ id }: { id: number }) {
   const [removePhotoOpen, setRemovePhotoOpen] = useState(false);
 
   // ── Field Login Credentials ──
-  const { data: loginInfo } = useGetFieldEmployeeLogin(id, {
-    query: { enabled: !!id, queryKey: getGetFieldEmployeeLoginQueryKey(id) },
+  const { data: loginData } = useGetFieldEmployeeLogin(id, {
+    query: { enabled: Boolean(authUser) && !!id, queryKey: getGetFieldEmployeeLoginQueryKey(id) },
   });
+  const loginInfo = authUser ? loginData : undefined;
   const setLoginMutation = useSetFieldEmployeeLogin();
   const deleteLoginMutation = useDeleteFieldEmployeeLogin();
   // Onboarding-invite mutation (Task #1046): replaces the prior raw
@@ -345,11 +350,9 @@ export default function FieldEmployeeDetail({ id }: { id: number }) {
     }
   };
 
-  if (isLoading) return <div className="space-y-4"><Skeleton className="h-8 w-48" /><Skeleton className="h-48 w-full" /></div>;
-  if (!employee) return <p className="text-muted-foreground">{t("fieldEmployeeDetail.notFound")}</p>;
-
   return (
-    <div className="space-y-6" data-testid="field-employee-detail-page">
+    <div className="space-y-6" data-testid="field-employee-detail-page" inert={!employee || undefined} aria-busy={isLoading || undefined}>
+      {authUser && !isLoading && !employee && <p role="alert">{t("fieldEmployeeDetail.notFound")}</p>}
       <div className="flex items-center gap-4">
         <a
           href="#"
@@ -362,10 +365,10 @@ export default function FieldEmployeeDetail({ id }: { id: number }) {
         </a>
         <div>
           <h1 className="text-2xl font-bold flex items-center gap-2" data-testid="text-employee-name">
-            <span>{employee.firstName} {employee.lastName}</span>
-            {employee.suspendedAt && <SuspendedPill />}
+            <span>{employee?.firstName} {employee?.lastName}</span>
+            {employee?.suspendedAt && <SuspendedPill />}
           </h1>
-          <p className="text-muted-foreground text-sm">{employee.vendorName || t("fieldEmployeeDetail.noVendor")}</p>
+          <p className="text-muted-foreground text-sm">{employee?.vendorName || t("fieldEmployeeDetail.noVendor")}</p>
         </div>
       </div>
 
@@ -473,15 +476,15 @@ export default function FieldEmployeeDetail({ id }: { id: number }) {
               <Label>{t("fieldEmployeeDetail.employeePhoto")}</Label>
               <div className="flex items-center gap-4 mt-1">
                 {(() => {
-                  const mobilePath = employee.profilePhotoPath;
+                  const mobilePath = employee?.profilePhotoPath;
                   const mobileUrl = mobilePath
                     ? mobilePath.startsWith("http")
                       ? mobilePath
                       : `${BASE_PATH}/api/storage${mobilePath.startsWith("/") ? mobilePath : `/${mobilePath}`}`
                     : null;
-                  const url = employee.photoUrl || mobileUrl;
+                  const url = employee?.photoUrl || mobileUrl;
                   return url ? (
-                    <img src={url} alt={`${employee.firstName} ${employee.lastName}`} className="w-20 h-20 rounded-full object-cover border-2 border-gray-200" data-testid="employee-photo" />
+                    <img src={url} alt={`${employee?.firstName} ${employee?.lastName}`} className="w-20 h-20 rounded-full object-cover border-2 border-gray-200" data-testid="employee-photo" />
                   ) : (
                     <div className="w-20 h-20 rounded-full bg-gray-100 flex items-center justify-center border-2 border-gray-200">
                       <Camera className="w-8 h-8 text-gray-400" />
@@ -501,7 +504,7 @@ export default function FieldEmployeeDetail({ id }: { id: number }) {
                       h=24. AlertDialogTrigger asChild still binds
                       because PngPillButton renders an underlying
                       <button>. */}
-                  {employee.profilePhotoPath ? (
+                  {employee?.profilePhotoPath ? (
                     <AlertDialog open={removePhotoOpen} onOpenChange={(open) => { if (!updateEmployee.isPending) setRemovePhotoOpen(open); }}>
                       <AlertDialogTrigger asChild>
                         <PngPillButton
@@ -536,11 +539,11 @@ export default function FieldEmployeeDetail({ id }: { id: number }) {
                 </div>
               </div>
             </div>
-            {employee.hasLogin && employee.userId ? (
+            {employee?.hasLogin && employee?.userId ? (
               <AccountActions
-                userId={employee.userId}
-                hasLogin={employee.hasLogin}
-                suspendedAt={employee.suspendedAt ?? null}
+                userId={employee?.userId}
+                hasLogin={employee?.hasLogin}
+                suspendedAt={employee?.suspendedAt ?? null}
                 testIdPrefix="field-detail-account"
                 onChanged={() => queryClient.invalidateQueries({ queryKey: getGetFieldEmployeeQueryKey(id) })}
               />
@@ -594,7 +597,7 @@ export default function FieldEmployeeDetail({ id }: { id: number }) {
                           {employee
                             ? t("fieldEmployeeDetail.openSessionsDesc", {
                                 count: deletedOpenSessions.length,
-                                name: `${employee.firstName} ${employee.lastName}`,
+                                name: `${employee?.firstName} ${employee?.lastName}`,
                                 defaultValue: "{{name}} was deactivated, but still has {{count}} open shift(s). Their foreman will see them disappear from the crew picker on the next refresh (about a minute) and can close out the open shift from the mobile app.",
                               })
                             : t("fieldEmployeeDetail.openSessionsDescGeneric", {
@@ -630,7 +633,7 @@ export default function FieldEmployeeDetail({ id }: { id: number }) {
                         <AlertDialogTitle>{t("fieldEmployeeDetail.removeConfirmTitle")}</AlertDialogTitle>
                         <AlertDialogDescription>
                           {employee
-                            ? t("fieldEmployeeDetail.removeConfirmDescNamed", { name: `${employee.firstName} ${employee.lastName}` })
+                            ? t("fieldEmployeeDetail.removeConfirmDescNamed", { name: `${employee?.firstName} ${employee?.lastName}` })
                             : t("fieldEmployeeDetail.removeConfirmDescGeneric")}
                         </AlertDialogDescription>
                       </AlertDialogHeader>
@@ -784,7 +787,7 @@ export default function FieldEmployeeDetail({ id }: { id: number }) {
         </CardContent>
       </Card>
 
-      <CertificationsSection employeeId={id} roles={form.roles} />
+      <CertificationsSection employeeId={authUser ? id : 0} roles={form.roles} />
 
       <Card data-testid="compliance-card-preview-section">
         <CardHeader><CardTitle>{t("fieldEmployeeDetail.compliancePreview")}</CardTitle></CardHeader>
@@ -795,14 +798,15 @@ export default function FieldEmployeeDetail({ id }: { id: number }) {
           </p>
           <div className="max-w-md">
             <ComplianceCard
+              enabled={Boolean(authUser)}
               employeeId={id}
-              firstName={employee.firstName}
-              lastName={employee.lastName}
-              jobTitle={employee.jobTitle}
-              vendorName={employee.vendorName}
-              vendorLogoUrl={employee.vendorLogoUrl}
-              photoUrl={employee.photoUrl}
-              profilePhotoPath={employee.profilePhotoPath}
+              firstName={employee?.firstName ?? ""}
+              lastName={employee?.lastName ?? ""}
+              jobTitle={employee?.jobTitle}
+              vendorName={employee?.vendorName}
+              vendorLogoUrl={employee?.vendorLogoUrl}
+              photoUrl={employee?.photoUrl}
+              profilePhotoPath={employee?.profilePhotoPath}
             />
           </div>
         </CardContent>

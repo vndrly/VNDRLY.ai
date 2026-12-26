@@ -28,7 +28,6 @@ import { useAuth } from "@/hooks/use-auth";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { PngPillButton as PillButton } from "@/components/png-pill-rollover";
-import { Skeleton } from "@/components/ui/skeleton";
 import {
   Table,
   TableBody,
@@ -80,7 +79,8 @@ type RateLimitBudgetsResponse = {
 // limiter accepts arbitrary positive integers in env vars, so we
 // have to handle very-short (sub-second) and multi-minute values
 // without dropping precision.
-function formatWindow(windowMs: number): string {
+function formatWindow(windowMs: number | undefined): string {
+  if (windowMs == null) return "";
   if (windowMs < 1000) return `${windowMs} ms`;
   const seconds = windowMs / 1000;
   if (seconds < 60) {
@@ -106,7 +106,8 @@ function formatTripsWindow(windowMs: number): string {
   return `last ${seconds} s`;
 }
 
-function formatRate(max: number, windowMs: number): string {
+function formatRate(max: number | undefined, windowMs: number | undefined): string {
+  if (max == null || windowMs == null) return "";
   const seconds = windowMs / 1000;
   if (seconds <= 0) return "—";
   const perSecond = max / seconds;
@@ -131,8 +132,8 @@ function formatRate(max: number, windowMs: number): string {
 // tell why a cap "feels higher than configured" without grepping
 // logs. With `kind === "redis"` the prefix tells them which key
 // namespace to inspect with `redis-cli SCAN`.
-function BackingStoreCard({ store }: { store: ResolvedStoreInfo }) {
-  const isRedis = store.kind === "redis";
+function BackingStoreCard({ store }: { store?: ResolvedStoreInfo }) {
+  const isRedis = store?.kind === "redis";
   const Icon = isRedis ? Database : MemoryStick;
   return (
     <Card data-testid="card-rate-limit-store">
@@ -145,19 +146,19 @@ function BackingStoreCard({ store }: { store: ResolvedStoreInfo }) {
               variant={isRedis ? "default" : "secondary"}
               data-testid="badge-rate-limit-store-kind"
             >
-              {store.kind}
+              {store?.kind}
             </Badge>
-            {isRedis && store.prefix && (
+            {isRedis && store?.prefix && (
               <code
                 className="text-xs bg-muted px-1.5 py-0.5 rounded"
                 data-testid="text-rate-limit-store-prefix"
               >
-                {store.prefix}
+                {store?.prefix}
               </code>
             )}
           </div>
           <p className="text-xs text-muted-foreground mt-1">
-            {isRedis
+            {!store ? "" : isRedis
               ? "Counters are shared across replicas via Redis. The configured caps are enforced cluster-wide."
               : "Counters live in process memory. Each API replica enforces its own copy of the caps below — set RATE_LIMIT_REDIS_URL to share counters across replicas."}
           </p>
@@ -167,38 +168,38 @@ function BackingStoreCard({ store }: { store: ResolvedStoreInfo }) {
   );
 }
 
-function EndpointCard({ endpoint }: { endpoint: ResolvedEndpointBudgets }) {
-  const overriddenCount = endpoint.roles.filter((r) => r.overridden).length;
+function EndpointCard({ endpoint }: { endpoint?: ResolvedEndpointBudgets }) {
+  const overriddenCount = endpoint?.roles.filter((r) => r.overridden).length ?? 0;
   // Recent-trips data is optional on the response (older API
   // replicas may not yet return it) — only render the trip pills
   // and column when the field is present, so a stale server
   // doesn't show a misleading "0×".
-  const tripsAvailable = endpoint.recentTripsWindowMs !== undefined;
+  const tripsAvailable = endpoint?.recentTripsWindowMs !== undefined;
   const tripsWindowLabel = tripsAvailable
-    ? formatTripsWindow(endpoint.recentTripsWindowMs!)
+    ? formatTripsWindow(endpoint?.recentTripsWindowMs!)
     : null;
-  const totalTrips = endpoint.recentTripsTotal ?? 0;
-  const unknownTrips = endpoint.recentTripsUnknown ?? 0;
+  const totalTrips = endpoint?.recentTripsTotal ?? 0;
+  const unknownTrips = endpoint?.recentTripsUnknown ?? 0;
   return (
-    <Card data-testid={`card-rate-limit-${endpoint.key}`}>
+    <Card data-testid={`card-rate-limit-${endpoint?.key}`}>
       <CardHeader>
         <div className="flex items-start justify-between gap-3 flex-wrap">
           <div>
             <CardTitle
               className="text-lg"
-              data-testid={`text-rate-limit-label-${endpoint.key}`}
+              data-testid={`text-rate-limit-label-${endpoint?.key}`}
             >
-              {endpoint.label}
+              {endpoint?.label}
             </CardTitle>
             <p className="text-sm text-muted-foreground mt-1">
-              {endpoint.description}
+              {endpoint?.description}
             </p>
           </div>
           <div className="flex items-center gap-2 flex-wrap justify-end">
             {tripsAvailable && totalTrips > 0 && (
               <Badge
                 variant="destructive"
-                data-testid={`badge-trips-total-${endpoint.key}`}
+                data-testid={`badge-trips-total-${endpoint?.key}`}
               >
                 tripped {totalTrips}× in the {tripsWindowLabel}
               </Badge>
@@ -206,7 +207,7 @@ function EndpointCard({ endpoint }: { endpoint: ResolvedEndpointBudgets }) {
             {overriddenCount > 0 && (
               <Badge
                 variant="default"
-                data-testid={`badge-overridden-count-${endpoint.key}`}
+                data-testid={`badge-overridden-count-${endpoint?.key}`}
               >
                 {overriddenCount} role{overriddenCount === 1 ? "" : "s"} overridden
               </Badge>
@@ -222,11 +223,11 @@ function EndpointCard({ endpoint }: { endpoint: ResolvedEndpointBudgets }) {
             </div>
             <div
               className="font-mono"
-              data-testid={`text-default-budget-${endpoint.key}`}
+              data-testid={`text-default-budget-${endpoint?.key}`}
             >
-              {endpoint.default.max} per {formatWindow(endpoint.default.windowMs)}
+              {endpoint ? `${endpoint.default.max} per ${formatWindow(endpoint.default.windowMs)}` : ""}
               <span className="text-muted-foreground ml-2">
-                ({formatRate(endpoint.default.max, endpoint.default.windowMs)})
+                {endpoint ? `(${formatRate(endpoint.default.max, endpoint.default.windowMs)})` : ""}
               </span>
             </div>
           </div>
@@ -235,9 +236,9 @@ function EndpointCard({ endpoint }: { endpoint: ResolvedEndpointBudgets }) {
               Env-var hint
             </div>
             <div className="font-mono text-xs">
-              {endpoint.envVarHint.max}
+              {endpoint?.envVarHint.max}
               <br />
-              {endpoint.envVarHint.windowMs}
+              {endpoint?.envVarHint.windowMs}
             </div>
           </div>
         </div>
@@ -247,7 +248,7 @@ function EndpointCard({ endpoint }: { endpoint: ResolvedEndpointBudgets }) {
             Routes
           </div>
           <div className="flex flex-wrap gap-1">
-            {endpoint.routes.map((route) => (
+            {endpoint?.routes.map((route) => (
               <code
                 key={route}
                 className="text-xs bg-muted px-1.5 py-0.5 rounded"
@@ -268,7 +269,7 @@ function EndpointCard({ endpoint }: { endpoint: ResolvedEndpointBudgets }) {
               {tripsAvailable && (
                 <TableHead
                   className="text-right"
-                  data-testid={`th-trips-${endpoint.key}`}
+                  data-testid={`th-trips-${endpoint?.key}`}
                 >
                   Trips ({tripsWindowLabel})
                 </TableHead>
@@ -277,15 +278,15 @@ function EndpointCard({ endpoint }: { endpoint: ResolvedEndpointBudgets }) {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {endpoint.roles.map((row) => (
+            {endpoint?.roles.map((row) => (
               <TableRow
                 key={row.role}
-                data-testid={`row-rate-limit-${endpoint.key}-${row.role}`}
+                data-testid={`row-rate-limit-${endpoint?.key}-${row.role}`}
               >
                 <TableCell className="font-medium">{row.role}</TableCell>
                 <TableCell
                   className="text-right font-mono"
-                  data-testid={`cell-max-${endpoint.key}-${row.role}`}
+                  data-testid={`cell-max-${endpoint?.key}-${row.role}`}
                 >
                   {row.max}
                 </TableCell>
@@ -302,7 +303,7 @@ function EndpointCard({ endpoint }: { endpoint: ResolvedEndpointBudgets }) {
                         ? "text-destructive"
                         : "text-muted-foreground"
                     }`}
-                    data-testid={`cell-recent-trips-${endpoint.key}-${row.role}`}
+                    data-testid={`cell-recent-trips-${endpoint?.key}-${row.role}`}
                   >
                     {row.recentTrips ?? 0}×
                   </TableCell>
@@ -311,7 +312,7 @@ function EndpointCard({ endpoint }: { endpoint: ResolvedEndpointBudgets }) {
                   {row.overridden ? (
                     <Badge
                       variant="default"
-                      data-testid={`badge-overridden-${endpoint.key}-${row.role}`}
+                      data-testid={`badge-overridden-${endpoint?.key}-${row.role}`}
                     >
                       Overridden
                     </Badge>
@@ -328,7 +329,7 @@ function EndpointCard({ endpoint }: { endpoint: ResolvedEndpointBudgets }) {
         {tripsAvailable && unknownTrips > 0 && (
           <p
             className="text-xs text-muted-foreground"
-            data-testid={`text-trips-unknown-${endpoint.key}`}
+            data-testid={`text-trips-unknown-${endpoint?.key}`}
           >
             Plus {unknownTrips}× from unauthenticated or unrecognized callers
             in the {tripsWindowLabel}; those inherit the default budget.
@@ -344,7 +345,7 @@ export default function AdminRateLimits() {
 
   const isAdmin = user?.role === "admin";
 
-  const { data, isLoading, isError, error, refetch, isFetching } =
+  const { data: budgetData, isError, error, refetch, isFetching } =
     useQuery<RateLimitBudgetsResponse>({
       queryKey: ["admin", "rate-limit-budgets"],
       queryFn: async () => {
@@ -360,7 +361,9 @@ export default function AdminRateLimits() {
       enabled: isAdmin,
     });
 
-  if (!isAdmin) {
+  const data = isAdmin ? budgetData : undefined;
+
+  if (user && !isAdmin) {
     return (
       <div className="p-6 text-sm text-muted-foreground">
         Admin role required.
@@ -369,7 +372,7 @@ export default function AdminRateLimits() {
   }
 
   return (
-    <div className="admin-reviewed-surface p-6 space-y-6">
+    <div className="admin-reviewed-surface p-6 space-y-6" inert={!user}>
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div className="flex items-center gap-3">
           <ContentPaneBackLink href="/" />
@@ -391,7 +394,7 @@ export default function AdminRateLimits() {
         <PillButton
           color="image"
           onClick={() => refetch()}
-          disabled={isFetching}
+          disabled={!isAdmin || isFetching}
           data-testid="button-refresh-rate-limits"
         >
           <RefreshCcw
@@ -400,14 +403,6 @@ export default function AdminRateLimits() {
           Refresh
         </PillButton>
       </div>
-
-      {isLoading && (
-        <div className="space-y-4">
-          {[0, 1, 2].map((i) => (
-            <Skeleton key={i} className="h-48 w-full" />
-          ))}
-        </div>
-      )}
 
       {isError && (
         <Card>
@@ -419,7 +414,7 @@ export default function AdminRateLimits() {
         </Card>
       )}
 
-      {data?.store && <BackingStoreCard store={data.store} />}
+      <BackingStoreCard store={data?.store} />
 
       {data && data.endpoints.length === 0 && (
         <Card>
@@ -430,16 +425,15 @@ export default function AdminRateLimits() {
         </Card>
       )}
 
-      {data && (
         <div
           className="grid gap-4"
           data-testid="list-rate-limit-endpoints"
         >
-          {data.endpoints.map((endpoint) => (
-            <EndpointCard key={endpoint.key} endpoint={endpoint} />
+          {!data && <EndpointCard />}
+          {data?.endpoints.map((endpoint) => (
+            <EndpointCard key={endpoint?.key} endpoint={endpoint} />
           ))}
         </div>
-      )}
     </div>
   );
 }

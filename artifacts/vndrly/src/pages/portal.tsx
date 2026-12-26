@@ -311,36 +311,16 @@ export default function Portal({ siteCode }: { siteCode: string }) {
 
   const portalBg = NAV_PANE_DARK_BG;
 
-  if (isLoading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center relative" style={{ backgroundColor: portalBg }}>
-
-        <Skeleton className="h-64 w-full max-w-md" />
-      </div>
-    );
-  }
-
-  if (!portal) {
-    return (
-      <div className="min-h-screen flex items-center justify-center px-4 relative" style={{ backgroundColor: portalBg }}>
-        <div className="w-full max-w-md text-center">
-          <img src={vndrlyLogo} alt="VNDRLY" className="w-16 h-16 rounded-xl mx-auto mb-4" draggable={false} />
-          <AlertTriangle className="w-12 h-12 mx-auto mb-4 text-amber-500" />
-          <h2 className="text-xl font-bold text-gray-900">Site Not Found</h2>
-          <p className="text-gray-500 mt-2">This QR code is not associated with a valid site location.</p>
-        </div>
-      </div>
-    );
-  }
-
   const selectedEmployee = vendorFieldEmployees?.find((fe) => String(fe.id) === selectedEmployeeId);
   const isLoggedIn = !!selectedVendorId && !!selectedEmployeeId;
-  const formReady = isLoggedIn;
+  const formReady = Boolean(portal) && isLoggedIn;
 
   return (
     <div
       className="min-h-screen relative overflow-hidden"
       data-testid="portal-page"
+      inert={!portal || undefined}
+      aria-busy={isLoading || undefined}
       // Scope partner brand colors to this page so var(--brand-primary)
       // resolves to the SITE owner's color for everything inside (icons,
       // accent strips, PortalButton). Outside this wrapper, the global
@@ -349,6 +329,7 @@ export default function Portal({ siteCode }: { siteCode: string }) {
       style={{ ...partnerBrandStyle, backgroundColor: portalBg }}
     >
       <NavPaneHalftoneBackground enabled variant="auth" />
+      {!isLoading && !portal && <div role="alert"><h2>Site Not Found</h2><p>This QR code is not associated with a valid site location.</p></div>}
 
       <div className="relative overflow-hidden" style={{ backgroundColor: "hsl(220 10% 25%)" }}>
         <div
@@ -392,8 +373,8 @@ export default function Portal({ siteCode }: { siteCode: string }) {
             </div>
           </div>
           <div className="border-t border-white/15 pt-3">
-            <h2 className="text-base font-semibold text-white" data-testid="text-portal-site-name">{portal.siteLocation.name}</h2>
-            <p className="text-sm text-white/70">{portal.siteLocation.address}</p>
+            <h2 className="text-base font-semibold text-white" data-testid="text-portal-site-name">{portal?.siteLocation.name ?? ""}</h2>
+            <p className="text-sm text-white/70">{portal?.siteLocation.address ?? ""}</p>
             <div className="flex items-center gap-2 mt-2">
               <Navigation className="w-3 h-3 text-white/50" />
               <span className="text-xs text-white/50">

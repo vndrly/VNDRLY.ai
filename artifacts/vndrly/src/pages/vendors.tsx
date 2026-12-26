@@ -1,3 +1,4 @@
+import { useAuth } from "@/hooks/use-auth";
 import "./admin-reviewed-surfaces.css";
 import PageHistoryLink from "@/components/page-history-link";
 import { ContentCardHeader } from "@/components/ui/card";
@@ -93,11 +94,13 @@ function VendorRowLogo({
 }
 
 export default function Vendors() {
+  const { user } = useAuth();
   const { t } = useTranslation();
   const brand = useBrand();
   const accentColor = brand.isOrgBranded ? brand.primary : "#f59e0b";
   const iconStyle = { color: accentColor };
-  const { data: vendors, isLoading, isError, refetch } = useListVendors();
+  const { data: vendorData, isLoading, isError, refetch } = useListVendors({ query: { enabled: Boolean(user), queryKey: getListVendorsQueryKey() } });
+  const vendors = user ? vendorData : undefined;
   const createVendor = useCreateVendor();
   const updateVendor = useUpdateVendor();
   const queryClient = useQueryClient();
@@ -552,16 +555,15 @@ export default function Vendors() {
       <Card>
         <ContentCardHeader title="Vendors" spanish="Proveedores" />
         <CardContent className="p-0">
-          {isError ? <p role="alert">Vendors could not be loaded. <button type="button" className="vendor-mini-card-button" onClick={() => void refetch()}>Retry vendors</button></p> : isLoading ? (
-            <div className="p-6 space-y-3">{[1, 2, 3].map((i) => <Skeleton key={i} className="h-12 w-full" />)}</div>
-          ) : vendors && vendors.length > 0 ? (
+          {isError && <p role="alert">Vendors could not be loaded. <button type="button" className="vendor-mini-card-button" onClick={() => void refetch()}>Retry vendors</button></p>}
             <Table>
               <TableHeader>
                 <TableRow>
                   <TableHead className="w-10">
-                    {eligibleForBulkEnable.length > 0 ? (
+                    {(!vendors || eligibleForBulkEnable.length > 0) ? (
                       <Checkbox
                         data-testid="checkbox-select-all-recon"
+                        disabled={!vendors || eligibleForBulkEnable.length === 0}
                         aria-label={t("vendors.bulkEnableSelectAll", { defaultValue: "Select all vendors with drift alerts off" })}
                         checked={allEligibleSelected}
                         onCheckedChange={(c) => toggleSelectAllEligible(c === true)}
@@ -577,7 +579,7 @@ export default function Vendors() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {sortedVendors!.map((v) => {
+                {(sortedVendors ?? []).map((v) => {
                   const primary = v.brandPrimaryColor || null;
                   const accent = v.brandAccentColor || null;
                   return (
@@ -667,7 +669,7 @@ export default function Vendors() {
                 })}
               </TableBody>
             </Table>
-          ) : (
+          {!isLoading && !isError && vendors?.length === 0 && (
             <div className="p-12 text-center text-muted-foreground">
               <Users className="w-12 h-12 mx-auto mb-3 opacity-30" />
               <p>{t("vendors.empty", { defaultValue: "No vendors yet. Add your first vendor to get started." })}</p>

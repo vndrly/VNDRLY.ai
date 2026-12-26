@@ -50,7 +50,7 @@ export default function ResetPassword() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!formReady) return;
+    if (validating || !valid || !formReady) return;
     setIsSubmitting(true);
     try {
       const res = await fetch(`${BASE}/api/auth/reset-password`, {
@@ -97,12 +97,8 @@ export default function ResetPassword() {
             <p className={cn("text-xs", "text-gray-300")}>Choose a new password for your portal account.</p>
           </div>
 
-          {validating ? (
-            <div className="border-2 border-gray-300 rounded-xl p-6 shadow-xl bg-white text-center">
-              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-amber-500 mx-auto" />
-              <p className="text-sm text-gray-500 mt-3">Validating reset link…</p>
-            </div>
-          ) : !valid ? (
+          {validating && <p role="status" className="text-sm text-gray-300 mb-3">Validating reset link…</p>}
+          {!validating && !valid ? (
             <div data-card-layout className="border-2 border-red-400 rounded-xl p-6 shadow-xl bg-white">
               <CardHeading as="h2" className="text-lg font-bold text-gray-900 mb-2">Link Invalid or Expired</CardHeading>
               <p className="text-sm text-gray-600 leading-relaxed">
@@ -128,7 +124,7 @@ export default function ResetPassword() {
             </div>
           ) : (
             <div className={`border-2 rounded-xl p-6 shadow-xl bg-white transition-colors duration-300 ${formReady ? "border-amber-500" : "border-gray-300"}`}>
-              <form onSubmit={handleSubmit} className="space-y-5">
+              <form onSubmit={handleSubmit} className="space-y-5" inert={validating || !valid || undefined} aria-busy={validating || undefined}>
                 <div className="space-y-2">
                   <Label htmlFor="new-password" className="text-gray-700">New Password</Label>
                   <Input

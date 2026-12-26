@@ -1,3 +1,4 @@
+import { useAuth } from "@/hooks/use-auth";
 import PageHistoryLink from "@/components/page-history-link";
 import { ContentCardHeader } from "@/components/ui/card";
 import { useState } from "react";
@@ -16,12 +17,15 @@ import { translateApiError } from "@/lib/api-error";
 
 export default function SafetyTrainingPage() {
   const { t } = useTranslation();
+  const { user } = useAuth();
   const { toast } = useToast();
   const queryClient = useQueryClient();
-  const { data, isLoading } = useSafetyTrainingStatus();
+  const { data: result } = useSafetyTrainingStatus(Boolean(user));
+  const data = user ? result : undefined;
   const [completingId, setCompletingId] = useState<number | null>(null);
 
   const markComplete = async (moduleId: number) => {
+    if (!user || !data) return;
     setCompletingId(moduleId);
     try {
       await completeSafetyTrainingModule(moduleId);
@@ -50,17 +54,15 @@ export default function SafetyTrainingPage() {
         </div>
       </div>
 
-      {isLoading ? (
-        <p className="text-muted-foreground text-sm">{t("common.loading", { defaultValue: "Loading…" })}</p>
-      ) : !data || data.incompleteModules.length === 0 ? (
-        <Card>
+      <Card>
         <ContentCardHeader title="Training" spanish="Capacitación" />
-          <CardContent className="py-8 text-center text-muted-foreground">
+        <CardContent>
+      {data?.incompleteModules.length === 0 ? (
+        <div className="py-8 text-center text-muted-foreground">
             {t("safety.trainingAllComplete")}
-          </CardContent>
-        </Card>
+        </div>
       ) : (
-        data.incompleteModules.map((mod) => (
+        data?.incompleteModules.map((mod) => (
           <Card key={mod.id}>
             <CardHeader className="pb-2">
               <CardTitle className="text-base">{mod.title}</CardTitle>
@@ -94,6 +96,8 @@ export default function SafetyTrainingPage() {
           </Card>
         ))
       )}
+        </CardContent>
+      </Card>
     </div>
   );
 }

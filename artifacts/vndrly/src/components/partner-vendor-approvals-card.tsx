@@ -518,15 +518,15 @@ export default function PartnerVendorApprovalsCard({
   const { toast } = useToast();
   const qc = useQueryClient();
   const queryKey = ["partner-vendor-relationships", partnerId];
-  const { data, isLoading } = useQuery({
+  const { data: relationshipData, isLoading } = useQuery({
     queryKey,
     queryFn: () =>
       jsonFetch<{ partnerId: number; items: RelRow[] }>(
         `/api/partners/${partnerId}/vendor-relationships`,
       ),
-    enabled: !!partnerId,
+    enabled: Boolean(user) && !!partnerId,
   });
-  const items = useMemo(() => data?.items ?? [], [data]);
+  const items = useMemo(() => user ? relationshipData?.items ?? [] : [], [relationshipData, user]);
   const [pending, setPending] = useState<RelRow | null>(null);
   const [diffing, setDiffing] = useState<RelRow | null>(null);
   const [confirmRevokeVendorId, setConfirmRevokeVendorId] = useState<number | null>(null);

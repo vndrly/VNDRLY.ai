@@ -24,7 +24,6 @@ import ImagePill, { type ImagePillColor } from "@/components/image-pill";
 import {
   PngPillButton,
 } from "@/components/png-pill-rollover";
-import { Skeleton } from "@/components/ui/skeleton";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -268,10 +267,10 @@ export default function StatementPage() {
         .sort((a, b) => a - b)
         .map((id) => ({ id, name: nameById.get(id) ?? `#${id}` }));
     },
-    enabled: !!partyId,
+    enabled: Boolean(user) && !!partyId,
   });
 
-  const { data, isLoading, isError, error } = useQuery<StatementResponse>({
+  const { data: statementData, isError, error } = useQuery<StatementResponse>({
     queryKey: ["statement", role, partyId, counterpartyId, scope, from, to],
     queryFn: async () => {
       if (!partyId) throw new Error("missing_party");
@@ -293,8 +292,10 @@ export default function StatementPage() {
       }
       return res.json();
     },
-    enabled: !!partyId,
+    enabled: Boolean(user) && !!partyId,
   });
+
+  const data = user ? statementData : undefined;
 
   const accountingExportHref =
     partyId && from && to
@@ -302,7 +303,7 @@ export default function StatementPage() {
       : null;
 
   return (
-    <div className="p-6 space-y-6 print:p-0">
+    <div className="p-6 space-y-6 print:p-0" inert={!user}>
       <div className="flex items-center justify-between flex-wrap gap-3 print:hidden">
         <div className="flex items-center gap-3">
           <PageHistoryLink href="/" className="group inline-flex items-center" aria-label="Back" data-testid="button-back"><SphereBackButton size={40} /></PageHistoryLink>
@@ -345,7 +346,7 @@ export default function StatementPage() {
           </CardTitle>
         </CardHeader>
         <CardContent className="grid grid-cols-1 md:grid-cols-3 gap-3 print:hidden">
-          {isAdmin && (
+          {(!user || isAdmin) && (
             <div>
               <Label>{t("statement.role")}</Label>
               <Select
@@ -370,7 +371,7 @@ export default function StatementPage() {
               </Select>
             </div>
           )}
-          {isAdmin && (
+          {(!user || isAdmin) && (
             <div>
               <Label>
                 {role === "vendor"
@@ -461,9 +462,6 @@ export default function StatementPage() {
         </Card>
       )}
 
-      {isLoading && partyId && (
-        <Skeleton className="h-64 w-full" data-testid="skeleton-statement" />
-      )}
 
       {isError && (
         <Card>
@@ -474,7 +472,6 @@ export default function StatementPage() {
         </Card>
       )}
 
-      {data && (
         <>
           <Card>
             <CardHeader>
@@ -483,9 +480,9 @@ export default function StatementPage() {
                   className={CARD_TITLE_ICON_CLASS}
                   style={iconStyle}
                 />
-                {data.party?.name ?? t("statement.unknownParty")} ·{" "}
-                {formatDate(data.periodStart)} –{" "}
-                {formatDate(data.periodEnd)}
+                {data ? data.party?.name ?? t("statement.unknownParty") : t("statement.title")} ·{" "}
+                {formatDate(data?.periodStart)} –{" "}
+                {formatDate(data?.periodEnd)}
               </CardTitle>
             </CardHeader>
             <CardContent className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
@@ -497,7 +494,7 @@ export default function StatementPage() {
                   </div>
                 </div>
                 <div className="font-bold text-lg tabular-nums mt-1">
-                  {formatMoney(data.totals.invoiced)}
+                  {formatMoney(data?.totals.invoiced)}
                 </div>
               </div>
               <div>
@@ -512,10 +509,10 @@ export default function StatementPage() {
                 </div>
                 <div
                   className={`font-bold text-lg tabular-nums mt-1 ${
-                    Number(data.totals.paid) > 0 ? "text-[#15803D]" : ""
+                    Number(data?.totals.paid) > 0 ? "text-[#15803D]" : ""
                   }`}
                 >
-                  {formatMoney(data.totals.paid)}
+                  {formatMoney(data?.totals.paid)}
                 </div>
               </div>
               <div>
@@ -527,10 +524,10 @@ export default function StatementPage() {
                 </div>
                 <div
                   className={`font-bold text-lg tabular-nums mt-1 ${
-                    Number(data.totals.credited) > 0 ? "text-[#3260CD]" : ""
+                    Number(data?.totals.credited) > 0 ? "text-[#3260CD]" : ""
                   }`}
                 >
-                  {formatMoney(data.totals.credited)}
+                  {formatMoney(data?.totals.credited)}
                 </div>
               </div>
               <div>
@@ -542,13 +539,13 @@ export default function StatementPage() {
                 </div>
                 <div
                   className={`font-bold text-lg tabular-nums mt-1 ${
-                    Number(data.totals.outstanding) > 0
+                    !data ? "" : Number(data.totals.outstanding) > 0
                       ? "text-[#DC2626]"
                       : "text-[#15803D]"
                   }`}
                   data-testid="text-statement-outstanding"
                 >
-                  {formatMoney(data.totals.outstanding)}
+                  {formatMoney(data?.totals.outstanding)}
                 </div>
               </div>
             </CardContent>
@@ -583,7 +580,7 @@ export default function StatementPage() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {data.rows.length === 0 ? (
+                  {data?.rows.length === 0 ? (
                     <TableRow>
                       <TableCell
                         colSpan={7}
@@ -593,7 +590,7 @@ export default function StatementPage() {
                       </TableCell>
                     </TableRow>
                   ) : (
-                    data.rows.map((r) => (
+                    data?.rows.map((r) => (
                       <TableRow
                         key={r.id}
                         data-testid={`row-statement-${r.id}`}
@@ -645,7 +642,6 @@ export default function StatementPage() {
             </CardContent>
           </Card>
         </>
-      )}
     </div>
   );
 }

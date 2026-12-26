@@ -362,27 +362,15 @@ export default function VisitPublicPage({ siteCode }: { siteCode: string }) {
     }
   };
 
-  if (ctxQuery.isLoading)
-    return (
-      <div className="p-6 text-sm text-muted-foreground">
-        {t("common.loading")}
-      </div>
-    );
-  if (ctxQuery.error)
-    return (
-      <div className="p-6 text-sm text-destructive">
-        {t("visitor.public.siteNotFound")} {(ctxQuery.error as Error).message}
-      </div>
-    );
-
-  const ctx = ctxQuery.data!;
-  const partnerLogoUrl = ctx.partner?.logoUrl ?? null;
-  const partnerName = ctx.partner?.name ?? null;
+  const ctx = ctxQuery.data;
+  const partnerLogoUrl = ctx?.partner?.logoUrl ?? null;
+  const partnerName = ctx?.partner?.name ?? null;
   const showLogo = !!partnerLogoUrl && !logoFailed;
 
   return (
     <div
       className="visitor-public-page min-h-screen bg-background flex items-start justify-center p-4 relative"
+      inert={!ctx || undefined} aria-busy={ctxQuery.isLoading || undefined}
       // Scope partner brand colors to this page (Task #158). The visitor
       // route is unauthenticated, so the global --brand-primary set by
       // BrandProvider falls back to VNDRLY amber. Overriding here ensures
@@ -412,6 +400,7 @@ export default function VisitPublicPage({ siteCode }: { siteCode: string }) {
         style={{ backgroundColor: "var(--brand-primary)" }}
       />
       <div className="w-full max-w-md space-y-4 relative z-10">
+        {ctxQuery.error && <p role="alert">{t("visitor.public.siteNotFound")} {(ctxQuery.error as Error).message}</p>}
         <div
           className="w-full flex items-center justify-center pt-2 pb-1 min-h-[64px]"
           data-testid="partner-branding"
@@ -460,10 +449,10 @@ export default function VisitPublicPage({ siteCode }: { siteCode: string }) {
                   {t("visitor.public.siteAt")}
                 </div>
                 <div className="text-sm text-muted-foreground">
-                  {ctx.site.name}
+                  {ctx?.site.name}
                 </div>
                 <div className="text-xs text-muted-foreground">
-                  {ctx.site.address}
+                  {ctx?.site.address}
                 </div>
               </div>
             </div>
@@ -696,7 +685,7 @@ export default function VisitPublicPage({ siteCode }: { siteCode: string }) {
                 {busy ? t("common.submitting") : t("visitor.public.checkIn")}
               </PortalButton>
               <div className="text-xs text-muted-foreground text-center">
-                {t("visitor.public.geofenceNote")} ({ctx.site.siteRadiusMeters}
+                {t("visitor.public.geofenceNote")} ({ctx?.site.siteRadiusMeters}
                 {t("visitor.public.metersSuffix")})
               </div>
             </CardContent>
@@ -707,7 +696,7 @@ export default function VisitPublicPage({ siteCode }: { siteCode: string }) {
           <Card>
             <CardContent className="pt-6 space-y-3">
               <div>
-                <CardHeading as="h3" className="text-base font-semibold">{t("visitor.public.activeAt")} {active.siteName ?? ctx.site.name}</CardHeading>
+                <CardHeading as="h3" className="text-base font-semibold">{t("visitor.public.activeAt")} {active.siteName ?? ctx?.site.name}</CardHeading>
               </div>
               <div className="text-sm">
                 <div>

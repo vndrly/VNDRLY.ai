@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocation, useRoute } from "wouter";
+import { useAuth } from "@/hooks/use-auth";
 import PageHistoryLink from "@/components/page-history-link";
 import { useTranslation } from "react-i18next";
 import { ShieldAlert } from "lucide-react";
@@ -13,6 +14,7 @@ const API_BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
 
 export default function SafetyEventDetailPage() {
   const { t } = useTranslation();
+  const { user } = useAuth();
   const [location] = useLocation();
   const safetyBase = location.startsWith("/foreman/") ? "/foreman/safety" : "/safety";
   const [, adminParams] = useRoute("/safety/:id");
@@ -23,9 +25,9 @@ export default function SafetyEventDetailPage() {
   const qc = useQueryClient();
   const [note, setNote] = useState("");
 
-  const { data, isLoading } = useQuery({
-    queryKey: ["safety-event", id],
-    enabled: Number.isFinite(id),
+  const { data } = useQuery({
+    queryKey: ["safety-event", id, user?.userId, user?.activeMembershipId],
+    enabled: Boolean(user) && Number.isFinite(id),
     queryFn: async () => {
       const r = await fetch(`${API_BASE}/api/safety/events/${id}`, { credentials: "include" });
       if (!r.ok) throw new Error("fetch failed");
@@ -35,6 +37,7 @@ export default function SafetyEventDetailPage() {
 
   const addNote = useMutation({
     mutationFn: async () => {
+      if (!user || !event) throw new Error("Safety event is unavailable");
       const r = await fetch(`${API_BASE}/api/safety/events/${id}/notes`, {
         method: "POST",
         credentials: "include",
@@ -53,6 +56,7 @@ export default function SafetyEventDetailPage() {
 
   const closeEvent = useMutation({
     mutationFn: async () => {
+      if (!user || !event) throw new Error("Safety event is unavailable");
       const r = await fetch(`${API_BASE}/api/safety/events/${id}/close`, {
         method: "POST",
         credentials: "include",
@@ -74,33 +78,30 @@ export default function SafetyEventDetailPage() {
     },
   });
 
-  const event = data?.data?.event;
-  const notes = data?.data?.notes ?? [];
+  const event = user ? data?.data?.event : undefined;
+  const notes = user ? data?.data?.notes ?? [] : [];
 
-  if (isLoading || !event) {
-    return <p className="p-6 text-sm text-muted-foreground">{t("common.loading")}</p>;
-  }
 
   return (
-    <div className="space-y-4 p-4 md:p-6 max-w-3xl mx-auto">
+    <div className="space-y-4 p-4 md:p-6 max-w-3xl mx-auto" data-testid="safety-event-detail-page">
       <PageHistoryLink href={safetyBase} className="text-sm text-primary">
         ← {t("safety.backToInbox")}
       </PageHistoryLink>
       <h1 className="text-2xl font-bold flex items-center gap-2">
         <ShieldAlert className="h-6 w-6 text-red-600" />
-        {event.eventNumber}
+        {event?.eventNumber}
       </h1>
-      <p className="text-muted-foreground">{event.title}</p>
+      <p className="text-muted-foreground">{event?.title}</p>
 
       <Card>
         <CardHeader>
           <CardTitle className="text-base">{t("safety.details")}</CardTitle>
         </CardHeader>
         <CardContent className="text-sm space-y-2">
-          <div>{t("safety.type")}: {event.eventType}</div>
-          <div>{t("safety.status")}: {event.status}</div>
-          <div>{t("safety.site")}: {event.siteName}</div>
-          {event.description ? <p className="whitespace-pre-wrap">{event.description}</p> : null}
+          <div>{t("safety.type")}: {event?.eventType}</div>
+          <div>{t("safety.status")}: {event?.status}</div>
+          <div>{t("safety.site")}: {event?.siteName}</div>
+          {event?.description ? <p className="whitespace-pre-wrap">{event?.description}</p> : null}
         </CardContent>
       </Card>
 
@@ -109,7 +110,7 @@ export default function SafetyEventDetailPage() {
           <CardTitle className="text-base">{t("safety.resolutionNotes")}</CardTitle>
         </CardHeader>
         <CardContent className="space-y-3">
-          {notes.length === 0 ? (
+          {event && notes.length === 0 ? (
             <p className="text-sm text-muted-foreground">{t("safety.noNotes")}</p>
           ) : (
             notes.map((n: { id: number; body: string; authorOrgSide: string; createdAt: string }) => (
@@ -121,12 +122,12 @@ export default function SafetyEventDetailPage() {
               </div>
             ))
           )}
-          <Textarea value={note} onChange={(e) => setNote(e.target.value)} rows={3} />
-          <Button disabled={!note.trim() || addNote.isPending} onClick={() => addNote.mutate()}>
+          <Textarea disabled={!event} value={note} onChange={(e) => setNote(e.target.value)} rows={3} />
+          <Button disabled={!event || !note.trim() || addNote.isPending} onClick={() => addNote.mutate()}>
             {t("safety.addNote")}
           </Button>
-          {event.status !== "closed" ? (
-            <Button variant="destructive" disabled={closeEvent.isPending} onClick={() => closeEvent.mutate()}>
+          {event?.status !== "closed" ? (
+            <Button variant="destructive" disabled={!event || closeEvent.isPending} onClick={() => closeEvent.mutate()}>
               {t("safety.closeEvent")}
             </Button>
           ) : null}

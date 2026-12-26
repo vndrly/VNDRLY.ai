@@ -48,11 +48,12 @@ export function Subscriptions() {
   const totals = filtered.reduce<Record<string, number>>((out, row) => { out[row.currency] = (out[row.currency] ?? 0) + subscriptionMonthlyEquivalent(row); return out; }, {});
   const activeDraft = draftIdentity === identity ? draft : null;
   function edit(row?: EmployeeSubscription) {
+    if (!user || !query.data?.canManage) return;
     setDraft(row ? { ...row, amount: (row.amountCents / 100).toFixed(2) } : emptyDraft());
     setDraftIdentity(identity); setOperationId(crypto.randomUUID()); setError(""); setNotice("");
   }
   async function save() {
-    if (!activeDraft || busy) return;
+    if (!user || !query.data?.canManage || !activeDraft || busy) return;
     if (!/^\d+(?:\.\d{1,2})?$/.test(activeDraft.amount)) { setError(c("Enter the subscription cost using at most two decimal places.", "Indique el costo con un máximo de dos decimales.")); return; }
     const [whole, fraction = ""] = activeDraft.amount.split(".");
     const fields = EmployeeSubscriptionFieldsSchema.safeParse({ name: activeDraft.name, employeeKey: activeDraft.employeeKey,
@@ -74,12 +75,13 @@ export function Subscriptions() {
   const field = (label: string, control: React.ReactNode) => <label className="grid min-w-0 gap-1 text-sm">{label}{control}</label>;
   function change<K extends keyof Draft>(property: K, value: Draft[K]) { setDraft(previous => previous ? { ...previous, [property]: value } : previous); }
   return <section id="employee-subscriptions" className="current-theme-page subscriptions-page subscriptions-embedded" aria-label={c("Subscriptions", "Suscripciones")}><div data-work-hub-card>
-    {platformAdmin && <label className="grid gap-1 text-sm">{c("Company", "Empresa")}<select aria-label={c("Company", "Empresa")} className={inputClass} value={companyChoice} disabled={busy || companies.isPending} onChange={event => { setCompanyChoice(event.target.value); setError(""); setNotice(""); }}><option value="">{c("Select a company", "Seleccione una empresa")}</option>{companies.data?.map(item => <option key={item.value} value={item.value}>{item.name} ({item.type})</option>)}</select></label>}
+    {(!user || platformAdmin) && <label className="grid gap-1 text-sm">{c("Company", "Empresa")}<select aria-label={c("Company", "Empresa")} className={inputClass} value={companyChoice} disabled={busy || !user || companies.isPending} onChange={event => { setCompanyChoice(event.target.value); setError(""); setNotice(""); }}><option value="">{c("Select a company", "Seleccione una empresa")}</option>{companies.data?.map(item => <option key={item.value} value={item.value}>{item.name} ({item.type})</option>)}</select></label>}
     {companies.isError && <p role="alert">{companies.error.message} <button type="button" className="vendor-mini-card-button" onClick={() => void companies.refetch()}>{c("Retry", "Reintentar")}</button></p>}
     {platformAdmin && !company ? <p role="status">{c("Select a company to view subscriptions.", "Seleccione una empresa para ver las suscripciones.")}</p> : query.isPending ? <p role="status">{c("Loading subscriptions…", "Cargando suscripciones…")}</p>
       : query.isError ? <p role="alert">{query.error.message === "subscription.company_required" ? c("Select a company to view subscriptions.", "Seleccione una empresa para ver las suscripciones.") : query.error.message} <button type="button" className="underline" onClick={() => void query.refetch()}>{c("Retry", "Reintentar")}</button></p>
-      : <div className="subscription-content space-y-4">
-        <div className="subscription-toolbar flex flex-wrap items-center justify-between gap-3"><h2 className="subscription-card-title"><CreditCard aria-hidden="true" />{c("Subscriptions", "Suscripciones")}</h2>{query.data?.canManage && <SiteComMiniButton icon={<Plus aria-hidden="true" />} aria-label={c("Add subscription", "Añadir suscripción")} title={c("Add subscription", "Añadir suscripción")} onClick={() => edit()} disabled={busy} />}</div>
+      : null}
+      <div className="subscription-content space-y-4">
+        <div className="subscription-toolbar flex flex-wrap items-center justify-between gap-3"><h2 className="subscription-card-title"><CreditCard aria-hidden="true" />{c("Subscriptions", "Suscripciones")}</h2>{(query.isPending || query.data?.canManage) && <SiteComMiniButton icon={<Plus aria-hidden="true" />} aria-label={c("Add subscription", "Añadir suscripción")} title={c("Add subscription", "Añadir suscripción")} onClick={() => edit()} disabled={busy || !user || !query.data?.canManage} />}</div>
         {notice && <p role="status" className="text-sm">{notice}</p>}
         {error && <p role="alert" className="text-sm text-red-300">{error}</p>}
         {activeDraft && <form className="subscription-editor grid gap-3 border-y border-white/15 py-4 sm:grid-cols-2" onSubmit={event => { event.preventDefault(); void save(); }}>
@@ -109,6 +111,6 @@ export function Subscriptions() {
           <div className="min-w-0 flex-1 basis-48"><p className="font-semibold break-words">{row.name}</p><p>{row.employeeName}</p>{row.category && <p className="text-muted-foreground">{row.category}</p>}{row.purpose && <p className="whitespace-pre-wrap break-words text-muted-foreground">{row.purpose}</p>}{row.renewalDate && <p className="text-muted-foreground">{c("Next renewal", "Próxima renovación")}: {row.renewalDate}</p>}</div>
           <div className="flex flex-wrap items-center gap-3"><span>{money(row.amountCents, row.currency)} {row.currency} / {intervalLabels[row.billingInterval]}</span><ImagePill color={row.status === "active" ? "green" : row.status === "paused" ? "amber" : "grey"}>{statusLabels[row.status]}</ImagePill>{query.data?.canManage && <ProfileActionButton onClick={() => edit(row)} disabled={busy} aria-label={`${c("Edit", "Editar")} ${row.name}`}>{c("Edit", "Editar")}</ProfileActionButton>}</div>
         </li>)}</ul> : <p className="py-4 text-sm text-muted-foreground">{all.length ? c("No subscriptions match these filters.", "No hay suscripciones con estos filtros.") : c("No subscriptions yet.", "Todavía no hay suscripciones.")}</p>}
-      </div>}
+      </div>
   </div></section>;
 }

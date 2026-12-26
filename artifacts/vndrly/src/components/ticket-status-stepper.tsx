@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 import "./ticket-status-stepper.css";
 
 interface TicketStatusStepperProps {
-  status: string;
+  status?: string;
   className?: string;
 }
 
@@ -23,7 +23,8 @@ const STEPS: { key: string; labelKey: string }[] = [
   { key: "funds_dispersed", labelKey: "tickets.fundsDispersed" },
 ];
 
-function statusToActiveIndex(status: string): number {
+function statusToActiveIndex(status?: string): number {
+  if (status == null) return -1;
   switch (status) {
     case "draft":
     case "initiated":

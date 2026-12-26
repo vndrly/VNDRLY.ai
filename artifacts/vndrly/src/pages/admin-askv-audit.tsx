@@ -9,7 +9,6 @@ import ContentPaneBackLink from "@/components/content-pane-back-link";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { PngPillButton as PillButton } from "@/components/png-pill-rollover";
-import { Skeleton } from "@/components/ui/skeleton";
 import {
   Table,
   TableBody,
@@ -97,7 +96,7 @@ function MetricCard({
   testId,
 }: {
   label: string;
-  value: number;
+  value?: number;
   testId: string;
 }) {
   return (
@@ -180,7 +179,7 @@ export default function AdminAskVAudit() {
   const [status, setStatus] = useState<AuditStatus>("all");
   const isAdmin = user?.role === "admin";
 
-  const { data, isLoading, isError, error, refetch, isFetching } =
+  const { data: auditData, isError, error, refetch, isFetching } =
     useQuery<AskVActionAuditResponse>({
       queryKey: ["admin", "askv-action-audit", status],
       queryFn: async () => {
@@ -198,6 +197,8 @@ export default function AdminAskVAudit() {
       enabled: isAdmin,
     });
 
+  const data = isAdmin ? auditData : undefined;
+
   const metrics = useMemo(() => {
     const rows = data?.rows ?? [];
     return {
@@ -208,7 +209,7 @@ export default function AdminAskVAudit() {
     };
   }, [data?.rows]);
 
-  if (!isAdmin) {
+  if (user && !isAdmin) {
     return (
       <div className="p-6 text-sm text-muted-foreground">
         Admin role required.
@@ -217,7 +218,7 @@ export default function AdminAskVAudit() {
   }
 
   return (
-    <div className="admin-reviewed-surface p-6 space-y-6">
+    <div className="admin-reviewed-surface p-6 space-y-6" inert={!user}>
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div className="flex items-center gap-3">
           <ContentPaneBackLink href="/" />
@@ -248,7 +249,7 @@ export default function AdminAskVAudit() {
           <PillButton
             color="image"
             onClick={() => refetch()}
-            disabled={isFetching}
+            disabled={!isAdmin || isFetching}
             data-testid="button-refresh-askv-audit"
           >
             <RefreshCcw className={`w-4 h-4 mr-1 ${isFetching ? "animate-spin" : ""}`} />
@@ -258,19 +259,11 @@ export default function AdminAskVAudit() {
       </div>
 
       <div className="grid gap-3 md:grid-cols-4">
-        <MetricCard label="Returned" value={metrics.total} testId="metric-askv-audit-total" />
-        <MetricCard label="Succeeded" value={metrics.success} testId="metric-askv-audit-success" />
-        <MetricCard label="Needs confirmation" value={metrics.needsConfirmation} testId="metric-askv-audit-confirmation" />
-        <MetricCard label="Failed or cancelled" value={metrics.failed} testId="metric-askv-audit-failed" />
+        <MetricCard label="Returned" value={data ? metrics.total : undefined} testId="metric-askv-audit-total" />
+        <MetricCard label="Succeeded" value={data ? metrics.success : undefined} testId="metric-askv-audit-success" />
+        <MetricCard label="Needs confirmation" value={data ? metrics.needsConfirmation : undefined} testId="metric-askv-audit-confirmation" />
+        <MetricCard label="Failed or cancelled" value={data ? metrics.failed : undefined} testId="metric-askv-audit-failed" />
       </div>
-
-      {isLoading && (
-        <div className="space-y-3">
-          {[0, 1, 2].map((i) => (
-            <Skeleton key={i} className="h-20 w-full" />
-          ))}
-        </div>
-      )}
 
       {isError && (
         <Card>
@@ -291,7 +284,6 @@ export default function AdminAskVAudit() {
         </Card>
       )}
 
-      {data && data.rows.length > 0 && (
         <Card>
         <ContentCardHeader title="Ask V audit" spanish="Auditoría de Ask V" />
           <CardContent className="p-0">
@@ -312,7 +304,7 @@ export default function AdminAskVAudit() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {data.rows.map((row) => (
+                  {data?.rows.map((row) => (
                     <AuditRow key={row.id} row={row} />
                   ))}
                 </TableBody>
@@ -320,7 +312,6 @@ export default function AdminAskVAudit() {
             </div>
           </CardContent>
         </Card>
-      )}
     </div>
   );
 }

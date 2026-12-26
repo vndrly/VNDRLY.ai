@@ -31,7 +31,7 @@ import "./collaboration.css";
 import { Fragment, lazy, Suspense, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { useSearch, useLocation } from "wouter";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { UserRoundCog, Files, Maximize2, Minimize2, Mail, CalendarDays, Radio, ListTodo, MessageSquare, Hash, Star, Search, Users, Folder, StickyNote, ReceiptText, Trash2, ChevronRight, Check, Reply, Pencil, Vote, Plus, BellRing, PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { Eye, UserRoundCog, Files, Maximize2, Minimize2, Mail, CalendarDays, Radio, ListTodo, MessageSquare, Hash, Star, Search, Users, Folder, StickyNote, ReceiptText, Trash2, ChevronRight, Check, Reply, Pencil, Vote, Plus, BellRing, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import { useBrand } from "@/hooks/use-brand";
 import {
@@ -367,7 +367,7 @@ export function PeoplePicker({
 
 const WorkHubFiles = lazy(() => import("./files").then(module => ({ default: module.WorkHubFiles })));
 
-export function CollaborationWorkspace({ chat = false, groupsEmbedded = false, callsList, meetingsPanel, conversationEmbedded = false, dashboard = false, onUnreadTotalChange, abovePanel, profilePanel, libraryPanel }: { onUnreadTotalChange?: (count: number) => void; dashboard?: boolean; abovePanel?:ReactNode; profilePanel?:ReactNode; libraryPanel?:ReactNode; chat?: boolean; groupsEmbedded?: boolean; callsList?: ReactNode; meetingsPanel?: ReactNode; conversationEmbedded?: boolean }) {
+export function CollaborationWorkspace({ chat = false, groupsEmbedded = false, callsList, meetingsPanel, conversationEmbedded = false, dashboard = false, onUnreadTotalChange, siteAwarenessVisible, onToggleSiteAwareness, abovePanel, profilePanel, libraryPanel }: { siteAwarenessVisible?: boolean; onToggleSiteAwareness?: () => void; onUnreadTotalChange?: (count: number) => void; dashboard?: boolean; abovePanel?:ReactNode; profilePanel?:ReactNode; libraryPanel?:ReactNode; chat?: boolean; groupsEmbedded?: boolean; callsList?: ReactNode; meetingsPanel?: ReactNode; conversationEmbedded?: boolean }) {
   const [,navigateAttention]=useLocation();
   const [attentionNotification,setAttentionNotification]=useState<number | undefined>();
   function openAttention(item:AttentionItem){
@@ -1150,7 +1150,7 @@ export function CollaborationWorkspace({ chat = false, groupsEmbedded = false, c
           )}
           <div className="hub-comms-header-actions">
           {profilePanel && <SiteComMiniButton icon={<UserRoundCog aria-hidden="true" />} aria-label="Profile & Settings" title="Profile & Settings" active aria-pressed={auxiliaryPanel === "profile"} onClick={() => { setCreateOpen(false); setAuxiliaryPanel(value => value === "profile" ? null : "profile"); }} />}
-
+          {onToggleSiteAwareness && <SiteComMiniButton icon={<Eye aria-hidden="true" />} aria-label={siteAwarenessVisible ? "Hide Site awareness" : "Show Site awareness"} title={siteAwarenessVisible ? "Hide Site awareness" : "Show Site awareness"} active aria-pressed={Boolean(siteAwarenessVisible)} onClick={onToggleSiteAwareness} />}
           {chooserOpen && <button type="button" className="hub-conversation-tool hub-conversation-global-search group"
             aria-label={overviewSearchOpen ? "Hide Work Hub search" : "Show Work Hub search"}
             title={overviewSearchOpen ? "Hide Work Hub search" : "Search Work Hub"}

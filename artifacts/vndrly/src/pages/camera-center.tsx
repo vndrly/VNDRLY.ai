@@ -7,7 +7,6 @@ import ContentPaneBackLink from "@/components/content-pane-back-link";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Skeleton } from "@/components/ui/skeleton";
 
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
 
@@ -40,11 +39,12 @@ function statusVariant(status: string) {
   return status === "online" ? "default" : "secondary";
 }
 
-export default function CameraCenterPage({ siteId }: { siteId: number }) {
+export default function CameraCenterPage({ siteId, enabled = true }: { siteId: number; enabled?: boolean }) {
   const { t } = useTranslation();
   const [active, setActive] = useState<{ channel: CameraChannel; playback: PlaybackDescriptor } | null>(null);
   const registry = useQuery({
     queryKey: ["camera-registry", siteId],
+    enabled: enabled && siteId > 0,
     queryFn: async () => {
       const response = await fetch(`${BASE}/api/sites/${siteId}/cameras`, { credentials: "include" });
       if (!response.ok) throw new Error(`camera registry status ${response.status}`);
@@ -100,21 +100,18 @@ export default function CameraCenterPage({ siteId }: { siteId: number }) {
         </Card>
       ) : null}
 
-      {registry.isLoading ? (
-        <Skeleton className="h-48 w-full" />
-      ) : registry.isError ? (
-        <p className="text-destructive">{t("cameraCenter.loadError")}</p>
-      ) : registry.data?.gateways.length === 0 ? (
-        <Card>
+      {registry.isError && <p className="text-destructive">{t("cameraCenter.loadError")}</p>}
+      <Card>
         <ContentCardHeader title="Cameras" spanish="Cámaras" />
-          <CardContent className="p-8 text-center text-muted-foreground">
+        <CardContent>
+      {enabled && registry.data?.gateways.length === 0 ? (
+        <div className="p-8 text-center text-muted-foreground">
             <VideoOff className="mx-auto mb-3 h-8 w-8" />
             {t("cameraCenter.empty")}
-          </CardContent>
-        </Card>
+        </div>
       ) : (
         <div className="space-y-4">
-          {registry.data?.gateways.map((gateway) => (
+          {(enabled ? registry.data?.gateways : [])?.map((gateway) => (
             <Card key={gateway.id}>
               <CardHeader>
                 <CardTitle className="flex items-center justify-between gap-3 text-base">
@@ -174,6 +171,8 @@ export default function CameraCenterPage({ siteId }: { siteId: number }) {
           ))}
         </div>
       )}
+        </CardContent>
+      </Card>
       {playback.isError ? <p className="text-destructive">{t("cameraCenter.playbackError")}</p> : null}
     </div>
   );

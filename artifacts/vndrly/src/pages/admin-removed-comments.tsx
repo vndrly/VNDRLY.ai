@@ -29,7 +29,6 @@ import { useAuth } from "@/hooks/use-auth";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { PngPillButton as PillButton } from "@/components/png-pill-rollover";
-import { Skeleton } from "@/components/ui/skeleton";
 import {
   Table,
   TableBody,
@@ -104,7 +103,7 @@ export default function AdminRemovedComments() {
   const isAdmin = user?.role === "admin";
   const [days, setDays] = useState<number>(30);
 
-  const { data, isLoading, isError, error, refetch, isFetching } = useQuery<
+  const { data, isError, error, refetch, isFetching } = useQuery<
     RemovedCommentsResponse
   >({
     queryKey: ["admin", "removed-comments", days],
@@ -121,7 +120,7 @@ export default function AdminRemovedComments() {
     },
   });
 
-  const items = data?.items ?? [];
+  const items = useMemo(() => isAdmin ? data?.items ?? [] : [], [isAdmin, data]);
   const counts = useMemo(() => {
     let ticket = 0;
     let hotlist = 0;
@@ -132,7 +131,7 @@ export default function AdminRemovedComments() {
     return { ticket, hotlist, total: items.length };
   }, [items]);
 
-  if (!isAdmin) {
+  if (user && !isAdmin) {
     return (
       <div className="p-6 text-sm text-muted-foreground">
         Admin role required.
@@ -141,7 +140,7 @@ export default function AdminRemovedComments() {
   }
 
   return (
-    <div className="admin-reviewed-surface p-6 space-y-6" data-testid="page-admin-removed-comments">
+    <div className="admin-reviewed-surface p-6 space-y-6" data-testid="page-admin-removed-comments" inert={!user}>
       <div className="flex items-center justify-between gap-3 flex-wrap">
         <div className="flex items-center gap-3">
           <ContentPaneBackLink href="/" />
@@ -176,7 +175,7 @@ export default function AdminRemovedComments() {
           <PillButton
             color="image"
             onClick={() => refetch()}
-            disabled={isFetching}
+            disabled={!isAdmin || isFetching}
             data-testid="button-refresh"
           >
             <RefreshCcw
@@ -190,37 +189,32 @@ export default function AdminRemovedComments() {
       <Card>
         <CardHeader className="flex flex-row items-center justify-between">
           <CardTitle className="text-base">
-            {counts.total} removed comments
+            {data ? counts.total : ""} removed comments
           </CardTitle>
           <div className="flex gap-2 text-xs text-muted-foreground">
             <Badge variant="outline" data-testid="badge-count-ticket">
-              {counts.ticket} ticket
+              {data ? counts.ticket : ""} ticket
             </Badge>
             <Badge variant="outline" data-testid="badge-count-hotlist">
-              {counts.hotlist} hotlist
+              {data ? counts.hotlist : ""} hotlist
             </Badge>
           </div>
         </CardHeader>
         <CardContent>
-          {isError ? (
+          {isError && (
             <div className="text-sm text-red-600" data-testid="text-error">
               Failed to load removed comments:{" "}
               {error instanceof Error ? error.message : "unknown error"}
             </div>
-          ) : isLoading ? (
-            <div className="space-y-2">
-              {Array.from({ length: 5 }).map((_, i) => (
-                <Skeleton key={i} className="h-12 w-full" />
-              ))}
-            </div>
-          ) : items.length === 0 ? (
+          )}
+          {data && items.length === 0 && (
             <div
               className="text-sm text-muted-foreground py-6 text-center"
               data-testid="text-empty"
             >
               No removed comments in the selected window.
             </div>
-          ) : (
+          )}
             <div className="overflow-x-auto">
               <Table>
                 <TableHeader>
@@ -297,7 +291,6 @@ export default function AdminRemovedComments() {
                 </TableBody>
               </Table>
             </div>
-          )}
         </CardContent>
       </Card>
     </div>

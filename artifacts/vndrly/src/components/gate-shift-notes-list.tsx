@@ -78,10 +78,10 @@ export default function GateShiftNotesList({ renderSnapshot, embedded = false, s
   }, []);
   const [gpsPosition, setGpsPosition] = useState<{ latitude: number; longitude: number } | null>(null);
   useEffect(() => {
-    if (!navigator.geolocation) return;
+    if (!user || !navigator.geolocation) return;
     const watch = navigator.geolocation.watchPosition(position => setGpsPosition({ latitude: position.coords.latitude, longitude: position.coords.longitude }), () => setGpsPosition(null), { enableHighAccuracy: true, timeout: 15000, maximumAge: 10000 });
     return () => navigator.geolocation.clearWatch(watch);
-  }, []);
+  }, [user?.userId]);
   const identity = JSON.stringify([user?.userId, user?.activeMembershipId, user?.vendorId, user?.partnerId]);
   const choices = useGateSelectorOptions();
   const mapDetails = useQuery({ queryKey: ["gate-shift-note-map-details", identity],

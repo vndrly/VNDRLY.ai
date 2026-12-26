@@ -15,6 +15,7 @@ export type KickbackTrendRow = {
 };
 
 type Props = {
+  pending?: boolean;
   title: string;
   rows: KickbackTrendRow[];
   emptyMessage: string;
@@ -27,6 +28,7 @@ type Props = {
 };
 
 export default function AnalyticsKickbackTrendCard({
+  pending = false,
   title,
   rows,
   emptyMessage,
@@ -48,7 +50,7 @@ export default function AnalyticsKickbackTrendCard({
         </CardTitle>
       </CardHeader>
       <CardContent>
-        {hasData ? (
+        {pending || hasData ? (
           <>
             <ResponsiveContainer width="100%" height={ANALYTICS_VERTICAL_CHART_HEIGHT}>
               <BarChart data={rows.map((row) => ({ ...row, color: "red" as const }))}>

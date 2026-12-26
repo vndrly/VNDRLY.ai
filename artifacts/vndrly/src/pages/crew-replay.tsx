@@ -1,4 +1,5 @@
 import { useCachedJson } from "@/hooks/use-cached-json";
+import { useAuth } from "@/hooks/use-auth";
 import PageHistoryLink from "@/components/page-history-link";
 import { ContentCardHeader } from "@/components/ui/card";
 import { useEffect, useMemo, useState } from "react";
@@ -42,10 +43,11 @@ function downloadText(filename: string, content: string) {
 
 export default function CrewReplayPage({ employeeId }: { employeeId: number }) {
   const { t } = useTranslation();
+  const { user } = useAuth();
   const search = typeof window !== "undefined" ? new URLSearchParams(window.location.search) : new URLSearchParams();
   const [date, setDate] = useState<string>(search.get("date") ?? new Date().toISOString().slice(0, 10));
-  const projection = useCachedJson<DayTrack>(`${API_BASE}/api/field-employees/${employeeId}/day-track?date=${date}`);
-  const data = projection.data ?? null;
+  const projection = useCachedJson<DayTrack>(`${API_BASE}/api/field-employees/${employeeId}/day-track?date=${date}`, Boolean(user));
+  const data = user ? projection.data ?? null : null;
   const error = projection.error?.message ?? null;
   const [scrubIndex, setScrubIndex] = useState(0);
   const [playing, setPlaying] = useState(false);
@@ -96,7 +98,7 @@ export default function CrewReplayPage({ employeeId }: { employeeId: number }) {
   }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4" data-testid="crew-replay-page">
       <div className="flex items-center gap-3">
         <PageHistoryLink href="/mapping" className="group inline-flex items-center gap-2 text-sm">
           <SphereBackButton size={24} /> {t("nav.mapping")}
@@ -133,14 +135,14 @@ export default function CrewReplayPage({ employeeId }: { employeeId: number }) {
 
       {error && <div className="text-sm text-destructive">{error}</div>}
 
-      {points.length > 0 && (
+      {(
         <Card data-testid="card-replay-scrubber">
         <ContentCardHeader title="Playback" spanish="Reproducción" />
           <CardContent className="py-4 space-y-3">
             <div className="flex items-center justify-between text-sm">
               <span>
                 {t("crewReplay.scrubberLabel", "Timeline")}{" "}
-                {scrubIndex + 1} / {points.length}
+                {points.length ? `${scrubIndex + 1} / ${points.length}` : ""}
               </span>
               <div className="flex gap-2">
                 <Button
@@ -158,6 +160,7 @@ export default function CrewReplayPage({ employeeId }: { employeeId: number }) {
                   size="sm"
                   variant="ghost"
                   onClick={() => setScrubIndex(0)}
+                  disabled={!points.length}
                   data-testid="button-replay-reset"
                 >
                   {t("crewReplay.reset", "Reset")}
@@ -165,6 +168,7 @@ export default function CrewReplayPage({ employeeId }: { employeeId: number }) {
               </div>
             </div>
             <Slider
+              disabled={points.length <= 1}
               value={[scrubIndex]}
               min={0}
               max={maxIndex}

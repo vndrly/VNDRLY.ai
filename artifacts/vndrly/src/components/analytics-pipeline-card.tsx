@@ -6,8 +6,8 @@ export type AnalyticsPipelineSegment = {
   key: string;
   label: string;
   caption: string;
-  count: number;
-  total: number;
+  count?: number;
+  total?: number;
   href: string;
 };
 
@@ -46,8 +46,8 @@ export default function AnalyticsPipelineCard({
               data-testid={`pipeline-segment-${segment.key}`}
             >
               <p className="text-xs font-medium text-gray-700">{segment.label}</p>
-              <p className="text-xl font-bold mt-1">{formatFullCurrency(segment.total)}</p>
-              <p className="text-xs text-muted-foreground mt-1">{ticketCountLabel(segment.count)}</p>
+              <p className="text-xl font-bold mt-1">{segment.total == null ? "" : formatFullCurrency(segment.total)}</p>
+              <p className="text-xs text-muted-foreground mt-1">{segment.count == null ? "" : ticketCountLabel(segment.count)}</p>
               <p className="text-[11px] text-muted-foreground mt-2">{segment.caption}</p>
             </Link>
           ))}

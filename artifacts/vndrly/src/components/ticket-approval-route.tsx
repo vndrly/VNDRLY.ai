@@ -18,7 +18,7 @@ type Approval = { id: string; subjectVersion: number; mode: string; status: stri
 type Route = { revision: number; status: string; canConfigure: boolean; people: { userId: number; name: string }[]; requests: Approval[] };
 type Attempt = { path: string; body: string };
 export default function TicketApprovalRoute({ ticketId }: { ticketId: number }) {
-  const { user } = useAuth(), { t } = useTranslation(), qc = useQueryClient();
+  const { user, isLoading: sessionLoading } = useAuth(), { t } = useTranslation(), qc = useQueryClient();
   const owner = ownerForUser(user);
   const [editing, setEditing] = useState(false), [mode, setMode] = useState("ordered");
   const [stages, setStages] = useState<Stage[]>([]), [comments, setComments] = useState<Record<string, string>>({});
@@ -27,10 +27,10 @@ export default function TicketApprovalRoute({ ticketId }: { ticketId: number }) 
   const key = ["ticket-approval-route", ticketId, user?.userId, user?.activeMembershipId, owner?.type, owner?.id];
   const query = useQuery<Route>({ queryKey: key, enabled: !!owner, retry: false,
     queryFn: () => workHubRequest(`/tickets/${ticketId}/approval-route?ownerType=${owner!.type}&ownerId=${owner!.id}`) });
-  if (!owner) return null;
+  if (!owner && !sessionLoading) return null;
   const current = query.data?.requests.filter(row => row.subjectVersion === query.data?.revision && row.status !== "superseded") ?? [];
   const send = async (next?: Attempt) => {
-    if (busy) return;
+    if (!owner || busy) return;
     if (next) attempt.current = next;
     if (!attempt.current) return;
     setBusy(true); setError("");
@@ -45,9 +45,9 @@ export default function TicketApprovalRoute({ ticketId }: { ticketId: number }) 
     } finally { setBusy(false); }
   };
   const update = (index: number, patch: Partial<Stage>) => setStages(rows => rows.map((row, i) => i === index ? { ...row, ...patch } : row));
-  const decide = (route: Approval, step: Step, decision: string) => void send({ path: `/admin/approvals/${route.id}/decide`,
+  const decide = (route: Approval, step: Step, decision: string) => owner && void send({ path: `/admin/approvals/${route.id}/decide`,
     body: JSON.stringify(commandEnvelope(owner, { stepId: step.id, decision, comment: comments[step.id] ?? "" }, createWorkHubOperationId(), undefined, { kind: "ticket", id: ticketId })) });
-  return <Card className="ticket-approval-route"><CardHeader><CardHeading icon={<ClipboardCheck size={20} />}>{t("ticketApproval.title")}</CardHeading></CardHeader><CardContent>
+  return <Card className="ticket-approval-route" inert={!owner}><CardHeader><CardHeading icon={<ClipboardCheck size={20} />}>{t("ticketApproval.title")}</CardHeading></CardHeader><CardContent>
     {query.isPending ? <p role="status">{t("ticketApproval.loading")}</p> : query.isError ? <p role="alert">{t("ticketApproval.error")} <Button onClick={() => void query.refetch()}>{t("ticketApproval.refresh")}</Button></p> : <>
       <p>{t("ticketApproval.revision", { revision: query.data.revision })}</p>
       {!current.length && <p>{t("ticketApproval.noRoute")}</p>}
@@ -75,7 +75,7 @@ export default function TicketApprovalRoute({ ticketId }: { ticketId: number }) 
             <Button aria-label={t("ticketApproval.remove")} disabled={stages.length === 1} onClick={() => setStages(rows => rows.filter(row => row.key !== stage.key))}>{t("ticketApproval.remove")}</Button>
           </div>)}
           <div className="ticket-approval-actions"><Button disabled={stages.length >= 50} onClick={() => setStages(rows => [...rows, { key: createWorkHubOperationId(), label: "", approverUserId: 0 }])}>{t("ticketApproval.add")}</Button>
-            <Button disabled={stages.some(row => !row.label.trim() || !row.approverUserId)} onClick={() => void send({ path: "/admin/approvals", body: JSON.stringify(commandEnvelope(owner, { subjectType: "ticket", subjectId: String(ticketId), subjectVersion: query.data.revision, mode, stages }, createWorkHubOperationId(), undefined, { kind: "ticket", id: ticketId })) })}>{t("ticketApproval.request")}</Button></div>
+            <Button disabled={stages.some(row => !row.label.trim() || !row.approverUserId)} onClick={() => owner && void send({ path: "/admin/approvals", body: JSON.stringify(commandEnvelope(owner, { subjectType: "ticket", subjectId: String(ticketId), subjectVersion: query.data.revision, mode, stages }, createWorkHubOperationId(), undefined, { kind: "ticket", id: ticketId })) })}>{t("ticketApproval.request")}</Button></div>
         </fieldset>}
       </>}
       {!!query.data.requests.filter(row => row.subjectVersion !== query.data.revision || row.status === "superseded").length && <details><summary>{t("ticketApproval.history")}</summary>{query.data.requests.filter(row => row.subjectVersion !== query.data.revision || row.status === "superseded").map(row => <p key={row.id}>{t("ticketApproval.revision", { revision: row.subjectVersion })} · {t(`ticketApproval.${row.status}`)}</p>)}</details>}

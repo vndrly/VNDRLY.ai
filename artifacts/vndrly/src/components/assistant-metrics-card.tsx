@@ -10,7 +10,6 @@ import {
   CARD_SUBCARD_ICON_CLASS,
   CARD_TITLE_ICON_CLASS,
 } from "@/components/ui/card";
-import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import { Sparkles, MessageSquare, AlertOctagon, Zap, CheckCircle2, ShieldAlert, ThumbsUp } from "lucide-react";
 import { useBrand } from "@/hooks/use-brand";
@@ -88,10 +87,10 @@ export function AssistantMetricsCard() {
   const totalSessions = data?.sessionsByDay.reduce((s, d) => s + d.count, 0) ?? 0;
   const totalMessages = data?.messagesByDay.reduce((s, d) => s + d.count, 0) ?? 0;
   const refusalRate =
-    totalMessages > 0 && data ? Math.round((data.refusalCount / totalMessages) * 1000) / 10 : 0;
+    totalMessages > 0 && data ? Math.round((data?.refusalCount / totalMessages) * 1000) / 10 : 0;
   const helpfulRatio =
-    data && data.feedbackCount > 0
-      ? Math.round((data.helpfulCount / data.feedbackCount) * 1000) / 10
+    data && (data?.feedbackCount ?? 0) > 0
+      ? Math.round((data?.helpfulCount / data?.feedbackCount) * 1000) / 10
       : null;
   const completedTotal =
     data?.completedOnboardingByOrg.reduce((s, b) => s + b.count, 0) ?? 0;
@@ -105,25 +104,22 @@ export function AssistantMetricsCard() {
         </CardTitle>
       </CardHeader>
       <CardContent>
-        {loading ? (
-          <Skeleton className="h-24 w-full" />
-        ) : error ? (
-          <p className="text-sm text-muted-foreground">Couldn't load metrics: {error}</p>
-        ) : data ? (
+        {error && <p className="text-sm text-muted-foreground">Couldn't load metrics: {error}</p>}
+        {(
           <div className="space-y-4">
             <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
               <Stat
                 icon={Sparkles}
                 label="Sessions"
-                value={totalSessions}
-                hint={data.sessionsByDay.length > 0 ? `${data.sessionsByDay.length} active days` : "none yet"}
+                value={data ? totalSessions : ""}
+                hint={(data?.sessionsByDay.length ?? 0) > 0 ? `${data?.sessionsByDay.length} active days` : "none yet"}
                 testid="metric-sessions"
                 accentColor={accentColor}
               />
               <Stat
                 icon={MessageSquare}
                 label="Messages"
-                value={totalMessages}
+                value={data ? totalMessages : ""}
                 hint={`${(totalMessages / Math.max(1, totalSessions)).toFixed(1)} per session`}
                 testid="metric-messages"
                 accentColor={accentColor}
@@ -131,7 +127,7 @@ export function AssistantMetricsCard() {
               <Stat
                 icon={AlertOctagon}
                 label="Refusals"
-                value={data.refusalCount}
+                value={data?.refusalCount ?? ""}
                 hint={`${refusalRate}% of messages`}
                 testid="metric-refusals"
                 accentColor={accentColor}
@@ -141,8 +137,8 @@ export function AssistantMetricsCard() {
                 label="Helpful ratio"
                 value={helpfulRatio !== null ? `${helpfulRatio}%` : "—"}
                 hint={
-                  data.feedbackCount > 0
-                    ? `${data.helpfulCount} helpful · ${data.unhelpfulCount} unhelpful`
+                  (data?.feedbackCount ?? 0) > 0
+                    ? `${data?.helpfulCount} helpful · ${data?.unhelpfulCount} unhelpful`
                     : "no ratings yet"
                 }
                 testid="metric-helpful-ratio"
@@ -151,10 +147,10 @@ export function AssistantMetricsCard() {
               <Stat
                 icon={Zap}
                 label="Avg first token"
-                value={data.ttftMs.avg !== null ? `${data.ttftMs.avg} ms` : "—"}
+                value={data?.ttftMs.avg != null ? `${data?.ttftMs.avg} ms` : "—"}
                 hint={
-                  data.ttftMs.p95 !== null
-                    ? `p95 ${data.ttftMs.p95} ms · n=${data.ttftMs.sample}`
+                  data?.ttftMs.p95 != null
+                    ? `p95 ${data?.ttftMs.p95} ms · n=${data?.ttftMs.sample}`
                     : "no samples"
                 }
                 testid="metric-ttft"
@@ -163,22 +159,22 @@ export function AssistantMetricsCard() {
               <Stat
                 icon={CheckCircle2}
                 label="Onboarded (all-time)"
-                value={completedTotal}
+                value={data ? completedTotal : ""}
                 hint={
-                  data.completedOnboardingByOrg.length > 0
-                    ? data.completedOnboardingByOrg.map((b) => `${b.count} ${b.orgType}`).join(" · ")
+                  (data?.completedOnboardingByOrg.length ?? 0) > 0
+                    ? (data?.completedOnboardingByOrg ?? []).map((b) => `${b.count} ${b.orgType}`).join(" · ")
                     : "none yet"
                 }
                 testid="metric-onboarded"
                 accentColor={accentColor}
               />
             </div>
-            {data.signupAssistant ? (
+            {data?.signupAssistant ? (
               <SignupAbuseTile usage={data.signupAssistant} accentColor={accentColor} />
             ) : null}
-            <Spark days={data.sessionsByDay} rangeDays={data.rangeDays} accentColor={accentColor} />
+            <Spark days={data?.sessionsByDay ?? []} rangeDays={data?.rangeDays ?? 7} accentColor={accentColor} />
           </div>
-        ) : null}
+        )}
       </CardContent>
     </Card>
   );

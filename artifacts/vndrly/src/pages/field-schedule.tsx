@@ -87,6 +87,7 @@ export default function FieldSchedule() {
   const [resendingTicketId, setResendingTicketId] = useState<number | null>(null);
 
   const load = useCallback(async () => {
+    if (!user) return;
     try {
       const r = await fetch(`${BASE}/api/me/upcoming-schedule?days=14`, { credentials: "include" });
       if (!r.ok) throw new Error(String(r.status));
@@ -97,19 +98,19 @@ export default function FieldSchedule() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [user?.userId, user?.activeMembershipId]);
 
   useEffect(() => {
     void load();
   }, [load]);
 
   useEffect(() => {
-    if (!isForemanPortal) return;
+    if (!user || !isForemanPortal) return;
     fetch(`${BASE}/api/field/me`, { credentials: "include" })
       .then((r) => (r.ok ? r.json() : null))
       .then((me) => setVendorId(typeof me?.vendorId === "number" ? me.vendorId : null))
       .catch(() => setVendorId(null));
-  }, [isForemanPortal]);
+  }, [isForemanPortal, user?.userId, user?.activeMembershipId]);
 
   async function sendAck(ticketId: number, status: "confirmed" | "declined") {
     try {
@@ -169,7 +170,7 @@ export default function FieldSchedule() {
   }
 
   return (
-    <div className={FIELD_OPS_PAGE_CLASS} data-testid="field-schedule">
+    <div className={FIELD_OPS_PAGE_CLASS} data-testid="field-schedule" inert={!user}>
       <div className="flex items-center gap-3 mb-5">
         <ContentPaneBackLink href={portalBase} />
         <div>
@@ -180,12 +181,13 @@ export default function FieldSchedule() {
         </div>
       </div>
 
-      {isForemanPortal && vendorId ? (
+      {isForemanPortal && (!user || vendorId) ? (
         <PngPillButton
           color="brand"
           {...scheduleBtnProps}
           onClick={() => setSchedulePickOpen(true)}
           className={`${scheduleBtnProps.className} mb-5`}
+          disabled={!user || !vendorId}
           data-testid="button-foreman-schedule-ticket"
         >
           <CalendarClock className="w-3 h-3" />
@@ -193,17 +195,13 @@ export default function FieldSchedule() {
         </PngPillButton>
       ) : null}
 
-      {loading ? (
-        <div className="flex items-center justify-center py-16">
-          <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-[color:var(--brand-primary)]" />
-        </div>
-      ) : tickets.length === 0 ? (
+      {user && !loading && tickets.length === 0 && (
         <div className="rounded-xl border border-border bg-card p-8 text-center text-sm text-muted-foreground">
           {isForemanPortal ? t("foremanSchedule.emptyForeman") : t("mySchedule.empty")}
         </div>
-      ) : (
+      )}
         <ul className="space-y-3">
-          {tickets.map((item) => {
+          {(user ? tickets : []).map((item) => {
             const crewNames = item.crew.filter((c) => !c.isMe).map((c) => c.name).filter(Boolean) as string[];
             const ack = item.myAckStatus;
             const ackPillColor: "green" | "red" | null =
@@ -298,7 +296,7 @@ export default function FieldSchedule() {
 
                 {item.isForeman ? (
                   <div className="flex flex-wrap items-center gap-2 mt-3">
-                    {isForemanPortal && vendorId ? (
+                    {isForemanPortal && (!user || vendorId) ? (
                       <PngPillButton
                         color={item.scheduledStartAt ? "green" : "brand"}
                         {...scheduleBtnProps}
@@ -353,7 +351,6 @@ export default function FieldSchedule() {
             );
           })}
         </ul>
-      )}
       {scheduleTicketId != null && vendorId != null ? (
         <ScheduleTicketDialog
           open={scheduleTicketId != null}

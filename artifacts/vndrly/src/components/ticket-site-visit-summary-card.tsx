@@ -121,7 +121,7 @@ function fmtTime(iso: string | null, locale?: string): string {
   }
 }
 
-export function TicketSiteVisitSummaryCard({ ticketId, mapOnly = false }: { ticketId: number; mapOnly?: boolean }) {
+export function TicketSiteVisitSummaryCard({ ticketId, mapOnly = false, enabled = true }: { ticketId: number; mapOnly?: boolean; enabled?: boolean }) {
   const { t, i18n } = useTranslation();
   const [data, setData] = useState<SiteVisitSummary | null>(null);
   const [loading, setLoading] = useState(true);
@@ -129,6 +129,7 @@ export function TicketSiteVisitSummaryCard({ ticketId, mapOnly = false }: { tick
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
 
   useEffect(() => {
+    if (!enabled) { setData(null); return; }
     let cancelled = false;
     setLoading(true);
     const refresh = () => fetch(`${API_BASE}/api/tickets/${ticketId}/site-visit-summary`, { credentials: "include" })
@@ -157,7 +158,7 @@ export function TicketSiteVisitSummaryCard({ ticketId, mapOnly = false }: { tick
       clearInterval(timer);
       cancelled = true;
     };
-  }, [ticketId, t]);
+  }, [ticketId, t, enabled]);
 
   const selected = useMemo(
     () => data?.people.find((p) => p.key === selectedKey) ?? null,
@@ -167,7 +168,7 @@ export function TicketSiteVisitSummaryCard({ ticketId, mapOnly = false }: { tick
   const handleGpsExport = useCallback(() => {
     if (!data?.route.length || typeof window === "undefined") return;
     const csv = buildGpsTimelineCsv(
-      data.route.map((p) => ({
+      data?.route.map((p) => ({
         latitude: p.latitude,
         longitude: p.longitude,
         recordedAt: p.recordedAt,
@@ -187,9 +188,7 @@ export function TicketSiteVisitSummaryCard({ ticketId, mapOnly = false }: { tick
   }, [data?.route, ticketId]);
 
   if (mapOnly) {
-    return loading ? <div className="text-sm" style={{ color: "#b3b3b3" }}>{t("ticketDetail.siteVisitSummary.loading")}</div>
-      : error ? <div className="text-sm" style={{ color: "#b3b3b3" }}>{error}</div>
-      : data ? <TicketVisitMap data={data} /> : null;
+    return <TicketVisitMap data={enabled ? data : null} />;
   }
 
   return (
@@ -212,16 +211,12 @@ export function TicketSiteVisitSummaryCard({ ticketId, mapOnly = false }: { tick
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
-        {loading ? (
-          <div className="text-sm text-muted-foreground">{t("ticketDetail.siteVisitSummary.loading")}</div>
-        ) : error ? (
-          <div className="text-sm text-muted-foreground">{error}</div>
-        ) : !data ? null : (
+        {error && <div className="text-sm text-muted-foreground">{error}</div>}
           <>
             <div className="ticket-visit-stats" data-testid="ticket-map-stats">
-              <div><small>{data.finished ? (i18n.language.startsWith("es") ? "Personas en el ticket" : "People on ticket") : t("ticketDetail.siteVisitSummary.onSiteCount")}</small><strong>{data.finished ? data.totals.peopleCount : data.totals.onSiteCount ?? 0}</strong></div>
-              <div><small>{i18n.language.startsWith("es") ? "Tiempo combinado en sitio" : "Combined time on site"}</small><strong>{fmtMinutes(data.totals.totalOnSiteMinutes, t)}</strong></div>
-              <div><small>{i18n.language.startsWith("es") ? "Millas por carretera al sitio" : "Road miles to ticket site"}</small><strong>{data.roadDistance?.miles != null ? `${data.roadDistance.miles.toLocaleString(i18n.language)} mi` : "—"}</strong><small>{data.roadDistance?.originName ?? (i18n.language.startsWith("es") ? "Ubicación de empresa/patio no configurada" : "Company/yard location not configured")}{data.roadDistance?.reason === "route_unavailable" ? (i18n.language.startsWith("es") ? " · Ruta no disponible" : " · Route unavailable") : ""}{data.roadDistance?.reason === "missing_site" ? (i18n.language.startsWith("es") ? " · Sitio sin coordenadas" : " · Site coordinates missing") : ""}</small></div>
+              <div><small>{data?.finished ? (i18n.language.startsWith("es") ? "Personas en el ticket" : "People on ticket") : t("ticketDetail.siteVisitSummary.onSiteCount")}</small><strong>{data ? data.finished ? data.totals.peopleCount : data.totals.onSiteCount ?? 0 : ""}</strong></div>
+              <div><small>{i18n.language.startsWith("es") ? "Tiempo combinado en sitio" : "Combined time on site"}</small><strong>{data ? fmtMinutes(data.totals.totalOnSiteMinutes, t) : ""}</strong></div>
+              <div><small>{i18n.language.startsWith("es") ? "Millas por carretera al sitio" : "Road miles to ticket site"}</small><strong>{data?.roadDistance?.miles != null ? `${data?.roadDistance.miles.toLocaleString(i18n.language)} mi` : "—"}</strong><small>{data?.roadDistance?.originName ?? (i18n.language.startsWith("es") ? "Ubicación de empresa/patio no configurada" : "Company/yard location not configured")}{data?.roadDistance?.reason === "route_unavailable" ? (i18n.language.startsWith("es") ? " · Ruta no disponible" : " · Route unavailable") : ""}{data?.roadDistance?.reason === "missing_site" ? (i18n.language.startsWith("es") ? " · Sitio sin coordenadas" : " · Site coordinates missing") : ""}</small></div>
             </div>
             <TicketVisitMap data={data} />
 
@@ -230,12 +225,12 @@ export function TicketSiteVisitSummaryCard({ ticketId, mapOnly = false }: { tick
                 {i18n.language.startsWith("es") ? "Personas en este ticket" : "People on this ticket"}
               </div>
               <div className="divide-y max-h-[280px] overflow-y-auto">
-                {data.people.length === 0 ? (
+                {data?.people.length === 0 ? (
                   <div className="p-3 text-sm text-muted-foreground">
                     {t("ticketDetail.siteVisitSummary.noPeople")}
                   </div>
                 ) : (
-                  data.people.map((person) => {
+                  data?.people.map((person) => {
                     const active = selectedKey === person.key;
                     return (
                       <button
@@ -260,7 +255,7 @@ export function TicketSiteVisitSummaryCard({ ticketId, mapOnly = false }: { tick
                               {person.checkInAt ? fmtTime(person.checkInAt, i18n.language) : "—"}
                               {person.checkOutAt
                                 ? ` → ${fmtTime(person.checkOutAt, i18n.language)}`
-                                : data.finished ? "" : ` · ${t("ticketDetail.live")}`}
+                                : data?.finished ? "" : ` · ${t("ticketDetail.live")}`}
                             </div>
                           </div>
                           <div className="shrink-0">
@@ -315,16 +310,15 @@ export function TicketSiteVisitSummaryCard({ ticketId, mapOnly = false }: { tick
               </div>
             </div>
 
-            {data.timeline.enRouteAt && (
+            {data?.timeline.enRouteAt && (
               <div className="text-xs text-muted-foreground grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1">
-                <span>{t("ticketDetail.siteVisitSummary.enRoute")}: {fmtTime(data.timeline.enRouteAt, i18n.language)}</span>
-                <span>{t("ticketDetail.siteVisitSummary.arrived")}: {fmtTime(data.timeline.arrivedAt, i18n.language)}</span>
-                <span>{t("ticketDetail.siteVisitSummary.checkIn")}: {fmtTime(data.timeline.checkInTime, i18n.language)}</span>
-                <span>{t("ticketDetail.siteVisitSummary.checkOut")}: {fmtTime(data.timeline.checkOutTime, i18n.language)}</span>
+                <span>{t("ticketDetail.siteVisitSummary.enRoute")}: {fmtTime(data?.timeline.enRouteAt, i18n.language)}</span>
+                <span>{t("ticketDetail.siteVisitSummary.arrived")}: {fmtTime(data?.timeline.arrivedAt, i18n.language)}</span>
+                <span>{t("ticketDetail.siteVisitSummary.checkIn")}: {fmtTime(data?.timeline.checkInTime, i18n.language)}</span>
+                <span>{t("ticketDetail.siteVisitSummary.checkOut")}: {fmtTime(data?.timeline.checkOutTime, i18n.language)}</span>
               </div>
             )}
           </>
-        )}
       </CardContent>
     </Card>
   );

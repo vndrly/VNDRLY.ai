@@ -387,7 +387,7 @@ export default function TicketDetail({ id, embedded = false }: { id: number; emb
   detailRateLimitedRef.current = detailRateLimitedState;
   const ticketQuery = useGetTicket(id, {
     query: {
-      enabled: !!id && !detailRateLimitedState,
+      enabled: !!user && !!id && !detailRateLimitedState,
       queryKey: getGetTicketQueryKey(id),
       refetchInterval: assignmentRemoved && !detailRateLimitedState ? 7000 : false,
       refetchIntervalInBackground: false,
@@ -403,7 +403,8 @@ export default function TicketDetail({ id, embedded = false }: { id: number; emb
       },
     },
   });
-  const { data: ticket, isLoading, error: ticketError } = ticketQuery;
+  const { data: ticketData, isLoading, error: ticketError } = ticketQuery;
+  const ticket = user ? ticketData : undefined;
   const { rateLimited: detailRateLimited } = useTicketsRateLimitGate(ticketError);
   useEffect(() => {
     setDetailRateLimitedState(detailRateLimited);
@@ -665,9 +666,9 @@ export default function TicketDetail({ id, embedded = false }: { id: number; emb
 
   useEffect(() => {
     if (ticket) {
-      setEditDescription(ticket.description || "");
-      setEditNotes(ticket.notes || "");
-      setEditFieldEmployeeId(ticket.gateEmployeeUserId ? `managed:${ticket.gateEmployeeUserId}` : ticket.fieldEmployeeId ? String(ticket.fieldEmployeeId) : "none");
+      setEditDescription(ticket?.description || "");
+      setEditNotes(ticket?.notes || "");
+      setEditFieldEmployeeId(ticket?.gateEmployeeUserId ? `managed:${ticket?.gateEmployeeUserId}` : ticket?.fieldEmployeeId ? String(ticket?.fieldEmployeeId) : "none");
     }
   }, [ticket]);
 
@@ -769,7 +770,7 @@ export default function TicketDetail({ id, embedded = false }: { id: number; emb
   // pill to "Refreshed" so the user gets the same confirmation
   // they'd see after an automatic gap-recovery.
   const invalidateTicketNow = useCallback(() => {
-    if (!Number.isFinite(id) || id <= 0) return;
+    if (!user || !Number.isFinite(id) || id <= 0) return;
     // Task #675 â€” while the per-session rate limit is active, swallow
     // invalidations so SSE pushes / manual refresh don't immediately
     // re-fire /api/tickets/:id and re-trip the limiter. The query is
@@ -908,7 +909,7 @@ export default function TicketDetail({ id, embedded = false }: { id: number; emb
         liveRefreshedTimerRef.current = null;
       }
     };
-  }, [id, queryClient, invalidateTicketNow, flashRefreshed]);
+  }, [id, queryClient, invalidateTicketNow, flashRefreshed, user?.userId, user?.activeMembershipId]);
 
   // Default mutation error handler. Surfaces the structured error code
   // returned by ticket-mutation endpoints (Task #527) so partners and
@@ -1236,9 +1237,9 @@ export default function TicketDetail({ id, embedded = false }: { id: number; emb
 
   const handleCancelEdit = () => {
     if (ticket) {
-      setEditDescription(ticket.description || "");
-      setEditNotes(ticket.notes || "");
-      setEditFieldEmployeeId(ticket.gateEmployeeUserId ? `managed:${ticket.gateEmployeeUserId}` : ticket.fieldEmployeeId ? String(ticket.fieldEmployeeId) : "none");
+      setEditDescription(ticket?.description || "");
+      setEditNotes(ticket?.notes || "");
+      setEditFieldEmployeeId(ticket?.gateEmployeeUserId ? `managed:${ticket?.gateEmployeeUserId}` : ticket?.fieldEmployeeId ? String(ticket?.fieldEmployeeId) : "none");
     }
     setLineItemsDirty(false);
     setIsEditing(false);
@@ -1247,9 +1248,9 @@ export default function TicketDetail({ id, embedded = false }: { id: number; emb
   const hasChanges = useMemo(() => {
     if (!ticket) return false;
     return (
-      editDescription !== (ticket.description || "") ||
-      editNotes !== (ticket.notes || "") ||
-      editFieldEmployeeId !== (ticket.gateEmployeeUserId ? `managed:${ticket.gateEmployeeUserId}` : ticket.fieldEmployeeId ? String(ticket.fieldEmployeeId) : "none") ||
+      editDescription !== (ticket?.description || "") ||
+      editNotes !== (ticket?.notes || "") ||
+      editFieldEmployeeId !== (ticket?.gateEmployeeUserId ? `managed:${ticket?.gateEmployeeUserId}` : ticket?.fieldEmployeeId ? String(ticket?.fieldEmployeeId) : "none") ||
       lineItemsDirty
     );
   }, [ticket, editDescription, editNotes, editFieldEmployeeId, lineItemsDirty]);
@@ -1352,37 +1353,35 @@ export default function TicketDetail({ id, embedded = false }: { id: number; emb
       ? parseFloat(String(siteLocation.merchandiseTaxRate))
       : 0;
 
-  const canEdit = !!ticket && ticket.status !== "approved" && ticket.status !== "cancelled";
+  const canEdit = !!ticket && ticket?.status !== "approved" && ticket?.status !== "cancelled";
   const canEditDetails = canEdit && user?.role !== "partner" && user?.role !== "admin";
   // Crew tracker is visible to: platform admin, vendor admin (admin membership on this
   // ticket's vendor org), or the foreman ASSIGNED to this ticket. Mirrors backend's
   // ensureSchedulerAuth in artifacts/api-server/src/routes/ticketSchedule.ts.
   const isVendorAdminOnTicketVendor = !!user && !!ticket
     && user.role === "vendor"
-    && user.vendorId === ticket.vendorId
+    && user.vendorId === ticket?.vendorId
     && (user.availableMemberships ?? []).some(
-      (m) => m.orgType === "vendor" && m.orgId === ticket.vendorId && m.role === "admin",
+      (m) => m.orgType === "vendor" && m.orgId === ticket?.vendorId && m.role === "admin",
     );
   const canSeeCrewTracker = !!ticket && (
     user?.role === "admin"
     || isVendorAdminOnTicketVendor
-    || (user?.role === "field_employee" && ticket.foremanUserId === user?.userId)
+    || (user?.role === "field_employee" && ticket?.foremanUserId === user?.userId)
   );
 
-  if (isLoading) return <div className="space-y-4"><Skeleton className="h-8 w-48" /><Skeleton className="h-64 w-full" /></div>;
-  if (!ticket) return <p className="text-muted-foreground">{t("ticketDetail.trackingNotFound")}</p>;
 
   return (
     <div
       className={`ticket-detail-surfaces space-y-6 relative ${isNudgeFlashing ? "nudge-flash-page" : ""}`}
-      data-testid="ticket-detail-page"
+      data-testid="ticket-detail-page" inert={!ticket} aria-busy={isLoading || undefined}
     >
-      <TicketVoiceEntry
+      {ticket && <TicketVoiceEntry
         key={`${id}:${user?.userId}:${user?.activeMembershipId}`}
         actorIdentity={JSON.stringify([user?.userId,user?.activeMembershipId,user?.vendorId,user?.partnerId])}
         ticket={ticket}
         role={user?.role}
-        accessAllowed={!assignmentRemoved && !!user && user.vendorId === ticket.vendorId}
+        accessAllowed={!assignmentRemoved && !!user && user.vendorId === ticket?.vendorId}
         onLineItem={openVoiceLineItem}
         onSaved={() => {
           invalidate();
@@ -1391,12 +1390,13 @@ export default function TicketDetail({ id, embedded = false }: { id: number; emb
           queryClient.invalidateQueries({ queryKey: ["comments", "ticket", id] });
           toast({ title: t("ticketVoiceEntry.saved") });
         }}
-      />
+      />}
+      {Boolean(ticketError) && <p role="alert">{t("ticketDetail.trackingNotFound")}</p>}
       <div className="relative z-10 flex items-center gap-4">
         {!embedded && <PageHistoryLink href="/tickets" className="group inline-flex items-center gap-2" aria-label={t("ticketDetail.backAlt")} data-testid="button-back"><SphereBackButton size={40} /></PageHistoryLink>}
         <div>
           <div className="flex items-center gap-2 flex-wrap">
-            <h1 className="text-lg font-bold" data-testid="text-ticket-id">Ticket# {formatTicketTrackingNumber(ticket.id)}</h1>
+            <h1 className="text-lg font-bold" data-testid="text-ticket-id">Ticket# {ticket ? formatTicketTrackingNumber(ticket.id) : ""}</h1>
             {/* Task #661 â€” small SSE health pill so the dispatcher
                 knows whether the live ticket feed is connected. Sits
                 inline with the ticket id; doesn't shift layout
@@ -1417,7 +1417,7 @@ export default function TicketDetail({ id, embedded = false }: { id: number; emb
               onRefresh={detailRateLimited ? undefined : handleManualRefresh}
               appearance="indicator" testId="ticket-detail-live-connection-pill"
             />
-            {ticket.unlockedAt && (
+            {ticket?.unlockedAt && (
               <a
                 href="#unlock-history"
                 onClick={(e) => {
@@ -1426,31 +1426,31 @@ export default function TicketDetail({ id, embedded = false }: { id: number; emb
                 }}
                 className="inline-flex"
                 title={
-                  ticket.unlockCount > 1
-                    ? t("ticketDetail.reopenedByTitleCount", { name: ticket.unlockedByName ?? t("ticketDetail.adminFallback"), when: new Date(ticket.unlockedAt).toLocaleString(), count: ticket.unlockCount })
-                    : t("ticketDetail.reopenedByTitle", { name: ticket.unlockedByName ?? t("ticketDetail.adminFallback"), when: new Date(ticket.unlockedAt).toLocaleString() })
+                  ticket?.unlockCount > 1
+                    ? t("ticketDetail.reopenedByTitleCount", { name: ticket?.unlockedByName ?? t("ticketDetail.adminFallback"), when: new Date(ticket?.unlockedAt).toLocaleString(), count: ticket?.unlockCount })
+                    : t("ticketDetail.reopenedByTitle", { name: ticket?.unlockedByName ?? t("ticketDetail.adminFallback"), when: new Date(ticket?.unlockedAt).toLocaleString() })
                 }
                 data-testid="badge-reopened-by-admin"
               >
                 <ImagePill color="amber">
                   <RotateCcw className="w-3 h-3" />
-                  {t("ticketDetail.reopenedBy", { name: ticket.unlockedByName ?? t("ticketDetail.adminFallback") })}
-                  {ticket.unlockCount > 1 ? t("ticketDetail.reopenedByCount", { count: ticket.unlockCount }) : ""}
+                  {t("ticketDetail.reopenedBy", { name: ticket?.unlockedByName ?? t("ticketDetail.adminFallback") })}
+                  {ticket?.unlockCount > 1 ? t("ticketDetail.reopenedByCount", { count: ticket?.unlockCount }) : ""}
                 </ImagePill>
               </a>
             )}
           </div>
-          <p className="text-muted-foreground text-sm">{ticket.partnerName?.startsWith("Warwick") && !ticket.siteName?.startsWith("Warwick") ? `Warwick ${ticket.siteName}` : ticket.siteName} - {ticket.workTypeName}</p>
+          <p className="text-muted-foreground text-sm">{ticket?.partnerName?.startsWith("Warwick") && !ticket?.siteName?.startsWith("Warwick") ? `Warwick ${ticket?.siteName}` : ticket?.siteName} - {ticket?.workTypeName}</p>
         </div>
         <div className="ml-auto flex items-center gap-3">
           {canEdit && (user?.role === "admin" || user?.role === "vendor" || user?.role === "field_employee") && (
             <PngPillButton
-              color={ticket.scheduledStartAt ? "green" : "brand"}
+              color={ticket?.scheduledStartAt ? "green" : "brand"}
               onClick={() => setScheduleOpen(true)}
               data-testid="button-schedule-ticket"
             >
               <CalendarClock className="w-4 h-4" />
-              {ticket.scheduledStartAt ? t("scheduleTicket.scheduled") : t("scheduleTicket.button")}
+              {ticket?.scheduledStartAt ? t("scheduleTicket.scheduled") : t("scheduleTicket.button")}
             </PngPillButton>
           )}
         </div>
@@ -1459,18 +1459,18 @@ export default function TicketDetail({ id, embedded = false }: { id: number; emb
       <Card className="mb-6">
         <CardHeader className="ticket-status-heading">
           <CardTitle>{i18n.language.startsWith("es") ? "Estado del ticket" : "Ticket status"}</CardTitle>
-          <TicketLaborFinalization ticketId={id} updatedAt={String(ticket.updatedAt)} canFinalize={(ticket as typeof ticket & { viewerCanFinalizeLabor?: boolean }).viewerCanFinalizeLabor === true} onSaved={invalidate} />
+          <TicketLaborFinalization ticketId={id} updatedAt={String(ticket?.updatedAt)} canFinalize={(ticket as (typeof ticket & { viewerCanFinalizeLabor?: boolean }))?.viewerCanFinalizeLabor === true} onSaved={invalidate} />
         </CardHeader>
         <CardContent className="py-5">
-          <TicketStatusStepper status={ticket.status} />
-          {ticket.lifecycleState ? (
+          <TicketStatusStepper status={ticket?.status} />
+          {ticket?.lifecycleState ? (
             <p
               className="mt-3 text-sm text-muted-foreground text-center"
               data-testid="ticket-field-lifecycle"
             >
               {t("ticketDetail.fieldLifecycle")}:{" "}
-              {t(`crewMap.lifecycleState.${ticket.lifecycleState}`, {
-                defaultValue: ticket.lifecycleState.replace(/_/g, " "),
+              {t(`crewMap.lifecycleState.${ticket?.lifecycleState}`, {
+                defaultValue: ticket?.lifecycleState.replace(/_/g, " "),
               })}
             </p>
           ) : null}
@@ -1576,9 +1576,9 @@ export default function TicketDetail({ id, embedded = false }: { id: number; emb
           ticket is still in `awaiting_acceptance`. Two actions: Accept (transitions to
           `initiated` so the standard En-Route â†’ Check-In flow takes over) or Deny
           (requires a written reason and transitions to `denied`). */}
-      {ticket.status === "awaiting_acceptance"
+      {ticket?.status === "awaiting_acceptance"
         && user?.role === "vendor"
-        && user.vendorId === ticket.vendorId && (
+        && user.vendorId === ticket?.vendorId && (
         <Card className="mb-6 border-amber-400" data-testid="vendor-invite-banner">
           <CardContent className="py-5 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
             <div className="flex items-start gap-3">
@@ -1586,7 +1586,7 @@ export default function TicketDetail({ id, embedded = false }: { id: number; emb
               <div>
                 <p className="font-semibold text-base">{t("ticketDetail.inviteAwaitingTitle")}</p>
                 <p className="text-sm text-muted-foreground mt-0.5">
-                  {t("ticketDetail.inviteAwaitingBody", { partner: ticket.partnerName ?? "" })}
+                  {t("ticketDetail.inviteAwaitingBody", { partner: ticket?.partnerName ?? "" })}
                 </p>
               </div>
             </div>
@@ -1638,9 +1638,9 @@ export default function TicketDetail({ id, embedded = false }: { id: number; emb
           their owning partner, so a viewer with role === "partner" is
           implicitly the owning partner â€” no extra partnerId compare needed
           (and the Ticket payload doesn't expose partnerId). */}
-      {(ticket.status === "denied"
-          || ticket.status === "awaiting_acceptance"
-          || ticket.status === "initiated")
+      {(ticket?.status === "denied"
+          || ticket?.status === "awaiting_acceptance"
+          || ticket?.status === "initiated")
         && user?.role === "partner" && (
         <Card className="mb-6 border-amber-400" data-testid="partner-invite-banner">
           <CardContent className="py-5 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
@@ -1648,13 +1648,13 @@ export default function TicketDetail({ id, embedded = false }: { id: number; emb
               <AlertTriangle className="w-6 h-6 text-amber-500 mt-0.5 shrink-0" />
               <div>
                 <p className="font-semibold text-base">
-                  {ticket.status === "denied"
-                    ? t("ticketDetail.partnerDeniedTitle", { vendor: ticket.vendorName ?? "" })
-                    : t("ticketDetail.partnerAwaitingTitle", { vendor: ticket.vendorName ?? "" })}
+                  {ticket?.status === "denied"
+                    ? t("ticketDetail.partnerDeniedTitle", { vendor: ticket?.vendorName ?? "" })
+                    : t("ticketDetail.partnerAwaitingTitle", { vendor: ticket?.vendorName ?? "" })}
                 </p>
-                {ticket.status === "denied" && ticket.kickbackReason && (
+                {ticket?.status === "denied" && ticket?.kickbackReason && (
                   <p className="text-sm text-muted-foreground mt-0.5">
-                    {t("ticketDetail.partnerDeniedReason", { reason: ticket.kickbackReason })}
+                    {t("ticketDetail.partnerDeniedReason", { reason: ticket?.kickbackReason })}
                   </p>
                 )}
               </div>
@@ -1666,8 +1666,8 @@ export default function TicketDetail({ id, embedded = false }: { id: number; emb
         </Card>
       )}
 
-      {user?.role === "field_employee" && ticket && !assignmentRemoved && <TicketFieldActions id={id} status={ticket.status} lifecycleState={ticket.lifecycleState} onSaved={invalidate} />}
-      {ticket && <TicketServiceChecklists ticketId={id} />}
+      {user?.role === "field_employee" && ticket && !assignmentRemoved && <TicketFieldActions id={id} status={ticket?.status ?? ""} lifecycleState={ticket?.lifecycleState} onSaved={invalidate} />}
+      <TicketServiceChecklists ticketId={id} />
       <TicketWorkPanels key={`work-panels:${id}:${user?.userId}:${user?.activeMembershipId}`} title={t("fieldWorkspace.workRecord")} ptt={!embedded} panels={[
         {id:"record",title:t("fieldWorkspace.workRecord"),content:(<>
       <Card id="activity-log">
@@ -1685,63 +1685,63 @@ export default function TicketDetail({ id, embedded = false }: { id: number; emb
           <CardHeader><CardTitle className="flex items-center gap-2"><ClipboardList className="w-5 h-5" style={{ color: "var(--brand-primary, #f59e0b)" }} />{t("ticketDetail.trackingDetails")}</CardTitle></CardHeader>
           <CardContent className="space-y-3">
             <div className="ticket-tracking-grid">
-              <div><span className="text-muted-foreground">{t("ticketDetail.site")}</span><br/><span className="font-medium">{ticket.partnerName?.startsWith("Warwick") && !ticket.siteName?.startsWith("Warwick") ? `Warwick ${ticket.siteName}` : ticket.siteName}</span></div>
+              <div><span className="text-muted-foreground">{t("ticketDetail.site")}</span><br/><span className="font-medium">{ticket?.partnerName?.startsWith("Warwick") && !ticket?.siteName?.startsWith("Warwick") ? `Warwick ${ticket?.siteName}` : ticket?.siteName}</span></div>
               <div className="col-span-2">
                 <span className="text-muted-foreground">{t("ticketDetail.partner")}</span><br/>
-                {ticket.partnerLogoUrl ? (
+                {ticket?.partnerLogoUrl ? (
                   <img
-                    src={ticket.partnerLogoUrl}
-                    alt={ticket.partnerName || ""}
+                    src={ticket?.partnerLogoUrl}
+                    alt={ticket?.partnerName || ""}
                     className="mt-0.5 w-[200px] max-w-full object-contain"
                     data-testid="img-partner-logo"
                   />
                 ) : (
-                  <span className="font-medium" data-testid="text-partner-name">{ticket.partnerName || "-"}</span>
+                  <span className="font-medium" data-testid="text-partner-name">{ticket?.partnerName || "-"}</span>
                 )}
               </div>
               <div>
                 <span className="text-muted-foreground">{t("ticketDetail.vendor")}</span><br/>
-                {ticket.vendorLogoUrl ? (
+                {ticket?.vendorLogoUrl ? (
                   <img
-                    src={ticket.vendorLogoUrl}
-                    alt={ticket.vendorName || ""}
+                    src={ticket?.vendorLogoUrl}
+                    alt={ticket?.vendorName || ""}
                     className="mt-0.5 h-8 max-w-[140px] object-contain"
                     data-testid="img-vendor-logo"
                   />
                 ) : (
-                  <span className="font-medium" data-testid="text-vendor-name">{ticket.vendorName}</span>
+                  <span className="font-medium" data-testid="text-vendor-name">{ticket?.vendorName}</span>
                 )}
               </div>
               <div>
                 <span className="text-muted-foreground">{t("ticketDetail.workType")}</span><br/>
-                <span className="font-medium">{ticket.workTypeName}</span>
-                {ticket.afe && (
+                <span className="font-medium">{ticket?.workTypeName}</span>
+                {ticket?.afe && (
                   <div className="mt-1">
                     <AfePill
                       data-testid="text-tracking-afe"
                     >
-                      {ticket.afe}
+                      {ticket?.afe}
                     </AfePill>
                   </div>
                 )}
               </div>
               <div>
                 <span className="text-muted-foreground">{t("ticketDetail.initiatedBy")}</span><br/>
-                <span className="font-medium" data-testid="text-initiated-by">{ticket.createdByName || "-"}</span>
-                {PHONE_INTAKE_ENABLED && ticket.phoneIntakeCallerName && (
+                <span className="font-medium" data-testid="text-initiated-by">{ticket?.createdByName || "-"}</span>
+                {PHONE_INTAKE_ENABLED && ticket?.phoneIntakeCallerName && (
                   <div
                     className="mt-0.5 text-xs text-muted-foreground"
                     data-testid="text-phone-intake-caller"
                   >
                     {t("ticketDetail.createdViaPhoneCaller", {
-                      name: ticket.phoneIntakeCallerName,
+                      name: ticket?.phoneIntakeCallerName,
                     })}
                   </div>
                 )}
               </div>
               <div>
                 <span className="text-muted-foreground">{t("ticketDetail.closedBy")}</span><br/>
-                <span className="font-medium" data-testid="text-closed-by">{ticket.closedByName || "-"}</span>
+                <span className="font-medium" data-testid="text-closed-by">{ticket?.closedByName || "-"}</span>
               </div>
               {/* Task #538 â€” Restore the on-page assign / reassign picker for the
                   ticket's lead field employee. The supporting state, eligibility
@@ -1754,7 +1754,7 @@ export default function TicketDetail({ id, embedded = false }: { id: number; emb
                   other six pickers use, so deactivated vendor_people are
                   excluded by construction (Task #522). */}
               <div className="col-span-2">
-                <span className="text-muted-foreground">{["gatekeeping", "site security"].includes(ticket.workTypeName?.trim().toLowerCase() ?? "") ? t("ticketDetail.gateEmployee") : t("ticketDetail.fieldEmployee", { defaultValue: "Field Employee:" })}</span><br/>
+                <span className="text-muted-foreground">{["gatekeeping", "site security"].includes(ticket?.workTypeName?.trim().toLowerCase() ?? "") ? t("ticketDetail.gateEmployee") : t("ticketDetail.fieldEmployee", { defaultValue: "Field Employee:" })}</span><br/>
                 {isEditing && canEdit && (user?.role === "admin" || user?.role === "vendor") ? (
                   <Select value={editFieldEmployeeId} onValueChange={setEditFieldEmployeeId}>
                     <SelectTrigger className="mt-1" data-testid="select-edit-field-employee">
@@ -1771,7 +1771,7 @@ export default function TicketDetail({ id, embedded = false }: { id: number; emb
                           className="px-2 py-1.5 text-sm text-muted-foreground"
                           data-testid="empty-edit-field-employee-list"
                         >
-                          {t(["gatekeeping", "site security"].includes(ticket.workTypeName?.trim().toLowerCase() ?? "") ? "ticketDetail.noEligibleGateEmployees" : "tickets.noForemenAvailable", {
+                          {t(["gatekeeping", "site security"].includes(ticket?.workTypeName?.trim().toLowerCase() ?? "") ? "ticketDetail.noEligibleGateEmployees" : "tickets.noForemenAvailable", {
                             defaultValue: "No active field employees on your vendor.",
                           })}
                         </div>
@@ -1780,7 +1780,7 @@ export default function TicketDetail({ id, embedded = false }: { id: number; emb
                   </Select>
                 ) : (
                   <span className="font-medium" data-testid="text-field-employee">
-                    {ticket.fieldEmployeeName || "-"}
+                    {ticket?.fieldEmployeeName || "-"}
                   </span>
                 )}
               </div>
@@ -1796,7 +1796,7 @@ export default function TicketDetail({ id, embedded = false }: { id: number; emb
                   data-testid="input-description"
                 />
               ) : (
-                <p className="mt-1">{ticket.description || "-"}</p>
+                <p className="mt-1">{ticket?.description || "-"}</p>
               )}
             </div>
             {(() => {
@@ -1836,19 +1836,19 @@ export default function TicketDetail({ id, embedded = false }: { id: number; emb
                 </div>
               );
             })()}
-            {ticket.kickbackReason && (
+            {ticket?.kickbackReason && (
               <div className="mt-3 flex items-start gap-3 p-3 rounded border border-gray-500" style={{ background: "linear-gradient(180deg, #6b7280 0%, #4b5563 100%)" }}>
                 <AlertTriangle className="w-5 h-5 mt-0.5 text-amber-400 shrink-0" />
                 <div>
                   <p className="text-sm font-semibold text-amber-400">{t("ticketDetail.kickbackReason")}</p>
-                  <p className="text-xs text-white/90 mt-0.5">{ticket.kickbackReason}</p>
+                  <p className="text-xs text-white/90 mt-0.5">{ticket?.kickbackReason}</p>
                 </div>
               </div>
             )}
           </CardContent>
         </Card>
 
-        <TicketSiteVisitSummaryCard ticketId={id} />
+        <TicketSiteVisitSummaryCard ticketId={id} enabled={Boolean(user)} />
       </div>
 
 
@@ -1875,12 +1875,12 @@ export default function TicketDetail({ id, embedded = false }: { id: number; emb
         <CardHeader>
           <CardTitle className="flex items-center gap-2 flex-wrap">
             <DollarSign className="w-5 h-5" style={{ color: "var(--brand-primary, #f59e0b)" }} />{t("ticketDetail.partsLabor")}
-            {ticket.afe && (
+            {ticket?.afe && (
               <AfePill
                 className="ml-1"
                 data-testid="text-parts-labor-afe"
               >
-                {ticket.afe}
+                {ticket?.afe}
               </AfePill>
             )}
           </CardTitle>
@@ -1970,7 +1970,7 @@ export default function TicketDetail({ id, embedded = false }: { id: number; emb
               <div className="flex justify-between text-xs text-muted-foreground pb-1">
                 <span>{t("ticketDetail.taxClassification")}</span>
                 <span data-testid="text-ticket-tax-classification">
-                  {t(`taxTreatment.${ticket.effectiveTaxTreatment}`)}
+                  {t(`taxTreatment.${ticket?.effectiveTaxTreatment}`)}
                 </span>
               </div>
             ) : null}
@@ -2086,7 +2086,7 @@ export default function TicketDetail({ id, embedded = false }: { id: number; emb
           partner once funds have actually been dispersed. We anchor on
           paymentDispersedAt rather than status so a future loosening of the
           status enum (e.g. an extra terminal step) still surfaces the row. */}
-      {ticket.paymentDispersedAt && (
+      {ticket?.paymentDispersedAt && (
         <Card id="payment-details" data-testid="payment-details-card">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
@@ -2099,37 +2099,37 @@ export default function TicketDetail({ id, embedded = false }: { id: number; emb
               <div>
                 <span className="text-muted-foreground">{t("ticketDetail.disperseFundsMethod")}:</span>{" "}
                 <span data-testid="payment-method" className="font-medium">
-                  {ticket.paymentMethod === "etf" && t("ticketDetail.disperseFundsMethodEtf")}
-                  {ticket.paymentMethod === "check" && t("ticketDetail.disperseFundsMethodCheck")}
-                  {ticket.paymentMethod === "other" && t("ticketDetail.disperseFundsMethodOther")}
-                  {!ticket.paymentMethod && "â€”"}
+                  {ticket?.paymentMethod === "etf" && t("ticketDetail.disperseFundsMethodEtf")}
+                  {ticket?.paymentMethod === "check" && t("ticketDetail.disperseFundsMethodCheck")}
+                  {ticket?.paymentMethod === "other" && t("ticketDetail.disperseFundsMethodOther")}
+                  {!ticket?.paymentMethod && "â€”"}
                 </span>
               </div>
-              {ticket.paymentReference && (
+              {ticket?.paymentReference && (
                 <div>
                   <span className="text-muted-foreground">{t("ticketDetail.paymentReferenceLabel")}:</span>{" "}
-                  <span data-testid="payment-reference" className="font-medium">{ticket.paymentReference}</span>
+                  <span data-testid="payment-reference" className="font-medium">{ticket?.paymentReference}</span>
                 </div>
               )}
               <div>
                 <span className="text-muted-foreground">{t("ticketDetail.paymentDispersedOn")}:</span>{" "}
                 <span data-testid="payment-dispersed-at" className="font-medium">
-                  {new Date(ticket.paymentDispersedAt).toLocaleString()}
+                  {new Date(ticket?.paymentDispersedAt).toLocaleString()}
                 </span>
               </div>
-              {ticket.paymentDispersedByName && (
+              {ticket?.paymentDispersedByName && (
                 <div>
                   <span className="text-muted-foreground">{t("ticketDetail.paymentDispersedBy")}:</span>{" "}
                   <span data-testid="payment-dispersed-by" className="font-medium">
-                    {ticket.paymentDispersedByName}
+                    {ticket?.paymentDispersedByName}
                   </span>
                 </div>
               )}
             </div>
-            {ticket.paymentNote && (
+            {ticket?.paymentNote && (
               <div>
                 <span className="text-muted-foreground">{t("ticketDetail.paymentNoteLabel")}:</span>{" "}
-                <span data-testid="payment-note">{ticket.paymentNote}</span>
+                <span data-testid="payment-note">{ticket?.paymentNote}</span>
               </div>
             )}
             {/* Task #852 â€” proof-of-payment receipt thumbnail. The
@@ -2140,13 +2140,13 @@ export default function TicketDetail({ id, embedded = false }: { id: number; emb
                 so it loads in the browser. The image is wrapped in an
                 anchor so reviewers can pop the full-resolution
                 receipt in a new tab. */}
-            {ticket.paymentReceiptUrl && (
+            {ticket?.paymentReceiptUrl && (
               <div className="space-y-1">
                 <span className="text-muted-foreground">
                   {t("ticketDetail.paymentReceiptLabel")}:
                 </span>
                 {(() => {
-                  const raw = ticket.paymentReceiptUrl;
+                  const raw = ticket?.paymentReceiptUrl;
                   const apiBase = import.meta.env.BASE_URL.replace(/\/$/, "");
                   const url = /^https?:\/\//i.test(raw)
                     ? raw
@@ -2175,7 +2175,7 @@ export default function TicketDetail({ id, embedded = false }: { id: number; emb
                 action while the ticket is still in `funds_dispersed`;
                 once reversed the card disappears (paymentDispersedAt is
                 cleared) and the regular `approved` action set takes over. */}
-            {user?.role === "admin" && ticket.status === "funds_dispersed" && (
+            {user?.role === "admin" && ticket?.status === "funds_dispersed" && (
               <div className="pt-2">
                 <Dialog
                   open={reverseFundsOpen}
@@ -2250,7 +2250,7 @@ export default function TicketDetail({ id, embedded = false }: { id: number; emb
                 a small confirm dialog (reason input + confirm button)
                 rather than a heavy modal so it sits unobtrusively next
                 to the read-only payment columns. */}
-            {ticket.viewerCanReverseDispersal === true && (
+            {ticket?.viewerCanReverseDispersal === true && (
               <div className="pt-2">
                 <Dialog
                   open={reverseDispersalOpen}
@@ -2655,8 +2655,8 @@ export default function TicketDetail({ id, embedded = false }: { id: number; emb
       <Card>
         <CardHeader><CardTitle>{t("ticketDetail.actions")}</CardTitle></CardHeader>
         <CardContent className="flex gap-3 flex-wrap items-center">
-          {ticket.siteLocationId ? (
-            <Link href={`/safety-report?siteLocationId=${ticket.siteLocationId}&ticketId=${ticket.id}`}>
+          {ticket?.siteLocationId ? (
+            <Link href={`/safety-report?siteLocationId=${ticket?.siteLocationId}&ticketId=${ticket?.id}`}>
               <PngPillButton color="image" data-testid="button-safety-report">
                 <ShieldAlert className="w-4 h-4" />
                 {t("ticketDetail.safetyReport")}
@@ -2671,8 +2671,8 @@ export default function TicketDetail({ id, embedded = false }: { id: number; emb
                   This subsumes the per-status pill blocks added in
                   Tasks #599 (awaiting_payment) and #619 (funds_dispersed for
                   the field branch); the shared component renders both. */}
-              <TicketStatusActionPill status={ticket.status} />
-              {(ticket.status === "in_progress" || ticket.status === "kicked_back") && (
+              <TicketStatusActionPill status={ticket?.status ?? ""} />
+              {(ticket?.status === "in_progress" || ticket?.status === "kicked_back") && (
                 // Task #593: grey out while the assignment-removed banner is
                 // showing â€” re-tapping just re-raises the banner.
                 <PngPillButton color="blue"
@@ -2692,8 +2692,8 @@ export default function TicketDetail({ id, embedded = false }: { id: number; emb
                   branches. This also subsumes Tasks #599 (awaiting_payment
                   pill) and #619 (funds_dispersed pill on the vendor view) â€”
                   the shared component renders both. */}
-              <TicketStatusActionPill status={ticket.status} />
-              {(ticket.status === "draft" || ticket.status === "in_progress" || ticket.status === "pending_review" || ticket.status === "completed" || ticket.status === "kicked_back") && (
+              <TicketStatusActionPill status={ticket?.status ?? ""} />
+              {(ticket?.status === "draft" || ticket?.status === "in_progress" || ticket?.status === "pending_review" || ticket?.status === "completed" || ticket?.status === "kicked_back") && (
                 <>
                   {isEditing && canEdit ? (
                     hasChanges ? (
@@ -2749,7 +2749,7 @@ export default function TicketDetail({ id, embedded = false }: { id: number; emb
                   re-checks role and status, so partners are still locked
                   out (forbidden_not_assigned) and the dialog won't render
                   for them either since this branch is vendor-only. */}
-              {ticket.status === "in_progress" && (
+              {ticket?.status === "in_progress" && (
                 <PngPillButton color="amber"
                   onClick={() => { setAwaitingPaymentNote(""); setAwaitingPaymentOpen(true); }}
                   disabled={awaitingPaymentPending}
@@ -2766,7 +2766,7 @@ export default function TicketDetail({ id, embedded = false }: { id: number; emb
                   mapping as the field and vendor branches via
                   TicketStatusActionPill. Action buttons (disperse funds,
                   approve, kickback, etc.) stay role-specific below. */}
-              <TicketStatusActionPill status={ticket.status} />
+              <TicketStatusActionPill status={ticket?.status ?? ""} />
               {/* Task #497 â€” Disperse Funds (AP / admin only). Server returns
                   `viewerCanDisperseFunds` on the GET /tickets/:id response by
                   evaluating admin role OR partner contact in the Accounts
@@ -2778,9 +2778,9 @@ export default function TicketDetail({ id, embedded = false }: { id: number; emb
                   can close the loop on tickets parked in that state without
                   needing them to bounce back through `approved`. */}
               {(
-                (isApprovalAdmin && (ticket.status === "approved" || ticket.status === "awaiting_payment")) ||
-                (canUseApproval3 && ticket.status === "awaiting_payment")
-              ) && ticket.viewerCanDisperseFunds === true && (
+                (isApprovalAdmin && (ticket?.status === "approved" || ticket?.status === "awaiting_payment")) ||
+                (canUseApproval3 && ticket?.status === "awaiting_payment")
+              ) && ticket?.viewerCanDisperseFunds === true && (
                 <Dialog open={disperseOpen} onOpenChange={(open) => {
                   setDisperseOpen(open);
                   if (!open) {
@@ -3008,7 +3008,7 @@ export default function TicketDetail({ id, embedded = false }: { id: number; emb
               {/* Task #620 â€” funds_dispersed, awaiting_payment, kicked_back,
                   and submitted status pills are rendered by the shared
                   TicketStatusActionPill at the top of this branch. */}
-              {ticket.status === "submitted" && canUseApproval1 && (
+              {ticket?.status === "submitted" && canUseApproval1 && (
                 <>
                   <ApprovalActionButton
                     lifecycleStatus="approved"
@@ -3028,7 +3028,7 @@ export default function TicketDetail({ id, embedded = false }: { id: number; emb
                   </ApprovalActionButton>
                   <Dialog open={rateOpen} onOpenChange={setRateOpen}>
                     <DialogContent className="ticket-detail-dialog">
-                      <DialogHeader><DialogTitle>{t("ticketDetail.rateBeforeApprove", { vendor: ticket.vendorName })}</DialogTitle></DialogHeader>
+                      <DialogHeader><DialogTitle>{t("ticketDetail.rateBeforeApprove", { vendor: ticket?.vendorName })}</DialogTitle></DialogHeader>
                       <div className="space-y-4">
                         <p className="text-sm text-muted-foreground">
                           {t("ticketDetail.ratePrompt")}
@@ -3055,10 +3055,10 @@ export default function TicketDetail({ id, embedded = false }: { id: number; emb
                                 return;
                               }
                               upsertRating.mutate(
-                                { vendorId: ticket.vendorId, data: { rating: draftRating, review: draftReview.trim() || null, ticketId: id } },
+                                { vendorId: ticket?.vendorId, data: { rating: draftRating, review: draftReview.trim() || null, ticketId: id } },
                                 {
                                   onSuccess: () => {
-                                    queryClient.invalidateQueries({ queryKey: getGetVendorRatingsQueryKey(ticket.vendorId) });
+                                    queryClient.invalidateQueries({ queryKey: getGetVendorRatingsQueryKey(ticket?.vendorId) });
                                     approveTicket.mutate({ id }, {
                                       onSuccess: () => {
                                         invalidate();
@@ -3104,7 +3104,7 @@ export default function TicketDetail({ id, embedded = false }: { id: number; emb
                   )}
                 </>
               )}
-              {user?.role === "admin" && (ticket.status === "submitted" || ticket.status === "approved") && (
+              {user?.role === "admin" && (ticket?.status === "submitted" || ticket?.status === "approved") && (
                 <Dialog open={unlockOpen} onOpenChange={(open) => { setUnlockOpen(open); if (!open) setUnlockReason(""); }}>
                   <DialogTrigger asChild>
                     <PngPillButton color="amber"
@@ -3154,7 +3154,7 @@ export default function TicketDetail({ id, embedded = false }: { id: number; emb
                   </DialogContent>
                 </Dialog>
               )}
-              {isApprovalAdmin && ticket.status !== "approved" && ticket.status !== "cancelled" && (
+              {isApprovalAdmin && ticket?.status !== "approved" && ticket?.status !== "cancelled" && (
                 <Dialog open={cancelOpen} onOpenChange={setCancelOpen}>
                   <DialogTrigger asChild>
                     <PngPillButton color="red" disabled={cancelTicket.isPending} data-testid="button-cancel-ticket">
@@ -3173,7 +3173,7 @@ export default function TicketDetail({ id, embedded = false }: { id: number; emb
                   </DialogContent>
                 </Dialog>
               )}
-              {ticket.status === "cancelled" && user?.role === "admin" && (
+              {ticket?.status === "cancelled" && user?.role === "admin" && (
                 <PngPillButton color="amber"
                   onClick={handleReactivate}
                   disabled={reactivateTicket.isPending}
@@ -3191,11 +3191,11 @@ export default function TicketDetail({ id, embedded = false }: { id: number; emb
                   (`/tickets/:id/awaiting-payment`) re-validates AP eligibility
                   via `userHasApRole`. */}
               {(
-                (ticket.status === "in_progress" && user?.role === "admin") ||
-                (ticket.status === "approved" &&
+                (ticket?.status === "in_progress" && user?.role === "admin") ||
+                (ticket?.status === "approved" &&
                   canUseApproval2 &&
                   (user?.role === "admin" ||
-                    (user?.role === "partner" && ticket.viewerCanDisperseFunds === true)))
+                    (user?.role === "partner" && ticket?.viewerCanDisperseFunds === true)))
               ) && (
                 <ApprovalActionButton
                   lifecycleStatus="awaiting_payment"
@@ -3261,7 +3261,7 @@ export default function TicketDetail({ id, embedded = false }: { id: number; emb
             </DialogContent>
           </Dialog>
           <a
-            href={`${import.meta.env.BASE_URL}print-ticket/${ticket.id}`}
+            href={`${import.meta.env.BASE_URL}print-ticket/${ticket?.id}`}
             target="_blank"
             rel="noopener noreferrer"
             className="ml-auto"
@@ -3276,14 +3276,14 @@ export default function TicketDetail({ id, embedded = false }: { id: number; emb
         </>)},
         {id:"coordination",title:t("fieldWorkspace.coordination"),content:(<>
       <TicketNudgePanel
-        ticketId={ticket.id}
-        ticketStatus={ticket.status}
+        ticketId={id}
+        ticketStatus={ticket?.status ?? ""}
         userRole={user?.role}
       />
 
       <TicketFlagPanel
-        ticketId={ticket.id}
-        ticketStatus={ticket.status}
+        ticketId={id}
+        ticketStatus={ticket?.status ?? ""}
         userRole={user?.role}
       />
 
@@ -3295,8 +3295,8 @@ export default function TicketDetail({ id, embedded = false }: { id: number; emb
         <ScheduleTicketDialog
           open={scheduleOpen}
           onOpenChange={setScheduleOpen}
-          ticketId={ticket.id}
-          vendorId={ticket.vendorId}
+          ticketId={id}
+          vendorId={ticket?.vendorId}
           foremanMode={isForemanPersona(user)}
         />
       )}

@@ -153,16 +153,7 @@ export default function VerifyEmployeePage({ token }: { token: string }) {
           <ShieldCheck className="w-4 h-4" /> VNDRLY Compliance
         </div>
 
-        {isLoading ? (
-          <Card>
-        <ContentCardHeader title="Employee verification" spanish="Verificación de empleado" />
-            <CardContent className="p-6 space-y-3">
-              <Skeleton className="h-16 w-full" />
-              <Skeleton className="h-20 w-full" />
-              <Skeleton className="h-32 w-full" />
-            </CardContent>
-          </Card>
-        ) : error || !data ? (
+        {!isLoading && (error || !data) && (
           <Card>
         <ContentCardHeader title="Employee verification" spanish="Verificación de empleado" />
             <CardContent className="p-6 space-y-3 text-center">
@@ -176,20 +167,20 @@ export default function VerifyEmployeePage({ token }: { token: string }) {
               </div>
             </CardContent>
           </Card>
-        ) : (
+        )}
           <>
-            <BannerView banner={bannerFor(data)} />
+            {data && <BannerView banner={bannerFor(data)} />}
 
             <Card>
         <ContentCardHeader title="Employee verification" spanish="Verificación de empleado" />
               <CardContent className="p-6 space-y-4">
                 <div className="flex gap-4 items-center">
-                  {data.photoUrl && !photoFailed ? (
+                  {data?.photoUrl && !photoFailed ? (
                     <img
                       src={
-                        data.photoUrl.startsWith("http")
-                          ? data.photoUrl
-                          : `${API_BASE.replace(/\/+$/, "")}${data.photoUrl}`
+                        data?.photoUrl.startsWith("http")
+                          ? data?.photoUrl
+                          : `${API_BASE.replace(/\/+$/, "")}${data?.photoUrl}`
                       }
                       onError={() => setPhotoFailed(true)}
                       alt=""
@@ -209,23 +200,23 @@ export default function VerifyEmployeePage({ token }: { token: string }) {
                       className="font-bold text-xl leading-tight"
                       data-testid="verify-name"
                     >
-                      {data.firstName} {data.lastName}
+                      {data?.firstName} {data?.lastName}
                     </div>
-                    {data.jobTitle && (
+                    {data?.jobTitle && (
                       <div className="text-sm text-muted-foreground">
-                        {data.jobTitle}
+                        {data?.jobTitle}
                       </div>
                     )}
-                    {data.employerName && (
+                    {data?.employerName && (
                       <div
                         className="text-sm font-medium mt-0.5"
                         data-testid="verify-employer"
                       >
-                        {data.employerName}
+                        {data?.employerName}
                       </div>
                     )}
                     <div className="text-xs text-muted-foreground mt-1">
-                      ID #{data.employeeId}
+                      ID #{data?.employeeId}
                     </div>
                   </div>
                 </div>
@@ -234,7 +225,7 @@ export default function VerifyEmployeePage({ token }: { token: string }) {
                   <div className="text-xs uppercase font-semibold text-muted-foreground mb-2">
                     Certifications
                   </div>
-                  {data.certifications.length === 0 ? (
+                  {data?.certifications.length === 0 ? (
                     <div
                       className="text-sm text-muted-foreground"
                       data-testid="verify-no-certs"
@@ -243,7 +234,7 @@ export default function VerifyEmployeePage({ token }: { token: string }) {
                     </div>
                   ) : (
                     <ul className="space-y-1.5" data-testid="verify-certs">
-                      {data.certifications.map((c, i) => {
+                      {data?.certifications.map((c, i) => {
                         const b = certBadge(c.status, c.expirationDate);
                         return (
                           <li
@@ -274,12 +265,11 @@ export default function VerifyEmployeePage({ token }: { token: string }) {
                 </div>
 
                 <div className="text-[11px] text-muted-foreground text-center pt-2 border-t">
-                  Verified {new Date(data.verifiedAt).toLocaleString()}
+                  {data?.verifiedAt ? `Verified ${new Date(data?.verifiedAt).toLocaleString()}` : ""}
                 </div>
               </CardContent>
             </Card>
           </>
-        )}
       </div>
     </div>
   );

@@ -1,6 +1,6 @@
 import PageHistoryLink from "@/components/page-history-link";
 import { ContentCardHeader } from "@/components/ui/card";
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import SphereBackButton from "@/components/sphere-back-button";
@@ -31,13 +31,10 @@ import {
   getListSiteLocationsQueryKey,
 } from "@workspace/api-client-react";
 import { visitsApi, type VisitorRow } from "@/lib/visits-api";
-import type { MapboxCircle, MapboxPoint } from "@/components/mapbox-map";
+import { MapboxMap, type MapboxCircle, type MapboxPoint } from "@/components/mapbox-map";
 import SiteMapToolbox from "@/components/map/site-map-toolbox";
 import "./site-map-page.css";
 
-const LazyMapboxMap = lazy(() =>
-  import("@/components/mapbox-map").then((mod) => ({ default: mod.MapboxMap })),
-);
 
 const LOW_BATTERY_THRESHOLD = 0.2;
 const API_BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
@@ -474,7 +471,7 @@ export default function SiteMapPage() {
   // instead of a broken-looking map.
   const noSites = !sitesLoading && !sitesError && sites.length === 0;
 
-  if (!allowed) {
+  if (user && !allowed) {
     return (
       <div className="space-y-4">
         <h1 className="text-2xl font-semibold">{t("siteMap.title", "Site Map")}</h1>
@@ -609,32 +606,16 @@ export default function SiteMapPage() {
         <ContentCardHeader title="Map filters" spanish="Filtros del mapa" />
             <CardContent className="p-0">
               <div className="relative" style={{ height: 520 }}>
-                {mapCenter ? (
-                  <Suspense
-                    fallback={
-                      <div className="flex h-full items-center justify-center bg-muted/40 text-sm text-muted-foreground">
-                        {t("siteMap.loadingMap", "Loading map...")}
-                      </div>
-                    }
-                  >
-                    <LazyMapboxMap
+                {(
+                  <MapboxMap
                       points={mapPoints}
                       circles={mapCircles}
-                      center={[mapCenter[1], mapCenter[0]]}
+                      center={mapCenter ? [mapCenter[1], mapCenter[0]] : undefined}
                       zoom={viewMode === "all" ? 8 : 15}
                       styleKind="satellite"
                       height="100%"
                     />
-                  </Suspense>
-                ) : (
-                  <div className="h-full flex items-center justify-center text-sm text-muted-foreground">
-                    {noSites
-                      ? t(
-                          "siteMap.emptyNoSites",
-                          "No site locations with coordinates yet.",
-                        )
-                      : t("siteMap.loadingMap", "Loading map...")}
-                  </div>
+                  
                 )}
               </div>
             </CardContent>

@@ -34,8 +34,8 @@ export function TicketServiceChecklists({ ticketId }: { ticketId: number }) {
   const [modifyOpen, setModifyOpen] = useState(false);
   const [editing, setEditing] = useState<Checklist | null>(null);
   const [draft, setDraft] = useState({ name: "", fields: "" });
-  const checklists = useQuery({ queryKey: ["ticket-service-checklists", ticketId], queryFn: () => readChecklists(ticketId) });
-  const data = checklists.data;
+  const checklists = useQuery({ queryKey: ["ticket-service-checklists", ticketId], enabled: Boolean(user && ticketId), queryFn: () => readChecklists(ticketId) });
+  const data = user ? checklists.data : undefined;
   const saveResponses = useMutation({
     mutationFn: ({ id, responses }: { id: string; responses: Record<string, boolean> }) => fetch(`/api/tickets/${ticketId}/service-checklists/${id}/respond`, { method: "POST", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ responses }) }).then(async response => { if (!response.ok) throw new Error("Checklist could not be saved"); return response.json(); }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["ticket-service-checklists", ticketId] }),

@@ -101,7 +101,7 @@ async function api(path: string, signal: AbortSignal, body?: unknown) {
   return r.json();
 }
 export default function OrganizationSubscription() {
-  const { user } = useAuth(),
+  const { user, isLoading } = useAuth(),
     membership = user?.availableMemberships.find(
       (m) => m.id === user.activeMembershipId,
     ),
@@ -121,7 +121,7 @@ export default function OrganizationSubscription() {
   ]);
   const { i18n } = useTranslation(),
     c = i18n.language.startsWith("es") ? es : en;
-  if (!allowed)
+  if (!isLoading && !allowed)
     return (
       <main className="p-6">
         <h1>{c.title}</h1>
@@ -131,17 +131,20 @@ export default function OrganizationSubscription() {
   return (
     <BillingPanel
       key={identity}
+      enabled={allowed}
       identity={identity}
-      company={membership.orgName}
+      company={membership?.orgName ?? ""}
       c={c}
     />
   );
 }
 function BillingPanel({
+  enabled,
   identity,
   company,
   c,
 }: {
+  enabled: boolean;
   identity: string;
   company: string;
   c: typeof en;
@@ -172,11 +175,13 @@ function BillingPanel({
     };
   }, []);
   const status = useQuery({
+    enabled,
     queryKey: ["organization-subscription", identity],
     queryFn: async ({ signal }) => statusSchema.parse(await api("", signal)),
     retry: false,
   });
   function prepare(kind: Attempt["kind"], planKey?: string) {
+    if (!enabled) return;
     const next: Attempt = {
       identity,
       kind,
@@ -192,7 +197,7 @@ function BillingPanel({
     setRefused(false);
   }
   async function execute() {
-    if (!attempt) return;
+    if (!enabled || !attempt) return;
     const sent = attempt,
       ctrl = new AbortController();
     controllers.current.add(ctrl);
@@ -246,11 +251,11 @@ function BillingPanel({
     }
   }
   return (
-    <main className="mx-auto grid max-w-3xl gap-4 p-6">
+    <main className="mx-auto grid max-w-3xl gap-4 p-6" inert={!enabled || undefined} aria-busy={!enabled || undefined}>
       <h1>{c.title}</h1>
       <p>{company}</p>
       <p>{c.note}</p>
-      <PngPillButton disabled={busy} onClick={() => void status.refetch()}>
+      <PngPillButton disabled={!enabled || busy} onClick={() => void status.refetch()}>
         {c.refresh}
       </PngPillButton>
       {status.isError ? (

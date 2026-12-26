@@ -74,18 +74,20 @@ const empty: GateBillingWorkflowSnapshot = {
 };
 export default function GateDailyBillingPanel({
   scopeKey,
+  enabled = true,
   request = defaultRequest,
   dashboardPostId,
   showGateGoDemo = false,
 }: {
   scopeKey: string;
+  enabled?: boolean;
   request?: GateBillingRequest;
   dashboardPostId?: string;
   showGateGoDemo?: boolean;
 }) {
-  return <ScopedPanel key={`${scopeKey}:${dashboardPostId ?? ""}`} request={request} dashboardPostId={dashboardPostId} showGateGoDemo={showGateGoDemo} />;
+  return <ScopedPanel key={`${scopeKey}:${dashboardPostId ?? ""}`} enabled={enabled} request={request} dashboardPostId={dashboardPostId} showGateGoDemo={showGateGoDemo} />;
 }
-function ScopedPanel({ request, dashboardPostId, showGateGoDemo }: { request: GateBillingRequest; dashboardPostId?: string; showGateGoDemo: boolean }) {
+function ScopedPanel({ enabled, request, dashboardPostId, showGateGoDemo }: { enabled: boolean; request: GateBillingRequest; dashboardPostId?: string; showGateGoDemo: boolean }) {
   const { i18n } = useTranslation(),
     copy = (text: string) => gateDailyBillingCopy(text, i18n.language),
     [scopeError, setScopeError] = useState<string | null>(null),
@@ -93,6 +95,7 @@ function ScopedPanel({ request, dashboardPostId, showGateGoDemo }: { request: Ga
       typeof createGateDailyBillingWorkflow
     > | null>(null);
   useEffect(() => {
+    if (!enabled) return;
     const value = createGateDailyBillingWorkflow({
       request,
       operationId: () => crypto.randomUUID(),
@@ -100,21 +103,21 @@ function ScopedPanel({ request, dashboardPostId, showGateGoDemo }: { request: Ga
     setWorkflow(value);
     if (!dashboardPostId) void value.load();
     return () => value.dispose();
-  }, [request, dashboardPostId]);
+  }, [enabled, request, dashboardPostId]);
   const state = useSyncExternalStore(
       workflow?.subscribe ?? (() => () => {}),
       workflow?.getSnapshot ?? (() => empty),
       () => empty,
     ),
     config = state.setup?.config,
-    locked = state.busy || Boolean(state.pending),
+    locked = !enabled || state.busy || Boolean(state.pending),
     frozen = Boolean(config?.openTicketId);
   const [tickets, setTickets] = useState<BillingTicketRow[] | null>(null);
   const [editing, setEditing] = useState<BillingTicketRow | null>(null);
   const [reviewing, setReviewing] = useState<BillingTicketRow | null>(null);
   const [inventoryError, setInventoryError] = useState(false);
   useEffect(() => {
-    if (!dashboardPostId) return;
+    if (!enabled || !dashboardPostId) return;
     let active = true;
     void request("/gate-billing/tickets").then(
       (rows) => {
@@ -126,7 +129,7 @@ function ScopedPanel({ request, dashboardPostId, showGateGoDemo }: { request: Ga
       () => { if (active) setInventoryError(true); },
     );
     return () => { active = false; };
-  }, [dashboardPostId, request, state.result, config?.version]);
+  }, [enabled, dashboardPostId, request, state.result, config?.version]);
   const [service, setService] = useState(""),
     [start, setStart] = useState(""),
     [rule, setRule] = useState<"full_day" | "prorate_actual_day">("full_day"),
@@ -259,8 +262,8 @@ function ScopedPanel({ request, dashboardPostId, showGateGoDemo }: { request: Ga
       {state.setup?.automationNotice ? (
         <></>
       ) : null}
-      {state.setup && (!dashboardPostId || !frozen) ? (
-        <section className={card}>
+      {(!dashboardPostId || !frozen) ? (
+        <section className={card} inert={!state.setup || undefined} aria-busy={!state.setup || undefined}>
           <div className="space-y-1">
             <span>{copy("Approved daily service")}</span>
             {dashboardPostId ? (
@@ -269,7 +272,7 @@ function ScopedPanel({ request, dashboardPostId, showGateGoDemo }: { request: Ga
                   <SelectValue placeholder={copy("Choose an approved service")} />
                 </SelectTrigger>
                 <SelectContent position="popper" className="w-[var(--radix-select-trigger-width)] border-[var(--brand-primary)] bg-[#242426] text-[#ececec]">
-                  {state.setup.services.filter(item => !selectedTicket || (item.jobOfferId ?? null) === selectedTicket.jobOfferId && item.id === selectedTicket.workTypeId).map((item) => (
+                  {(state.setup?.services ?? []).filter(item => !selectedTicket || (item.jobOfferId ?? null) === selectedTicket.jobOfferId && item.id === selectedTicket.workTypeId).map((item) => (
                     <SelectItem key={`${item.id}:${item.jobOfferId ?? "legacy"}`}
                       value={`${item.id}:${item.jobOfferId ?? "legacy"}`}
                       className="whitespace-normal focus:bg-[#3a3a3e] focus:text-white">
@@ -286,7 +289,7 @@ function ScopedPanel({ request, dashboardPostId, showGateGoDemo }: { request: Ga
               onChange={(event) => setService(event.target.value)}
             >
               <option value="">{copy("Choose an approved service")}</option>
-              {state.setup.services.map((item) => (
+              {state.setup?.services.map((item) => (
                 <option key={`${item.id}:${item.jobOfferId ?? "legacy"}`} value={`${item.id}:${item.jobOfferId ?? "legacy"}`}>
                   {item.name} ·{" "}
                   {item.jobOfferId ? `${copy("Job")} #${item.jobOfferId} · ${copy("AFE")}: ${item.afe} · ` : ""}
@@ -300,7 +303,7 @@ function ScopedPanel({ request, dashboardPostId, showGateGoDemo }: { request: Ga
               ))}
             </select>}
           </div>
-          {!state.setup.services.length ? (
+          {state.setup && !state.setup.services.length ? (
             <p>
               {copy(
                 "Partner-approved daily terms and an AFE are required before invoicing. Operational startup can proceed while paperwork is pending.",

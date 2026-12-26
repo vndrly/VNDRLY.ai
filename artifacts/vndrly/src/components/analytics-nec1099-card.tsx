@@ -11,11 +11,12 @@ export type Nec1099EntityRow = {
 };
 
 type Props = {
+  pending?: boolean;
   title: string;
-  year: number;
-  threshold: number;
-  entityCount: number;
-  totalPaid: number;
+  year?: number;
+  threshold?: number;
+  entityCount?: number;
+  totalPaid?: number;
   entities: Nec1099EntityRow[];
   entityColumnLabel: string;
   box1Label: string;
@@ -31,6 +32,7 @@ type Props = {
 };
 
 export default function AnalyticsNec1099Card({
+  pending = false,
   title,
   threshold,
   entityCount,
@@ -65,14 +67,14 @@ export default function AnalyticsNec1099Card({
             </div>
             <div>
               <p className="text-xs text-muted-foreground">{totalPaidLabel}</p>
-              <p className="text-xl font-bold">{formatFullCurrency(totalPaid)}</p>
+              <p className="text-xl font-bold">{totalPaid == null ? "" : formatFullCurrency(totalPaid)}</p>
             </div>
           </div>
           <Link href="/reports" className="text-xs text-[var(--brand-primary)] hover:underline">
             {viewReportsLabel}
           </Link>
         </div>
-        {entities.length > 0 ? (
+        {pending || entities.length > 0 ? (
           <Table>
             <TableHeader>
               <TableRow>
@@ -97,7 +99,7 @@ export default function AnalyticsNec1099Card({
                     </Link>
                   </TableCell>
                   <TableCell className="text-right font-medium">
-                    {formatFullCurrency(entity.totalPaid)}
+                    {entity.totalPaid == null ? "" : formatFullCurrency(entity.totalPaid)}
                   </TableCell>
                 </TableRow>
               ))}

@@ -5,7 +5,6 @@ import { Link } from "wouter";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Skeleton } from "@/components/ui/skeleton";
 import { Pencil, ShoppingCart } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { WorkHubMiniCardButton } from "@/components/work-hub/chrome";
@@ -241,7 +240,7 @@ export default function VendorServicesAndPricingCard({ vendorId, summary = false
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       return (await res.json()) as { vendorId: number; items: ServicesItem[] };
     },
-    enabled: !!vendorId,
+    enabled: Boolean(user) && !!vendorId,
   });
 
   const allSelected = useMemo(
@@ -272,7 +271,7 @@ export default function VendorServicesAndPricingCard({ vendorId, summary = false
     <section className="catalog-pricing-summary" aria-label="Services & Pricing summary">
       <h3>Services &amp; Pricing summary ({selectedCount})</h3>
       <div className="catalog-pricing-summary-results">
-        {isLoading ? <p>Loading services…</p> : isError ? <p role="alert">Could not load services.</p> : grouped.length === 0 ? <p>No services selected.</p> : grouped.map(([service, items]) => (
+        {isError ? <p role="alert">Could not load services.</p> : data && grouped.length === 0 ? <p>No services selected.</p> : grouped.map(([service, items]) => (
           <div className="catalog-pricing-summary-service" key={service}>
             <h4><button type="button" onClick={() => onEditService?.(items[0].id)}>{service}</button></h4>
             {items.map(item => <button type="button" className="catalog-pricing-summary-rate" key={item.id} onClick={() => onEditService?.(item.id)} aria-label={`Edit ${service} for ${item.partnerName}`}>
@@ -314,15 +313,9 @@ export default function VendorServicesAndPricingCard({ vendorId, summary = false
         </div>
       </CardHeader>
       <CardContent className="px-4 pb-4">
-        {isLoading ? (
-          <div className="space-y-2">
-            {[1, 2, 3].map((i) => (
-              <Skeleton key={i} className="h-6 w-full" />
-            ))}
-          </div>
-        ) : isError ? (
+        {isError ? (
           <p className="text-sm text-destructive">Could not load services.</p>
-        ) : grouped.length === 0 ? (
+        ) : data && grouped.length === 0 ? (
           <p
             className="text-sm text-muted-foreground"
             data-testid="text-services-empty"

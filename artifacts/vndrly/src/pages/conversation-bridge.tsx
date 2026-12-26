@@ -8,7 +8,6 @@ export default function ConversationBridge() {
   const brand = useBrand();
   const channel = new URLSearchParams(window.location.search).get("channel");
   const valid = !!channel && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(channel);
-  if (isLoading) return <p role="status">Loading conversation tools…</p>;
-  if (!user || !valid) return <p role="alert">Sign in and select an authorized conversation.</p>;
-  return <div style={brandStyleVars(brand)}><CollaborationWorkspace key={[user.userId, user.activeMembershipId, channel].join(":")} chat conversationEmbedded /></div>;
+  if (!valid || (!isLoading && !user)) return <p role="alert">Sign in and select an authorized conversation.</p>;
+  return <div style={brandStyleVars(brand)} inert={isLoading || undefined} aria-busy={isLoading || undefined}><CollaborationWorkspace key={[user?.userId, user?.activeMembershipId, channel].join(":")} chat conversationEmbedded /></div>;
 }

@@ -17,6 +17,7 @@ export default function GateDailyBillingPage() {
         </h1>
       </header>
       <GateDailyBillingPanel
+        enabled={Boolean(user)}
         scopeKey={`${user?.userId}:${user?.vendorId}:${user?.role}:${user?.vendorRole}`}
       />
     </div>
