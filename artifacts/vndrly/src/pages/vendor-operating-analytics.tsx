@@ -23,7 +23,8 @@ import {
   BrandedSelect,
   WorkHubMiniCardButton,
 } from "@/components/work-hub/chrome";
-import "./vendor-operating-analytics.css";
+import { CardHeading } from "@/components/ui/card-heading";
+import { applyVendorAnalyticsSurface } from "@/lib/vendor-analytics-surface";
 
 import VendorAnalyticsTrend from "./vendor-analytics-trend";
 
@@ -54,10 +55,7 @@ function Panel({
 }) {
   return (
     <section className={`vendor-insight-panel ${className}`}>
-      <header>
-        <Icon aria-hidden="true" />
-        <h2>{title}</h2>
-      </header>
+      <CardHeading icon={<Icon aria-hidden="true" />}>{title}</CardHeading>
       {subtitle && <p className="insight-subtitle">{subtitle}</p>}
       {children}
     </section>
@@ -110,6 +108,7 @@ export default function VendorAnalytics({ vendorId }: { vendorId: number }) {
     <div
       className="vendor-insights current-theme-page"
       data-testid="vendor-analytics-page"
+      ref={(node) => applyVendorAnalyticsSurface(node)}
     >
       <header className="vendor-insights-heading">
         <div className="vendor-insights-heading-copy">
@@ -122,6 +121,7 @@ export default function VendorAnalytics({ vendorId }: { vendorId: number }) {
           <h1>{c("Analytics", "Análisis")}</h1>
         </div>
         <div className="vendor-insights-period">
+          <div className="analytics-period-field">
           <label htmlFor="analytics-period">
             {c("Activity period", "Período de actividad")}
           </label>
@@ -138,6 +138,7 @@ export default function VendorAnalytics({ vendorId }: { vendorId: number }) {
               </option>
             ))}
           </BrandedSelect>
+          </div>
           <SiteComMiniButton
             icon={<RefreshCw aria-hidden="true" />}
             title={c("Refresh analytics", "Actualizar análisis")}
@@ -185,8 +186,7 @@ export default function VendorAnalytics({ vendorId }: { vendorId: number }) {
           </div>
           <div className="vendor-insight-metrics">
             <div>
-              <Clock />
-              <span>{c("Awaiting review", "En revisión")}</span>
+              <CardHeading icon={<Clock aria-hidden="true" />}>{c("Awaiting review", "En revisión")}</CardHeading>
               <strong>{d?.queue.review.count}</strong>
               <small>
                 {usd(d?.queue.review.amount)}{" "}
@@ -196,8 +196,7 @@ export default function VendorAnalytics({ vendorId }: { vendorId: number }) {
               </small>
             </div>
             <div>
-              <AlertTriangle />
-              <span>{c("Overdue receivables", "Cuentas vencidas")}</span>
+              <CardHeading icon={<AlertTriangle aria-hidden="true" />}>{c("Overdue receivables", "Cuentas vencidas")}</CardHeading>
               <strong>{usd(d?.cash.overdue)}</strong>
               <small>
                 {d?.cash.overdueCount}{" "}
@@ -208,8 +207,7 @@ export default function VendorAnalytics({ vendorId }: { vendorId: number }) {
               </small>
             </div>
             <div>
-              <ClipboardCheck />
-              <span>{c("Work closed", "Trabajos cerrados")}</span>
+              <CardHeading icon={<ClipboardCheck aria-hidden="true" />}>{c("Work closed", "Trabajos cerrados")}</CardHeading>
               <strong>{d?.delivery.closedTickets}</strong>
               <small>
                 {windowLabel} ·{" "}
@@ -217,8 +215,7 @@ export default function VendorAnalytics({ vendorId }: { vendorId: number }) {
               </small>
             </div>
             <div>
-              <CircleDollarSign />
-              <span>{c("Paid invoices", "Facturas pagadas")}</span>
+              <CardHeading icon={<CircleDollarSign aria-hidden="true" />}>{c("Paid invoices", "Facturas pagadas")}</CardHeading>
               <strong>{usd(d?.cash.paidInPeriod)}</strong>
               <small>
                 {windowLabel} · {d?.cash.paidInvoiceCount}{" "}
